@@ -699,7 +699,7 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
       break;
     case 'summon': { // v12 Grim Dawn tarzı çağrılan yardımcılar: süreli, sahibini izler, en yakın canavara saldırır
       z.allies = (z.allies || []).filter(al => { if (al.owner !== p) return true; fx(z, { k: 'gone', id: al.id }); return false; });
-      for (let i = 0; i < (sk.count || 3); i++) { const aa = a + (i - ((sk.count || 3) - 1) / 2) * .9, x = p.x + Math.cos(aa) * 1.8, y = p.y + Math.sin(aa) * 1.8, ok = canStand(z, x, y); z.allies.push({ id: EID++, owner: p, type: 'skeleton', x: ok ? x : p.x, y: ok ? y : p.y, face: a, t: sk.dur || 20, atkT: R(), mul, sk }); fx(z, { k: 'boom', x, y, r: 1, c: 0x9adf60 }); }
+      for (let i = 0; i < (sk.count || 3); i++) { const aa = a + (i - ((sk.count || 3) - 1) / 2) * .9, x = p.x + Math.cos(aa) * 1.8, y = p.y + Math.sin(aa) * 1.8, ok = canStand(z, x, y); z.allies.push({ id: EID++, owner: p, type: sk.ally || 'skeleton', nm: sk.anm || 'İskelet', sz: sk.asz || 1, skKey: key, x: ok ? x : p.x, y: ok ? y : p.y, face: a, t: sk.dur || 20, atkT: R(), mul, sk }); fx(z, { k: 'boom', x, y, r: 1, c: 0x9adf60 }); }
       break;
     }
     case 'cloud':
@@ -721,7 +721,7 @@ function allyTick(z, dt) {
   for (let i = z.allies.length - 1; i >= 0; i--) { const al = z.allies[i], o = al.owner; al.t -= dt; al.atkT -= dt;
     if (al.t <= 0 || o.zone !== z || o.dead) { z.allies.splice(i, 1); fx(z, { k: 'gone', id: al.id }); continue; }
     let tg = null, bd = 10; for (const m of z.mons.values()) { if (!m.alive) continue; const d = dist(m, al); if (d < bd && dist(m, o) < 16) { bd = d; tg = m; } }
-    const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: 0xd8f0c0, type: 'melee' }, { noProc: 1, key: 'skeletons' }); } }
+    const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
     else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
 }
 function zoneTick(z, dt) {
@@ -1243,7 +1243,7 @@ function tick(dt) {
     // snapshot
     const e = [], me = [];
     for (const p of z.players) e.push([p.id, 'p', +p.x.toFixed(2), +p.y.toFixed(2), +p.face.toFixed(2), Math.round(p.hp / p.stats.maxHp * 1000), (p.dead ? 1 : 0) | (p.buffs.length ? 32 : 0), p.cls, p.race, p.name, p.lvl, D.lookStr(p.eq, p.look)]);
-    for (const al of z.allies || []) me.push([al.x, al.y, false, [al.id, 'a', +al.x.toFixed(2), +al.y.toFixed(2), +al.face.toFixed(2), 1000, 0, al.type, al.owner.lvl, 0, 'İskelet (' + al.owner.name + ')', 1]]);
+    for (const al of z.allies || []) me.push([al.x, al.y, false, [al.id, 'a', +al.x.toFixed(2), +al.y.toFixed(2), +al.face.toFixed(2), 1000, 0, al.type, al.owner.lvl, 0, al.nm + ' (' + al.owner.name + ')', al.sz || 1]]);
     for (const m of z.mons.values()) me.push([m.x, m.y, m.elite === 3, [m.id, 'm', +m.x.toFixed(2), +m.y.toFixed(2), +m.face.toFixed(2), Math.round(m.hp / m.mhp * 1000), (m.stunT > 0 ? 2 : 0) | (m.slowT > 0 ? 4 : 0) | (m.shieldT > 0 ? 8 : 0) | (m.dots.length ? 16 : 0), m.type, m.lvl, m.elite, m.elite ? monName(m) : 0, +m.size.toFixed(2)]]);
     const pStr = JSON.stringify(e).slice(1, -1);
     const tail = ',"fx":' + JSON.stringify(z.fx) + ',"ev":' + JSON.stringify(z.event ? { x: z.event.x | 0, y: z.event.y | 0, s: z.event.state, w: z.event.type && z.event.type !== 'curse' ? z.event.w || 0 : z.event.wave, ty: z.event.type || 'curse', t: Math.max(0, z.event.t | 0), n: z.event.name } : 0) + (z.rift ? ',"rf":' + JSON.stringify({ L: z.rift.L, p: Math.round(z.rift.prog / z.rift.need * 100), t: Math.ceil(z.rift.t), s: z.rift.state }) : '') + ',"me":';

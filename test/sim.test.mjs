@@ -453,3 +453,15 @@ test('v13 final: Kül Tahtı açılır, son katta Kül Kralı var, imza mekaniğ
   for (let i = 0; i < 40 && b.alive; i++) { b.hp = 1; b.x = p.x + 1.5; b.y = p.y; b.shieldT = 0; send({ t: 'cast', s: 0, x: b.x, y: b.y }); p.atkT = 0; w.sim.tick(.05); }
   assert.ok(!b.alive, 'öldü'); assert.ok(p.q.ready, 'görev tamam');
 });
+
+test('v13 yoldaşlar: Barbar 2 ata, Avcı 3 kurt çağırır ve canavara vururlar', () => {
+  for (const [cls, k, n] of [['barb', 'ancients', 2], ['hunter', 'wolves', 3]]) {
+    const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+    w.join(1, { name: 'Y' + cls, pass: '1234', cls, race: 'orc' }); w.sim.close(1);
+    const key = 'y' + cls, sv = JSON.parse(w.saves[key]); sv.lvl = 20; sv.skills[k] = 2; sv.bar = [D.CLASSES[cls].skills[0], k, ...D.CLASSES[cls].skills.slice(2)]; w.saves[key] = JSON.stringify(sv);
+    w.join(1, { name: 'Y' + cls, pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+    const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999; p.invuln = 1e9; send({ t: 'cast', s: 1, x: p.x + 2, y: p.y });
+    assert.equal(z.allies.length, n); const m = [...z.mons.values()][0], h0 = m.hp; m.dmg = 0;
+    for (let i = 0; i < 60; i++) { m.x = p.x + 3; m.y = p.y; w.sim.tick(.05); } assert.ok(m.hp < h0, cls + ' yoldaşları vurdu');
+  }
+});
