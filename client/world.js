@@ -125,7 +125,7 @@ function lavaMat() {
         float vein = 1. - smoothstep(0., .06, abs(n - .5)); float pulse = .85 + .15 * sin(uT * 1.7 + n * 12.);
         diffuseColor.rgb = mix(vec3(.35, .07, .01), vec3(.05, .03, .025), crust);
         vec3 hot = mix(vec3(.9, .18, .01), vec3(1., .72, .25), pow(clamp(molten, 0., 1.), 2.5));
-        totalEmissiveRadiance = max(hot * (molten * 1.15 + vein * .7) * pulse, vec3(0.)); }`);
+        totalEmissiveRadiance = max(hot * (molten * .55 + vein * .45) * pulse, vec3(0.)); }`);
   };
   m.customProgramCacheKey = () => 'lava2'; return m;
 }
@@ -227,6 +227,14 @@ export class World {
     const op = new Set(z.op || []); this.urns = []; for (const p of z.props) { if (p.k === 'urn' && op.has(p.i)) continue; this.addProp(p); if (p.k === 'urn') this.urns.push(p); }
     // kül parçacıkları
     if (z.type === 'town' && A.ok) { const c = z.w / 2; for (let i = 0; i < 7; i++) { const kind = 'npc_villager' + (i % 4), m = gltfNpc(kind); if (!m) continue; const a = Math.random() * 6.28, r = 7 + Math.random() * 6, x = c + Math.cos(a) * r, zz = c + Math.sin(a) * r; m.position.set(x, 0, zz); root.add(m); this.npcs.push({ m, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, x, z: zz, k: 'villager', walk: { c, tx: x, tz: zz, wait: Math.random() * 4 }, base: 0, gT: 99 }); } }
+    // v13 yer sisi: dünya koordinatlı, ağır akan iki katman gürültü (her kalitede aynı)
+    if (z.type !== 'town') { const fc = new THREE.Color(th.fog).lerp(new THREE.Color(z.type === 'wilds' ? 0x8a7a68 : 0x6a7a8a), .55);
+      const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uT: LAVA_T, uC: { value: fc }, uA: { value: z.type === 'wilds' ? .22 : .38 } },
+        vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: `uniform float uT; uniform vec3 uC; uniform float uA; varying vec3 vW;
+          float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+          void main(){ vec2 p = vW.xz * .08; float a = n(p + vec2(uT * .03, uT * .01)) * .6 + n(p * 2.3 - vec2(uT * .02, uT * .04)) * .4; a = clamp(smoothstep(.35, .85, a) * uA, 0., 1.); gl_FragColor = vec4(uC, a); }` });
+      const fp = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), fm); fp.position.set(W * TILE / 2, .45, H * TILE / 2); fp.renderOrder = 2; root.add(fp); this.fogLayer = fp; }
     this.ashOn = !!th.ash || z.type === 'wilds'; this.ztype = z.type; this.fogBase = th.fogD; this.sunBase = this.sun.intensity; this.hemiBase = this.hemi.intensity; this.rain = 0; this.rainT = 60 + Math.random() * 120; this.raining = false;
     // mini harita
     const mc = this.mini = document.createElement('canvas'); mc.width = W * 3; mc.height = H * 3; const mg = mc.getContext('2d');
@@ -375,7 +383,7 @@ export class World {
     CUT.value.set(px, 0, pz);
     this.sun.position.set(px - 18, 40, pz + 22); this.sun.target.position.set(px, 0, pz);
     this.torch.position.set(px, 3.2, pz); this.torch.intensity = 30 + Math.sin(t * 9) * 2 + Math.sin(t * 23) * 1.5;
-    if (this.lava) LAVA_T.value = t;
+    if (this.lava || this.fogLayer) LAVA_T.value = t;
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.map(f => [f, (f.x - px) ** 2 + (f.z - pz) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
     (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
