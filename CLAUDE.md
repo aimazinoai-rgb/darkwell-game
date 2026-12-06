@@ -23,7 +23,7 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 - Derle: `./build.sh`
 - Test: `node --test test/sim.test.mjs` (hepsi geçmeli). Denge: `node test/balance.mjs 60`
 - Yerel sunucu: `KUL_DEBUG=1 node dist/server.cjs --sunucu --acma` → tarayıcıda `http://localhost:7777`
-- APK: `./apk.sh <versionCode> "sürüm notu"` (son APK kodu **35** = 9.4.0; kod sürümü 9.9.0; sıradaki APK kodu **36**)
+- APK: `./apk.sh <versionCode> "sürüm notu"` (son APK kodu **36** = 9.9.0; sıradaki APK kodu **37**; VERSION satırını grep ile bul, satır numarasıyla değiştirme)
 - Telefona kur (USB hata ayıklama açık): `adb install -r out/BabaMasallari_Sunucu.apk`
 - Tarayıcı duman testleri (gerçek GPU, Playwright; önce yerel sunucu açık olmalı): `python tools/dev/probe2.py d3 1` (bölge, kalite 0-3; görüntü `shots/` klasörüne). Diğerleri: `sk.py` skill efektleri, `races.py` portreler, `panel.py`, `create.py`, `tri.py` üçgen sayımı.
 - Varlık araçları: `tools/gt/` (KTX2 kodlayıcı, doku sıyırma, skill ikonu üretici).
