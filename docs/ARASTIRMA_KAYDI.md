@@ -90,3 +90,9 @@
 - Araç: `tools/gt/phmodel.mjs <id...>` → ph_hd (renk 2K, normal 1K UASTC) + ph (1K ETC1S), meshopt, ÜÇGEN BÜTÇESİ (HD 14k / normal 7k). Bütçesiz dönüşüm ağacı 14k→1,6M üçgene çıkarıyordu!
 - KULLANILAMAZ: pine_tree_01, fir_tree_01, *_sapling_medium (milyonlarca üçgen, yaprak sadeleşmez), decorative_book_set_01 (2K yok).
 - Eklenen: zindan tema süsleri (gotik dolap, kitaplık, fıçı, şamdan, büst, hayvan başları, kalkan/silah), ova (yosunlu kaya, kök, eğrelti, yosun, çiçek). Node fetch vekil kullanmıyor → curl.
+
+## v11 ses kütüphanesi (2026-12-06)
+- Herkese açık GitHub depoları `git clone --filter=blob:none --sparse` ile alınabiliyor (raw/codeload/API engelli).
+- 0ad/0ad `binaries/data/mods/public/audio` — CC-BY-SA 3.0: kılıç/kalkan/ok/ateş/yıkım/insan ölümü/hayvan/maden.
+- wesnoth/wesnoth `data/core/sounds` — GPL-2: büyü, iskelet, lich/hayalet, trol, ogre, kurt, böcek, fanfar (bir kısmı .wav).
+- Eski Kenney/OGA çizgi film sesleri (Emre Bey: "komik") tamamen değişti. Araç: tools/gt/sfx_v11.py (LUFS eşitleme).
