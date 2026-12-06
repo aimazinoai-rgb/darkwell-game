@@ -368,7 +368,7 @@ test('efsanevi mücevher: toplanır, kopya kademe yükseltir, takılınca hasar 
   send({ t: 'lgsock', k: 'berserk' }); send({ t: 'lgsock', k: 'phoenix' }); send({ t: 'lgsock', k: 'wolf' }); send({ t: 'lgsock', k: '__proto__' });
   inv = last(w.out.get(1), 'inv'); assert.deepEqual(inv.lgs, ['berserk', 'phoenix']); assert.equal(inv.stats.lg.berserk, 2);
   send({ t: 'portal', zone: 'd1' }); const { players } = w.sim._dbg, p = [...players.values()][0]; p.invuln = 0; p.hp = 5;
-  const mon = [...p.zone.mons.values()][0]; mon.x = p.x + 1; mon.y = p.y; mon.dmg = 99999; mon.atkT = 0; for (let i = 0; i < 40 && !p.dead && !p.lgShield; i++) w.sim.tick(.05);
+  const { hurtPlayer } = w.sim._dbg; hurtPlayer(p.zone, p, 99999, 1, null);
   assert.ok(!p.dead && p.lgShield > 0, 'Anka ölümü engelledi');
 });
 
@@ -439,5 +439,5 @@ test('v12 İskelet Ordusu: 3 iskelet çağrılır, canavara saldırır, süre bi
   const m = [...z.mons.values()][0]; m.x = p.x + 3; m.y = p.y; m.dmg = 0; const h0 = m.hp; for (let i = 0; i < 60; i++) { m.x = p.x + 3; m.y = p.y; w.sim.tick(.05); }
   assert.ok(m.hp < h0, 'iskeletler vurdu');
   for (let i = 0; i < 420; i++) w.sim.tick(.05); assert.equal(z.allies.length, 0);
-  send({ t: 'skmod', k: 'skeletons', i: 0 }); p.cds = {}; p.lockT = 0; send({ t: 'cast', s: 1, x: p.x + 2, y: p.y }); assert.equal(z.allies.length, 5);
+  p.combatT = 0; send({ t: 'skmod', k: 'skeletons', i: 0 }); p.cds = {}; p.lockT = 0; send({ t: 'cast', s: 1, x: p.x + 2, y: p.y }); assert.equal(z.allies.length, 5);
 });

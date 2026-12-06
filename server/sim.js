@@ -1330,6 +1330,6 @@ function adminMsg(p, m) {
   if (m.t !== 'adm_list') adminMsg(p, { t: 'adm_list' });
 }
 function notifyUpdate(ver, notes) { env.log(`GÜNCELLEME ${ver} yayınlandı`); saveAll(); for (const q of players.values()) send(q, { t: 'update', ver, notes: notes || '' }); }
-return { _dbg: env.debug ? { players, recalc, spawnMon, enterZone } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
+return { _dbg: env.debug ? { players, recalc, spawnMon, enterZone, hurtPlayer } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
 
 }
