@@ -5,7 +5,7 @@ export const PORT = 7777;
 export const MAX_LVL = 150;   // MU tarzı: 150'de Sıfırlama (Reset)
 export const STAT_PER_LVL = 5;
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '9.5.0';
+export const VERSION = '9.6.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -325,6 +325,35 @@ export const JEWELS = {
   rift: { n: 'Diyar Taşı', c: '#d040ff', hex: 0xd040ff, rate: 1 / 380, d: 'Kırık Diyar açar (Yol Taşı). Bosslardan, elitlerden ve Lanet Olayından düşer' },
   creation: { n: 'Yaratılış Mücevheri', c: '#c07aff', hex: 0xc07aff, rate: 1 / 420, d: '2. ve 3. seviye kanat yapımı' },
 };
+// Bileşenler (Grim Dawn): canavarlardan düşer, uygun yuvadaki eşyaya kalıcı eklenir (eşya başına 1; yenisi eskisinin yerini alır)
+export const COMPS = {
+  scale:  { n: 'Kararmış Pul', c: '#9fb3c8', s: ['chest', 'helm'], b: { armorPct: 8, hp: 40 }, rate: 1 / 160 },
+  fang:   { n: 'Kan Dişi', c: '#e0533d', s: ['weapon'], b: { dmgPct: 10, lifeSteal: 1 }, rate: 1 / 170 },
+  ember:  { n: 'Kor Taşı', c: '#ff8a2a', s: ['weapon', 'gloves'], b: { critDmg: 18, dmgPct: 4 }, rate: 1 / 190 },
+  sinew:  { n: 'Gerilmiş Sinir', c: '#d8c08a', s: ['gloves', 'boots'], b: { asPct: 6, msPct: 4 }, rate: 1 / 180 },
+  rune:   { n: 'Mühür Rünü', c: '#8c7aff', s: ['amulet', 'ring', 'helm'], b: { cdr: 5, resRegen: 2 }, rate: 1 / 220 },
+  marrow: { n: 'Kemik İliği', c: '#e8e0c8', s: ['chest', 'boots'], b: { hpPct: 6, hpRegen: 6 }, rate: 1 / 200 },
+  hex:    { n: 'Lanet Düğümü', c: '#7aff3a', s: ['amulet', 'ring'], b: { eliteDmg: 12, crit: 2 }, rate: 1 / 240 },
+  ward:   { n: 'Koruyucu Mühür', c: '#7fd4ff', s: ['helm', 'gloves'], b: { dmgRed: 3, armor: 25 }, rate: 1 / 260 },
+};
+export const compOk = (k, it) => !!(COMPS[k] && it && COMPS[k].s.includes(it.slot === 'ring1' || it.slot === 'ring2' ? 'ring' : it.slot));
+// Adanmışlık (Grim Dawn devotion): seviye ve boss zaferleriyle puan; takımyıldızı tamamlanınca bonus, üst kademe için toplam harcama şartı
+export const DEVOTION = {
+  crow:   { n: 'Karga', need: 0, cost: 3, b: { dmgPct: 8 } },
+  hound:  { n: 'Tazı', need: 0, cost: 3, b: { armorPct: 10 } },
+  viper:  { n: 'Engerek', need: 0, cost: 3, b: { crit: 3 } },
+  falcon: { n: 'Doğan', need: 6, cost: 4, b: { asPct: 8, msPct: 4 } },
+  tortoise: { n: 'Kaplumbağa', need: 6, cost: 4, b: { hpPct: 10, hpRegen: 5 } },
+  lotus:  { n: 'Lotus', need: 6, cost: 4, b: { cdr: 6, resRegen: 2 } },
+  wolf:   { n: 'Kurt Sürüsü', need: 14, cost: 5, b: { dmgPct: 14, lifeSteal: 1 } },
+  bear:   { n: 'Ayı', need: 14, cost: 5, b: { dmgRed: 4, hpPct: 8 } },
+  dragon: { n: 'Ejder', need: 24, cost: 6, b: { dmgPct: 18, critDmg: 25 } },
+  titan:  { n: 'Titan', need: 24, cost: 6, b: { hpPct: 15, armorPct: 15 } },
+  reaper: { n: 'Orakçı', need: 34, cost: 7, b: { eliteDmg: 25, crit: 4 } },
+};
+export const devPts = ch => Math.min(50, Math.floor((ch.lvl || 1) / 5) + Math.min(20, Math.floor((ch.bossKills || 0) / 3)) + (ch.resets || 0) * 2);
+export const devSpent = dev => Object.keys(dev || {}).reduce((a, k) => a + (DEVOTION[k] ? DEVOTION[k].cost : 0), 0);
+export const bonusText = b => Object.entries(b).map(([k, v]) => ({ dmgPct: `+%${v} Hasar`, armorPct: `+%${v} Zırh`, hpPct: `+%${v} Can`, asPct: `+%${v} Saldırı Hızı`, msPct: `+%${v} Hareket`, crit: `+%${v} Kritik`, critDmg: `+%${v} Kritik Hasarı`, lifeSteal: `+%${v} Can Çalma`, cdr: `-%${v} Bekleme`, resRegen: `+${v} Kaynak/sn`, hpRegen: `+${v} Can/sn`, hp: `+${v} Can`, eliteDmg: `+%${v} Elit Hasarı`, dmgRed: `+%${v} Hasar Azaltma`, armor: `+${v} Zırh` })[k] || k).join(', ');
 // +seviye çarpanı (MU gibi +10 sonrası büyük sıçrama)
 export const UP_MUL = [1, 1.07, 1.14, 1.22, 1.3, 1.39, 1.49, 1.61, 1.74, 1.89, 2.08, 2.3, 2.55, 2.85, 3.2, 3.6];
 export const MAX_UP = 15;
@@ -454,6 +483,9 @@ export function computeStats(ch) {
   }
   // set bonusları
   let armorPas = 0;
+  const addB = b => { for (const [a, v] of Object.entries(b)) { if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else if (a === 'hp') s.maxHp += v; else s[a] += v; } };
+  for (const sl of SLOTS) { const it = ch.eq && ch.eq[sl]; if (it && it.comp && COMPS[it.comp]) addB(COMPS[it.comp].b); }
+  for (const k in (ch.dev || {})) if (DEVOTION[k]) addB(DEVOTION[k].b);
   for (const [k, n] of Object.entries(setCounts(ch.eq))) { const S = SETS[k]; if (!S) continue; for (const need of [2, 3, 5]) if (n >= need) for (const [a, v] of Object.entries(S.b[need])) {
     if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else s[a] += v; } }
   // pasif beceriler

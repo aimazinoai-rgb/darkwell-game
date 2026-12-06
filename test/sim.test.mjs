@@ -275,3 +275,19 @@ test('her boss kendi özel mekaniğini kullanır ve çökmez', () => {
     assert.ok(says >= 1, type + ' konuşmalı/mekanik kullanmalı'); assert.ok(b.alive);
   }
 });
+
+test('bileşen uygun yuvaya takılır ve hasar verir; adanmışlık şart ve puanla sınırlıdır', () => {
+  const w = world(), send = o => w.sim.message(2, JSON.stringify(o));
+  w.join(1, { name: 'Usta', pass: '1234', cls: 'barb', race: 'orc' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.usta); sv.lvl = 30; sv.cp = { fang: 1, sinew: 1, __proto__x: 1 }; w.saves.usta = JSON.stringify(sv);
+  w.join(2, { name: 'Usta', pass: '1234' });
+  const d0 = last(w.out.get(2), 'inv').stats.dmgPct;
+  send({ t: 'comp', c: 'sinew', eq: 'weapon' }); assert.equal(last(w.out.get(2), 'inv').eq.weapon.comp, undefined);
+  send({ t: 'comp', c: '__proto__', eq: 'weapon' });
+  send({ t: 'comp', c: 'fang', eq: 'weapon' });
+  let inv = last(w.out.get(2), 'inv'); assert.equal(inv.eq.weapon.comp, 'fang'); assert.equal(inv.cp.fang, 0); assert.ok(inv.stats.dmgPct >= d0 + 10);
+  assert.equal(inv.devPts, 6);
+  send({ t: 'devote', k: 'falcon' }); send({ t: 'devote', k: 'crow' }); send({ t: 'devote', k: 'hound' }); send({ t: 'devote', k: 'falcon' }); send({ t: 'devote', k: 'constructor' });
+  inv = last(w.out.get(2), 'inv'); assert.deepEqual(Object.keys(inv.dev).sort(), ['crow', 'hound']);
+  w.sim.close(2); const s2 = JSON.parse(w.saves.usta); assert.equal(s2.eq.weapon.comp, 'fang'); assert.ok(s2.dev.crow);
+});

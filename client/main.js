@@ -386,6 +386,7 @@ class Game {
     } else if (d.kind === 'gold') { const gm = new THREE.MeshStandardMaterial({ color: 0xffc830, metalness: .9, roughness: .3, emissive: 0x442200 }); for (let i = 0; i < 3 + Math.min(4, d.amt / 50 | 0); i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .04, 10), gm); c.position.set((Math.random() - .5) * .4, .03 + i * .03, (Math.random() - .5) * .4); g.add(c); } }
     else if (d.kind === 'jewel') { const J = D.JEWELS[d.j], m = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), new THREE.MeshStandardMaterial({ color: J.hex, emissive: J.hex, emissiveIntensity: 1.6, metalness: .3, roughness: .15 })); m.scale.y = 1.4; m.position.y = .4; g.add(m); g.userData.gem = m;
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .25, 4, 8, 1, true), new THREE.MeshBasicMaterial({ color: J.hex, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 2; g.add(beam); this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, J.hex, 4, 8, .8); }
+    else if (d.kind === 'comp') { const hx = parseInt(D.COMPS[d.c].c.slice(1), 16), m = new THREE.Mesh(new THREE.DodecahedronGeometry(.16, 0), new THREE.MeshStandardMaterial({ color: hx, emissive: hx, emissiveIntensity: 1.1, metalness: .5, roughness: .35 })); m.position.y = .35; g.add(m); g.userData.gem = m; this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, hx, 3, 6, .6); }
     else if (d.kind === 'orb') { /* Diablo can küresi: koyu kırmızı cam, içte parlayan çekirdek (düz turuncu top değil) */ const o = new THREE.Mesh(new THREE.SphereGeometry(.17, 18, 14), new THREE.MeshStandardMaterial({ color: 0x5a0606, emissive: 0x8a0a0a, emissiveIntensity: .6, roughness: .08, metalness: .2, transparent: true, opacity: .85 })); const core = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3020, toneMapped: true })); o.add(core); o.position.y = .5; g.add(o); g.userData.gem = o; }
     else { const b = new THREE.Mesh(new THREE.CylinderGeometry(.1, .14, .3, 8), new THREE.MeshStandardMaterial({ color: 0xcc1010, emissive: 0x880000, roughness: .2 })); b.position.y = .2; g.add(b); }
     g.userData.t = 0; this.scene.add(g); this.drops.set(d.id, { d, mesh: g });
@@ -681,9 +682,9 @@ class Game {
     this.labelRects = []; c.font = '12px Georgia';
     const placed = [];
     for (const o of this.drops.values()) {
-      if (o.d.kind !== 'item' && o.d.kind !== 'jewel') continue; const p = this.proj(o.d.x, .8, o.d.y); if (!p.ok || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
-      const isJ = o.d.kind === 'jewel', col = isJ ? D.JEWELS[o.d.j].c : o.d.item.set ? D.SET_COLOR : o.d.item.exc ? D.EXC_COLOR : D.RARITY[o.d.item.rarity].color, rar = isJ ? 3 : o.d.item.exc ? 3 : o.d.item.rarity;
-      const txt = isJ ? D.JEWELS[o.d.j].n : D.itemTitle(o.d.item), w = c.measureText(txt).width + 12, h = 18; let y = p.y - 12;
+      if (o.d.kind !== 'item' && o.d.kind !== 'jewel' && o.d.kind !== 'comp') continue; const p = this.proj(o.d.x, .8, o.d.y); if (!p.ok || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
+      const isC = o.d.kind === 'comp', isJ = o.d.kind === 'jewel' || isC, col = isC ? D.COMPS[o.d.c].c : isJ ? D.JEWELS[o.d.j].c : o.d.item.set ? D.SET_COLOR : o.d.item.exc ? D.EXC_COLOR : D.RARITY[o.d.item.rarity].color, rar = isJ ? 3 : o.d.item.exc ? 3 : o.d.item.rarity;
+      const txt = isC ? D.COMPS[o.d.c].n : isJ ? D.JEWELS[o.d.j].n : D.itemTitle(o.d.item), w = c.measureText(txt).width + 12, h = 18; let y = p.y - 12;
       for (let k = 0; k < 8; k++) { if (placed.some(r => Math.abs(r.x - p.x) < (r.w + w) / 2 && Math.abs(r.y - y) < h)) y -= h + 1; else break; }
       placed.push({ x: p.x, y, w }); const r = { x: p.x - w / 2, y: y - h / 2, w, h, tg: { kind: 'drop', id: o.d.id } };
       const hov = this.mouse.x >= r.x && this.mouse.x <= r.x + r.w && this.mouse.y >= r.y && this.mouse.y <= r.y + r.h;
