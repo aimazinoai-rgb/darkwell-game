@@ -7,7 +7,7 @@ export const STAT_PER_LVL = 5;
 export const SHRINES = { fury: { n: 'Öfke Tapınağı', c: '#ff5030', b: { dmgPct: 40 } }, swift: { n: 'Rüzgâr Tapınağı', c: '#60e0ff', b: { moveSpeed: 30, atkSpd: 20 } }, iron: { n: 'Demir Tapınağı', c: '#c0c8d0', b: { armorPct: 60 } }, blood: { n: 'Kan Tapınağı', c: '#c01040', b: { lifeSteal: 5 } } };
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '9.9.0';
+export const VERSION = '10.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -68,14 +68,14 @@ export const SKILLS = {
   teleport:   { name: 'Işınlanma', icon: '✨', type: 'blink', range: 11, cost: 12, cd: 4, unlock: 8, color: 0xaa88ff, snd: 'blink', desc: 'Anında hedef noktaya ışınlan.' },
   meteor:     { name: 'Meteor', icon: '🌠', type: 'ground', range: 16, radius: 4.5, dmg: 3.2, delay: 1.0, cost: 45, cd: 12, unlock: 15, color: 0xff3300, snd: 'meteor', burn: { dur: 3, pct: .4 }, desc: 'Gökten meteor indirir, yere ateş bırakır.' },
   // İblis Avcısı
-  arrow:      { basic: 1, name: 'Delici Ok', icon: '🏹', type: 'proj', speed: 30, dmg: 0.81, gen: 6, pierce: 1, unlock: 1, color: 0xffe0a0, snd: 'arrow', size: .25, desc: 'Bir düşmanı delip geçen ok. Odak üretir.' },
-  multishot:  { name: 'Çoklu Atış', icon: '🎯', type: 'proj', speed: 28, dmg: 0.25, count: 5, spread: .55, cost: 20, unlock: 3, color: 0xffd080, snd: 'multishot', size: .25, desc: 'Yelpaze şeklinde 5 ok.' },
+  arrow:      { basic: 1, name: 'Delici Ok', icon: '🏹', type: 'proj', speed: 30, dmg: 1.0, gen: 6, pierce: 2, unlock: 1, color: 0xffe0a0, snd: 'arrow', size: .25, desc: 'Bir düşmanı delip geçen ok. Odak üretir.' },
+  multishot:  { name: 'Çoklu Atış', icon: '🎯', type: 'proj', speed: 28, dmg: 0.42, pierce: 1, count: 5, spread: .55, cost: 12, unlock: 3, color: 0xffd080, snd: 'multishot', size: .25, desc: 'Yelpaze şeklinde 5 ok.' },
   vault:      { name: 'Takla', icon: '💨', type: 'dash', range: 7, cost: 8, cd: 3, unlock: 8, color: 0xcccccc, snd: 'dash', desc: 'Hızla yuvarlanıp kaç.' },
   trap:       { name: 'Bomba Tuzağı', icon: '💣', type: 'trap', range: 12, radius: 3.4, dmg: 3, delay: .8, cost: 22, cd: 2.5, unlock: 15, color: 0xff8822, snd: 'trap', desc: 'Kurulup patlayan tuzak.' },
   rain:       { name: 'Ok Yağmuru', icon: '🌧️', type: 'cloud', range: 16, radius: 5, dmg: 1.41, dur: 4, tick: .5, cost: 40, cd: 15, unlock: 15, color: 0xffd9a0, snd: 'rain', desc: 'Bölgeye 4 sn ok yağdırır.' },
   // Veba Şövalyesi
   rotblade:   { basic: 1, name: 'Çürük Kılıç', icon: '🗡️', type: 'melee', range: 2.7, arc: 2.0, dmg: 1.15, gen: 8, unlock: 1, color: 0x88ff44, snd: 'swing', poison: { dur: 3, pct: .3 }, desc: 'Vurur ve zehirler.' },
-  cloud:      { name: 'Veba Bulutu', icon: '☣️', type: 'cloud', range: 13, radius: 3.8, dmg: 0.62, dur: 6, tick: .5, cost: 22, cd: 3, unlock: 3, color: 0x77dd33, snd: 'poison', slow: { pct: 25, dur: 1 }, desc: 'Zehirli bulut: sürekli hasar ve yavaşlatma.' },
+  cloud:      { name: 'Veba Bulutu', icon: '☣️', type: 'cloud', range: 13, radius: 3.8, dmg: 0.55, dur: 6, tick: .5, cost: 22, cd: 3, unlock: 3, color: 0x77dd33, snd: 'poison', slow: { pct: 25, dur: 1 }, desc: 'Zehirli bulut: sürekli hasar ve yavaşlatma.' },
   shieldbash: { name: 'Kalkan Darbesi', icon: '🛡️', type: 'melee', range: 3.2, arc: 1.4, dmg: 7.8, cost: 15, cd: 4, unlock: 8, color: 0xccff88, snd: 'bash', stun: 1.2, desc: 'Ağır darbe, uzun sersemletme.' },
   shroud:     { name: 'Ölüm Örtüsü', icon: '💀', type: 'buff', cd: 20, unlock: 8, color: 0x55ff33, snd: 'shroud', buff: { dur: 8, armorPct: 50, lifeSteal: 8 }, desc: '8 sn +%50 zırh, +%8 can çalma.' },
   pestilence: { name: 'Salgın', icon: '🦠', type: 'nova', radius: 8, dmg: 4.2, cost: 45, cd: 22, unlock: 15, color: 0x66ff22, snd: 'pestilence', poison: { dur: 5, pct: 1.2 }, desc: 'Dev zehir dalgası, ağır zehir bırakır.' },
@@ -500,13 +500,13 @@ export function computeStats(ch) {
   s.maxHp = Math.round(s.maxHp * hpMul); s.armor = Math.round(s.armor);
   s.moveSpeed = C.speed * (1 + msPct / 100); s.atkSpd = C.atkSpd * (1 + asPct / 100);
   s.cdr = Math.min(60, s.cdr); s.crit = Math.min(75, s.crit);
-  s.dmg = [Math.round(s.dmg[0] + s.statDmg), Math.round(s.dmg[1] + s.statDmg)]; s.maxRes = Math.round(s.maxRes * (1 + resPct / 100)); s.absorb = Math.min(60, s.absorb); s.dodge = Math.min(40, s.dodge); s.dmgRed = Math.min(30, s.dmgRed) + ({ barb: 20, plague: 15, hunter: 5 }[ch.cls] || 0); /* D4 gibi: yakın dövüşçüler doğuştan dayanıklı */
+  s.dmg = [Math.round(s.dmg[0] + s.statDmg), Math.round(s.dmg[1] + s.statDmg)]; s.maxRes = Math.round(s.maxRes * (1 + resPct / 100)); s.absorb = Math.min(60, s.absorb); s.dodge = Math.min(40, s.dodge); s.dmgRed = Math.min(30, s.dmgRed) + ({ barb: 20, plague: 15, hunter: 12, sorc: 5 }[ch.cls] || 0); /* D4 gibi: yakın dövüşçüler doğuştan dayanıklı */
   s.power = Math.round(((s.dmg[0] + s.dmg[1]) / 2) * (1 + s.dmgPct / 100) * (1 + s.crit / 100 * s.critDmg / 100) * s.atkSpd);
   return s;
 }
 export function dmgReduction(armor, lvl) { return armor / (armor + 40 + lvl * 25); }
 // Canavar canı oyuncu hasarıyla birlikte büyür: sıradan canavar ≈3-5 vuruş, güçlü ≈6-10, elit ≈15+ (MU / Grim Dawn hissi)
-export function monsterLevelScale(lvl) { const l = lvl - 1; return { hp: 1.6 * (1 + l * .25 + l * l * .012) * Math.min(1, .6 + l * .045), dmg: 1 + l * .2 }; }
+export function monsterLevelScale(lvl) { const l = lvl - 1; return { hp: 1.6 * (1 + l * .25 + l * l * .012) * Math.min(1, .6 + l * .045), dmg: (1 + l * .2) * Math.min(1, .4 + l * .04) }; } // v10: ilk 15 seviyede yumuşak giriş
 
 // Kırık Diyar (Grim Dawn: Shattered Realm / D3: Rift) — sonsuz seviye, süre, bekçi boss
 export const RIFT_BOSSES = ['butcher', 'bonequeen', 'azgarath', 'frostking', 'mushking', 'ashdragon', 'warlord'];

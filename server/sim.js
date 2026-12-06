@@ -55,7 +55,7 @@ function send(p, o) { env.send(p.conn, typeof o === 'string' ? o : JSON.stringif
 
 // ---------------- Canavarlar ----------------
 /** MU tarzı bölge seviyesi: Ovalar'da kasabadan uzaklaştıkça canavar seviyesi artar (≈1 … 70) */
-function wildsLevel(z, x, y) { const d = Math.hypot(x - z.spawn.x, y - z.spawn.y) / TILE; return Math.max(1, Math.min(70, Math.round(2 + d * 1.25))); }
+function wildsLevel(z, x, y) { const d = Math.hypot(x - z.spawn.x, y - z.spawn.y) / TILE; return Math.max(1, Math.min(40, Math.round(1 + d * .6))); } // v10: kapı ağzı Sv3-5, en uç ~35 (eskiden kapıda Sv11)
 function zoneLevel(z) {
   let mx = 1; for (const p of z.players) mx = Math.max(mx, p.lvl);
   if (z.def.type === 'dungeon') mx = Math.max(mx, z.def.minLvl) + z.tier * 2;
@@ -261,8 +261,8 @@ function monsterTick(z, m, dt) {
   if (!m.fled && !m.elite && !def.boss && (def.proj || def.hitrun || R() < .004) && m.hp < m.mhp * .25) { m.fled = true; m.fleeT = 2.2; bark(z, m, 'flee', .7); fx(z, { k: 'snd', n: 'mgrowl', x: m.x, y: m.y }); return; }
   // YZ: çevik canavarlar üzerine gelen mermiden yana sıçrar
   if (AGILE.has(m.type) || m.elite) { m.dgT = (m.dgT || 0) - dt; if (m.dgT <= 0) for (const pr of z.projs) { if (pr.from !== 'p') continue; const rx = m.x - pr.x, ry = m.y - pr.y, rd = Math.hypot(rx, ry), sp = Math.hypot(pr.vx, pr.vy) || 1; if (rd > 5 || (rx * pr.vx + ry * pr.vy) / (rd * sp) < .85) continue;
-      if (R() < (m.elite ? .35 : .55)) { const sd = R() < .5 ? 1 : -1, nx = -pr.vy / sp * sd, ny = pr.vx / sp * sd; m.charge = { vx: nx * 11, vy: ny * 11, t: .2, hit: new Set(), soft: 1 }; fx(z, { k: 'atk', id: m.id }); }
-      m.dgT = 2.2 + R(); break; } if (m.dgT <= 0) m.dgT = .25; } // mermi yoksa her karede taramasın
+      if (R() < (m.elite ? .2 : .3)) { const sd = R() < .5 ? 1 : -1, nx = -pr.vy / sp * sd, ny = pr.vx / sp * sd; m.charge = { vx: nx * 11, vy: ny * 11, t: .2, hit: new Set(), soft: 1 }; fx(z, { k: 'atk', id: m.id }); }
+      m.dgT = 3.5 + R(); break; } if (m.dgT <= 0) m.dgT = .25; } // mermi yoksa her karede taramasın
   // YZ: sıçrayan yakın dövüşçüler aradaki mesafeyi atlayarak kapatır (uyarı çizgisi ile)
   if (LEAP.has(m.type) && !def.proj && td > 4 && td < 9 && (m.lpT = (m.lpT ?? 2 + R() * 3) - dt) <= 0 && los(z, m, tgt)) { m.lpT = 6 + R() * 3; const la = a, ll = Math.min(td - .8, 8);
     fx(z, { k: 'line', x: m.x, y: m.y, a: la, l: ll, t: .45 }); fx(z, { k: 'atk', id: m.id }); bark(z, m, 'aggro', .4); m.stunT = .45;

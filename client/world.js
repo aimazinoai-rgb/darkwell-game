@@ -8,6 +8,24 @@ import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit } fr
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05'],
   d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08'], d2: ['red_laterite_soil_stones', 'aerial_rocks_04', 'rock_boulder_dry'], d3: ['snow_02', 'aerial_rocks_02', 'coast_sand_rocks_02'], d4: ['forest_ground_04', 'rocks_ground_05', 'dirt_floor'], d5: ['aerial_rocks_04', 'rock_face_03', 'rock_boulder_dry'] };
 const PBR_WALL = { d0: ['dark_brick_wall', 'broken_brick_wall', 'castle_brick_07', 'japanese_stone_wall'], d1: ['castle_wall_slates', 'brick_wall_10', 'rough_block_wall', 'white_sandstone_bricks'], d2: ['rock_wall_08', 'rock_face_03', 'rock_boulder_dry'], d3: ['rock_wall_10', 'aerial_rocks_02', 'rock_boulder_dry'], d4: ['rock_face_03', 'rocks_ground_05', 'japanese_stone_wall'], d5: ['rock_wall_08', 'rock_face_03', 'large_sandstone_blocks'] };
+/** v10 kesit (Diablo IV / Grim Dawn tarzı): duvarlar hiç hareket etmez; oyuncuyla kamera arasındaki kısım piksel düzeyinde noktalı şeffaflaşır */
+const CUT = { value: new THREE.Vector3(0, -999, 0) };
+function addCut(mat, rock) {
+  if (!mat || mat.userData.cut) return; mat.userData.cut = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r); sh.uniforms.uCut = CUT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW;').replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 cw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        cw = instanceMatrix * cw;
+      #endif
+      vCutW = (modelMatrix * cw).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW; uniform vec3 uCut;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      { float dz = vCutW.z - uCut.z, dx = abs(vCutW.x - uCut.x);
+        float a = ${rock ? 'smoothstep(-.6, .4, dz) * (1. - smoothstep(8., 9.5, dz)) * (1. - smoothstep(2.2 + dz * .4, 3.2 + dz * .4, dx))' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx))'} * smoothstep(.25, .7, vCutW.y) * .88;
+        float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+        if (n < a) discard; }`); };
+  mat.customProgramCacheKey = () => pk() + '|cut' + (rock ? 'r' : 'w'); mat.needsUpdate = true;
+}
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
 function splat(mat, t2) {
   for (const k of ['map', 'normalMap']) if (t2[k]) t2[k].repeat.set(2, 2);
@@ -101,6 +119,7 @@ const THEMES = {
 export class World {
   static triFail = false;
   constructor(scene) { this.scene = scene; this.root = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
+  applyCut() { for (const W of this.walls || []) for (const im of W.ims) if (!im.userData.shadowProxy) [].concat(im.material).forEach(m => addCut(m, W.rock)); }
   build(z, q, renderer) {
     this.texP = [];
     this.dispose(); this.q = q; this.z = z;
@@ -337,7 +356,7 @@ export class World {
   }
   update(dt, px, pz, fx) {
     this.t += dt; const t = this.t;
-    if (!this._cT || t - this._cT > .1) { this._cT = t; this.cutaway(px, pz); } this.wallAnim(dt);
+    CUT.value.set(px, 0, pz);
     this.sun.position.set(px - 18, 40, pz + 22); this.sun.target.position.set(px, 0, pz);
     this.torch.position.set(px, 3.2, pz); this.torch.intensity = 30 + Math.sin(t * 9) * 2 + Math.sin(t * 23) * 1.5;
     if (this.lava) this.lava.offset.set(t * .02, t * .015);

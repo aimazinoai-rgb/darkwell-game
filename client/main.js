@@ -183,7 +183,7 @@ class Game {
     for (const e of this.ents.values()) this.scene.remove(e.mesh); this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
     $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; this.zoneReady = true; this.fx.clear(); this.nums = [];
-    this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
+    this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     $('#zname').textContent = z.name; $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
     this.sound.weather(false); this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .55 : z.type === 'town' ? .15 : .22);
     this.sound.play('portal');
