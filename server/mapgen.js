@@ -172,9 +172,14 @@ function dressDungeon(def, m, order) {
     if (r !== start && r !== boss && R() < .4) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'chest', x, y, true, { r: R() * 6.28 }); }
     if (r !== start && r !== boss) for (let k = 0, n = 2 + ((R() * 3) | 0); k < n; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'urn', x + (R() - .5) * .5, y + (R() - .5) * .5, false, { r: R() * 6.28 }); } // kırılabilir küpler (Grim Dawn)
   }
+  // v9.8 oda olayları (Diablo/Grim Dawn): tapınak, pusu, şampiyon, hazine kasası — her zindan farklı akar
+  const mids = order.filter(r => r !== start && r !== boss).sort(() => R() - .5);
+  mids.forEach((r, i) => { r.kind = i < 2 ? 'shrine' : i < 4 ? 'ambush' : i < 5 ? 'champion' : i < 6 && R() < .6 ? 'vault' : '';
+    if (r.kind === 'shrine' && WALK(get(m, r.cx, r.cy))) prop(m, 'shrine', r.cx, r.cy, true, { s: pick3(['fury', 'swift', 'iron', 'blood']) });
+    if (r.kind === 'vault') for (const dx of [-1, 1]) if (WALK(get(m, r.cx + dx, r.cy))) prop(m, 'chest', r.cx + dx, r.cy, true, { ev: 1, r: 0 }); });
   prop(m, 'exitportal', start.cx, start.cy - 2, true);
   m.spawn = { x: W(start.cx), y: W(start.cy) };
-  m.rooms = order.map(r => ({ x: W(r.x), y: W(r.y), w: r.w * TILE, h: r.h * TILE, cx: W(r.cx), cy: W(r.cy) }));
+  m.rooms = order.map(r => ({ x: W(r.x), y: W(r.y), w: r.w * TILE, h: r.h * TILE, cx: W(r.cx), cy: W(r.cy), kind: r.kind || '' }));
   m.bossRoom = m.rooms[m.rooms.length - 1];
   return m;
 }

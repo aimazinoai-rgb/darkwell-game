@@ -161,6 +161,8 @@ function populateDungeon(z, creator) {
   z.rooms.forEach((r, i) => {
     if (i === 0) return;
     if (r === z.bossRoom) { spawnMon(z, z.def.boss, r.cx, r.cy, lvl + 1); return; }
+    if (r.kind === 'ambush') { r.ambush = 1; return; } // oyuncu girince dört yandan saldırırlar
+    if (r.kind === 'champion') { const c = spawnMon(z, D.pick(z.def.pool), r.cx, r.cy, lvl + 2, 2, [D.pick(Object.keys(D.ELITE_AFFIX))], { golden: true }); if (c) c.noRespawn = 1; }
     const packs = 2 + ((R() * 2.5) | 0);
     for (let k = 0; k < packs; k++) {
       const x = r.x + 2 + R() * (r.w - 4), y = r.y + 2 + R() * (r.h - 4);
@@ -653,6 +655,9 @@ function landSpot(z, p, gx, gy) {
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
 
 function zoneTick(z, dt) {
+  if (z.rooms) for (const r of z.rooms) if (r.ambush) for (const p of z.players) if (!p.dead && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) {
+    r.ambush = 0; const lv = zoneLevel(z); for (let k = 0; k < 3 + Math.min(2, z.tier); k++) { const a = k * 2.1 + R(), x = r.cx + Math.cos(a) * r.w * .35, y = r.cy + Math.sin(a) * r.h * .35; if (canStand(z, x, y)) spawnPack(z, x, y, lv, k === 0 ? 1 : 0); }
+    for (const q of z.players) send(q, { t: 'msg', text: '⚠️ Pusu!', c: '#ff6040', big: 1 }); break; }
   // oyuncular
   for (const p of z.players) {
     if (p.dead) { p.deathT -= dt; if (p.deathT <= 0) respawn(p); continue; }
@@ -978,6 +983,8 @@ function onMessage(p, m) {
           for (let i = 0; i < n; i++) addDrop(z, q, { kind: 'item', item: D.genItem(lv, Math.max(pr.ev ? 2 : 1, D.rollRarity(q.stats.magicFind + (pr.ev ? 150 : 50), z.tier))), x: pr.x + D.rnd(-2, 2), y: pr.y + D.rnd(.8, 2.2) });
           if (pr.ev && R() < .6) addDrop(z, q, { kind: 'jewel', j: 'rift', x: pr.x + D.rnd(-1, 1), y: pr.y + 2 });
         }
+      } else if (pr.k === 'shrine' && !z.opened.has(pr.i) && Object.hasOwn(D.SHRINES, pr.s)) { const S = D.SHRINES[pr.s]; z.opened.add(pr.i); fx(z, { k: 'shrine', i: pr.i, x: pr.x, y: pr.y, c: S.c });
+        for (const q of z.players) if (!q.dead && dist(q, pr) < 30) { addBuff(q, { id: 'shrine', dur: 60, ...S.b }); recalc(q); send(q, { t: 'msg', text: `✨ ${S.n}: ${D.bonusText(S.b.moveSpeed ? { msPct: S.b.moveSpeed, asPct: S.b.atkSpd } : S.b)} (60 sn)`, c: S.c, big: 1 }); }
       } else if (pr.k === 'portal' || pr.k === 'exitportal') { p.ret = null; enterZone(p, 'town'); }
       else if (pr.k === 'evportal' && DS.state === 'open') { if (p.lvl < 8 && !p.resets) { send(p, { t: 'msg', text: 'Şeytan Meydanı için en az 8. seviye gerekli', c: '#f88' }); return; } enterZone(p, 'ds'); send(p, { t: 'msg', text: `Şeytan Meydanı ${Math.ceil(DS.t)} sn sonra başlıyor!`, c: '#ff6040', big: 1 }); }
       break;

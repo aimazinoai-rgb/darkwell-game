@@ -4,6 +4,7 @@ export const TICK = 20;         // sunucu simülasyon hızı (Hz)
 export const PORT = 7777;
 export const MAX_LVL = 150;   // MU tarzı: 150'de Sıfırlama (Reset)
 export const STAT_PER_LVL = 5;
+export const SHRINES = { fury: { n: 'Öfke Tapınağı', c: '#ff5030', b: { dmgPct: 40 } }, swift: { n: 'Rüzgâr Tapınağı', c: '#60e0ff', b: { moveSpeed: 30, atkSpd: 20 } }, iron: { n: 'Demir Tapınağı', c: '#c0c8d0', b: { armorPct: 60 } }, blood: { n: 'Kan Tapınağı', c: '#c01040', b: { lifeSteal: 5 } } };
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
 export const VERSION = '9.6.1';

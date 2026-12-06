@@ -302,3 +302,15 @@ test('profil kasası: kasabada koy/al, kayıtta kalır, kötü indeks bozmaz', (
   assert.equal(last(w.out.get(2), 'inv').stash[0].id, id);
   send(2, { t: 'stash_take', i: 0 }); inv = last(w.out.get(2), 'inv'); assert.equal(inv.stash.length, 0); assert.equal(inv.inv[0].id, id);
 });
+
+test('zindan odaları: tapınak bulunur ve buff verir', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Kasif', pass: '1234', cls: 'hunter', race: 'elf' });
+  let found = 0;
+  for (let n = 0; n < 6 && !found; n++) { send({ t: 'portal', zone: 'town' }); send({ t: 'portal', zone: 'd1' }); w.sim.tick(.05);
+    const props = (last(w.out.get(1), 'zone') || {}).props || [];
+    const sh = props.find(p => p.k === 'shrine'); if (!sh) continue; found = 1;
+    send({ t: 'dbg_tp', x: sh.x, y: sh.y + 1 }); send({ t: 'use', i: sh.i }); w.sim.tick(.05);
+    assert.ok(w.out.get(1).some(m => m.t === 'msg' && /Tapına/.test(m.text))); }
+  assert.ok(found, 'tapınak bulunamadı');
+});

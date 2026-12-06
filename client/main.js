@@ -290,6 +290,7 @@ class Game {
       case 'buff': if (E) { fx.emit(E.x, .2, E.y, { n: 50, c: f.c, sp: 1.5, up: 4, life: .9, s: .35, spread: 1.2 }); fx.ring(E.x, E.y, 2.5, f.c, .6); } break;
       case 'bolt': fx.bolt(f.x, f.y); S.play('bolt', f.x, f.y); break;
       case 'break': { this.world.breakUrn(f.i); S.play('urnbreak', f.x, f.y, .8); fx.emit(f.x, .5, f.y, { n: 14, f: 13, blend: 'alpha', c: 0x8a6040, sp: 4, up: 5, life: .9, s: .3, grav: -16, drag: .5 }); fx.emit(f.x, .3, f.y, { n: 8, f: 2, blend: 'alpha', c: 0x9a8a70, sp: 1.6, up: 1, life: 1.2, s: .7, a: .45 }); break; }
+      case 'shrine': { const o = this.world.props[f.i]; if (o) { o.p.open = 1; if (o.g.userData.orb) o.g.userData.orb.visible = false; } S.play('legend', f.x, f.y); fx.emit(f.x, 2, f.y, { n: 40, c: parseInt(f.c.slice(1), 16), sp: 3, up: 6, life: 1.2, s: .3, grav: -4 }); break; }
       case 'chest': this.world.openChest(f.i); S.play('chest', f.x, f.y); fx.emit(f.x, 1, f.y, { n: 30, c: 0xffcc44, sp: 2, up: 5, life: 1, s: .25, grav: -6 }); break;
       case 'prop': this.world.addProp(f.p); S.play('portal', f.p.x, f.p.y); break;
       case 'propgone': this.world.removeProp(f.i); break;
@@ -452,7 +453,7 @@ class Game {
   labelAt(x, y) { for (const r of this.labelRects || []) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.tg; return null; }
   propNear(x, y, r) {
     let best = null, bd = r;
-    for (const o of Object.values(this.world.props || {})) { const p = o.p; if (!/^(npc_|waypoint|chest|portal|exitportal|chaosmachine|evportal)/.test(p.k) || (p.k === 'chest' && p.open)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
+    for (const o of Object.values(this.world.props || {})) { const p = o.p; if (!/^(npc_|waypoint|chest|portal|exitportal|chaosmachine|evportal|shrine)/.test(p.k) || ((p.k === 'chest' || p.k === 'shrine') && p.open)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
     return best;
   }
   interact(p) {
