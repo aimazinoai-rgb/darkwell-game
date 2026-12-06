@@ -616,11 +616,13 @@ function addDrop(z, p, d) {
 function addBuff(p, b) { p.buffs = p.buffs.filter(x => x.id !== b.id); p.buffs.push({ ...b, t: b.dur }); recalcMove(p); }
 function recalcMove(p) { p.moveMul = 1 + buffSum(p, 'moveSpeed') / 100; }
 
-function castSkill(p, slot, tx, ty) {
+function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava, bekleme yok, hasar çarpanı)
   const z = p.zone; if (!z || p.dead || z.def.safe) return;
   const key = D.barOf(p, p.cls)[slot]; let sk = SKILLS[key]; if (!sk || sk.type === 'passive' || !(p.skills[key] > 0)) return;
   { const mi = p.mods && p.mods[key], md = mi != null && p.skills[key] >= D.MOD_RANK && D.skillMods(key)[mi]; if (md) sk = D.modSkill(sk, md.fx); }
-  const s = p.stats;
+  const s = p.stats; let rep = null;
+  for (const lk in s.legs) { const LG = D.LEGENDS[lk]; if (LG && LG.sk === key) { if (LG.fx) sk = D.modSkill(sk, LG.fx); if (LG.rep && !echo) rep = LG.rep; } }
+  if (echo) { /* yankı: bedel/bekleme yok */ } else {
   if (slot === 0) { if (p.atkT > 0) return; p.atkT = 1 / (s.atkSpd * (1 + buffSum(p, 'atkSpd') / 100)); }
   else { if ((p.cds[key] || 0) > 0 || p.lockT > 0) return; }
   const free = s.legs.echo && R() < .2;
@@ -628,6 +630,8 @@ function castSkill(p, slot, tx, ty) {
   if (sk.gen) p.res = Math.min(s.maxRes, p.res + sk.gen);
   if (sk.cd) p.cds[key] = sk.cd * (1 - s.cdr / 100);
   if (slot) p.lockT = .25;
+  }
+  if (rep) for (let i = 1; i <= rep.n; i++) later(rep.delay * i, () => { if (p.zone === z && !p.dead) castSkill(p, slot, tx + D.rnd(-(rep.spread || 0), rep.spread || 0), ty + D.rnd(-(rep.spread || 0), rep.spread || 0), rep.mul); });
   p.combatT = 3;
   if (sk.heal) p.hp = Math.min(s.maxHp, p.hp + s.maxHp * sk.heal);
   if (sk.buff && sk.type !== 'buff') addBuff(p, { id: key + '_b', ...sk.buff });
@@ -637,7 +641,7 @@ function castSkill(p, slot, tx, ty) {
   // kombo (Diablo Immortal / Grim Dawn Cadence): temel saldırının her 3. vuruşu %60 daha güçlü ve görsel olarak ayrı
   let fin = 0; if (slot === 0 && sk.basic) { p.combo = ((p.comboT > 0 ? p.combo : 0) || 0) + 1; p.comboT = 2; if (p.combo >= 3) { fin = 1; p.combo = 0; } }
   fx(z, { k: 'cast', id: p.id, s: key, x: p.x, y: p.y, tx: gx, ty: gy, a, fin });
-  const mul = (sk.dmg || 0) * (fin ? 1.6 : 1);
+  const mul = (sk.dmg || 0) * (fin ? 1.6 : 1) * (echo || 1);
   switch (sk.type) {
     case 'melee':
       for (const m of z.mons.values()) {
@@ -784,17 +788,19 @@ function wildsEvent(z, ev, dt, pl, near) {
       if (ev.type === 'goblin') { const g = spawnMon(z, 'ghoul', ev.x, ev.y, lvl, 1, [], { flee: 1, golden: true, noRespawn: 1, nm: '💰 Hazine Goblini', dmg: 0 }); g.hp = g.mhp = g.mhp * 2.5; g.speed = 5.6; ev.ids = [g.id]; msgZone(z, '💰 Goblin kaçıyor!', '#ffd040'); }
       if (ev.type === 'hero') { const nm = D.pick(HERO_NAMES), affs = Object.keys(D.ELITE_AFFIX).sort(() => R() - .5).slice(0, 3), h = spawnMon(z, D.pick(z.def.pool), ev.x, ev.y, lvl + 3, 2, affs, { golden: true, noRespawn: 1, nm: '👑 ' + nm }); h.hp = h.mhp = h.mhp * 2.2; h.aggro = 30; ev.ids = [h.id]; ev.name = nm;
         for (let i = 0; i < 6; i++) { const a = i, x = ev.x + Math.cos(a) * 3, y = ev.y + Math.sin(a) * 3; if (canStand(z, x, y)) { const m = spawnMon(z, D.pick(z.def.pool), x, y, lvl + 1, 0, [], { noRespawn: 1 }); m.aggro = 30; } } msgZone(z, `👑 ${nm}: "Topraklarıma girmeye cüret mi ettin?"`, '#ff8a1a'); }
+      if (ev.type === 'wboss') { const np = pl.filter(p => dist(p, ev) < 40).length, b = spawnMon(z, D.pick(D.RIFT_BOSSES), ev.x, ev.y, lvl + 4, 0, [], { noRespawn: 1, wboss: 1 }); b.nm = '☠ ' + b.def.name + ' (Dünya Bossu)'; b.hp = b.mhp = b.mhp * (1.5 + np * .8); b.size *= 1.3; b.aggro = 40; ev.ids = [b.id]; ev.name = b.nm; msgZone(z, `☠ ${b.def.name} yeryüzüne çıktı!`, '#ff3030'); }
       if (ev.type === 'ritual') { ev.ids = []; for (let i = 0; i < 3; i++) { const a = i * 2.09, x = ev.x + Math.cos(a) * 6, y = ev.y + Math.sin(a) * 6; if (!canStand(z, x, y)) continue; const t = spawnMon(z, 'golem', x, y, lvl, 0, [], { noRespawn: 1, nm: '🕯 Ritüel Totemi', dmg: 0 }); t.speed = 0; t.hp = t.mhp = t.mhp * 1.6; ev.ids.push(t.id); } ev.waveT = 0; msgZone(z, '🕯 Ritüel: 60 sn içinde üç totemi yık!', '#ff6040'); }
     } else if ((ev.t -= dt) <= 0) z.event = null; return; }
   ev.t -= dt; const alive = (ev.ids || []).filter(id => z.mons.has(id));
   if (ev.type === 'ritual') { ev.waveT -= dt; if (ev.waveT <= 0 && alive.length) { ev.waveT = 8; for (let i = 0; i < 4; i++) { const a = R() * 6.28, x = ev.x + Math.cos(a) * 10, y = ev.y + Math.sin(a) * 10; if (canStand(z, x, y)) { const m = spawnMon(z, 'cultist', x, y, lvl, 0, [], { noRespawn: 1 }); m.aggro = 30; } } } }
   ev.w = (ev.ids || []).length - alive.length;
-  if (!alive.length) { msgZone(z, { goblin: '💰 Goblin düştü! Altın yağmuru!', hero: `👑 ${ev.name} yenildi! Ödül sandığı belirdi.`, ritual: '🕯 Ritüel bozuldu! Ödül sandığı belirdi.' }[ev.type], '#80ff80');
+  if (!alive.length) { msgZone(z, { goblin: '💰 Goblin düştü! Altın yağmuru!', hero: `👑 ${ev.name} yenildi! Ödül sandığı belirdi.`, wboss: `☠ ${ev.name} yenildi! Her kahramana efsanevi mücevher!`, ritual: '🕯 Ritüel bozuldu! Ödül sandığı belirdi.' }[ev.type], '#80ff80');
     for (const p of pl) if (dist(p, ev) < 60) qProg(p, { k: 'event' });
-    if (ev.type !== 'goblin') evReward(z, ev, pl, ev.type === 'hero' ? 400 : 250); else for (const p of pl) if (dist(p, ev) < 60) for (let i = 0; i < 6; i++) addDrop(z, p, { kind: 'gold', amt: Math.round((30 + lvl * 15) * (1 + p.stats.goldFind / 100)), x: ev.x + D.rnd(-3, 3), y: ev.y + D.rnd(-3, 3) });
+    if (ev.type === 'wboss') for (const p of pl) if (dist(p, ev) < 60) addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), x: ev.x + D.rnd(-2, 2), y: ev.y + D.rnd(-2, 2) });
+    if (ev.type !== 'goblin') evReward(z, ev, pl, ev.type === 'wboss' ? 800 : ev.type === 'hero' ? 400 : 250); else for (const p of pl) if (dist(p, ev) < 60) for (let i = 0; i < 6; i++) addDrop(z, p, { kind: 'gold', amt: Math.round((30 + lvl * 15) * (1 + p.stats.goldFind / 100)), x: ev.x + D.rnd(-3, 3), y: ev.y + D.rnd(-3, 3) });
     z.event = null; return; }
   if (ev.type === 'goblin') { const g = z.mons.get(alive[0]); if (g) { ev.x = g.x; ev.y = g.y; } }
-  if (ev.t <= 0) { for (const id of alive) { const m = z.mons.get(id); if (m && ev.type === 'goblin') { z.mons.delete(id); fx(z, { k: 'gone', id }); } } msgZone(z, { goblin: '💨 Goblin bir portaldan kaçtı…', hero: 'Kahraman gölgelere çekildi.', ritual: '🕯 Ritüel tamamlandı… lanet yayılıyor.' }[ev.type], '#999'); z.event = null; }
+  if (ev.t <= 0) { for (const id of alive) { const m = z.mons.get(id); if (m && ev.type === 'goblin') { z.mons.delete(id); fx(z, { k: 'gone', id }); } } msgZone(z, { goblin: '💨 Goblin bir portaldan kaçtı…', hero: 'Kahraman gölgelere çekildi.', wboss: 'Dünya Bossu yeraltına geri çekildi.', ritual: '🕯 Ritüel tamamlandı… lanet yayılıyor.' }[ev.type], '#999'); z.event = null; }
 }
 function wildsTick(z, dt) {
   z.spawnT -= dt;
@@ -812,9 +818,9 @@ function wildsTick(z, dt) {
     if (z.eventT <= 0 && pl.length) {
       const base = D.pick(pl); let pt = null;
       for (let k = 0; k < 40 && !pt; k++) { const a = R() * 6.28, r = 18 + R() * 12, x = base.x + Math.cos(a) * r, y = base.y + Math.sin(a) * r; if (canStand(z, x, y, 1)) pt = { x, y }; }
-      if (pt) { z.eventN++; const type = ['curse', 'goblin', 'hero', 'ritual'][z.eventN % 4];
-        z.event = { type, x: pt.x, y: pt.y, state: 'wait', t: type === 'hero' ? 240 : 75, wave: 0, kills: 0, boss: type === 'curse' && z.eventN % 3 === 0 };
-        msgZone(z, { curse: `☠ Lanet Olayı başladı! ${z.event.boss ? '(Savaş Lordu bekliyor) ' : ''}Haritadaki kırmızı işarete git.`, goblin: '💰 Bir Hazine Goblini görüldü! Kaçmadan yakala.', hero: '👑 Bir Kahraman ortaya çıktı! Haritadaki işarette seni bekliyor.', ritual: '🕯 Kültistler bir ritüel başlattı! Totemleri yık.' }[type], '#ff6040'); }
+      if (pt) { z.eventN++; const type = z.eventN % 5 === 0 ? 'wboss' : ['curse', 'goblin', 'hero', 'ritual'][z.eventN % 4];
+        z.event = { type, x: pt.x, y: pt.y, state: 'wait', t: type === 'hero' || type === 'wboss' ? 240 : 75, wave: 0, kills: 0, boss: type === 'curse' && z.eventN % 3 === 0 };
+        msgZone(z, { curse: `☠ Lanet Olayı başladı! ${z.event.boss ? '(Savaş Lordu bekliyor) ' : ''}Haritadaki kırmızı işarete git.`, goblin: '💰 Bir Hazine Goblini görüldü! Kaçmadan yakala.', hero: '👑 Bir Kahraman ortaya çıktı! Haritadaki işarette seni bekliyor.', ritual: '🕯 Kültistler bir ritüel başlattı! Totemleri yık.', wboss: '☠ DÜNYA BOSSU uyanıyor! Tüm kahramanlar haritadaki işarete!' }[type], '#ff3030'); }
       z.eventT = 110 + R() * 40;
     }
   } else {
@@ -1082,7 +1088,7 @@ function onMessage(p, m) {
     case 'dbg_rift': if (env.debug && z && z.rift) { z.rift.prog = z.rift.need - 1; const mm = [...z.mons.values()].find(x => !x.riftG); if (mm) killMon(z, mm, p); if (m.win) { const g = z.mons.get(z.rift.guard); if (g) killMon(z, g, p); } } break;
     case 'dbg_kill': if (env.debug && z) { let n = m.n || 99; for (const mm of [...z.mons.values()].sort((a, b) => dist(a, p) - dist(b, p))) { if (n-- <= 0) break; killMon(z, mm, p); } } break;
     case 'dbg_tp': if (env.debug && z) { p.x = +m.x; p.y = +m.y; } break;
-    case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { type: ['curse', 'goblin', 'hero', 'ritual'].includes(m.ty) ? m.ty : 'curse', x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
+    case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { type: ['curse', 'goblin', 'hero', 'ritual', 'wboss'].includes(m.ty) ? m.ty : 'curse', x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
     case 'dbg_spawn': if (env.debug && z && !z.def.safe) { const t = m.type; if (t && MONSTERS[t]) spawnMon(z, t, p.x + (m.dx ?? 4), p.y + (m.dy ?? 2), p.lvl, m.elite | 0, m.elite ? ['fast'] : []); else spawnPack(z, p.x + 5, p.y + 3, zoneLevel(z)); } break;
     case 'tr_req': {
       const q = [...players.values()].find(q => q.name.toLowerCase() === String(m.name || '').toLowerCase());

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../server/sim.js';
 import { passHash } from '../shared/sha256.js';
+import * as D from '../shared/data.js';
 
 function world(debug = false) {
   const saves = {}, out = new Map();
@@ -372,7 +373,7 @@ test('efsanevi mücevher: toplanır, kopya kademe yükseltir, takılınca hasar 
 });
 
 test('açık dünya olayları: goblin kaçar, kahraman ve ritüel öldürülünce tamamlanır', () => {
-  for (const ty of ['goblin', 'hero', 'ritual']) {
+  for (const ty of ['goblin', 'hero', 'ritual', 'wboss']) {
     const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
     w.join(1, { name: 'Olayci', pass: '1234', cls: 'barb', race: 'orc' }); send({ t: 'portal', zone: 'wilds' });
     const { players } = w.sim._dbg, p = [...players.values()][0], z = p.zone; send({ t: 'dbg_event', ty }); p.invuln = 1e9;
@@ -392,4 +393,16 @@ test('hikâye: eski kayıttaki görev sırası ada göre taşınır, ödülde bi
   const sv = JSON.parse(w.saves.masalci); sv.lvl = 30; sv.q = { i: 5, p: 0, ready: 1 }; w.saves.masalci = JSON.stringify(sv); // eski 5 = Kemik Avcısı
   w.join(1, { name: 'Masalci', pass: '1234' }); const q = last(w.out.get(1), 'inv').q; assert.equal(q.t, 'Kemik Avcısı'); assert.equal(q.i, 6);
   send({ t: 'qclaim' }); assert.equal(last(w.out.get(1), 'story').who, 'Kasaba Ozanı'); assert.equal(last(w.out.get(1), 'inv').q.t, 'Kemik Kraliçe');
+});
+
+test('beceriyi değiştiren efsanevi güç: Yıldız Yağmuru meteoru 3 kez daha düşürür, bedel bir kez ödenir', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Yildiz', pass: '1234', cls: 'sorc', race: 'elf' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.yildiz); sv.lvl = 30; sv.skills.meteor = 5; sv.bar = ['firebolt', 'meteor', 'fireball', 'frostnova', 'teleport']; w.saves.yildiz = JSON.stringify(sv);
+  w.join(1, { name: 'Yildiz', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  const { players, recalc } = w.sim._dbg, p = [...players.values()][0]; p.eq.amulet = { ...D.genItem(30, 3, 'amulet'), leg: 'meteorshower' }; recalc(p); p.res = p.stats.maxRes;
+  const o = w.out.get(1); o.length = 0; const r0 = p.res; send({ t: 'cast', s: 1, x: p.x + 4, y: p.y });
+  for (let i = 0; i < 40; i++) w.sim.tick(.05);
+  const casts = o.filter(m => m.t === 's').flatMap(m => m.fx || []).filter(f => f.k === 'cast' && f.s === 'meteor').length;
+  assert.equal(casts, 4); assert.ok(r0 - p.res <= D.SKILLS.meteor.cost + 1);
 });

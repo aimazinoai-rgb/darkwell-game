@@ -25,7 +25,7 @@ export const lgRank = n => { let r = 0; for (let i = 1; i <= 5; i++) if (n >= LG
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '10.6.0';
+export const VERSION = '10.7.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -298,6 +298,19 @@ export const LEGENDS = {
   endless:     { n: 'Bitmeyen Güç', d: 'Bekleme süreleri %25 kısalır.' },
   berserker:   { n: 'Çılgın Öfke', d: 'Canın %40 altındayken +%50 hasar.' },
   echo:        { n: 'Yankı', d: 'Becerilerin %20 şansla bedava olur.' },
+  // v10.7 sınıfa özel, beceriyi değiştiren efsanevi güçler (Diablo Immortal gibi)
+  whirlstorm:   { cls: 'barb', sk: 'whirl', fx: { radius: 1.25, dmg: 1.2, stun: .4 }, n: 'Kasırga Kalbi', d: 'Girdap %25 daha geniş, %20 daha güçlü ve sersemletir.' },
+  quakeecho:    { cls: 'barb', sk: 'quake', rep: { n: 1, delay: 1.2, mul: .6 }, n: 'Yer Yarığı', d: 'Deprem 1,2 sn sonra %60 güçle yeniden sarsar.' },
+  leaptwin:     { cls: 'barb', sk: 'leap', fx: { cd: .5, dmg: 1.3 }, n: 'Atalar\'ın Bacakları', d: 'Sıçrayış bekleme süresi yarıya iner, +%30 hasar.' },
+  meteorshower: { cls: 'sorc', sk: 'meteor', rep: { n: 3, delay: .35, mul: .45, spread: 3.5 }, n: 'Yıldız Yağmuru', d: 'Meteor ardından 3 küçük meteor daha düşürür.' },
+  frostbite:    { cls: 'sorc', sk: 'frostnova', fx: { radius: 1.3, stun: .8 }, n: 'Kışın Isırığı', d: 'Buz Novası %30 daha geniş ve düşmanları dondurur.' },
+  fireballrain: { cls: 'sorc', sk: 'fireball', fx: { count: 2, dmg: .8 }, n: 'Üçlü Ateş', d: 'Ateş Topu 3 top birden atar.' },
+  volley:       { cls: 'hunter', sk: 'multishot', rep: { n: 2, delay: .22, mul: .7 }, n: 'Sağanak Yay', d: 'Çoklu Atış art arda 3 kez atılır.' },
+  twintrap:     { cls: 'hunter', sk: 'trap', rep: { n: 1, delay: .15, mul: 1, spread: 2.5 }, n: 'İkiz Tuzak', d: 'Bomba Tuzağı yanına ikinci bir tuzak kurar.' },
+  firerain:     { cls: 'hunter', sk: 'rain', fx: { dmg: 1.4, dur: 1.3 }, n: 'Alevli Oklar', d: 'Ok Yağmuru %40 daha güçlü ve %30 daha uzun.' },
+  plaguecloud:  { cls: 'plague', sk: 'cloud', fx: { radius: 1.4, dur: 1.5 }, n: 'Kara Sis', d: 'Veba Bulutu %40 daha geniş, %50 daha uzun.' },
+  corpsechain:  { cls: 'plague', sk: 'corpse', rep: { n: 2, delay: .4, mul: .7, spread: 2.5 }, n: 'Zincirleme Çürüme', d: 'Ceset Patlaması iki kez daha zincirlenir.' },
+  pestwave:     { cls: 'plague', sk: 'pestilence', rep: { n: 1, delay: 1, mul: .7 }, n: 'İkinci Dalga', d: 'Salgın 1 sn sonra %70 güçle yeniden yayılır.' },
 };
 
 export const UNIQUES = [
