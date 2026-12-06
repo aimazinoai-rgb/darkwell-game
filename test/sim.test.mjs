@@ -339,3 +339,12 @@ test('zindandan kasabaya dönünce kasa yeniden gönderilir', () => {
   send({ t: 'portal', zone: 'd1' }); send({ t: 'sortinv' }); assert.equal(last(w.out.get(1), 'inv').stash, undefined);
   send({ t: 'portal', zone: 'town' }); assert.equal(last(w.out.get(1), 'inv').stash.length, 1);
 });
+
+test('çok katlı zindan: 1. katta boss yok, merdivenle 2. kata inilir, son katta boss var', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Inen', pass: '1234', cls: 'barb', race: 'orc' }); send({ t: 'portal', zone: 'd1' });
+  let zm = last(w.out.get(1), 'zone'); assert.match(zm.name, /Kat 1/); const st = zm.props.find(p => p.k === 'stairs'); assert.ok(st);
+  send({ t: 'dbg_tp', x: st.x, y: st.y + 1.5 }); send({ t: 'use', i: st.i }); zm = last(w.out.get(1), 'zone'); assert.match(zm.name, /Kat 2/);
+  const st2 = zm.props.find(p => p.k === 'stairs'); send({ t: 'dbg_tp', x: st2.x, y: st2.y + 1.5 }); send({ t: 'use', i: st2.i });
+  zm = last(w.out.get(1), 'zone'); assert.match(zm.name, /Kat 3/); assert.ok(!zm.props.some(p => p.k === 'stairs'));
+});

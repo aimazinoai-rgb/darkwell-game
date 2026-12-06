@@ -178,6 +178,7 @@ function dressDungeon(def, m, order) {
     if (r.kind === 'shrine' && WALK(get(m, r.cx, r.cy))) prop(m, 'shrine', r.cx, r.cy, true, { s: pick3(['fury', 'swift', 'iron', 'blood']) });
     if (r.kind === 'vault') for (const dx of [-1, 1]) if (WALK(get(m, r.cx + dx, r.cy))) prop(m, 'chest', r.cx + dx, r.cy, true, { ev: 1, r: 0 }); });
   prop(m, 'exitportal', start.cx, start.cy - 2, true);
+  if (!def.boss && WALK(get(m, boss.cx, boss.cy))) prop(m, 'stairs', boss.cx, boss.cy, true); // ara kat: aşağı inen merdiven
   m.spawn = { x: W(start.cx), y: W(start.cy) };
   m.rooms = order.map(r => ({ x: W(r.x), y: W(r.y), w: r.w * TILE, h: r.h * TILE, cx: W(r.cx), cy: W(r.cy), kind: r.kind || '' }));
   m.bossRoom = m.rooms[m.rooms.length - 1];

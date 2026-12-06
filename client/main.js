@@ -453,7 +453,7 @@ class Game {
   labelAt(x, y) { for (const r of this.labelRects || []) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.tg; return null; }
   propNear(x, y, r) {
     let best = null, bd = r;
-    for (const o of Object.values(this.world.props || {})) { const p = o.p; if (!/^(npc_|waypoint|chest|portal|exitportal|chaosmachine|evportal|shrine)/.test(p.k) || ((p.k === 'chest' || p.k === 'shrine') && p.open)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
+    for (const o of Object.values(this.world.props || {})) { const p = o.p; if (!/^(npc_|waypoint|chest|portal|exitportal|chaosmachine|evportal|shrine|stairs)/.test(p.k) || ((p.k === 'chest' || p.k === 'shrine') && p.open)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
     return best;
   }
   interact(p) {

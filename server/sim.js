@@ -14,10 +14,12 @@ const R = Math.random, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function getZone(key, creator) {
   if (zones.has(key)) return zones.get(key);
-  const [zid, tierS] = key.split(':'), tier = +tierS || 0; let def = ZONES[zid];
+  const [zid, tierS, flS] = key.split(':'), tier = +tierS || 0; let def = ZONES[zid];
+  const floor = !def.rift && def.type === 'dungeon' && !def.arena ? Math.max(0, Math.min(D.FLOORS - 1, +flS || 0)) : 0;
+  if (floor < D.FLOORS - 1 && !def.rift && def.type === 'dungeon' && !def.arena) def = { ...def, boss: null, w: def.w - 6 + floor * 4, h: def.h - 6 + floor * 4 }; // ara katlar: boss yok, merdiven var
   if (def.rift) { const th = (R() * 6) | 0, pool = [...def.pool].sort(() => R() - .5).slice(0, 6); def = { ...def, theme: th, pool, music: th === 2 || th === 5 ? 'hell' : 'dungeon' }; }
   const m = def.type === 'town' ? genTown(def) : def.type === 'wilds' ? genWilds(def) : def.arena ? genArena(def) : genDungeon(def);
-  const z = { key, zid, def, tier, w: m.w, h: m.h, tiles: m.tiles, props: m.props, spawn: m.spawn, rooms: m.rooms, bossRoom: m.bossRoom,
+  const z = { key, zid, def, tier, floor, w: m.w, h: m.h, tiles: m.tiles, props: m.props, spawn: m.spawn, rooms: m.rooms, bossRoom: m.bossRoom,
     mons: new Map(), projs: [], areas: [], drops: new Map(), players: new Set(), fx: [], flow: new Uint16Array(m.w * m.h), flowT: 0,
     spawnT: 0, emptyT: 0, event: null, eventT: 70 + R() * 40, eventN: 0, opened: new Set(), bossDead: false };
   let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs);
@@ -155,12 +157,13 @@ function giveReward(p, r, label) {
 }
 function riftTick(z, dt) { const rf = z.rift; if (!rf || rf.state === 'done' || rf.state === 'fail') return; rf.t -= dt; if (rf.t <= 0) { rf.t = 0; rf.state = 'fail'; msgZone(z, '⌛ Süre doldu! Bekçiyi yine öldürebilirsin ama seviye açılmaz.', '#ff8060'); } }
 function populateDungeon(z, creator) {
-  z.lvlLock = Math.max(z.def.minLvl, creator ? creator.lvl : 1) + z.tier * 2;
+  z.lvlLock = Math.max(z.def.minLvl, creator ? creator.lvl : 1) + z.tier * 2 + (z.floor || 0);
   const lvl = z.lvlLock;
   for (let i = 0; i < 6 + z.tier; i++) { const pt = randomFloor(z, [z.spawn], 18); if (pt) spawnPack(z, pt.x, pt.y, lvl, 0); }
   z.rooms.forEach((r, i) => {
     if (i === 0) return;
-    if (r === z.bossRoom) { spawnMon(z, z.def.boss, r.cx, r.cy, lvl + 1); return; }
+    if (r === z.bossRoom) { if (z.def.boss) spawnMon(z, z.def.boss, r.cx, r.cy, lvl + 1); else { const g = spawnMon(z, D.pick(z.def.pool), r.cx, r.cy + 3, lvl + 1, 2, [D.pick(Object.keys(D.ELITE_AFFIX)), D.pick(Object.keys(D.ELITE_AFFIX))]); if (g) g.noRespawn = 1; } return; } // ara kat: merdiveni bekleyen elit
+    if (r.kind !== 'shrine' && r.kind !== 'vault' && R() < .35) (z.traps ||= []).push({ x: r.cx + D.rnd(-r.w / 4, r.w / 4), y: r.cy + D.rnd(-r.h / 4, r.h / 4), t: R() * 3 });
     if (r.kind === 'ambush') { r.ambush = 1; return; } // oyuncu girince dört yandan saldırırlar
     if (r.kind === 'champion') { const c = spawnMon(z, D.pick(z.def.pool), r.cx, r.cy, lvl + 2, 2, [D.pick(Object.keys(D.ELITE_AFFIX))], { golden: true }); if (c) c.noRespawn = 1; }
     const packs = 2 + ((R() * 2.5) | 0);
@@ -655,6 +658,7 @@ function landSpot(z, p, gx, gy) {
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
 
 function zoneTick(z, dt) {
+  if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 3.2; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => hurtPlayersIn(z, tr.x, tr.y, 1.8, 12 * D.monsterLevelScale(lv).dmg, lv), 0xff7a20); } } // zemin tuzağı (uyarılı)
   if (z.rooms) for (const r of z.rooms) if (r.ambush) for (const p of z.players) if (!p.dead && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) {
     r.ambush = 0; const lv = zoneLevel(z); for (let k = 0; k < 3 + Math.min(2, z.tier); k++) { const a = k * 2.1 + R(), x = r.cx + Math.cos(a) * r.w * .35, y = r.cy + Math.sin(a) * r.h * .35; if (canStand(z, x, y)) spawnPack(z, x, y, lv, k === 0 ? 1 : 0); }
     for (const q of z.players) send(q, { t: 'msg', text: '⚠️ Pusu!', c: '#ff6040', big: 1 }); break; }
@@ -818,7 +822,7 @@ function enterZone(p, key, pos) {
   const z = getZone(key, p); p.zone = z; z.players.add(p); z.emptyT = 0;
   const sp = pos || z.spawn; p.x = sp.x; p.y = sp.y; p.dead = false;
   if (z.def.safe) { p.pot = p.mpot; p.hp = p.stats.maxHp; }
-  send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
+  send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : '') + (z.def.type === 'dungeon' && !z.def.rift && !z.def.arena ? ` — Kat ${(z.floor || 0) + 1}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
   for (const d of z.drops.values()) if (d.owner === p.id) send(p, { t: 'drop', d }); // bölgeye dönünce/yeniden bağlanınca yerdeki eşyalar kaybolmasın
   if (z.def.safe && p.stash) sendInv(p); // kasa yalnızca kasabada gönderilir
 }
@@ -986,6 +990,7 @@ function onMessage(p, m) {
         }
       } else if (pr.k === 'shrine' && !z.opened.has(pr.i) && Object.hasOwn(D.SHRINES, pr.s)) { const S = D.SHRINES[pr.s]; z.opened.add(pr.i); fx(z, { k: 'shrine', i: pr.i, x: pr.x, y: pr.y, c: S.c });
         for (const q of z.players) if (!q.dead && dist(q, pr) < 30) { addBuff(q, { id: 'shrine', dur: 60, ...S.b }); recalc(q); send(q, { t: 'msg', text: `✨ ${S.n}: ${D.bonusText(S.b.moveSpeed ? { msPct: S.b.moveSpeed, asPct: S.b.atkSpd } : S.b)} (60 sn)`, c: S.c, big: 1 }); }
+      } else if (pr.k === 'stairs' && z.def.type === 'dungeon' && z.floor < D.FLOORS - 1) { enterZone(p, `${z.zid}:${z.tier}:${z.floor + 1}`); send(p, { t: 'msg', text: `⬇️ ${z.def.name} — Kat ${z.floor + 2}`, c: '#ffd080', big: 1 });
       } else if (pr.k === 'portal' || pr.k === 'exitportal') { p.ret = null; enterZone(p, 'town'); }
       else if (pr.k === 'evportal' && DS.state === 'open') { if (p.lvl < 8 && !p.resets) { send(p, { t: 'msg', text: 'Şeytan Meydanı için en az 8. seviye gerekli', c: '#f88' }); return; } enterZone(p, 'ds'); send(p, { t: 'msg', text: `Şeytan Meydanı ${Math.ceil(DS.t)} sn sonra başlıyor!`, c: '#ff6040', big: 1 }); }
       break;
