@@ -84,3 +84,9 @@
 - Uygulanan: boss başına imza mekanik (kanca, kemik kafes+dost kurtarma, zincir/kıyamet halkası, buz haçı, patlayan mantar+bölünebilir iyileşme ayini, uçuş+ateş konisi, kalkan duvarı), uyarlanır YZ (uzak/yakın hasar oranına göre mod), 3 dk sonra öfke birikimi.
 - Sıradaki (araştırıldı, uygulanacak): GD tarzı devotion/takımyıldız benzeri ikinci gelişim ağacı, bileşen (component) ile item kombinasyonu, DI tarzı sınıf rolleri.
 - 2026-12-06 (Code oturumu): youtube hostları ağa eklendi; youtube-transcript-api ile çekim YouTube bot engeline takıldı (google.com/sorry yönlendirmesi, bulut IP). Bu ortamdan altyazı alınamıyor; tekrar deneme.
+
+## v10.2 (2026-12-06) — Poly Haven doğrudan erişim (Code oturumu)
+- AÇIK: api.polyhaven.com + dl.polyhaven.org (Mazzzino ağ izni). `api.polyhaven.com/assets?t=models` (522 model), `/files/<id>` → gltf 1k/2k/4k/8k. CC0.
+- Araç: `tools/gt/phmodel.mjs <id...>` → ph_hd (renk 2K, normal 1K UASTC) + ph (1K ETC1S), meshopt, ÜÇGEN BÜTÇESİ (HD 14k / normal 7k). Bütçesiz dönüşüm ağacı 14k→1,6M üçgene çıkarıyordu!
+- KULLANILAMAZ: pine_tree_01, fir_tree_01, *_sapling_medium (milyonlarca üçgen, yaprak sadeleşmez), decorative_book_set_01 (2K yok).
+- Eklenen: zindan tema süsleri (gotik dolap, kitaplık, fıçı, şamdan, büst, hayvan başları, kalkan/silah), ova (yosunlu kaya, kök, eğrelti, yosun, çiçek). Node fetch vekil kullanmıyor → curl.

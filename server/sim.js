@@ -462,6 +462,8 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color });
   if (!m.alive) return;
+  // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
+  if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1 }; }
   const s = p.stats;
   if (!opts.noProc) {
     if (s.lifeOnHit) healP(p, s.lifeOnHit);
@@ -495,7 +497,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
   if (!o.dot) fx(z, { k: 'hit', id: m.id, c: o.c });
   // Grim Dawn tarzı tepki: ağır darbede sendeleme + geri itilme; aşırı hasarla öldürmede parçalanma
   if (!o.dot && p && p.x != null && !m.def.boss && m.hp > 0 && (crit || d > m.mhp * .18)) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = Math.min(1.2, .35 + d / m.mhp); const nx = m.x + Math.cos(a) * k, ny = m.y + Math.sin(a) * k; if (canStand(z, nx, ny)) { m.x = nx; m.y = ny; } m.stunT = Math.max(m.stunT, crit ? .35 : .18); m.wind = 0; }
-  if (m.hp <= 0) { m.gib = !m.def.boss && (d > m.mhp * .55 || (crit && d > m.mhp * .3)); m.kdir = p && p.x != null ? Math.atan2(m.y - p.y, m.x - p.x) : 0; killMon(z, m, p); }
+  if (m.hp <= 0) { m.gib = !m.def.boss && (d > m.mhp * .55 || (crit && d > m.mhp * .3)); m.kcr = !!crit; m.kdir = p && p.x != null ? Math.atan2(m.y - p.y, m.x - p.x) : 0; killMon(z, m, p); }
 }
 
 function killMon(z, m, killer) {
@@ -505,7 +507,7 @@ function killMon(z, m, killer) {
   if (m.def.boss) bossLine(z, m, 'die');
   else { let k = 0; for (const o of z.mons.values()) { if (k > 2 || o.def.boss || !o.target || Math.hypot(o.x - m.x, o.y - m.y) > 8) continue; k++;
     if (o.hp < o.mhp * .4 && !o.elite) { o.fleeT = 1.6; bark(z, o, 'fear', .6); } else if (R() < .3) { o.buffT = 3.5; bark(z, o, 'rage', .7); } } }
-  fx(z, { k: 'die', id: m.id, x: m.x, y: m.y, t: m.type, b: m.elite, g: m.gib ? 1 : 0, a: +(m.kdir || 0).toFixed(2) });
+  fx(z, { k: 'die', id: m.id, x: m.x, y: m.y, t: m.type, b: m.elite, g: m.gib ? 1 : 0, a: +(m.kdir || 0).toFixed(2), cr: m.kcr ? 1 : 0 });
   // XP
   const near = [...z.players].filter(p => !p.dead && dist(p, m) < 45);
   let xp = m.def.xp * 1.4 * (1 + (m.lvl - 1) * .2) * (m.elite === 1 ? 3 : m.elite === 2 ? 5 : 1) * (1 + z.tier * .25);
