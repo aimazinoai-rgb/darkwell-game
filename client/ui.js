@@ -104,6 +104,7 @@ export class UI {
       if (it) {
         if (s[0] === 'i') { acts += `<button data-act="equip">Kuşan</button>`; if (mode === 'vendor') acts += `<button data-act="sell">Sat (${D.itemValue(it)} 💰)</button>`; }
         if (s[0] === 'e') acts += `<button data-act="unequip">Çıkar</button>`;
+        if (mode === 'smith' && s[0] === 'i') { const tr = this.trans ||= []; acts += tr.includes(+s.slice(1)) ? `<button data-act="trout">⚗️ Kazandan çıkar</button>` : tr.length < 3 ? `<button data-act="trin">⚗️ Kazana koy</button>` : ''; }
         const town = this.g.zone && this.g.zone.type === 'town';
         if (town && mode === 'inv' && s[0] === 'i') acts += `<button data-act="stash_put">🗄️ Kasaya koy</button>`;
         if (s[0] === 'k') acts += `<button data-act="stash_take">🎒 Çantaya al</button>`;
@@ -121,8 +122,10 @@ export class UI {
             if (okSrc) acts += `<button data-act="wing" data-t="${t}" style="border-color:#ffd040">🪽 ${t}. seviye kanat yap (%${rc2.ch}+) — ${rc2.chaos} Kaos, ${rc2.bless} Kutsama, ${rc2.soul} Ruh${rc2.creation ? ', ' + rc2.creation + ' Yaratılış' : ''}${rc2.life ? ', ' + rc2.life + ' Yaşam' : ''}, ${rc2.gold.toLocaleString('tr-TR')} 💰</button>`; } }
         acts = `<div class="acts">${acts}</div><div style="font-size:13px">${this.itemHTML(it, s[0] !== 'e')}</div>`;
       }
-    } else if (mode === 'smith') acts = '<p style="color:#998;margin:8px 0">Bir eşya seç. 🔨 Altınla +1~+9 (her başarısızlık sonraki şansı +%5 artırır; +7 ve üstünde 🛡️ Kutsama ile düşüş önlenir). 💎 Mücevherle: Kutsama +1~+6 %100, Ruh +7~+9. Yaşam Mücevheri ek seçenek ekler. +10~+15 için Kaos Makinesi.</p>';
-    else if (mode === 'chaos') acts = '<p style="color:#998;margin:8px 0">Kaos Makinesi: +9 bir eşyayı +10~+15 yap ya da kanat birleştir.<br>1. kanat: +4 veya üstü silah/zırh • 2. kanat: 1. seviye kanat • 3. kanat: +9 2. seviye kanat. Başarısız birleşimde malzemeler yanar.</p>';
+    }
+    if (mode === 'smith') { const tr = (this.trans ||= []).filter(i => inv.inv[i]); this.trans = tr; left = `<h3>⚗️ Dönüştürme Kazanı (${tr.length}/3)</h3><small style="color:#998">Aynı nadirlikte 3 eşya → bir üst nadirlik. 3 efsanevi → yeni efsanevi (%20 eşsiz). Set ve mükemmel girmez.</small><div class="grid" style="min-height:58px">${tr.map(i => `<div class="it" style="border-color:${D.RARITY[inv.inv[i].rarity].color}">${inv.inv[i].name ? '' : ''}${D.itemTitle(inv.inv[i])}</div>`).join('')}</div>${tr.length === 3 ? '<button data-act="transmute">⚗️ Dönüştür</button>' : ''}` + left; }
+    if (!s && mode === 'smith') acts = '<p style="color:#998;margin:8px 0">Bir eşya seç. 🔨 Altınla +1~+9 (her başarısızlık sonraki şansı +%5 artırır; +7 ve üstünde 🛡️ Kutsama ile düşüş önlenir). 💎 Mücevherle: Kutsama +1~+6 %100, Ruh +7~+9. Yaşam Mücevheri ek seçenek ekler. +10~+15 için Kaos Makinesi.</p>';
+    else if (!s && mode === 'chaos') acts = '<p style="color:#998;margin:8px 0">Kaos Makinesi: +9 bir eşyayı +10~+15 yap ya da kanat birleştir.<br>1. kanat: +4 veya üstü silah/zırh • 2. kanat: 1. seviye kanat • 3. kanat: +9 2. seviye kanat. Başarısız birleşimde malzemeler yanar.</p>';
     const jw = inv.jw || {}, cp = inv.cp || {}, wallet = `<div class="jw">${Object.entries(D.JEWELS).map(([k, J]) => `<span title="${J.n}: ${J.d}" style="color:${J.c}">💎<b>${jw[k] || 0}</b> ${J.n.split(' ')[0]}</span>`).join('')}${Object.entries(D.COMPS).filter(([k]) => cp[k] > 0).map(([k, C]) => `<span title="${C.n}: ${D.bonusText(C.b)} — ${C.s.join('/')}" style="color:${C.c}">🧩<b>${cp[k]}</b> ${C.n.split(' ')[0]}</span>`).join('')}</div>`;
     if (mode === 'inv' && this.g.zone && this.g.zone.type === 'town') left += `<h3>🗄️ Kasa (${(inv.stash || []).length}/${D.STASH})</h3><small style="color:#998">Profiline özel, kalıcı. Çift tık: çantaya al.</small>${this.htmlGrid(inv.stash || [], 'k', s)}`;
     if (mode === 'vendor') left += `<h3>Yoldaşlar</h3>${Object.entries(D.PETS).map(([n, P]) => `<div class="zl"><div><b>${P.kind === 'angel' ? '😇' : '😈'} ${n}</b><br><small>${P.d}</small></div><button data-act="buypet" data-n="${n}" ${inv.gold < P.price ? 'disabled' : ''}>${P.price.toLocaleString('tr-TR')} 💰</button></div>`).join('')}`;
@@ -293,6 +296,9 @@ export class UI {
       else if (a === 'wing') { if (!confirm('Birleşim başarısız olursa malzemeler ve eşya yanar. Devam?')) return; g.send({ t: 'chaos', op: 'wing', i: +k, tier: +el.dataset.t }); this.sel = null; }
       else if (a === 'stat') g.send({ t: 'stat', k: el.dataset.k, n: +el.dataset.n });
       else if (a === 'stash_put' || a === 'stash_take') { g.send({ t: a, i: +k }); this.sel = null; }
+      else if (a === 'trin') { (this.trans ||= []).push(+k); this.render(); }
+      else if (a === 'trout') { this.trans = (this.trans || []).filter(i => i !== +k); this.render(); }
+      else if (a === 'transmute') { g.send({ t: 'transmute', i: this.trans }); this.trans = []; this.sel = null; }
       else if (a === 'lgsock') g.send({ t: 'lgsock', k: el.dataset.k });
       else if (a === 'devote') g.send({ t: 'devote', k: el.dataset.k });
       else if (a === 'devreset') { if (confirm('Adanmışlık sıfırlansın mı?')) g.send({ t: 'devreset' }); }

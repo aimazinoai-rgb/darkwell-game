@@ -465,3 +465,12 @@ test('v13 yoldaşlar: Barbar 2 ata, Avcı 3 kurt çağırır ve canavara vururla
     for (let i = 0; i < 60; i++) { m.x = p.x + 3; m.y = p.y; w.sim.tick(.05); } assert.ok(m.hp < h0, cls + ' yoldaşları vurdu');
   }
 });
+
+test('v13 Dönüştürme Kazanı: 3 nadir → 1 efsanevi; karışık nadirlik ve set reddedilir', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Simyaci', pass: '1234', cls: 'barb', race: 'orc' }); const p = [...w.sim._dbg.players.values()][0];
+  p.gold = 1e7; p.inv = [D.genItem(20, 2, 'helm'), D.genItem(20, 2, 'boots'), D.genItem(20, 2, 'chest'), D.genItem(20, 1, 'gloves')];
+  send({ t: 'transmute', i: [0, 1, 3] }); assert.equal(p.inv.length, 4);
+  send({ t: 'transmute', i: [0, 0, 1] }); assert.equal(p.inv.length, 4);
+  send({ t: 'transmute', i: [0, 1, 2] }); assert.equal(p.inv.length, 2); assert.equal(p.inv[1].rarity, 3); assert.ok(p.gold < 1e7);
+});
