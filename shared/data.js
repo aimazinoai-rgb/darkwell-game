@@ -5,7 +5,7 @@ export const PORT = 7777;
 export const MAX_LVL = 150;   // MU tarzı: 150'de Sıfırlama (Reset)
 export const STAT_PER_LVL = 5;
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '9.4.0';
+export const VERSION = '9.5.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -54,26 +54,26 @@ export const CLASSES = {
 // type: melee | proj | nova | ground | leap | blink | dash | buff | trap | cloud
 export const SKILLS = {
   // Barbar
-  cleave:     { basic: 1, name: 'Yarma', icon: '🪓', type: 'melee', range: 2.8, arc: 2.2, dmg: 1.18, gen: 9, unlock: 1, color: 0xff7744, snd: 'swing', desc: 'Önündeki düşmanları yarar. Öfke üretir.' },
+  cleave:     { basic: 1, name: 'Yarma', icon: '🪓', type: 'melee', range: 2.8, arc: 2.2, dmg: 1.38, gen: 9, unlock: 1, color: 0xff7744, snd: 'swing', desc: 'Önündeki düşmanları yarar. Öfke üretir.' },
   leap:       { name: 'Sıçrayış', icon: '🦘', type: 'leap', range: 10, radius: 3.2, dmg: 3.13, cd: 7, gen: 15, unlock: 8, color: 0xffaa55, snd: 'slam', stun: .6, desc: 'Hedefe sıçrar, iner ve sersemletir.' },
   whirl:      { name: 'Girdap', icon: '🌀', type: 'nova', radius: 4.2, dmg: 2.6, cost: 30, cd: 1.5, unlock: 3, color: 0xdddddd, snd: 'whirl', desc: 'Etrafındaki herkese dönerek vurur.' },
   warcry:     { name: 'Savaş Narası', icon: '📯', type: 'buff', cd: 18, gen: 40, unlock: 8, color: 0xff3300, snd: 'warcry', buff: { dur: 8, dmgPct: 35, armorPct: 30 }, desc: '8 sn +%35 hasar, +%30 zırh, 40 öfke.' },
   quake:      { name: 'Deprem', icon: '🌋', type: 'nova', radius: 8, dmg: 9, cost: 50, cd: 25, unlock: 15, color: 0xff5500, snd: 'quake', stun: 1.2, desc: 'Yeri yarar: devasa alan hasarı ve sersemletme.' },
   // Büyücü
-  firebolt:   { basic: 1, name: 'Ateş Oku', icon: '🔥', type: 'proj', speed: 22, dmg: 1.15, gen: 3, unlock: 1, color: 0xff6a1a, snd: 'firebolt', size: .35, desc: 'Hızlı ateş mermisi. Mana yeniler.' },
+  firebolt:   { basic: 1, name: 'Ateş Oku', icon: '🔥', type: 'proj', speed: 22, dmg: 1.32, gen: 3, unlock: 1, color: 0xff6a1a, snd: 'firebolt', size: .35, desc: 'Hızlı ateş mermisi. Mana yeniler.' },
   fireball:   { name: 'Ateş Topu', icon: '☄️', type: 'proj', speed: 16, dmg: 0.97, radius: 3, cost: 16, unlock: 3, color: 0xff4400, snd: 'fireball', size: .7, desc: 'Çarpınca patlayan ateş topu.' },
   frostnova:  { name: 'Buz Novası', icon: '❄️', type: 'nova', radius: 5.5, dmg: 3, cost: 25, cd: 6, unlock: 8, color: 0x88ccff, snd: 'frost', slow: { pct: 55, dur: 3 }, desc: 'Etrafı dondurur ve yavaşlatır.' },
   teleport:   { name: 'Işınlanma', icon: '✨', type: 'blink', range: 11, cost: 12, cd: 4, unlock: 8, color: 0xaa88ff, snd: 'blink', desc: 'Anında hedef noktaya ışınlan.' },
   meteor:     { name: 'Meteor', icon: '🌠', type: 'ground', range: 16, radius: 4.5, dmg: 3.2, delay: 1.0, cost: 45, cd: 12, unlock: 15, color: 0xff3300, snd: 'meteor', burn: { dur: 3, pct: .4 }, desc: 'Gökten meteor indirir, yere ateş bırakır.' },
   // İblis Avcısı
   arrow:      { basic: 1, name: 'Delici Ok', icon: '🏹', type: 'proj', speed: 30, dmg: 0.81, gen: 6, pierce: 1, unlock: 1, color: 0xffe0a0, snd: 'arrow', size: .25, desc: 'Bir düşmanı delip geçen ok. Odak üretir.' },
-  multishot:  { name: 'Çoklu Atış', icon: '🎯', type: 'proj', speed: 28, dmg: 0.24, count: 5, spread: .55, cost: 20, unlock: 3, color: 0xffd080, snd: 'multishot', size: .25, desc: 'Yelpaze şeklinde 5 ok.' },
+  multishot:  { name: 'Çoklu Atış', icon: '🎯', type: 'proj', speed: 28, dmg: 0.25, count: 5, spread: .55, cost: 20, unlock: 3, color: 0xffd080, snd: 'multishot', size: .25, desc: 'Yelpaze şeklinde 5 ok.' },
   vault:      { name: 'Takla', icon: '💨', type: 'dash', range: 7, cost: 8, cd: 3, unlock: 8, color: 0xcccccc, snd: 'dash', desc: 'Hızla yuvarlanıp kaç.' },
   trap:       { name: 'Bomba Tuzağı', icon: '💣', type: 'trap', range: 12, radius: 3.4, dmg: 3, delay: .8, cost: 22, cd: 2.5, unlock: 15, color: 0xff8822, snd: 'trap', desc: 'Kurulup patlayan tuzak.' },
   rain:       { name: 'Ok Yağmuru', icon: '🌧️', type: 'cloud', range: 16, radius: 5, dmg: 1.41, dur: 4, tick: .5, cost: 40, cd: 15, unlock: 15, color: 0xffd9a0, snd: 'rain', desc: 'Bölgeye 4 sn ok yağdırır.' },
   // Veba Şövalyesi
   rotblade:   { basic: 1, name: 'Çürük Kılıç', icon: '🗡️', type: 'melee', range: 2.7, arc: 2.0, dmg: 1.15, gen: 8, unlock: 1, color: 0x88ff44, snd: 'swing', poison: { dur: 3, pct: .3 }, desc: 'Vurur ve zehirler.' },
-  cloud:      { name: 'Veba Bulutu', icon: '☣️', type: 'cloud', range: 13, radius: 3.8, dmg: 0.5, dur: 6, tick: .5, cost: 22, cd: 3, unlock: 3, color: 0x77dd33, snd: 'poison', slow: { pct: 25, dur: 1 }, desc: 'Zehirli bulut: sürekli hasar ve yavaşlatma.' },
+  cloud:      { name: 'Veba Bulutu', icon: '☣️', type: 'cloud', range: 13, radius: 3.8, dmg: 0.62, dur: 6, tick: .5, cost: 22, cd: 3, unlock: 3, color: 0x77dd33, snd: 'poison', slow: { pct: 25, dur: 1 }, desc: 'Zehirli bulut: sürekli hasar ve yavaşlatma.' },
   shieldbash: { name: 'Kalkan Darbesi', icon: '🛡️', type: 'melee', range: 3.2, arc: 1.4, dmg: 7.8, cost: 15, cd: 4, unlock: 8, color: 0xccff88, snd: 'bash', stun: 1.2, desc: 'Ağır darbe, uzun sersemletme.' },
   shroud:     { name: 'Ölüm Örtüsü', icon: '💀', type: 'buff', cd: 20, unlock: 8, color: 0x55ff33, snd: 'shroud', buff: { dur: 8, armorPct: 50, lifeSteal: 8 }, desc: '8 sn +%50 zırh, +%8 can çalma.' },
   pestilence: { name: 'Salgın', icon: '🦠', type: 'nova', radius: 8, dmg: 4.2, cost: 45, cd: 22, unlock: 15, color: 0x66ff22, snd: 'pestilence', poison: { dur: 5, pct: 1.2 }, desc: 'Dev zehir dalgası, ağır zehir bırakır.' },
