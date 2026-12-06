@@ -57,7 +57,9 @@ function send(p, o) { env.send(p.conn, typeof o === 'string' ? o : JSON.stringif
 
 // ---------------- Canavarlar ----------------
 /** MU tarzı bölge seviyesi: Ovalar'da kasabadan uzaklaştıkça canavar seviyesi artar (≈1 … 70) */
-function wildsLevel(z, x, y) { const d = Math.hypot(x - z.spawn.x, y - z.spawn.y) / TILE; return Math.max(1, Math.min(40, Math.round(1 + d * .6))); } // v10: kapı ağzı Sv3-5, en uç ~35 (eskiden kapıda Sv11)
+function wildsLevel(z, x, y) { const d = Math.hypot(x - z.spawn.x, y - z.spawn.y) / TILE; let L = Math.max(1, Math.min(40, Math.round(1 + d * .6)));
+  // v11.1 seviye eşitleme (Diablo Immortal gibi): yakındaki en düşük seviyeli oyuncunun en fazla 3 üstü — Sv1 çocuk ovada Sv8 canavarla karşılaşmasın
+  let mn = 1e9; for (const p of z.players) if (!p.dead && Math.hypot(p.x - x, p.y - y) < 60) mn = Math.min(mn, p.lvl); if (mn < 1e9) L = Math.min(L, mn + (mn < 10 ? 1 : 3)); return L; } // v10: kapı ağzı Sv3-5, en uç ~35 (eskiden kapıda Sv11)
 // v10.3: zindan örneği partiye ya da tek oyuncuya özel (eskiden herkes ilk açanın seviyesindeki tek örneğe giriyordu → çocuklar Sv105 zindanda ölüyordu)
 const instOf = p => p.party ? 'p' + p.party : 'u' + p.id;
 // parti arkadaşı aynı zindandaysa onun örneğine gir (katı da onunki); yoksa yeni örnek
@@ -85,7 +87,7 @@ function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   return m;
 }
 function spawnPack(z, x, y, lvl, forceElite) {
-  const pool = z.def.pool, r = R(), n = 4 + ((R() * 5) | 0);
+  const pool = z.def.pool, r = R(), n = lvl < 8 ? 3 + ((R() * 3) | 0) : 4 + ((R() * 5) | 0); // v11.1 ilk seviyelerde küçük sürü
   const elite = forceElite ?? (r < .08 ? 2 : r < .24 ? 1 : 0);
   const affs = Object.keys(D.ELITE_AFFIX).sort(() => R() - .5);
   if (elite === 2) {
@@ -537,7 +539,7 @@ function killMon(z, m, killer) {
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (killer && killer.lgs && killer.lgs.length && killer.stats) lgOnKill(z, killer, m);
   // MU tarzı yeniden doğma: canavar kendi yerinde tekrar doğar → sabit noktada kasılabilir
-  if (!m.def.boss && !m.noRespawn && !m.golden && !z.def.safe) { const home = m.home, t = m.type, lv = m.lvl; later(z.def.type === 'wilds' ? 8 + R() * 5 : 20 + R() * 8, () => { if (zones.get(z.key) !== z || z.mons.size >= 260 || !canStand(z, home.x, home.y)) return; const n = spawnMon(z, t, home.x, home.y, lv, R() < .04 ? 1 : 0); if (n) fx(z, { k: 'spawnfx', x: home.x, y: home.y }); }); }
+  if (!m.def.boss && !m.noRespawn && !m.golden && !z.def.safe) { const home = m.home, t = m.type, lv = m.lvl; later(z.def.type === 'wilds' ? 8 + R() * 5 : 20 + R() * 8, () => { if (zones.get(z.key) !== z || z.mons.size >= 260 || !canStand(z, home.x, home.y)) return; const n = spawnMon(z, t, home.x, home.y, z.def.type === 'wilds' ? wildsLevel(z, home.x, home.y) : lv, R() < .04 ? 1 : 0); if (n) fx(z, { k: 'spawnfx', x: home.x, y: home.y }); }); }
   if (m.def.boss) bossLine(z, m, 'die');
   else { let k = 0; for (const o of z.mons.values()) { if (k > 2 || o.def.boss || !o.target || Math.hypot(o.x - m.x, o.y - m.y) > 8) continue; k++;
     if (o.hp < o.mhp * .4 && !o.elite) { o.fleeT = 1.6; bark(z, o, 'fear', .6); } else if (R() < .3) { o.buffT = 3.5; bark(z, o, 'rage', .7); } } }
@@ -783,7 +785,7 @@ function explode2(z, pr) {
 const HERO_NAMES = ['Kanlı Pençe Morgath', 'Kül Dişi Vreya', 'Kemik Kıran Thorg', 'Zehir Dili Sallas', 'Kara Kanat Odrin', 'Kör Kasap Hulgar'];
 function evReward(z, ev, pl, xpMul) { const pr = { i: z.props.length, k: 'chest', x: ev.x, y: ev.y, ev: 1, r: 0 }; z.props.push(pr); fx(z, { k: 'prop', p: pr }); for (const p of pl) if (dist(p, ev) < 40) giveXp(p, xpMul * zoneLevel(z)); }
 function wildsEvent(z, ev, dt, pl, near) {
-  const lvl = Math.max(wildsLevel(z, ev.x, ev.y), ...pl.filter(p => dist(p, ev) < 40).map(p => p.lvl - 2), 1);
+  const nb = pl.filter(p => dist(p, ev) < 60), lvl = Math.max(1, nb.length ? Math.min(...nb.map(p => p.lvl)) + 1 : wildsLevel(z, ev.x, ev.y)); // olay: en düşük seviyeli katılımcıya göre
   if (ev.state === 'wait') { if (pl.some(p => dist(p, ev) < (ev.type === 'goblin' ? 16 : 10))) { ev.state = 'run'; ev.t = ev.type === 'ritual' ? 60 : ev.type === 'goblin' ? 30 : 180;
       if (ev.type === 'goblin') { const g = spawnMon(z, 'ghoul', ev.x, ev.y, lvl, 1, [], { flee: 1, golden: true, noRespawn: 1, nm: '💰 Hazine Goblini', dmg: 0 }); g.hp = g.mhp = g.mhp * 2.5; g.speed = 5.6; ev.ids = [g.id]; msgZone(z, '💰 Goblin kaçıyor!', '#ffd040'); }
       if (ev.type === 'hero') { const nm = D.pick(HERO_NAMES), affs = Object.keys(D.ELITE_AFFIX).sort(() => R() - .5).slice(0, 3), h = spawnMon(z, D.pick(z.def.pool), ev.x, ev.y, lvl + 3, 2, affs, { golden: true, noRespawn: 1, nm: '👑 ' + nm }); h.hp = h.mhp = h.mhp * 2.2; h.aggro = 30; ev.ids = [h.id]; ev.name = nm;
@@ -890,6 +892,7 @@ function enterZone(p, key, pos) {
   if (p.zone) { p.zone.players.delete(p); for (const d of [...p.zone.drops.values()]) if (d.owner === p.id) p.zone.drops.delete(d.id); }
   const z = getZone(key, p); p.zone = z; z.players.add(p); z.emptyT = 0;
   const sp = pos || z.spawn; p.x = sp.x; p.y = sp.y; p.dead = false;
+  if (z.def.type === 'wilds') for (const m of [...z.mons.values()]) { if (m.target || m.def.boss || m.noRespawn || Math.hypot(m.x - p.x, m.y - p.y) > 70) continue; const L = wildsLevel(z, m.home.x, m.home.y); if (m.lvl > L) { z.mons.delete(m.id); fx(z, { k: 'gone', id: m.id }); spawnMon(z, m.type, m.home.x, m.home.y, L, m.elite, m.aff); } } // v11.1 düşük seviyeli oyuncu girince yakındaki canavarlar ona göre
   if (z.def.safe) { p.pot = p.mpot; p.hp = p.stats.maxHp; }
   send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : '') + (z.def.type === 'dungeon' && !z.def.rift && !z.def.arena ? ` — Kat ${(z.floor || 0) + 1}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
   for (const d of z.drops.values()) if (d.owner === p.id) send(p, { t: 'drop', d }); // bölgeye dönünce/yeniden bağlanınca yerdeki eşyalar kaybolmasın
