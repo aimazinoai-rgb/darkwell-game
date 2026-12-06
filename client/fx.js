@@ -2,6 +2,9 @@
 // yer izleri (yanık, çatlak, kan), yıldırım, buz dikenleri, ışık sütunları, mermiler ve ışık patlamaları.
 // Mobil için: tek çizim çağrılı iki parçacık sistemi (toplamalı + saydam), dokular bir kez kanvasta üretilir.
 import * as THREE from 'three';
+import { CLASSES } from '../shared/data.js';
+// beceri → sınıf (v13 sınıf imza efektleri için)
+const SK_CLS = {}; for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) SK_CLS[k] = c;
 
 // ---------- doku atlası (4x4, kanvasta üretilir) ----------
 const T = { glow: 0, flame: 1, smoke: 2, spark: 3, star: 4, ember: 5, shard: 6, ring: 7, rune: 8, slash: 9, scorch: 10, beam: 11, blood: 12, rock: 13, wave: 14, crack: 15 };
@@ -275,6 +278,32 @@ export class FX {
     this.emit(x, 1, z, { n: 24, f: kind === 'flesh' ? T.blood : T.smoke, blend: 'alpha', c: col, c2: 0x200202, sp: 6, up: 5, life: .8, s: .35, grav: -14, vx: Math.cos(a) * 3, vz: Math.sin(a) * 3 });
     if (kind === 'flesh') this.decal(x + Math.cos(a), z + Math.sin(a), 1.8, T.blood, { dur: 9, opacity: .95 });
   }
+  /** v13 sınıf imzası: aynı türdeki beceriler sınıfına göre farklı malzemeyle görünür; anahtar özeti her beceriye ayrı ritim/yoğunluk verir */
+  motif(cls, key, sk, x, z, tx, tz, a, c) {
+    let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const v = (h % 5) / 4, r = sk.radius || sk.range || 3, far = sk.type === 'ground' || sk.type === 'cloud' || sk.type === 'leap', px = far ? tx : x, pz = far ? tz : z;
+    const fx = x + Math.cos(a) * 1.6, fz = z + Math.sin(a) * 1.6;
+    switch (cls) {
+      case 'necro': // kemik kıymıkları + ruh dumanı
+        this.emit(px, 1, pz, { n: 10 + v * 14, f: T.shard, c: 0xf0ead8, c2: 0x9adf9a, sp: 4 + r, up: 3, life: .7, s: .22, grav: -9 });
+        this.emit(px, .4, pz, { n: 14, f: T.smoke, blend: 'alpha', c: 0x203a24, c2: 0x050a06, sp: 1.5, up: 1.5, life: 1.3, s: .9, a: .55, spread: r * .5 });
+        if (v > .4) this.decal(px, pz, r * .7, T.crack, { dur: 3, color: 0x2a4a2a, opacity: .8 }); break;
+      case 'crusader': // kutsal ışık huzmeleri
+        for (let i = 0; i < 1 + v * 3; i++) { const q = i * 2.1 + h, d = i ? r * .55 : 0; this.pillar(px + Math.cos(q) * d, pz + Math.sin(q) * d, .45, 7, 0xfff0b0, .45 + i * .08); }
+        this.emit(px, 1.2, pz, { n: 1, f: T.star, c: 0xffffff, sp: 0, up: 0, life: .2, s: 3, grow: 1.6, spin: 0, a: .9 }); this.emit(px, 3, pz, { n: 18, f: T.spark, c: 0xffffff, c2: 0xffd060, sp: 2, up: -3, life: .7, s: .25, spread: r * .4 }); this.light(px, pz, 0xffe0a0, 6, 10, .4); break;
+      case 'monk': // ardışık chi dalgaları + avuç izi
+        for (let i = 0; i < 2 + v * 2; i++) setTimeout(() => this.ring(px, pz, r * (.5 + i * .3), i % 2 ? 0xffffff : 0xffc040, .3), i * 70);
+        this.emit(fx, 1.1, fz, { n: 1, f: T.wave, c: 0xffe080, sp: 0, up: 0, life: .25, s: 2.4, grow: 1.8, spin: 0, a: .9 }); this.emit(px, .2, pz, { n: 16, f: T.ember, c: 0xffe8a0, c2: 0xff9020, sp: 3, up: 4, life: .6, s: .12 }); break;
+      case 'bloodknight': // kan sıçraması + cana dönen kırmızı damlalar
+        this.emit(fx, 1, fz, { n: 16 + v * 10, f: T.blood, blend: 'alpha', c: 0x9a0a0a, c2: 0x300202, sp: 5, up: 3, life: .6, s: .3, grav: -14 }); this.decal(px, pz, r * .5, T.blood, { dur: 5, opacity: .85 });
+        for (let i = 0; i < 6; i++) { const q = i * 1.05; this.emit(px + Math.cos(q) * r * .6, 1, pz + Math.sin(q) * r * .6, { n: 1, f: T.ember, c: 0xff2020, sp: 0, up: 1, life: .5, s: .18, vx: (x - px - Math.cos(q) * r * .6) * 2, vz: (z - pz - Math.sin(q) * r * .6) * 2 }); } break;
+      case 'tempest': // su spreyi + şimşek
+        this.emit(px, .6, pz, { n: 20, f: T.wave, c: 0xbfe8ff, c2: 0x2a70c0, sp: 4 + r * .6, up: 2, life: .6, s: .5, a: .7, drag: 2 }); this.emit(px, 1, pz, { n: 14, f: T.spark, c: 0xffffff, c2: 0x80c0ff, sp: 6, up: 3, life: .4, s: .2, grav: -8 });
+        if (v > .3) this.bolt(px + (v - .5) * 2, pz, 0xa8d8ff); break;
+      case 'druid': // yaprak girdabı + toprak çatlağı
+        this.emit(px, .5, pz, { n: 18 + v * 10, f: T.shard, c: 0x9ad860, c2: 0x3a6a1a, sp: 3, up: 3, life: 1.1, s: .2, grav: -3, drag: 1.5, spread: r * .4 });
+        this.decal(px, pz, r * .65, T.crack, { dur: 4, color: 0x3a2a14, opacity: .8 }); if (v > .5) this.debris(px, pz, 6, 4); this.dust(px, pz, r * .4, 8); break;
+    }
+  }
   /** oyuncu skill görselleri (sunucunun 'cast' olayı) */
   skillCast(key, sk, f) {
     const x = f.x, z = f.y, a = f.a ?? 0, c = sk.color || 0xffffff;
@@ -322,7 +351,7 @@ export class FX {
         else if (sk.type === 'leap') { this.dust(x, z, 1.2, 10); this.shockwave(tx, tz, sk.radius || 3, c, .4, 1.4); }
         else if (sk.type === 'blink' || sk.type === 'dash') { this.pillar(x, z, .8, 4, c, .5); this.emit(x, 1, z, { n: 20, f: T.smoke, blend: 'alpha', c: lt(c, .2), c2: 0x05020a, sp: 2, up: 1, life: .8, s: .6, a: .5 }); if (f.tx != null) this.pillar(f.tx, f.ty, .8, 4, c, .6); }
         else if (sk.type === 'summon') { this.decal(x, z, 3, T.rune, { dur: 1.4, color: c, add: true, spin: -1.5 }); this.pillar(x, z, 1.4, 5, c, .7); this.light(x, z, c, 6, 10, .6); }
-        else if (sk.type === 'proj') { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .12, s: 1.6, grow: 1.4, spin: 0, a: .9 }); this.sparks(hx, 1.2, hz, c, 5, 4); } }
+        else if (sk.type === 'proj') { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .12, s: 1.6, grow: 1.4, spin: 0, a: .9 }); this.sparks(hx, 1.2, hz, c, 5, 4); } this.motif(SK_CLS[key], key, sk, x, z, tx, tz, a, c); }
     }
     if (sk.ult) { this.decal(x, z, 4, T.rune, { dur: 1.8, color: c, add: true, spin: 1.5, opacity: 1 }); this.pillar(x, z, 1.4, 6, c, .8); this.light(x, z, c, 8, 14, .8); this.shake = Math.max(this.shake, .35); }
     // kombo bitirici (her 3. temel vuruş): büyük ikinci iz, parlama, sarsıntı

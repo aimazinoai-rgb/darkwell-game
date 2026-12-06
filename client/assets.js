@@ -89,7 +89,7 @@ const CLASS_DEF = {
   plague: { model: 'Knight', show: ['Knight_Cape'] },
 };
 const MON_DEF = {
-  hound: { um: 'pbr_wolf', h: 1.05 },
+  hound: { um: 'zad_mastiff', h: .85, tint: 0x9a8a80 },
   zombie: { model: 'Skeleton_Minion', tint: 0x8fae6a, walk: 'Walking_D_Skeletons', atk: 'Unarmed_Melee_Attack_Punch_A' },
   ghoul: { model: 'Skeleton_Minion', tint: 0xc08a70, atk: 'Unarmed_Melee_Attack_Punch_B' },
   skeleton: { um: 'pbr_skeleton' },
@@ -102,9 +102,9 @@ const MON_DEF = {
   ashking: { model: 'Knight', tint: 0x2a0a06, show: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'], atk: '2H_Melee_Attack_Slice', idle: '2H_Melee_Idle' },
   azgarath: { model: 'Knight', tint: 0x8a3a30, show: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'], atk: '2H_Melee_Attack_Slice', idle: '2H_Melee_Idle' },
   orc: { um: 'big_orc', atk: 'Weapon' }, orcskull: { um: 'big_orc_skull', atk: 'Weapon' }, ninja: { um: 'big_ninja', atk: 'Weapon' }, tribal: { um: 'big_tribal', atk: 'Wave' },
-  dino: { um: 'pbr_wolf', h: 1.35, tint: 0x8a7a60 }, monkroose: { um: 'pbr_wolf', h: 1.2, tint: 0x6a5040 }, yeti: { um: 'big_yeti' }, bluedemon: { um: 'big_bluedemon', atk: 'Weapon' },
-  ghost: { um: 'pbr_skeleton', wraith: 0x5080c0, tint: 0x8090b0 }, ghostskull: { um: 'pbr_lich', wraith: 0x40c0a0, tint: 0x70a090 }, dragonling: { um: 'pbr_wolf', h: 1.1, tint: 0x9a4030 }, golem: { um: 'flying_goleling_evolved' },
-  squidle: { um: 'pbr_skeleton', wraith: 0x9040c0, tint: 0x9070a0 }, bee: { um: 'pbr_wolf', h: .8, tint: 0x8a7a30 }, spikyblob: { um: 'pbr_wolf', h: 1, tint: 0x4a6a30 }, blobwizard: { um: 'pbr_lich', tint: 0x80a060 }, whirl: { um: 'pbr_skeleton', wraith: 0xc0c0d0, tint: 0xa0a0b0 },
+  dino: { um: 'zad_tiger', h: .95, tint: 0x9a9aa8 }, monkroose: { um: 'zad_bear', h: 1.05 }, yeti: { um: 'zad_polarbear', h: 1.1, tint: 0xe0ecff }, bluedemon: { um: 'big_bluedemon', atk: 'Weapon' },
+  ghost: { um: 'pbr_skeleton', wraith: 0x5080c0, tint: 0x8090b0 }, ghostskull: { um: 'pbr_lich', wraith: 0x40c0a0, tint: 0x70a090 }, dragonling: { um: 'zad_tiger', h: .9, tint: 0xff9a70 }, golem: { um: 'flying_goleling_evolved' },
+  squidle: { um: 'pbr_skeleton', wraith: 0x9040c0, tint: 0x9070a0 }, bee: { um: 'zad_wolf', h: .85, tint: 0xb0c898 }, spikyblob: { um: 'zad_boar', h: 1.05 }, blobwizard: { um: 'pbr_lich', tint: 0x80a060 }, whirl: { um: 'pbr_skeleton', wraith: 0xc0c0d0, tint: 0xa0a0b0 },
   imp: { um: 'flying_demon' }, frostking: { um: 'big_yeti', tint: 0xb8d8ff }, mushking: { um: 'big_mushroomking', atk: 'Weapon' }, ashdragon: { um: 'flying_dragon_evolved', tint: 0x8a6a60 },
   warlord: { model: 'Skeleton_Warrior', tint: 0x9a9a9a, weapon: 'Skeleton_Axe', shield: 'Skeleton_Shield_Small_A', atk: '1H_Melee_Attack_Chop' },
 };
@@ -112,15 +112,15 @@ const NPC_DEF = {
   npc_vendor: { model: 'Rogue', show: ['Rogue_Cape'] }, npc_smith: { model: 'Barbarian', show: ['Mug'], scale: [1.15, .92, 1.15] },
   npc_gamble: { model: 'Rogue_Hooded', show: ['Throwable'], tint: 0xb090d0 }, npc_healer: { model: 'Mage', show: ['Spellbook_open', 'Mage_Hat'], tint: 0xf0f0ff },
 };
-const UM_FILES = ['pbr_skeleton', 'pbr_lich', 'pbr_wolf', 'big_bluedemon', 'big_demon', 'big_dino', 'big_monkroose', 'big_mushroomking', 'big_ninja', 'big_orc', 'big_orc_skull', 'big_tribal', 'big_yeti', 'blob_greenspikyblob', 'blob_wizard', 'flying_armabee_evolved', 'flying_demon', 'flying_dragon', 'flying_dragon_evolved', 'flying_ghost', 'flying_ghost_skull', 'flying_goleling', 'flying_goleling_evolved', 'flying_hywirl', 'flying_squidle'];
-const UM_AN = { pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, big: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['HitReact', 'HitReact'], atk: 'Punch', stun: 'HitReact', sk: null },
+const UM_FILES = ['pbr_skeleton', 'pbr_lich', 'pbr_wolf', 'big_bluedemon', 'big_demon', 'big_dino', 'big_monkroose', 'big_mushroomking', 'big_ninja', 'big_orc', 'big_orc_skull', 'big_tribal', 'big_yeti', 'blob_greenspikyblob', 'blob_wizard', 'flying_armabee_evolved', 'flying_demon', 'flying_dragon', 'flying_dragon_evolved', 'flying_ghost', 'flying_ghost_skull', 'flying_goleling', 'flying_goleling_evolved', 'flying_hywirl', 'flying_squidle', 'zad_mastiff', 'zad_wolf', 'zad_boar', 'zad_bear', 'zad_polarbear', 'zad_tiger'];
+const UM_AN = { zad: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, big: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['HitReact', 'HitReact'], atk: 'Punch', stun: 'HitReact', sk: null },
   flying: { idle: 'Flying_Idle', walk: 'Flying_Idle', run: 'Fast_Flying', death: 'Death', hit: ['HitReact', 'HitReact'], atk: 'Headbutt', stun: 'HitReact', sk: null },
   blob: { idle: 'Idle', walk: 'Walk', run: 'Walk', death: 'Death', hit: ['HitRecieve', 'HitRecieve'], atk: 'Bite_Front', stun: 'HitRecieve', sk: null } };
 export const hasGltfMonster = type => { const d = MON_DEF[type]; return A.ok && !!d && (d.um ? !!A.um[d.um] : !!A.chars[d.model]); };
 function umBuild(def, height) {
   const src = A.um[def.um]; if (!src) return null; const fam = def.um.split('_')[0], N = UM_AN[fam] || UM_AN.big;
   const root = SkeletonUtils.clone(src.scene), mats = [], tint = def.tint ? new THREE.Color(def.tint) : null;
-  root.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = true; o.material = o.material.clone(); if (fam !== 'pbr') { const c = o.material.color, l = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(l, l, l), .45).multiplyScalar(.62); } if (tint) o.material.color.multiply(tint); if (def.wraith) { const m = o.material; m.transparent = true; m.opacity = .62; m.depthWrite = false; if (canEm(m)) m.emissive = new THREE.Color(def.wraith); m.emissiveIntensity = .9; } o.material.roughness = .85; o.material.roughness = Math.max(.55, o.material.roughness ?? .8); mats.push(o.material); });
+  root.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = true; o.material = o.material.clone(); if (fam !== 'pbr' && fam !== 'zad') { const c = o.material.color, l = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(l, l, l), .45).multiplyScalar(.62); } if (tint) o.material.color.multiply(tint); if (def.wraith) { const m = o.material; m.transparent = true; m.opacity = .62; m.depthWrite = false; if (canEm(m)) m.emissive = new THREE.Color(def.wraith); m.emissiveIntensity = .9; } o.material.roughness = .85; o.material.roughness = Math.max(.55, o.material.roughness ?? .8); mats.push(o.material); });
   const wrap = new THREE.Group(), s = height / src.h; root.scale.setScalar(s); root.position.y = -src.minY * s + (fam === 'flying' ? .45 : 0) + (def.wraith ? .35 : 0); wrap.add(root);
   const mixer = new THREE.AnimationMixer(root), d = { idle: N.idle, walk: N.walk, atk: def.atk && src.clips[def.atk] ? def.atk : N.atk };
   wrap.userData = { gltf: true, um: true, root, mixer, clips: src.clips, def: d, an: N, mats, emis: mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]), cur: null, curName: '', one: null };
@@ -345,7 +345,6 @@ const MON_HERO = {
   cultist: { g: 'm', L: { skinHex: 0xb89478, clothHex: 0x5a1210, capeHex: 0x3a0806, hr: 0, cr: 0, eyes: 0xff3010 }, wb: 'Hançer' },
   orc: { g: 'm', L: { skinHex: 0xa88468, clothHex: 0x4a4238, capeHex: 0x2a2420, cr: 0, br: 0, gr: 0, y: 2, hc: 1 }, wb: 'Topuz' },
   orcskull: { g: 'm', L: { skinHex: 0x8a7a6a, clothHex: 0x2a2a2e, capeHex: 0x1a1a1e, hr: 1, cr: 2, gr: 1, br: 1, eyes: 0xff2010, w: 3 }, wb: 'Tırpan' },
-  yeti: { g: 'm', L: { skinHex: 0xd8dce0, clothHex: 0x8a8a90, capeHex: 0x6a6a70, y: 3, hc: 1, w: 4, eyes: 0x80c0ff }, wb: 'Topuz', scale: 1.35 },
   frostking: { g: 'm', L: { skinHex: 0xb8d0e8, clothHex: 0x3a4a6a, capeHex: 0x203050, cr: 1, gr: 1, br: 1, y: 3, hc: 1, w: 4, eyes: 0x80e0ff }, wb: 'Tırpan', scale: 1.5 },
   bluedemon: { g: 'm', L: { skinHex: 0x4a6a9a, clothHex: 0x1a1a2a, capeHex: 0x10101a, y: 2, hc: 1, w: 3, eyes: 0x40c0ff }, wb: 'Savaş Baltası', scale: 1.15 },
   imp: { g: 'm', L: { skinHex: 0xa03020, clothHex: 0x2a0a08, y: 1, hc: 1, eyes: 0xffa020 }, wb: 'Hançer', scale: .72 },
@@ -403,8 +402,8 @@ export function animateGltf(w, s, dt, speed = 1) {
     if (u.pet) { u.pet.position.y = 2.1 + Math.sin(t * 2.2) * .12; u.pet.position.x = .75 + Math.sin(t * .9) * .15; if (u.pet.userData.flap) { const a = Math.sin(t * 9) * .5; u.pet.userData.flap[0].rotation.y = a; u.pet.userData.flap[1].rotation.y = -a; } u.pet.userData.mixer?.update(dt); }
     if (u.glow) for (const gl of u.glow) { if (gl.lv >= 13) { const c = new THREE.Color().setHSL((t * .25) % 1, .9, .6); gl.m ? gl.m.emissive.copy(c) : gl.sp.material.color.copy(c); } else if (gl.lv >= 11 && gl.m) gl.m.emissiveIntensity = (gl.wpn ? .3 : .1) + Math.sin(t * 4) * .06; } }
   if (s.flash > 0) { s.flash -= dt; const f = Math.max(0, s.flash) / .15; u.mats.forEach((m, i) => { m.emissive.setHex(f > 0 ? 0xffffff : u.emis[i][0]); m.emissiveIntensity = f > 0 ? f * .5 : u.emis[i][1]; }); }
-  if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; u.mixer.update(dt); return; }
-  if (s.deadPlayed) { s.deadPlayed = false; u.one = null; u.curName = ''; w.position.y = 0; }
+  if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; u.mixer.update(dt); return; }
+  if (s.deadPlayed) { s.deadPlayed = false; u.one = null; u.curName = ''; w.position.y = 0; w.rotation.z = 0; }
   if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; playOnce(w, nm, s.animDur || .55); }
   if (s.hitNew) { s.hitNew = false; if (!u.one && s.mv < .2) playOnce(w, N.hit[Math.random() < .5 ? 0 : 1], .35); }
   if (u.one) { u.one.t -= dt; if (u.one.t <= 0 && !u.one.hold) { u.one = null; u.curName = ''; } }

@@ -102,3 +102,7 @@
 - ENGELLİ (bot koruması 403): grimdawn.miraheze.org (Template:Skill_tree/Necromancer), diablo.fandom.com (Category:Diablo_Immortal_Classes). İzinli host olsa da JS doğrulaması istiyor; dolanılmadı.
 - Grim Dawn Nekromant (bilgiyle): çağrılan iskeletler + birbirini dışlayan dönüştürücüler → İskelet Ordusu (Lejyon / Ölüm Ustası).
 - Ekran kararması: şok dalgası gölgelendiricisinde pow(negatif) → NaN → bloom tüm ekranı kararttı (mobil GPU). Sunucu logu istemci çizim hatasını göremez.
+
+## v13.1 (2026-12-06) — gerçekçi canavar kaynağı
+- github.com/0ad/0ad (sparse clone): art/meshes/skeletal, animation/quadraped, textures/skins/skeletal, audio/actor/fauna — CC-BY-SA 3.0. Boyalı gerçekçi hayvan modelleri + iskelet animasyonları. Croc.dae ve bear_death_01.dae assimp'i çökertiyor; dragon.dae animasyonsuz.
+- Erişilemeyenler: huggingface, opengameart, quaternius, kenney, zenodo, blender.org (vekil engeli). bpy PyPI'de yalnız 5.x (COLLADA yok) → assimp-utils (apt) kullanıldı.

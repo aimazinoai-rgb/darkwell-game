@@ -39,7 +39,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '13.0.0';
+export const VERSION = '13.1.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -312,17 +312,17 @@ export const MONSTERS = {
   orcskull:   { name: 'Kara Şövalye', hp: 95, dmg: 15, speed: 3.6, range: 2.1, cd: 1.2, xp: 30, model: 'demon', color: 0x6a5a3a, size: 1.25 },
   ninja:      { name: 'Gölge Suikastçı', hitrun: 1, prey: 1, hp: 38, dmg: 12, speed: 6.2, range: 1.8, cd: .9, xp: 20, model: 'zombie', color: 0x202028, size: .95 },
   tribal:     { name: 'Kan Şamanı', support: 'heal', hp: 44, dmg: 10, speed: 2.9, range: 12, cd: 2.2, xp: 20, model: 'cultist', color: 0x8a5a2a, size: 1.05, proj: { speed: 12, color: 0x66ff88, size: .4 }, keep: 8 },
-  dino:       { name: 'Pul Sürüngen', prey: 1, hp: 52, dmg: 10, speed: 5.4, range: 1.9, cd: 1.0, xp: 20, model: 'hound', color: 0x4a7a3a, size: 1.1 },
+  dino:       { name: 'Gölge Kaplanı', prey: 1, hp: 52, dmg: 10, speed: 5.4, range: 1.9, cd: 1.0, xp: 20, model: 'hound', color: 0x4a7a3a, size: 1.1 },
   monkroose:  { name: 'Yaban Canavarı', hp: 80, dmg: 13, speed: 4.2, range: 2.0, cd: 1.3, xp: 24, model: 'demon', color: 0x7a5a3a, size: 1.2 },
-  yeti:       { name: 'Buz Devi', hp: 130, dmg: 18, speed: 2.8, range: 2.4, cd: 1.7, xp: 34, model: 'demon', color: 0xd8e8ff, size: 1.5 },
+  yeti:       { name: 'Buz Ayısı', hp: 130, dmg: 18, speed: 2.8, range: 2.4, cd: 1.7, xp: 34, model: 'demon', color: 0xd8e8ff, size: 1.5 },
   bluedemon:  { name: 'Mavi İblis', hp: 100, dmg: 16, speed: 3.9, range: 2.2, cd: 1.2, xp: 32, model: 'demon', color: 0x2a4a9a, size: 1.35 },
   ghost:      { name: 'Hortlak', hitrun: 1, hp: 34, dmg: 11, speed: 4.4, range: 1.8, cd: 1.1, xp: 18, model: 'imp', color: 0xbfd8ff, size: 1 },
   ghostskull: { name: 'Kafatası Hortlağı', hp: 36, dmg: 11, speed: 3.6, range: 11, cd: 1.9, xp: 20, model: 'imp', color: 0xaaccff, size: 1, proj: { speed: 13, color: 0x88aaff, size: .4, slow: 30 }, keep: 7 },
-  dragonling: { name: 'Ejder Yavrusu', hp: 50, dmg: 12, speed: 4.0, range: 10, cd: 1.8, xp: 24, model: 'imp', color: 0xaa3a1a, size: 1.1, proj: { speed: 15, color: 0xff6622, size: .45, aoe: 1.4 }, keep: 6 },
+  dragonling: { name: 'Kor Parsı', hp: 50, dmg: 12, speed: 4.0, range: 10, cd: 1.8, xp: 24, model: 'imp', color: 0xaa3a1a, size: 1.1, proj: { speed: 15, color: 0xff6622, size: .45, aoe: 1.4 }, keep: 6 },
   golem:      { name: 'Taş Golem', hp: 150, dmg: 16, speed: 2.4, range: 2.2, cd: 1.8, xp: 32, model: 'demon', color: 0x8a8070, size: 1.3 },
   squidle:    { name: 'Mağara Ahtapotu', hp: 40, dmg: 10, speed: 3.0, range: 11, cd: 2.0, xp: 20, model: 'imp', color: 0x8a4a9a, size: 1, proj: { speed: 11, color: 0x9a5aff, size: .45, slow: 35 }, keep: 7 },
-  bee:        { name: 'Zehir Arısı', hitrun: 1, hp: 24, dmg: 8, speed: 6.4, range: 1.6, cd: .8, xp: 12, model: 'imp', color: 0xe8c040, size: .8 },
-  spikyblob:  { name: 'Dikenli Balçık', hp: 60, dmg: 9, speed: 2.2, range: 1.7, cd: 1.2, xp: 16, model: 'zombie', color: 0x4a8a3a, size: .9 },
+  bee:        { name: 'Zehir Dişli Kurt', hitrun: 1, hp: 24, dmg: 8, speed: 6.4, range: 1.6, cd: .8, xp: 12, model: 'imp', color: 0xe8c040, size: .8 },
+  spikyblob:  { name: 'Dikenli Yaban Domuzu', hp: 60, dmg: 9, speed: 2.2, range: 1.7, cd: 1.2, xp: 16, model: 'zombie', color: 0x4a8a3a, size: .9 },
   blobwizard: { name: 'Balçık Büyücü', support: 'rite', hp: 32, dmg: 10, speed: 2.6, range: 11, cd: 2.3, xp: 18, model: 'cultist', color: 0x5a4aaa, size: .9, proj: { speed: 12, color: 0xaa66ff, size: .4 }, keep: 7 },
   whirl:      { name: 'Rüzgar Cini', hitrun: 1, hp: 28, dmg: 9, speed: 5.6, range: 1.7, cd: .9, xp: 14, model: 'imp', color: 0x9ad8ff, size: .8 },
   // Bosslar
@@ -344,7 +344,7 @@ export const BARKS = {
   cultist: { aggro: ['Kül için!', 'Kurban bulduk!'], help: ['Ayine katılın!'] }, bonepriest: { aggro: ['Ölüm döngüsü sürsün…'], help: ['Kalkın kardeşlerim!'] },
   orc: { aggro: ['Keseni bırak!', 'Yakalayın onu!'], kill: ['Ceplerine bakın!'] }, orcskull: { aggro: ['Yeminim ölümle bozuldu…', 'Diz çök!'], kill: ['Bir ruh daha.'] }, ninja: { aggro: ['…', 'Gölgelerden geldim.'], flee: ['*duman*'] },
   yeti: { aggro: ['GRAAAH!', '*kükreme*'] }, golem: { aggro: ['YABANCI… EZ…'], kill: ['TAŞ… KALIR…'] }, ghost: { aggro: ['Huuuu…', 'Soğuk… çok soğuk…'] }, ghostskull: { aggro: ['Ruhunu ver…'] },
-  dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['Bzzzz!'] }, spikyblob: { aggro: ['*vıcık*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
+  dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['*hırlama*'] }, spikyblob: { aggro: ['*homurtu*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
   demon: { aggro: ['Cehennem seni çağırıyor!', 'Ruhun yanacak!'] }, bluedemon: { aggro: ['Mavi alev seni yakacak!'] }, imp: { aggro: ['Hihihi!', 'Yan bakalım!'] },
 };
 export const BOSS_LINES = {
