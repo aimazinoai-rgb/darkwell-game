@@ -244,7 +244,7 @@ function monsterTick(z, m, dt) {
     for (const p of z.players) {
       if (p.dead) continue; const d = dist(m, p); if (d > (tgt ? 34 : m.aggro)) continue;
       let sc = -d * 2 + (m.threat ? m.threat.get(p.id) || 0 : 0) / Math.max(1, m.mhp) * 60;
-      if (p.cls === 'plague') sc += 8; if (p === tgt) sc += 6;
+      if (p.cls === 'plague' || p.cls === 'crusader') sc += 8; if (p === tgt) sc += 6;
       if (m.prey) sc += (1 - p.hp / p.stats.maxHp) * 25;
       if (sc > bs) { bs = sc; best = p; }
     }
@@ -919,7 +919,7 @@ function recalc(p) { p.stats = D.computeStats(p); recalcMove(p); }
 
 function newChar(name, cls, race) {
   const C = CLASSES[cls]; const skills = {}; C.skills.forEach((k, i) => skills[k] = i < 2 ? 1 : 0);
-  const w = D.genItem(1, 0, 'weapon'); w.base = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz' }[C.weapon]; w.name = 'Eski ' + w.base;
+  const w = D.genItem(1, 0, 'weapon'); w.base = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz', sword: 'Kılıç', dagger: 'Hançer', scythe: 'Tırpan' }[C.weapon] || 'Kılıç'; w.name = 'Eski ' + w.base;
   return { name, cls, race, lvl: 1, xp: 0, para: 0, gold: 50, inv: [], eq: { weapon: w }, skills, pts: 0, mpot: 4, tiers: {}, st: { ...C.st }, spts: 0, jw: { bless: 0, soul: 0, chaos: 0, life: 0, creation: 0 }, cp: {}, dev: {}, stash: [], lg: {}, lgs: [], resets: 0 };
 }
 

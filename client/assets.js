@@ -175,7 +175,7 @@ const H_AN = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', death:
   sk: { cleave: 'Sword_Attack', leap: 'Jump_Start', whirl: 'Sword_Attack', warcry: 'Spell_Simple_Enter', quake: 'Sword_Attack', firebolt: 'Spell_Simple_Shoot', fireball: 'Spell_Simple_Shoot', frostnova: 'Spell_Simple_Enter', teleport: 'Roll', meteor: 'Spell_Simple_Shoot',
     arrow: 'Pistol_Shoot', multishot: 'Pistol_Shoot', vault: 'Roll', trap: 'PickUp_Table', rain: 'Spell_Simple_Shoot', rotblade: 'Sword_Attack', cloud: 'Spell_Simple_Shoot', shieldbash: 'Punch_Cross', shroud: 'Spell_Simple_Enter', pestilence: 'Sword_Attack' } };
 const KK_AN = { idle: 'Idle', walk: 'Walking_A', run: 'Running_A', death: 'Death_A', hit: ['Hit_A', 'Hit_B'], atk: '1H_Melee_Attack_Chop', stun: 'Hit_B', sk: null };
-const H_IDLE = { barb: 'Sword_Idle', plague: 'Sword_Idle' };
+const H_IDLE = { barb: 'Sword_Idle', plague: 'Sword_Idle', crusader: 'Sword_Idle', bloodknight: 'Sword_Idle', tempest: 'Sword_Idle' };
 const hpart = n => n.replace(/^(Male|Female)_/, '').replace('Pauldrons', 'Pauldron').replace('Feet_Boots', 'Feet').replace(/^Super[hH]ero_(Male|Female)$/, 'Skin');
 export const HAND_FIX = { r: [0, 0, 0], l: [0, 0, 0] }, HAND_POS = { r: [0, 0, 0], l: [0, 0, 0] };
 const W_LEN = { '1H_Sword': .95, '2H_Sword': 1.35, '2H_Axe': .95, '1H_Axe': .75, '2H_Staff': 1.7, '2H_Crossbow': .8, Knife: .38, Spike_Shield: .62 };
@@ -299,7 +299,7 @@ function heroLook(w, L) {
     hold.quaternion.setFromUnitVectors(wdir, sd); hold.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...(HAND_FIX[name] || HAND_FIX[side]))));
     hold.position.copy(fing.multiplyScalar(.55)).add(pn.multiplyScalar(fd.length() * 0 + (side === 'r' ? 1 : -1) * B('middle_01').position.length() * HAND_POS[side][0]));
     hold.scale.setScalar((fw ? fw.userData.len * .78 : W_LEN[name] || .9) / len / hs.x); hold.add(c); b.add(hold); u.attached.push(hold); };
-  if (L.wb && WEAPON_VIS[L.wb]) { attach(WEAPON_VIS[L.wb], 'r', L.wr, L.wu, L.wv || !u.mon ? forgeWeapon(L.wb, L.wv, L.wr) : null); if (u.cls === 'plague' && ['Kılıç', 'Topuz', 'Hançer'].includes(L.wb)) attach('Spike_Shield', 'l', 0, 0); }
+  if (L.wb && WEAPON_VIS[L.wb]) { attach(WEAPON_VIS[L.wb], 'r', L.wr, L.wu, L.wv || !u.mon ? forgeWeapon(L.wb, L.wv, L.wr) : null); if ((u.cls === 'plague' || u.cls === 'crusader') && ['Kılıç', 'Topuz', 'Hançer'].includes(L.wb)) attach('Spike_Shield', 'l', 0, 0); }
   // +seviye parıltısı (MU: +7 mavi, +9 altın, +11 alev, +13 gökkuşağı)
   u.glow = [];
   root.traverse(o => { if (!o.isMesh || !u.baseCol.has(o)) return; let p = o; while (p && !/^(Male|Female)_(Ranger|Peasant)/.test(p.name)) p = p.parent; if (!p) return; const pn = hpart(p.name);
@@ -320,7 +320,7 @@ export function applyLook(w, L) {
   const u = w.userData, root = u.root; (u.attached || []).forEach(o => o.parent && o.parent.remove(o)); u.attached = [];
   const bone = n => { let b = null; root.traverse(o => { if (!b && o.name === n) b = o; }); return b; };
   const attach = (name, rar, up) => { const src = srcNode(name); if (!src || !src.parent) return; const b = bone(src.parent.name); if (!b) return; const c = src.clone(true); c.visible = true; c.traverse(o => o.visible = true); glowMats(c, rar, up); b.add(c); u.attached.push(c); };
-  if (L.wb && WEAPON_VIS[L.wb]) { attach(WEAPON_VIS[L.wb], L.wr, L.wu); if (u.cls === 'plague' && ['Kılıç', 'Topuz', 'Hançer'].includes(L.wb)) attach('Spike_Shield', 0, 0); }
+  if (L.wb && WEAPON_VIS[L.wb]) { attach(WEAPON_VIS[L.wb], L.wr, L.wu); if ((u.cls === 'plague' || u.cls === 'crusader') && ['Kılıç', 'Topuz', 'Hançer'].includes(L.wb)) attach('Spike_Shield', 0, 0); }
   if (L.hb && HELM_VIS[L.hb]) attach(HELM_VIS[L.hb], L.hr, 0);
   const mix = (col, rar, k) => rar >= 0 ? col.clone().lerp(new THREE.Color(RAR_COL[rar]), k) : col.clone();
   const LK = LOOK, skin = new THREE.Color(LK.skin[L.s] ?? 0xffffff), cloth = new THREE.Color(LK.cloth[L.c] ?? 0xffffff), cape = new THREE.Color(LK.cape[L.k] ?? 0xffffff);
