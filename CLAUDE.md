@@ -23,7 +23,7 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 - Derle: `./build.sh`
 - Test: `node --test test/sim.test.mjs` (hepsi geçmeli). Denge: `node test/balance.mjs 60`
 - Yerel sunucu: `KUL_DEBUG=1 node dist/server.cjs --sunucu --acma` → tarayıcıda `http://localhost:7777`
-- APK: `./apk.sh <versionCode> "sürüm notu"` (son APK kodu **35** = 9.4.0; kod sürümü 9.6.1; sıradaki APK kodu **36**)
+- APK: `./apk.sh <versionCode> "sürüm notu"` (son APK kodu **35** = 9.4.0; kod sürümü 9.7.0; sıradaki APK kodu **36**)
 - Telefona kur (USB hata ayıklama açık): `adb install -r out/BabaMasallari_Sunucu.apk`
 - Tarayıcı duman testleri (gerçek GPU, Playwright; önce yerel sunucu açık olmalı): `python tools/dev/probe2.py d3 1` (bölge, kalite 0-3; görüntü `shots/` klasörüne). Diğerleri: `sk.py` skill efektleri, `races.py` portreler, `panel.py`, `create.py`, `tri.py` üçgen sayımı.
 - Varlık araçları: `tools/gt/` (KTX2 kodlayıcı, doku sıyırma, skill ikonu üretici).
@@ -31,7 +31,7 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 ## Bekleyen işler (Emre Bey'in listesi)
 1. Görsel geliştirmeler; skill dinamikleri ve çeşitliliği; sınıf dengesi (Sv60 tek hedef ~94-123k DPS, 8'li paket ~334-363k).
 2. ✅ v9.6: bileşenler (COMPS) + adanmışlık (DEVOTION). Kalan: item kombinasyonları ve çeşitliliği (Grim Dawn bileşen fikri); Grim Dawn devotion benzeri ikinci gelişim ağacı.
-3. Profil bazlı özel kasa.
+3. ✅ v9.7: profil kasası (120 yuva, kasabada).
 4. Harita gelişimi, açık dünya serbestliği, dungeon çeşitliliği ve derinliği.
 5. Boyut ~750 MB, "v9 full" sürüm.
 6. Emre Bey'in YouTube videoları — burada internet serbest, altyazılarını çekip analiz et (`youtube-transcript-api`):

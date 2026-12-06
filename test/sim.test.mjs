@@ -291,3 +291,14 @@ test('bileşen uygun yuvaya takılır ve hasar verir; adanmışlık şart ve pua
   inv = last(w.out.get(2), 'inv'); assert.deepEqual(Object.keys(inv.dev).sort(), ['crow', 'hound']);
   w.sim.close(2); const s2 = JSON.parse(w.saves.usta); assert.equal(s2.eq.weapon.comp, 'fang'); assert.ok(s2.dev.crow);
 });
+
+test('profil kasası: kasabada koy/al, kayıtta kalır, kötü indeks bozmaz', () => {
+  const w = world(), send = (c, o) => w.sim.message(c, JSON.stringify(o));
+  w.join(1, { name: 'Kasaci', pass: '1234', cls: 'barb', race: 'human' });
+  send(1, { t: 'unequip', s: 'weapon' }); const id = last(w.out.get(1), 'inv').inv[0].id;
+  send(1, { t: 'stash_put', i: 0 }); send(1, { t: 'stash_put', i: '__proto__' }); send(1, { t: 'stash_take', i: 99 });
+  let inv = last(w.out.get(1), 'inv'); assert.equal(inv.inv.length, 0); assert.equal(inv.stash[0].id, id);
+  w.sim.close(1); w.join(2, { name: 'Kasaci', pass: '1234' });
+  assert.equal(last(w.out.get(2), 'inv').stash[0].id, id);
+  send(2, { t: 'stash_take', i: 0 }); inv = last(w.out.get(2), 'inv'); assert.equal(inv.stash.length, 0); assert.equal(inv.inv[0].id, id);
+});

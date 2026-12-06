@@ -101,8 +101,11 @@ export class UI {
       if (it) {
         if (s[0] === 'i') { acts += `<button data-act="equip">Kuşan</button>`; if (mode === 'vendor') acts += `<button data-act="sell">Sat (${D.itemValue(it)} 💰)</button>`; }
         if (s[0] === 'e') acts += `<button data-act="unequip">Çıkar</button>`;
+        const town = this.g.zone && this.g.zone.type === 'town';
+        if (town && mode === 'inv' && s[0] === 'i') acts += `<button data-act="stash_put">🗄️ Kasaya koy</button>`;
+        if (s[0] === 'k') acts += `<button data-act="stash_take">🎒 Çantaya al</button>`;
         if (s[0] === 'v') acts += `<button data-act="buy" ${inv.gold < D.itemValue(it) * 4 ? 'disabled' : ''}>Satın al (${D.itemValue(it) * 4} 💰)</button>`;
-        if (s[0] !== 'v' && it.slot !== 'pet') { const r = D.upRule(it), jw = inv.jw || {};
+        if (s[0] !== 'v' && s[0] !== 'k' && it.slot !== 'pet') { const r = D.upRule(it), jw = inv.jw || {};
           const sr = mode === 'smith' && it.slot !== 'wings' ? D.smithRule(it) : null;
           if (sr) { const can = inv.gold >= sr.gold; acts += `<div class="smithbox"><b>🔨 Altınla geliştir → +${(it.up || 0) + 1}</b> <span style="color:${sr.ch >= 70 ? '#8f8' : sr.ch >= 45 ? '#fd6' : '#f86'}">Şans %${sr.ch}</span>${sr.bonus ? ` <small style="color:#8cf">(başarısızlık bonusu +%${sr.bonus})</small>` : ''}<br><small>${sr.drop ? `Başarısızlıkta +${sr.fail}'e düşer` : 'Başarısızlıkta seviye korunur, şans +%5 artar'}</small><br><button data-act="smithup" ${can ? '' : 'disabled'}>🔨 ${sr.gold.toLocaleString('tr-TR')} 💰</button>${sr.drop ? `<button data-act="smithup" data-prot="1" ${can && (jw.bless || 0) > 0 ? '' : 'disabled'} style="border-color:${D.JEWELS.bless.c}">🛡️ Korumalı (+1 Kutsama)</button>` : ''}</div>`; }
           if (r && r.where === 'jewel') acts += `<button data-act="upgrade" ${(jw[r.j] || 0) < r.n ? 'disabled' : ''} style="border-color:${D.JEWELS[r.j].c}">💎 ${D.JEWELS[r.j].n} → +${(it.up || 0) + 1} (%${r.ch})</button>`;
@@ -118,6 +121,7 @@ export class UI {
     } else if (mode === 'smith') acts = '<p style="color:#998;margin:8px 0">Bir eşya seç. 🔨 Altınla +1~+9 (her başarısızlık sonraki şansı +%5 artırır; +7 ve üstünde 🛡️ Kutsama ile düşüş önlenir). 💎 Mücevherle: Kutsama +1~+6 %100, Ruh +7~+9. Yaşam Mücevheri ek seçenek ekler. +10~+15 için Kaos Makinesi.</p>';
     else if (mode === 'chaos') acts = '<p style="color:#998;margin:8px 0">Kaos Makinesi: +9 bir eşyayı +10~+15 yap ya da kanat birleştir.<br>1. kanat: +4 veya üstü silah/zırh • 2. kanat: 1. seviye kanat • 3. kanat: +9 2. seviye kanat. Başarısız birleşimde malzemeler yanar.</p>';
     const jw = inv.jw || {}, cp = inv.cp || {}, wallet = `<div class="jw">${Object.entries(D.JEWELS).map(([k, J]) => `<span title="${J.n}: ${J.d}" style="color:${J.c}">💎<b>${jw[k] || 0}</b> ${J.n.split(' ')[0]}</span>`).join('')}${Object.entries(D.COMPS).filter(([k]) => cp[k] > 0).map(([k, C]) => `<span title="${C.n}: ${D.bonusText(C.b)} — ${C.s.join('/')}" style="color:${C.c}">🧩<b>${cp[k]}</b> ${C.n.split(' ')[0]}</span>`).join('')}</div>`;
+    if (mode === 'inv' && this.g.zone && this.g.zone.type === 'town') left += `<h3>🗄️ Kasa (${(inv.stash || []).length}/${D.STASH})</h3><small style="color:#998">Profiline özel, kalıcı. Çift tık: çantaya al.</small>${this.htmlGrid(inv.stash || [], 'k', s)}`;
     if (mode === 'vendor') left += `<h3>Yoldaşlar</h3>${Object.entries(D.PETS).map(([n, P]) => `<div class="zl"><div><b>${P.kind === 'angel' ? '😇' : '😈'} ${n}</b><br><small>${P.d}</small></div><button data-act="buypet" data-n="${n}" ${inv.gold < P.price ? 'disabled' : ''}>${P.price.toLocaleString('tr-TR')} 💰</button></div>`).join('')}`;
     return `<div class="cols"><div>${left}</div><div><h3>Çanta (${inv.inv.length}/${D.BAG}) — ${inv.gold.toLocaleString('tr-TR')} 💰 <button data-act="sortinv" style="font-size:12px;padding:2px 8px">⇅ Nadirliğe göre sırala</button></h3>${wallet}${this.htmlGrid(inv.inv, 'i', s)}${acts}</div></div>`;
   }
@@ -257,13 +261,13 @@ export class UI {
     h += '<h3>Çevrimiçi oyuncular</h3>' + (others.length ? others.map(p => `<div class="zl"><div><b>${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}${p.party ? ' • partide' : ''}</small></div><div>${!p.party && (!pt.length || lead) ? `<button data-pa="pinv" data-n="${esc(p.name)}">Davet et</button>` : ''}<button data-pa="tr_req" data-n="${esc(p.name)}">🤝 Takas</button><button data-pa="whisper" data-n="${esc(p.name)}">Fısılda</button></div></div>`).join('') : '<p style="color:#998">Başka oyuncu yok.</p>');
     return h + '<div class="acts"><button data-pa="refresh">Yenile</button></div>';
   }
-  selItem() { const s = this.sel; if (!s) return null; const t = s[0], k = s.slice(1); return t === 'i' ? this.inv.inv[k] : t === 'e' ? this.inv.eq[k] : t === 'v' ? this.inv.vendor?.[k] : null; }
+  selItem() { const s = this.sel; if (!s) return null; const t = s[0], k = s.slice(1); return t === 'i' ? this.inv.inv[k] : t === 'e' ? this.inv.eq[k] : t === 'v' ? this.inv.vendor?.[k] : t === 'k' ? this.inv.stash?.[k] : null; }
   bind(B) {
     const g = this.g;
-    B.querySelectorAll('[data-i],[data-eq],[data-v]').forEach(el => {
-      const key = el.dataset.i !== undefined ? 'i' + el.dataset.i : el.dataset.eq !== undefined ? 'e' + el.dataset.eq : 'v' + el.dataset.v;
+    B.querySelectorAll('[data-i],[data-eq],[data-v],[data-k]').forEach(el => {
+      const key = el.dataset.i !== undefined ? 'i' + el.dataset.i : el.dataset.eq !== undefined ? 'e' + el.dataset.eq : el.dataset.k !== undefined ? 'k' + el.dataset.k : 'v' + el.dataset.v;
       el.onclick = () => { if (el.classList.contains('empty')) return; this.sel = this.sel === key ? null : key; g.sound.play('ui'); this.render(); };
-      el.ondblclick = () => { if (key[0] === 'i') g.send({ t: 'equip', i: +key.slice(1) }); else if (key[0] === 'e') g.send({ t: 'unequip', s: key.slice(1) }); this.sel = null; };
+      el.ondblclick = () => { if (key[0] === 'k') g.send({ t: 'stash_take', i: +key.slice(1) }); else if (key[0] === 'i') g.send({ t: 'equip', i: +key.slice(1) }); else if (key[0] === 'e') g.send({ t: 'unequip', s: key.slice(1) }); this.sel = null; };
       el.oncontextmenu = e => { e.preventDefault(); el.ondblclick(); };
       el.onmouseenter = e => { const prev = this.sel; this.sel = key; const it = this.selItem(); this.sel = prev; if (it) this.showTip(this.itemHTML(it, key[0] !== 'e'), e); };
       el.onmouseleave = () => this.hideTip();
@@ -278,6 +282,7 @@ export class UI {
       else if (a === 'chaosup') g.send(s[0] === 'e' ? { t: 'chaos', op: 'up', eq: k } : { t: 'chaos', op: 'up', i: +k });
       else if (a === 'wing') { if (!confirm('Birleşim başarısız olursa malzemeler ve eşya yanar. Devam?')) return; g.send({ t: 'chaos', op: 'wing', i: +k, tier: +el.dataset.t }); this.sel = null; }
       else if (a === 'stat') g.send({ t: 'stat', k: el.dataset.k, n: +el.dataset.n });
+      else if (a === 'stash_put' || a === 'stash_take') { g.send({ t: a, i: +k }); this.sel = null; }
       else if (a === 'devote') g.send({ t: 'devote', k: el.dataset.k });
       else if (a === 'devreset') { if (confirm('Adanmışlık sıfırlansın mı?')) g.send({ t: 'devreset' }); }
       else if (a === 'statreset') { if (confirm('İstatistik puanları geri alınsın mı?')) g.send({ t: 'statreset' }); }

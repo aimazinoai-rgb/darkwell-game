@@ -4,6 +4,7 @@ export const TICK = 20;         // sunucu simülasyon hızı (Hz)
 export const PORT = 7777;
 export const MAX_LVL = 150;   // MU tarzı: 150'de Sıfırlama (Reset)
 export const STAT_PER_LVL = 5;
+export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
 export const VERSION = '9.6.1';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
