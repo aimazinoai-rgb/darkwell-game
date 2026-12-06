@@ -69,7 +69,7 @@ function zoneLevel(z) {
 }
 function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   const def = MONSTERS[type], sc = D.monsterLevelScale(lvl), np = Math.max(1, z.players.size);
-  let hp = def.hp * sc.hp * Math.pow(1.22, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * Math.pow(1.10, z.tier), speed = def.speed, size = def.size, cd = def.cd;
+  let hp = def.hp * sc.hp * Math.pow(1.17, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * Math.pow(1.07, z.tier), speed = def.speed, size = def.size, cd = def.cd;
   if (elite === 1) { hp *= 4.5; dmg *= 1.5; } else if (elite === 2) { hp *= 7; dmg *= 1.7; size *= 1.15; }
   // denge v9: Sv85 tam donanımlı oyuncu → sıradan canavar ~3 sn (temel vuruş), boss ~80-100 sn (yeteneklerle, tek başına)
   // v9.6 orta zorluk: normal herkes için keyifli; kabus kademeleri (×1,22 can, ×1,10 hasar) zorluğu geri getirir
@@ -162,12 +162,12 @@ function giveReward(p, r, label) {
 }
 function riftTick(z, dt) { const rf = z.rift; if (!rf || rf.state === 'done' || rf.state === 'fail') return; rf.t -= dt; if (rf.t <= 0) { rf.t = 0; rf.state = 'fail'; msgZone(z, '⌛ Süre doldu! Bekçiyi yine öldürebilirsin ama seviye açılmaz.', '#ff8060'); } }
 function populateDungeon(z, creator) {
-  z.lvlLock = Math.max(z.def.minLvl, creator ? creator.lvl : 1) + z.tier * 2 + (z.floor || 0);
+  z.lvlLock = Math.max(z.def.minLvl, creator ? creator.lvl : 1) + z.tier * 2; // v11: katlar seviye eklemez
   const lvl = z.lvlLock;
   for (let i = 0; i < 6 + z.tier; i++) { const pt = randomFloor(z, [z.spawn], 18); if (pt) spawnPack(z, pt.x, pt.y, lvl, 0); }
   z.rooms.forEach((r, i) => {
     if (i === 0) return;
-    if (r === z.bossRoom) { if (z.def.boss) spawnMon(z, z.def.boss, r.cx, r.cy, lvl + 1); else { const g = spawnMon(z, D.pick(z.def.pool), r.cx, r.cy + 3, lvl + 1, 2, [D.pick(Object.keys(D.ELITE_AFFIX)), D.pick(Object.keys(D.ELITE_AFFIX))]); if (g) g.noRespawn = 1; } return; } // ara kat: merdiveni bekleyen elit
+    if (r === z.bossRoom) { if (z.def.boss) spawnMon(z, z.def.boss, r.cx, r.cy, lvl + 1); else { const g = spawnMon(z, D.pick(z.def.pool), r.cx, r.cy + 3, lvl + 1, 2, [D.pick(Object.keys(D.ELITE_AFFIX))]); if (g) g.noRespawn = 1; } return; } // ara kat: merdiveni bekleyen elit
     if (r.kind !== 'shrine' && r.kind !== 'vault' && R() < .35) (z.traps ||= []).push({ x: r.cx + D.rnd(-r.w / 4, r.w / 4), y: r.cy + D.rnd(-r.h / 4, r.h / 4), t: R() * 3 });
     if (r.kind === 'ambush') { r.ambush = 1; return; } // oyuncu girince dört yandan saldırırlar
     if (r.kind === 'champion') { const c = spawnMon(z, D.pick(z.def.pool), r.cx, r.cy, lvl + 2, 2, [D.pick(Object.keys(D.ELITE_AFFIX))], { golden: true }); if (c) c.noRespawn = 1; }
@@ -699,9 +699,9 @@ function landSpot(z, p, gx, gy) {
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
 
 function zoneTick(z, dt) {
-  if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 3.2; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => hurtPlayersIn(z, tr.x, tr.y, 1.8, 12 * D.monsterLevelScale(lv).dmg, lv), 0xff7a20); } } // zemin tuzağı (uyarılı)
+  if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 4.5; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => hurtPlayersIn(z, tr.x, tr.y, 1.6, 6 * D.monsterLevelScale(lv).dmg, lv), 0xff7a20); } } // zemin tuzağı (uyarılı)
   if (z.rooms) for (const r of z.rooms) if (r.ambush) for (const p of z.players) if (!p.dead && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) {
-    r.ambush = 0; const lv = zoneLevel(z); for (let k = 0; k < 3 + Math.min(2, z.tier); k++) { const a = k * 2.1 + R(), x = r.cx + Math.cos(a) * r.w * .35, y = r.cy + Math.sin(a) * r.h * .35; if (canStand(z, x, y)) spawnPack(z, x, y, lv, k === 0 ? 1 : 0); }
+    r.ambush = 0; const lv = zoneLevel(z); for (let k = 0; k < 2 + (z.tier >= 3 ? 1 : 0); k++) { const a = k * 3.1 + R(), x = r.cx + Math.cos(a) * r.w * .35, y = r.cy + Math.sin(a) * r.h * .35; if (canStand(z, x, y)) spawnPack(z, x, y, lv, k === 0 && z.tier >= 2 ? 1 : 0); } // v11: daha hafif pusu
     for (const q of z.players) send(q, { t: 'msg', text: '⚠️ Pusu!', c: '#ff6040', big: 1 }); break; }
   // oyuncular
   for (const p of z.players) {
