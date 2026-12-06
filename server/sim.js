@@ -63,11 +63,12 @@ function zoneLevel(z) {
 }
 function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   const def = MONSTERS[type], sc = D.monsterLevelScale(lvl), np = Math.max(1, z.players.size);
-  let hp = def.hp * sc.hp * Math.pow(1.15, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * Math.pow(1.07, z.tier), speed = def.speed, size = def.size, cd = def.cd;
+  let hp = def.hp * sc.hp * Math.pow(1.22, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * Math.pow(1.10, z.tier), speed = def.speed, size = def.size, cd = def.cd;
   if (elite === 1) { hp *= 4.5; dmg *= 1.5; } else if (elite === 2) { hp *= 7; dmg *= 1.7; size *= 1.15; }
   // denge v9: Sv85 tam donanımlı oyuncu → sıradan canavar ~3 sn (temel vuruş), boss ~80-100 sn (yeteneklerle, tek başına)
-  hp *= 3.2; dmg *= 1.8;
-  if (def.boss) { hp *= 8; dmg *= 1.4; }
+  // v9.6 orta zorluk: normal herkes için keyifli; kabus kademeleri (×1,22 can, ×1,10 hasar) zorluğu geri getirir
+  hp *= 2.2; dmg *= 1.4;
+  if (def.boss) { hp *= 6; dmg *= 1.3; }
   if (affixes.includes('fast')) { speed *= 1.45; cd *= .75; }
   if (affixes.includes('giant')) { hp *= 1.6; size *= 1.4; dmg *= 1.2; }
   const m = { id: EID++, type, def, lvl, x, y, home: { x, y }, hp, mhp: hp, dmg, speed, size, cd, elite: def.boss ? 3 : elite, aff: affixes,

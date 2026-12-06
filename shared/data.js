@@ -5,7 +5,7 @@ export const PORT = 7777;
 export const MAX_LVL = 150;   // MU tarzı: 150'de Sıfırlama (Reset)
 export const STAT_PER_LVL = 5;
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '9.6.0';
+export const VERSION = '9.6.1';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
