@@ -387,6 +387,14 @@ const BOSS_SIG = {
     fx(z, { k: 'say', id: m.id, s: 'Kıyamet halkası! Yanıma gelen yaşar.', b: 1 }); fx(z, { k: 'warn', x: m.x, y: m.y, r: 4.5, t: 2, c: 0x30ff60 });
     for (const p of ps) { if (dist(p, m) <= 4.5) continue; const x = p.x, y = p.y; warn(z, x, y, 3, 2, () => { if (dist({ x, y }, m) > 4.5) { hurtPlayersIn(z, x, y, 3, m.dmg * 2.2 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 3, c: 0xff3300, meteor: 1, shake: 1 }); } }); }
     return 13; },
+  // Kül Kralı Moragh (final): taç alevi (yalnız yanındaki halka güvenli), dönen kül fırtınası, kül ordusu
+  ashking(z, m, k) { const ps = alivePl(z, m); if (!ps.length) return 2; const r = R();
+    if (r < .4) { fx(z, { k: 'say', id: m.id, s: 'Taç alevleniyor! Yanıma gel… ya da yan.', b: 1 }); fx(z, { k: 'warn', x: m.x, y: m.y, r: 4, t: 2.2, c: 0x30ff60 });
+      for (const p of ps) { if (dist(p, m) <= 4) continue; const x = p.x, y = p.y; warn(z, x, y, 3.2, 2.2, () => { if (dist({ x, y }, m) > 4) { hurtPlayersIn(z, x, y, 3.2, m.dmg * 2 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 3.2, c: 0xff3a10, shake: 1 }); } }, 0xff3a10); } return 12; }
+    if (r < .75) { const n = 5 + (z.tier / 3 | 0), base = R() * 6.28; fx(z, { k: 'say', id: m.id, s: 'Kül fırtınası!', b: 1 }); m.stunT = 1.5;
+      for (let w = 0; w < 4; w++) later(w * .8, () => { if (!m.alive) return; for (let i = 0; i < n; i++) warnLine(z, m, m.x, m.y, base + i / n * 6.28 + w * .3, 16, 1.2, .9, m.dmg * 1.2 * k, {}, 0xff6020); }); return 12; }
+    bossLine(z, m, 'summon'); for (let i = 0; i < 4 + (z.tier / 2 | 0); i++) { const a = i * 1.57 + R(), x = m.x + Math.cos(a) * 6, y = m.y + Math.sin(a) * 6; if (canStand(z, x, y)) { const s = spawnMon(z, D.pick(z.def.pool), x, y, m.lvl - 1, i === 0 ? 1 : 0, i === 0 ? ['fast'] : [], { noRespawn: 1 }); if (s) s.aggro = 40; fx(z, { k: 'boom', x, y, r: 1.4, c: 0xff3a10 }); } }
+    return 10; },
   // Hrimvald: dönen buz haçı (çizgilerden kaç), donmuş zemin
   frostking(z, m, k) { const n = 4 + (z.tier / 3 | 0), base = R() * 6.28; fx(z, { k: 'say', id: m.id, s: 'Kış her yönden gelir.', b: 1 }); m.stunT = 1.2;
     for (let w = 0; w < 3; w++) later(w * .9, () => { if (!m.alive) return; for (let i = 0; i < n; i++) warnLine(z, m, m.x, m.y, base + i / n * 6.28 + w * .4, 14, 1.1, .9, m.dmg * 1.1 * k, { slow: 50 }, 0x88ccff); });

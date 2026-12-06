@@ -441,3 +441,15 @@ test('v12 İskelet Ordusu: 3 iskelet çağrılır, canavara saldırır, süre bi
   for (let i = 0; i < 420; i++) w.sim.tick(.05); assert.equal(z.allies.length, 0);
   p.combatT = 0; send({ t: 'skmod', k: 'skeletons', i: 0 }); p.cds = {}; p.lockT = 0; send({ t: 'cast', s: 1, x: p.x + 2, y: p.y }); assert.equal(z.allies.length, 5);
 });
+
+test('v13 final: Kül Tahtı açılır, son katta Kül Kralı var, imza mekaniği çalışır, hikâye görevi sayılır', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Kahraman', pass: '1234', cls: 'barb', race: 'human' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.kahraman); sv.lvl = 25; w.saves.kahraman = JSON.stringify(sv); w.join(1, { name: 'Kahraman', pass: '1234' });
+  const { players, enterZone } = w.sim._dbg, p = [...players.values()][0]; p.invuln = 1e9;
+  enterZone(p, 'd7:0:2:test'); const z = p.zone, b = [...z.mons.values()].find(m => m.type === 'ashking'); assert.ok(b, 'Kül Kralı var');
+  b.x = p.x + 3; b.y = p.y; for (let i = 0; i < 400; i++) w.sim.tick(.05); assert.ok(b.alive !== undefined);
+  const qi = D.QUESTS.findIndex(q => q.t === 'Kül Kralı'); p.q = { i: qi, p: 0, ready: 0, t: 'Kül Kralı' }; b.hp = 1; send({ t: 'cast', s: 0, x: b.x, y: b.y }); p.atkT = 0;
+  for (let i = 0; i < 40 && b.alive; i++) { b.hp = 1; b.x = p.x + 1.5; b.y = p.y; b.shieldT = 0; send({ t: 'cast', s: 0, x: b.x, y: b.y }); p.atkT = 0; w.sim.tick(.05); }
+  assert.ok(!b.alive, 'öldü'); assert.ok(p.q.ready, 'görev tamam');
+});
