@@ -9,7 +9,7 @@ export function farm(cls, seed = 7, lv = LV, zn = ZN, T0 = T) {
   sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'F' + cls, pass: '1234', cls, race: 'human' }));
   const { players, recalc, enterZone } = sim._dbg, p = [...players.values()][0], C = D.CLASSES[cls];
   p.lvl = lv; p.st = { ...C.st }; p.st[C.prim] += (lv - 1) * 4; p.st.vit += lv - 1;
-  const WB = { barb: 'Savaş Baltası', sorc: 'Asa', hunter: 'Yay', plague: 'Topuz' }[cls];
+  const WB = { barb: 'Savaş Baltası', sorc: 'Asa', hunter: 'Yay', plague: 'Topuz', necro: 'Tırpan', crusader: 'Kılıç', monk: 'Hançer', bloodknight: 'Kılıç', tempest: 'Kılıç', druid: 'Asa' }[cls];
   p.eq = {}; for (const sl of D.SLOTS) if (D.BASES[sl]) { const it = D.genItem(lv, 2, sl); if (sl === 'weapon' && D.BASES.weapon.some(b => b.n === WB || b === WB)) it.base = WB; p.eq[sl] = it; }
   p.eq.weapon = p.eq.weapon || D.genItem(lv, 2, 'weapon');
   // beceri puanı: seviye-1 puan, önce temel saldırı, sonra çubuktaki beceriler sırayla (açılış seviyesine uyarak)

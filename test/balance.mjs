@@ -11,7 +11,7 @@ function bench(cls, bar, pack, seed = 1) {
   p.lvl = LV; p.st = { ...C.st }; p.st[C.prim] += (LV - 1) * 4; p.st.vit += (LV - 1);
   p.eq = {}; let k = 7; for (const sl of D.SLOTS) if (D.BASES[sl]) { s = 1000 + k++; const it = D.genItem(LV, 3, sl); it.up = 7; p.eq[sl] = it; }
   // sınıfa uygun silah tabanı
-  const WB = { barb: 'Savaş Baltası', sorc: 'Asa', hunter: 'Yay', plague: 'Topuz' }[cls]; if (p.eq.weapon) p.eq.weapon.base = WB;
+  const WB = { barb: 'Savaş Baltası', sorc: 'Asa', hunter: 'Yay', plague: 'Topuz', necro: 'Tırpan', crusader: 'Kılıç', monk: 'Hançer', bloodknight: 'Kılıç', tempest: 'Kılıç', druid: 'Asa' }[cls]; if (p.eq.weapon) p.eq.weapon.base = WB;
   p.skills = {}; for (const key of C.tree) p.skills[key] = D.SKILLS[key].key ? 0 : key.startsWith('p_') ? 10 : 15; p.inv.bar = bar; p.bar = bar;
   recalc(p); p.hp = p.stats.maxHp; p.res = p.stats.maxRes;
   enterZone(p, 'wilds'); const z = p.zone; for (const m of z.mons.values()) z.mons.delete(m.id);
@@ -21,7 +21,7 @@ function bench(cls, bar, pack, seed = 1) {
   for (let i = 0; i < n; i++) { const a = i / n * 6.28, r = pack ? 1.3 : 0; const m = spawnMon(z, 'zombie', p.x + 2.4 + (pack ? .8 : 0) + Math.cos(a) * r, p.y + Math.sin(a) * r, LV); m.hp = m.mhp = 1e9; m.dmg = 0; m.spd = 0; m.noRespawn = 1; dum.push(m); }
   let t = 0, casts = 0, basics = 0;
   while (t < T) { p.invuln = 1e9; p.hp = p.stats.maxHp; const tg = dum[0];
-    for (let sl = 4; sl >= 0; sl--) { const r0 = p.res, c0 = p.cds[bar[sl]] || 0, l0 = p.lockT; const a0 = p.atkT; sim.message(1, JSON.stringify({ t: 'cast', s: sl, x: tg.x, y: tg.y })); if (!sl && p.atkT > a0) basics++; if (sl && (p.res < r0 || (p.cds[bar[sl]] || 0) > c0 || p.lockT > l0)) casts++; }
+    for (let sl = bar.length - 1; sl >= 0; sl--) { const r0 = p.res, c0 = p.cds[bar[sl]] || 0, l0 = p.lockT; const a0 = p.atkT; sim.message(1, JSON.stringify({ t: 'cast', s: sl, x: tg.x, y: tg.y })); if (!sl && p.atkT > a0) basics++; if (sl && (p.res < r0 || (p.cds[bar[sl]] || 0) > c0 || p.lockT > l0)) casts++; }
     for (const m of dum) { m.x = m.home ? m.home.x : m.x; m.stunT = 1; }
     sim.tick(DT); t += DT; }
   const dmg = dum.reduce((a, m) => a + (m.mhp - Math.max(0, m.hp)), 0);
