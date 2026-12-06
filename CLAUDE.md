@@ -30,7 +30,8 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 
 ## Bekleyen işler (Emre Bey'in listesi)
 **v10.7 durumu (2026-12-06):** zindan katları/tuzak/süs, efsanevi mücevherler (LGEMS), beceri değiştiren efsaneviler (LEGENDS cls/sk/rep, castSkill echo), açık dünya olayları (curse/goblin/hero/ritual/wboss), 7 perde hikâye (STORY/ACTS, OLD_QUESTS göçü), kişiye/partiye özel zindan örneği (dungeonKey), yeni lav gölgelendiricisi. Teslim: güncelleme zip'i (APK 36 üstüne, değişen dosyalar `git diff 8265f55..HEAD -- public` + sim.bundle.js + sim.html + version.json; telefonda "Güncelleme Yükle"). SendUserFile sınırı 500 MB; GitHub Release bu oturumda yasak.
-**Sırada:** beceri görselleri (her skill ayrı efekt), yeni beceriler, ışık/sis/post, yeni boss mekanikleri, item görselleri, müzik/ses en son.
+**v13 (2026-12-06):** 10 sınıf (necro, crusader, monk, bloodknight, tempest, druid eklendi; tools/gt/newicons.py ikon), ULT (R), yük (ch), yoldaşlar (summon/ally), Kül Kralı + d7 Kül Tahtı, gizli mağara (cave, single), Dönüştürme Kazanı, göksel güçler (dev procs), yer sisi, 0 A.D. müzik + 0 A.D./Wesnoth ses (tools/gt/sfx_v11.py), ova seviye eşitleme. Denge: test/balance.mjs (10 sınıf), test/farm.mjs.
+**Sırada:** canavar modelleri (gerçekçi CC0 kaynak yok; Emre Bey Fab'den glb/fbx yükleyebilir), skill başına özgün efekt, ışık.
 1. Görsel geliştirmeler; skill dinamikleri ve çeşitliliği; sınıf dengesi (Sv60 tek hedef ~94-123k DPS, 8'li paket ~334-363k).
 2. ✅ v9.6: bileşenler (COMPS) + adanmışlık (DEVOTION). Kalan: item kombinasyonları ve çeşitliliği (Grim Dawn bileşen fikri); Grim Dawn devotion benzeri ikinci gelişim ağacı.
 3. ✅ v9.7: profil kasası (120 yuva, kasabada).
