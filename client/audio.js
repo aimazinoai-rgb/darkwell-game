@@ -1,5 +1,6 @@
 // Prosedürel ses motoru + kullanıcı ses paketi (sounds/ klasörü) desteği
-const MUSIC = { town: ['town_1', 'town_2', 'town_3', 'town_4'], wild: ['wild_1', 'wild_2', 'wild_3'], dungeon: ['dungeon_1', 'dungeon_2'], hell: ['hell_1', 'hell_2', 'dungeon_2'], boss: ['boss_1', 'boss_2', 'boss_3'] };
+// v13: 0 A.D. orkestra parçaları eklendi (CC-BY-SA 3.0, Omri Lahav vd.)
+const MUSIC = { town: ['town_1', 'town_2', 'town_3', 'town_4', 'town_5', 'town_6', 'town_7'], wild: ['wild_1', 'wild_2', 'wild_3', 'wild_4', 'wild_5', 'wild_6', 'wild_7'], dungeon: ['dungeon_1', 'dungeon_2', 'dungeon_3', 'dungeon_4', 'dungeon_5'], hell: ['hell_1', 'hell_2', 'hell_3', 'hell_4', 'hell_5'], boss: ['boss_1', 'boss_2', 'boss_3', 'boss_4', 'boss_5', 'boss_6', 'boss_7'] };
 const AMB = { town: 'amb_town', wild: 'amb_wild', dungeon: 'amb_dungeon', hell: 'amb_hell' };
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
