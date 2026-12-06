@@ -1,0 +1,172 @@
+// Demirci: her eşya tabanı için kademe (eşya seviyesi) ve stil (eşya kimliği) ile değişen, PBR malzemeli, prosedürel silah/miğfer/takı modelleri.
+// Model +Y boyunca uzanır, kabza (tutma noktası) orijindedir. İkon, yerdeki ganimet ve karakterin elindeki silah aynı modeli kullanır.
+import * as THREE from 'three';
+
+const RCOL = [0xc8c8c8, 0x6a9cff, 0xffd84a, 0xff8a1e, 0xc07a3a];
+const cache = new Map();
+let SCR = null;
+function scratchTex() { // metal için ince çizik/leke pürüz haritası (gerçekçi yansıma kırılması)
+  if (SCR) return SCR; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, 256, 256); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 900; i++) { const v = 90 + r() * 90 | 0; g.strokeStyle = `rgba(${v},${v},${v},${.25 + r() * .4})`; g.lineWidth = .5 + r(); g.beginPath(); const x = r() * 256, y = r() * 256, a = r() * 6.28, l = 4 + r() * 30; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  for (let i = 0; i < 60; i++) { const v = 40 + r() * 160 | 0; g.fillStyle = `rgba(${v},${v},${v},.18)`; g.beginPath(); g.arc(r() * 256, r() * 256, 4 + r() * 22, 0, 6.28); g.fill(); }
+  SCR = new THREE.CanvasTexture(c); SCR.wrapS = SCR.wrapT = THREE.RepeatWrapping; return SCR;
+}
+let WRAP = null;
+function wrapTex() { // deri sargı (çapraz bant)
+  if (WRAP) return WRAP; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 256); for (let y = -64; y < 320; y += 18) { g.fillStyle = '#b8b8b8'; g.beginPath(); g.moveTo(0, y); g.lineTo(64, y + 14); g.lineTo(64, y + 17); g.lineTo(0, y + 3); g.fill(); g.fillStyle = '#5a5a5a'; g.fillRect(0, y + 1, 64, 1); }
+  WRAP = new THREE.CanvasTexture(c); WRAP.colorSpace = THREE.SRGBColorSpace; WRAP.wrapS = WRAP.wrapT = THREE.RepeatWrapping; WRAP.repeat.set(1, 3); return WRAP;
+}
+function mats(tier, rar, st) {
+  const k = 'm' + tier + '_' + rar + '_' + st; if (cache.has(k)) return cache.get(k);
+  const rough = scratchTex(), M = (col, met, ro, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: col, metalness: met, roughness: ro, roughnessMap: met > .5 ? rough : null }, o));
+  const blade = [M(0x8a8478, 1, .62), M(0xc4c8cc, 1, .34), M(0xd8dce2, 1, .22), M(0x8a8e9a, 1, .26), M(0x6a5a7a, .9, .22)][tier];
+  const trim = [M(0x6a5038, .9, .6), M(0x8a7a6a, 1, .45), M(0xb08a40, 1, .32), M(0xd8aa3c, 1, .24), M(0xe8c060, 1, .18)][tier];
+  const gc = st % 2 ? (tier >= 3 ? 0xff3020 : 0x40a0ff) : (tier >= 3 ? 0x9040ff : 0x30e080), gemc = rar >= 1 ? RCOL[rar] : gc;
+  const o = {
+    blade, trim, dark: M(0x5a5450, 1, .45),
+    grip: new THREE.MeshStandardMaterial({ color: [0x4a3020, 0x3a2418, 0x2a1810, 0x201418, 0x180c10][tier], roughness: .85, map: wrapTex() }),
+    wood: M([0x6a4a2a, 0x5a3a22, 0x4a2c1a, 0x3a2418, 0x2a1a14][tier], 0, .75),
+    bone: M(0xd8ccb0, 0, .6), gem: M(gemc, .1, .08, { emissive: gemc, emissiveIntensity: .6 + tier * .25 }),
+    rune: new THREE.MeshBasicMaterial({ color: rar >= 3 ? RCOL[rar] : gc, toneMapped: false }),
+  };
+  o.rune.color.multiplyScalar(1.6); cache.set(k, o); return o;
+}
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const lathe = (pts, m, seg = 20) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), m);
+const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+function at(o, x, y, z, rx = 0, ry = 0, rz = 0) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; }
+/** İki kenar profili L(t), R(t) ve merkez çizgisi C(t) ile pahlı (iki yüzü sivri) bıçak */
+function bladeGeo(len, wid, thick, L, Rr, C = () => 0, n = 40) {
+  const s = new THREE.Shape(); s.moveTo(C(0) + Rr(0) * wid, 0);
+  for (let i = 1; i <= n; i++) { const t = i / n; s.lineTo(C(t) + Rr(t) * wid, t * len); }
+  for (let i = n; i >= 0; i--) { const t = i / n; s.lineTo(C(t) - L(t) * wid, t * len); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: thick * .15, bevelEnabled: true, bevelThickness: thick, bevelSize: Math.min(wid * .35, .02), bevelSegments: 2, steps: 1, curveSegments: 4 });
+  g.translate(0, 0, -thick * .075); g.computeVertexNormals(); return g;
+}
+const tip = (t, a = .8) => t < a ? 1 : Math.max(0, 1 - (t - a) / (1 - a)) ** .8;
+function grip(g, M, len, r, tier, st) {
+  g.add(lathe([[0, -len * .5], [r, -len * .5], [r * 1.08, 0], [r, len * .5], [0, len * .5]], M.grip, 14));
+  const pom = st % 3; // kabza topuzu
+  if (pom === 0) { const p = new THREE.Mesh(new THREE.SphereGeometry(r * 2, 16, 12), M.trim); p.position.y = -len * .5 - r * 1.6; g.add(p); }
+  else if (pom === 1) g.add(lathe([[0, -len * .5 - r * 3.6], [r * 1.1, -len * .5 - r * 3.2], [r * 2.4, -len * .5 - r * 1.6], [r * 1.2, -len * .5], [0, -len * .5]], M.trim, 8));
+  else { g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(r * 2.2, r * 2.2, r * 1.4, 18), M.trim), 0, -len * .5 - r * .8, 0, Math.PI / 2)); }
+  if (tier >= 2) { const gm = new THREE.Mesh(new THREE.OctahedronGeometry(r * 1.1, 1), M.gem); gm.position.set(0, -len * .5 - r * (pom === 1 ? 2.2 : .9), r * (pom === 2 ? 1 : 1.6)); g.add(gm); }
+}
+function guard(g, M, wid, tier, st, y = 0) {
+  const k = (st + tier) % 4, w = wid * (2.6 + tier * .25);
+  if (k === 0) g.add(at(box(w, .035, .05, M.trim), 0, y, 0));
+  else if (k === 1) { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(-w / 2, y + .07, 0), new THREE.Vector3(-w / 4, y, 0), new THREE.Vector3(w / 4, y, 0), new THREE.Vector3(w / 2, y + .07, 0)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 24, .018, 8), M.trim)); for (const sx of [-1, 1]) g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.028, 10, 8), M.trim), sx * w / 2, y + .07, 0)); }
+  else if (k === 2) { for (const sx of [-1, 1]) { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(w * .25, .02, w * .5, .1); s.lineTo(w * .45, -.01); s.quadraticCurveTo(w * .2, -.04, 0, -.03); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .03, bevelEnabled: true, bevelThickness: .008, bevelSize: .006, bevelSegments: 1 }), M.trim); m.scale.x = sx; m.position.set(0, y, -.015); g.add(m); } }
+  else { g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(wid * 1.5, wid * 1.5, .03, 6), M.trim), 0, y, 0)); for (const sx of [-1, 1]) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.018, w * .45, 6), M.dark), sx * w * .35, y, 0, 0, 0, -sx * Math.PI / 2)); }
+  if (tier >= 3) g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.03, 1), M.gem), 0, y, .035));
+}
+function runes(g, M, len, y0, wid, n) { for (let i = 0; i < n; i++) for (const z of [1, -1]) g.add(at(new THREE.Mesh(new THREE.PlaneGeometry(wid * .25, len * .05), M.rune), 0, y0 + len * (.12 + i * .1), z * .0105, 0, z < 0 ? Math.PI : 0)); }
+
+const B = {
+  'Kılıç'(g, M, t, st, r) {
+    const P = [[x => 1, x => 1, () => 0, .82], [x => .85 + .3 * Math.sin(Math.PI * x * .9), x => .85 + .3 * Math.sin(Math.PI * x * .9), () => 0, .86], [x => 1.25 - .3 * x, x => 1.25 - .3 * x, () => 0, .88], [x => 1 + .16 * Math.sin(x * 26) * (1 - x), x => 1 + .16 * Math.sin(x * 26 + 3.1) * (1 - x), () => 0, .85], [x => .8, x => .8 + .7 * x, x => x * x * .08, .8]][(st + t) % 5];
+    const len = .78 + t * .07, wid = .036 + t * .003; g.add(new THREE.Mesh(bladeGeo(len, wid, .012, x => P[0](x) * tip(x, P[3]), x => P[1](x) * tip(x, P[3]), P[2]), M.blade));
+    if (t >= 1) g.add(at(box(wid * .3, len * .7, .0235, M.dark), 0, len * .38, 0)); // oluk
+    if (r >= 3 || t >= 4) runes(g, M, len, 0, wid, 5);
+    guard(g, M, wid, t, st); const gg = new THREE.Group(); grip(gg, M, .2, .017, t, st); gg.position.y = -.11; g.add(gg); g.userData.len = len + .26;
+  },
+  'Hançer'(g, M, t, st, r) {
+    const cur = st % 2 ? (x => x * x * .05) : () => 0, len = .26 + t * .02, wid = .028;
+    g.add(new THREE.Mesh(bladeGeo(len, wid, .009, x => tip(x, .5), x => (st % 2 ? .6 : 1) * tip(x, .55), cur), M.blade));
+    if (r >= 3) runes(g, M, len, 0, wid, 2);
+    guard(g, M, wid * .8, t, st + 1); const gg = new THREE.Group(); grip(gg, M, .11, .014, t, st); gg.position.y = -.06; g.add(gg); g.userData.len = len + .14;
+  },
+  'Tırpan'(g, M, t, st, r) {
+    const H = 1.5 + t * .05; g.add(at(lathe([[0, -.2], [.022, -.2], [.019, H * .5], [.022, H], [0, H]], M.wood, 10), 0, 0, 0));
+    for (const y of [-.05, .3, H - .05]) g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.024, .008, 6, 14), M.trim), 0, y, 0, Math.PI / 2));
+    const bl = .62 + t * .05, wid = .07, geo = bladeGeo(bl, wid, .01, x => (1 - x) ** .6 * .5, x => (1 - x) ** .6 * 1.2, x => -Math.sin(x * 1.2) * .35 * x);
+    const m = new THREE.Mesh(geo, M.blade); m.rotation.z = Math.PI / 2 + (st % 2 ? .15 : 0); m.position.set(0, H - .04, 0); g.add(m);
+    if (r >= 3 || t >= 3) { const sk = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), M.bone); sk.scale.set(1, 1.1, 1.1); sk.position.set(0, H + .02, 0); g.add(sk); }
+    g.userData.len = H + .25;
+  },
+  'Savaş Baltası'(g, M, t, st, r) {
+    const H = .9 + t * .06; g.add(lathe([[0, -.18], [.024, -.18], [.02, H * .5], [.026, H + .06], [0, H + .06]], M.wood, 10));
+    g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .12, 10), M.dark), 0, H - .02, 0));
+    const head = (sx, sz) => { const s = new THREE.Shape(), w = (.2 + t * .02) * sz, h = (.12 + t * .025 + (st % 3) * .03) * sz; s.moveTo(0, -.04); s.quadraticCurveTo(w * .5, -.03, w, -h); s.quadraticCurveTo(w * 1.18, 0, w, h); s.quadraticCurveTo(w * .5, .03, 0, .04); s.lineTo(0, -.04);
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .006, bevelEnabled: true, bevelThickness: .014, bevelSize: .012, bevelSegments: 2, curveSegments: 10 }), M.blade); m.scale.x = sx; m.position.set(0, H - .02, -.003); g.add(m); };
+    head(1, 1); if (st % 2 || t >= 3) head(-1, .85); else { g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.02, .12, 6), M.dark), -.07, H - .02, 0, 0, 0, Math.PI / 2)); }
+    if (t >= 2) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.018, .14, 6), M.trim), 0, H + .12, 0));
+    if (r >= 3) g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.028, 1), M.gem), 0, H - .02, .04));
+    grip(g, M, .01, .02, t, st); g.userData.len = H + .2;
+  },
+  'Topuz'(g, M, t, st, r) {
+    const H = .55 + t * .03; g.add(lathe([[0, -.1], [.02, -.1], [.018, H], [0, H]], st % 2 ? M.dark : M.wood, 10));
+    const k = (st + t) % 3, hy = H + .05;
+    if (k === 0) { g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, .14, 12), M.blade), 0, hy, 0)); for (let i = 0; i < 6 + t; i++) { const a = i / (6 + t) * 6.28, f = box(.008, .15, .05 + t * .006, M.blade); f.position.set(Math.cos(a) * .055, hy, Math.sin(a) * .055); f.rotation.y = -a; g.add(f); } }
+    else if (k === 1) { g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12), M.blade), 0, hy, 0)); const ico = new THREE.IcosahedronGeometry(1, 0).attributes.position; const seen = new Set(); for (let i = 0; i < ico.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(ico, i), key = v.toArray().map(n => n.toFixed(2)).join(); if (seen.has(key)) continue; seen.add(key); const c = new THREE.Mesh(new THREE.ConeGeometry(.016, .07, 6), M.dark); c.position.copy(v).multiplyScalar(.085).add(new THREE.Vector3(0, hy, 0)); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); g.add(c); } }
+    else { g.add(at(lathe([[0, -.08], [.05, -.07], [.075, 0], [.05, .07], [0, .09]], M.blade, 8), 0, hy, 0)); for (const y of [-.04, .04]) g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.068, .01, 6, 16), M.trim), 0, hy + y, 0, Math.PI / 2)); }
+    if (t >= 2) g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.025, 1), M.gem), 0, hy + .1, 0));
+    if (r >= 3) runes(g, M, .4, H - .4, .06, 2);
+    grip(g, M, .01, .02, t, st); g.userData.len = H + .25;
+  },
+  'Asa'(g, M, t, st, r) {
+    const H = 1.45 + t * .05, mat = st % 3 === 2 ? M.bone : M.wood; const pts = []; for (let i = 0; i <= 12; i++) { const y = -.25 + i / 12 * (H + .25); pts.push([.022 + (i % 3 === 0 ? .006 : 0) + (i / 12) * .006, y]); } pts.unshift([0, -.25]); pts.push([0, H]); g.add(lathe(pts, mat, 9));
+    const k = (st + t) % 3, ty = H + .1;
+    if (k === 0) { for (let i = 0; i < 3; i++) { const a = i / 3 * 6.28, c = new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a) * .02, H - .05, Math.sin(a) * .02), new THREE.Vector3(Math.cos(a) * .09, H + .08, Math.sin(a) * .09), new THREE.Vector3(Math.cos(a) * .04, H + .22, Math.sin(a) * .04)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, .01, 6), M.trim)); } const cr = new THREE.Mesh(new THREE.OctahedronGeometry(.07, 0), M.gem); cr.scale.y = 1.8; cr.position.y = ty + .02; g.add(cr); }
+    else if (k === 1) { const sk = new THREE.Group(); sk.add(new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 12), M.bone)); const jaw = box(.07, .035, .06, M.bone); jaw.position.set(0, -.06, .02); sk.add(jaw); for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 6), M.gem); e.position.set(sx * .026, 0, .06); sk.add(e); } sk.position.y = ty; g.add(sk); if (t >= 2) for (const sx of [-1, 1]) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.014, .16, 6), M.dark), sx * .07, ty + .07, 0, 0, 0, -sx * .5)); }
+    else { g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.1, .012, 8, 28), M.trim), 0, ty + .04, 0)); const o = new THREE.Mesh(new THREE.SphereGeometry(.055, 18, 14), M.gem); o.position.y = ty + .04; g.add(o); }
+    if (r >= 3 || t >= 3) for (let i = 0; i < 3; i++) g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.03, .006, 6, 14), M.trim), 0, H - .3 - i * .06, 0, Math.PI / 2));
+    g.userData.len = H + .45;
+  },
+  'Yay'(g, M, t, st, r) {
+    const L = .6 + t * .03, rc = st % 2 ? .1 : .04, pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16 * 2 - 1, y = u * L; pts.push(new THREE.Vector3(-.16 * (1 - u * u) + rc * Math.sign(u) * Math.max(0, Math.abs(u) - .75) * 4, y, 0)); }
+    const c = new THREE.CatmullRomCurve3(pts), lim = new THREE.Mesh(new THREE.TubeGeometry(c, 40, .022, 8), st % 3 === 2 ? M.bone : M.wood); lim.geometry.scale(1, 1, 1.4); g.add(lim);
+    g.add(at(lathe([[0, -.08], [.024, -.08], [.026, 0], [.024, .08], [0, .08]], M.grip, 10), -.16, 0, 0));
+    const a = pts[0], b = pts[pts.length - 1]; g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.002, .002, b.y - a.y, 4), new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: .6 })), a.x, 0, 0));
+    if (t >= 2) for (const y of [L * .55, -L * .55]) g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .05, 8), M.trim), -.16 * (1 - .3), y, 0));
+    if (r >= 3) g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.025, 1), M.gem), -.16, .1, .02));
+    g.position.x = .16; g.userData.len = L * 2 + .05;
+  },
+};
+/** Silah modeli: taban + kademe(0-4) + stil + nadirlik */
+export function forgeWeapon(base, v = 0, rar = 0) {
+  const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);
+  (B[base] || B['Kılıç'])(g, M, t, st, rar); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
+}
+/** Miğfer ikonu modeli */
+export function forgeHelm(base, v = 0, rar = 0) {
+  const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);
+  if (base === 'Başlık' || base === 'Kukuleta') { const cl = new THREE.MeshStandardMaterial({ color: [0x5a4630, 0x4a3450, 0x34384e, 0x5a2020, 0x2a2436][t], roughness: .92, side: THREE.DoubleSide, map: wrapTex() });
+    if (base === 'Kukuleta') { const h = new THREE.Mesh(new THREE.SphereGeometry(.34, 28, 18, Math.PI * .5 + .7, Math.PI * 2 - 1.4, 0, Math.PI * .72), cl); h.scale.set(1, 1.2, 1.15); g.add(h);
+      const tipm = new THREE.Mesh(new THREE.ConeGeometry(.12, .3, 12), cl); tipm.position.set(0, .3, -.3); tipm.rotation.x = -1.1; g.add(tipm);
+      const dr = new THREE.Mesh(new THREE.CylinderGeometry(.3, .5, .3, 24, 1, true, Math.PI * .5 + .5, Math.PI * 2 - 1), cl); dr.position.y = -.32; g.add(dr);
+      const face = new THREE.Mesh(new THREE.SphereGeometry(.27, 16, 12), new THREE.MeshBasicMaterial({ color: 0x050302 })); face.scale.set(1, 1.15, .9); face.position.z = .02; g.add(face);
+      for (const sx of [-1, 1]) g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), new THREE.MeshBasicMaterial({ color: rar >= 2 ? RCOL[rar] : 0xffa040, toneMapped: false })), sx * .08, .02, .24));
+      if (t >= 2) g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.31, .014, 6, 30, Math.PI * 1.4), M.trim), 0, -.12, 0, Math.PI / 2, 0, Math.PI * .3)); }
+    else { g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .025, 40), cl), 0, -.1, 0));
+      const pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14; pts.push(new THREE.Vector3(Math.sin(u * 1.6) * .18 * u * u, -.1 + u * .95, -Math.sin(u * 2.2) * .12 * u)); }
+      const c = new THREE.CatmullRomCurve3(pts), hat = new THREE.Mesh(new THREE.TubeGeometry(c, 30, .3, 20), cl), pa = hat.geometry.attributes.position, tmp = new THREE.Vector3();
+      for (let i = 0; i < pa.count; i++) { const k = Math.floor(i / 21) / 30, p = c.getPointAt(Math.min(1, k)); tmp.fromBufferAttribute(pa, i).sub(p).multiplyScalar((1 - k) ** 1.1).add(p); pa.setXYZ(i, tmp.x, tmp.y, tmp.z); } hat.geometry.computeVertexNormals(); g.add(hat);
+      g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.3, .04, 8, 30), t >= 2 ? M.trim : M.grip), 0, -.04, 0, Math.PI / 2)); if (t >= 1) g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.06, 1), M.gem), 0, -.02, .32)); } }
+  else if (base === 'Kemik Taç') { g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.3, .04, 8, 30), M.trim), 0, 0, 0, Math.PI / 2)); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, c = new THREE.Mesh(new THREE.ConeGeometry(.04, .18 + (i % 2) * .1, 6), i % 2 ? M.bone : M.trim); c.position.set(Math.cos(a) * .3, .12, Math.sin(a) * .3); g.add(c); } g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.05, 1), M.gem), 0, .05, .32)); }
+  else { const k = (st + t) % 3; g.add(lathe([[0, .38], [.15, .36], [.27, .24], [.31, .02], [.31, -.28], [0, -.28]], M.blade, 24));
+    g.add(at(box(.36, .025, .05, M.dark), 0, -.02, .29)); g.add(at(box(.025, .22, .03, M.trim), 0, -.12, .31));
+    if (k === 0) for (const sx of [-1, 1]) { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(sx * .28, .1, 0), new THREE.Vector3(sx * .46, .2, 0), new THREE.Vector3(sx * .5, .45, 0)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, .03, 8), M.bone)); }
+    else if (k === 1) { const cr = box(.03, .2, .36, new THREE.MeshStandardMaterial({ color: RCOL[Math.max(0, rar)] === 0xc8c8c8 ? 0x8a1a10 : RCOL[rar], roughness: .8 })); cr.position.y = .42; g.add(cr); }
+    else for (const sx of [-1, 1]) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.05, .2, 6), M.trim), sx * .3, .15, 0, 0, 0, -sx * .7));
+    if (t >= 3) g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.04, 1), M.gem), 0, .2, .26)); }
+  return g;
+}
+/** Yüzük/kolye ikonu: tabana ve stile göre farklı biçim, taş rengi ve işleme */
+export function forgeJewel(slot, base, v = 0, rar = 0) {
+  const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);
+  if (slot === 'ring') { const band = new THREE.Mesh(new THREE.TorusGeometry(.5, base === 'Halka' ? .14 : .09, 16, 48), M.trim); band.rotation.x = 1.15; g.add(band);
+    if (base === 'Mühür') { g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.24, .26, .1, 6 + st), M.trim), 0, .55, .12, 1.15)); g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .11, 6 + st), M.gem), 0, .58, .14, 1.15)); }
+    else if (base === 'Halka') { for (let i = 0; i < 6 + t; i++) { const a = i / (6 + t) * 6.28, s = new THREE.Mesh(new THREE.OctahedronGeometry(.06, 0), M.gem); s.position.set(Math.cos(a) * .5, Math.sin(a) * .5 * Math.cos(1.15), Math.sin(a) * .5 * Math.sin(1.15)); g.add(s); } }
+    else { const s = new THREE.Mesh(new THREE.OctahedronGeometry(.2 + t * .02, 1), M.gem); s.position.set(0, .58, .18); g.add(s); for (let i = 0; i < 4; i++) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.025, .14, 5), M.trim), Math.cos(i * 1.57) * .14, .58 + Math.sin(i * 1.57) * .14, .12)); } }
+  else { g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.6, .025, 8, 60), M.trim), 0, .1, 0));
+    const p = new THREE.Group(); p.position.y = -.62;
+    if (base === 'Muska') { p.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .06, 28), M.trim), 0, 0, 0, Math.PI / 2)); p.add(at(new THREE.Mesh(new THREE.TorusGeometry(.24, .025, 6, 28), M.dark), 0, 0, .04)); p.add(at(new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), M.gem), 0, 0, .05)); }
+    else if (base === 'Tılsım') { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28 + Math.PI / 2, r = i % 2 ? .14 : .32; s.lineTo(Math.cos(a) * r, Math.sin(a) * r); } p.add(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 }), M.trim)); p.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.1, 1), M.gem), 0, 0, .08)); }
+    else { const s = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), M.gem); s.scale.y = 1.6; p.add(s); for (const sx of [-1, 1]) p.add(at(new THREE.Mesh(new THREE.TorusGeometry(.1, .018, 6, 16, Math.PI), M.trim), sx * .14, .18, 0, 0, 0, sx * .6)); }
+    if (t >= 3) for (let i = 0; i < 3; i++) p.add(at(new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), M.gem), (i - 1) * .16, .34, 0));
+    g.add(p); }
+  return g;
+}

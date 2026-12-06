@@ -1,0 +1,362 @@
+// HUD, paneller, envanter, satıcılar, beceriler, ayarlar
+import * as D from '../shared/data.js';
+import { itemIconURL, portraitURL } from './icons.js';
+const $ = s => document.querySelector(s);
+const ICON = { 'Kılıç': '🗡️', 'Savaş Baltası': '🪓', 'Asa': '🪄', 'Yay': '🏹', 'Topuz': '🔨', 'Hançer': '🔪', 'Tırpan': '⚔️', helm: '⛑️', chest: '🥋', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', ring1: '💍', ring2: '💍' };
+const emoji = it => it.slot === 'weapon' ? (ICON[it.base] || '⚔️') : ICON[it.slot];
+export const itemIcon = it => { const u = itemIconURL(it); return u ? `<img src="${u}" class="iic">` : emoji(it); };
+const rc = r => D.RARITY[r].color;
+
+export class UI {
+  constructor(game) {
+    this.g = game; this.inv = null; this.panel = null; this.sel = null; this.msgN = 0;
+    $('#pclose').onclick = () => this.close();
+    document.querySelectorAll('#btns [data-p]').forEach(b => b.onclick = () => this.toggle(b.dataset.p));
+    $('#tpbtn').onclick = () => game.send({ t: 'tp' }); $('#retbtn').onclick = () => game.send({ t: 'return' });
+    $('#pot').onclick = () => game.send({ t: 'pot' });
+    document.addEventListener('mousemove', e => { if (!$('#tip').classList.contains('hidden')) this.placeTip(e.clientX, e.clientY); });
+  }
+  // ---------- HUD ----------
+  buildSkillbar() {
+    const C = D.CLASSES[this.g.cls], keys = ['SOL', '1', '2', '3', '4'];
+    this._bar = D.barOf(this.inv, this.g.cls).join(); $('#skillbar').innerHTML = D.barOf(this.inv, this.g.cls).map((k, i) => `<div class="sk" data-i="${i}" title="${D.SKILLS[k].name}"><span>${D.skIcon(k)}</span><div class="cd"></div><div class="cdt"></div><span class="key">${keys[i]}</span><span class="rk"></span></div>`).join('');
+    document.querySelectorAll('#skillbar .sk').forEach(el => { el.onmouseenter = e => this.skillTip(+el.dataset.i, e); el.onmouseleave = () => this.hideTip(); el.onclick = () => this.toggle('skills'); });
+    $('.globe.res .fill').style.background = `radial-gradient(circle at 40% 30%, #fff8, ${C.resColor} 50%, #000 120%)`;
+  }
+  hud(me) {
+    if (!me) return;
+    const hp = $('.globe.hp'), rs = $('.globe.res');
+    hp.querySelector('.fill').style.height = (me.hp / me.mhp * 100) + '%'; hp.querySelector('span').textContent = `${me.hp}/${me.mhp}`;
+    rs.querySelector('.fill').style.height = (me.res / me.mres * 100) + '%'; rs.querySelector('span').textContent = `${me.res}`;
+    $('#xpbar .xf').style.width = (me.xp / me.xpn * 100) + '%';
+    $('#xpbar span').textContent = `Sv ${me.lvl}${this.inv && this.inv.para ? ' • P' + this.inv.para : ''} — ${Math.floor(me.xp / me.xpn * 100)}%`;
+    $('#pot span').textContent = `${me.pot}/${me.mpot}`; $('#gold').textContent = me.gold.toLocaleString('tr-TR') + ' 💰';
+    const els = document.querySelectorAll('#skillbar .sk');
+    D.barOf(this.inv, this.g.cls).forEach((k, i) => {
+      const sk = D.SKILLS[k], el = els[i], rank = this.inv ? this.inv.skills[k] || 0 : 0; if (!el) return;
+      el.classList.toggle('lock', !rank); el.classList.toggle('nores', !!sk.cost && me.res < sk.cost);
+      const cd = me.cds[k] || 0, max = sk.cd ? sk.cd * (1 - (this.inv?.stats.cdr || 0) / 100) : 1;
+      el.querySelector('.cd').style.height = cd ? (cd / max * 100) + '%' : '0'; el.querySelector('.cdt').textContent = cd ? cd.toFixed(cd < 1 ? 1 : 0) : '';
+      el.querySelector('.rk').textContent = rank ? rank : '';
+    });
+    this.g.mobileHud?.(me);
+  }
+  msg(text, c = '#e8d8b0', big) {
+    if (big) { const b = $('#bigmsg'); b.textContent = text; b.style.opacity = 1; clearTimeout(this._bt); this._bt = setTimeout(() => b.style.opacity = 0, 2200); return; }
+    const d = document.createElement('div'); d.textContent = text; d.style.color = c; $('#msgs').appendChild(d); setTimeout(() => d.remove(), 4000);
+    while ($('#msgs').children.length > 5) $('#msgs').firstChild.remove();
+  }
+  chat(from, text, ch) { const d = document.createElement('div'); if (ch && ch !== 'g') d.className = ch; d.innerHTML = `<b></b> `; d.querySelector('b').textContent = from + ':'; d.append(text); $('#chatlog').appendChild(d); while ($('#chatlog').children.length > 7) $('#chatlog').firstChild.remove(); setTimeout(() => d.style.opacity = .35, 15000); }
+  partyHud(list, myId) {
+    $('#party').innerHTML = list.filter(p => p.id !== myId).map(p => `<div class="pm ${p.leader ? 'lead' : ''}" data-pn="${esc(p.name)}"><b>${p.leader ? '👑' : ''}${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}</small><div class="b"><i style="width:${p.hp / 10}%"></i></div></div>`).join('');
+    $('#party').querySelectorAll('[data-pn]').forEach(el => el.onclick = () => this.open('party'));
+  }
+  boss(b) { const el = $('#boss'); if (!b) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); el.querySelector('.bn').textContent = b.name; el.querySelector('.bf').style.width = (b.hp / 10) + '%'; }
+  // ---------- paneller ----------
+  toggle(p, arg) { if (this.panel === p) this.close(); else this.open(p, arg); }
+  open(p, arg) {
+    this.panel = p; this.parg = arg; this.sel = null; $('#panel').classList.remove('hidden'); this.g.sound.play('ui');
+    if (p === 'vendor') this.g.send({ t: 'vendor' });
+    if (p === 'admin') { this.admSel = null; this.admLog = null; this.g.send({ t: 'adm_list' }); }
+    if (p === 'party') this.g.send({ t: 'plist' });
+    this.render();
+  }
+  close(silent) { if (this.panel === 'trade' && this.g.trade && !silent) { if (!confirm('Takas iptal edilsin mi?')) return; this.g.send({ t: 'tr_cancel' }); } this.panel = null; $('#panel').classList.add('hidden'); this.hideTip(); }
+  setInv(d) { const old = this.inv; this.inv = d; if (this.panel) this.render(); this.questHud(); $('#ptsdot').classList.toggle('hidden', !d.pts); if (old && d.lvl > old.lvl || D.barOf(d, this.g.cls).join() !== this._bar) { this.buildSkillbar(); if (this.g.buildMobile && D.barOf(d, this.g.cls).join() !== this.g._mbBar) this.g.buildMobile(); } }
+  render() {
+    const p = this.panel, inv = this.inv; if (!p || !inv) return;
+    const T = { quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏️ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙️ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
+    $('#ptitle').textContent = T[p] || ''; const B = $('#pbody');
+    if (p === 'inv' || p === 'vendor' || p === 'smith' || p === 'chaos') B.innerHTML = this.htmlInv(p);
+    else if (p === 'char') B.innerHTML = this.htmlChar();
+    else if (p === 'skills') B.innerHTML = this.htmlSkills();
+    else if (p === 'settings') B.innerHTML = this.htmlSettings();
+    else if (p === 'gamble') B.innerHTML = this.htmlGamble();
+    else if (p === 'healer') B.innerHTML = this.htmlHealer();
+    else if (p === 'waypoint') B.innerHTML = this.htmlWaypoint();
+    else if (p === 'quest') B.innerHTML = this.htmlQuest();
+    else if (p === 'lore') B.innerHTML = this.htmlLore();
+    else if (p === 'admin') B.innerHTML = this.htmlAdmin();
+    else if (p === 'party') B.innerHTML = this.htmlParty();
+    else if (p === 'trade') B.innerHTML = this.htmlTrade();
+    else if (p === 'look') { this.editLook ||= { ...D.LOOK_DEF, ...(this.inv.look || {}) }; const L = this.editLook, pu = portraitURL(this.g.cls, this.g.race, D.RACES[this.g.race], D.lookStr(this.inv.eq, L));
+      B.innerHTML = `<div class="cols"><div style="flex:0 0 220px;text-align:center">${pu ? `<img src="${pu}" style="width:200px;border:1px solid #4a3020;border-radius:6px;background:#0a0604">` : '<p>Önizleme yükleniyor…</p>'}</div><div><div id="lkb">${this.lookEditorHTML(L)}</div><div class="acts" style="margin-top:12px"><button data-lk="save" class="big" style="font-size:16px;padding:8px 20px">Kaydet</button><button data-lk="reset">Sıfırla</button></div></div></div>`;
+      this.bindLook(B.querySelector('#lkb'), L, () => this.render());
+      B.querySelectorAll('[data-lk]').forEach(el => el.onclick = () => { if (el.dataset.lk === 'save') { this.g.send({ t: 'setlook', look: L }); this.editLook = null; this.close(); } else { Object.assign(L, D.LOOK_DEF); this.render(); } });
+      return; }
+    this.bind(B);
+  }
+  htmlEq(sel) {
+    return `<div class="eqgrid">${D.SLOTS.map(s => { const it = this.inv.eq[s]; return `<div><div class="it ${it ? '' : 'empty'} ${sel === 'e' + s ? 'sel' : ''}" data-eq="${s}" style="${it ? 'border-color:' + (it.set ? D.SET_COLOR : rc(it.rarity)) : ''}">${it ? itemIcon(it) + (it.up ? `<span class="up">+${it.up}</span>` : '') : D.SLOT_NAME[s]}</div><div class="eqs">${D.SLOT_NAME[s]}</div></div>`; }).join('')}</div>`;
+  }
+  htmlGrid(items, prefix, sel) {
+    let h = '<div class="grid">'; for (let i = 0; i < (prefix === 'i' ? D.BAG : Math.max(30, items.length)); i++) { const it = items[i]; h += it ? `<div class="it ${sel === prefix + i ? 'sel' : ''}" data-${prefix}="${i}" style="border-color:${it.set ? D.SET_COLOR : rc(it.rarity)};background:${it.rarity >= 3 ? 'radial-gradient(#3a1a05,#120a06)' : ''}">${itemIcon(it)}${it.up ? `<span class="up">+${it.up}</span>` : ''}</div>` : (prefix === 'i' ? '<div class="it empty"></div>' : ''); } return h + '</div>';
+  }
+  htmlInv(mode) {
+    const inv = this.inv, s = this.sel; let left = '', acts = '';
+    if (mode === 'vendor') left = `<h3>Satılık</h3>${inv.vendor ? this.htmlGrid(inv.vendor, 'v', s) : '…'}<div class="acts"><button data-act="sellall" data-r="0">Sıradanları sat</button><button data-act="sellall" data-r="1">Sıradan+Büyülü sat</button><button data-act="sellall" data-r="2">Nadire kadar sat</button><button data-act="sellall" data-r="9" style="border-color:#a22">Tümünü sat (${inv.inv.filter(it => it.slot !== 'pet' && it.slot !== 'wings').reduce((a, it) => a + D.itemValue(it), 0).toLocaleString('tr-TR')} 💰)</button></div>`;
+    else left = `<h3>Kuşanılan</h3>${this.htmlEq(s)}`;
+    if (s) {
+      const it = this.selItem();
+      if (it) {
+        if (s[0] === 'i') { acts += `<button data-act="equip">Kuşan</button>`; if (mode === 'vendor') acts += `<button data-act="sell">Sat (${D.itemValue(it)} 💰)</button>`; }
+        if (s[0] === 'e') acts += `<button data-act="unequip">Çıkar</button>`;
+        if (s[0] === 'v') acts += `<button data-act="buy" ${inv.gold < D.itemValue(it) * 4 ? 'disabled' : ''}>Satın al (${D.itemValue(it) * 4} 💰)</button>`;
+        if (s[0] !== 'v' && it.slot !== 'pet') { const r = D.upRule(it), jw = inv.jw || {};
+          const sr = mode === 'smith' && it.slot !== 'wings' ? D.smithRule(it) : null;
+          if (sr) { const can = inv.gold >= sr.gold; acts += `<div class="smithbox"><b>🔨 Altınla geliştir → +${(it.up || 0) + 1}</b> <span style="color:${sr.ch >= 70 ? '#8f8' : sr.ch >= 45 ? '#fd6' : '#f86'}">Şans %${sr.ch}</span>${sr.bonus ? ` <small style="color:#8cf">(başarısızlık bonusu +%${sr.bonus})</small>` : ''}<br><small>${sr.drop ? `Başarısızlıkta +${sr.fail}'e düşer` : 'Başarısızlıkta seviye korunur, şans +%5 artar'}</small><br><button data-act="smithup" ${can ? '' : 'disabled'}>🔨 ${sr.gold.toLocaleString('tr-TR')} 💰</button>${sr.drop ? `<button data-act="smithup" data-prot="1" ${can && (jw.bless || 0) > 0 ? '' : 'disabled'} style="border-color:${D.JEWELS.bless.c}">🛡️ Korumalı (+1 Kutsama)</button>` : ''}</div>`; }
+          if (r && r.where === 'jewel') acts += `<button data-act="upgrade" ${(jw[r.j] || 0) < r.n ? 'disabled' : ''} style="border-color:${D.JEWELS[r.j].c}">💎 ${D.JEWELS[r.j].n} → +${(it.up || 0) + 1} (%${r.ch})</button>`;
+          else if (r && mode === 'chaos') { const need = { chaos: r.n, ...r.extra }; const ok = Object.entries(need).every(([k, n]) => (jw[k] || 0) >= n) && inv.gold >= r.gold;
+            acts += `<button data-act="chaosup" ${ok ? '' : 'disabled'} style="border-color:#ff7a3a">⚙️ Kaos: +${(it.up || 0) + 1} (%${r.ch}) — ${Object.entries(need).map(([k, n]) => n + ' ' + D.JEWELS[k].n.split(' ')[0]).join(', ')}, ${r.gold.toLocaleString('tr-TR')} 💰</button><small style="color:#f88">Başarısız olursa +7'ye düşer</small>`; }
+          else if (r) acts += `<small style="color:#ffb070">+10 ve üstü için kasabadaki Kaos Makinesi'ni (Goblin Zırgo) kullan.</small>`;
+          if (!['amulet', 'ring'].includes(it.slot) && (it.opt || 0) < D.LIFE_MAX) acts += `<button data-act="life" ${(jw.life || 0) < 1 ? 'disabled' : ''} style="border-color:${D.JEWELS.life.c}">💗 Yaşam → Ek seçenek +${((it.opt || 0) + 1) * 4} (%50)</button>`;
+          if (mode === 'chaos' && s[0] === 'i') for (const t of [1, 2, 3]) { const rc2 = D.WING_RECIPE[t], okSrc = t === 1 ? (it.up || 0) >= 4 && ['weapon', 'helm', 'chest', 'gloves', 'boots'].includes(it.slot) : it.slot === 'wings' && it.tier === t - 1 && (t < 3 || (it.up || 0) >= 9);
+            if (okSrc) acts += `<button data-act="wing" data-t="${t}" style="border-color:#ffd040">🪽 ${t}. seviye kanat yap (%${rc2.ch}+) — ${rc2.chaos} Kaos, ${rc2.bless} Kutsama, ${rc2.soul} Ruh${rc2.creation ? ', ' + rc2.creation + ' Yaratılış' : ''}${rc2.life ? ', ' + rc2.life + ' Yaşam' : ''}, ${rc2.gold.toLocaleString('tr-TR')} 💰</button>`; } }
+        acts = `<div class="acts">${acts}</div><div style="font-size:13px">${this.itemHTML(it, s[0] !== 'e')}</div>`;
+      }
+    } else if (mode === 'smith') acts = '<p style="color:#998;margin:8px 0">Bir eşya seç. 🔨 Altınla +1~+9 (her başarısızlık sonraki şansı +%5 artırır; +7 ve üstünde 🛡️ Kutsama ile düşüş önlenir). 💎 Mücevherle: Kutsama +1~+6 %100, Ruh +7~+9. Yaşam Mücevheri ek seçenek ekler. +10~+15 için Kaos Makinesi.</p>';
+    else if (mode === 'chaos') acts = '<p style="color:#998;margin:8px 0">Kaos Makinesi: +9 bir eşyayı +10~+15 yap ya da kanat birleştir.<br>1. kanat: +4 veya üstü silah/zırh • 2. kanat: 1. seviye kanat • 3. kanat: +9 2. seviye kanat. Başarısız birleşimde malzemeler yanar.</p>';
+    const jw = inv.jw || {}, wallet = `<div class="jw">${Object.entries(D.JEWELS).map(([k, J]) => `<span title="${J.n}: ${J.d}" style="color:${J.c}">💎<b>${jw[k] || 0}</b> ${J.n.split(' ')[0]}</span>`).join('')}</div>`;
+    if (mode === 'vendor') left += `<h3>Yoldaşlar</h3>${Object.entries(D.PETS).map(([n, P]) => `<div class="zl"><div><b>${P.kind === 'angel' ? '😇' : '😈'} ${n}</b><br><small>${P.d}</small></div><button data-act="buypet" data-n="${n}" ${inv.gold < P.price ? 'disabled' : ''}>${P.price.toLocaleString('tr-TR')} 💰</button></div>`).join('')}`;
+    return `<div class="cols"><div>${left}</div><div><h3>Çanta (${inv.inv.length}/${D.BAG}) — ${inv.gold.toLocaleString('tr-TR')} 💰 <button data-act="sortinv" style="font-size:12px;padding:2px 8px">⇅ Nadirliğe göre sırala</button></h3>${wallet}${this.htmlGrid(inv.inv, 'i', s)}${acts}</div></div>`;
+  }
+  htmlChar() {
+    const inv = this.inv, st = inv.stats, g = this.g;
+    const row = (n, v) => `<div>${n}<b>${v}</b></div>`;
+    const pu = portraitURL(g.cls, g.race, D.RACES[g.race], D.lookStr(inv.eq, inv.look));
+    return `<div class="cols"><div>${pu ? `<img src="${pu}" style="float:right;width:120px;margin-left:8px;border:1px solid #4a3020;border-radius:6px;background:#0a0604">` : ''}<h3>${esc(g.name)} — ${D.RACES[g.race].name} ${D.CLASSES[g.cls].name}</h3><div class="acts"><button data-act="look">✏️ Görünümü Düzenle</button></div><div style="color:#ffcc66">Seviye ${inv.lvl}${inv.resets ? ' • Sıfırlama ' + inv.resets : ''}${inv.para ? ' • Paragon ' + inv.para : ''} • Güç ${st.power}</div>
+    <div class="statbox"><div class="sth">İstatistik puanı: <b style="color:#ffcc33">${inv.spts || 0}</b></div>${Object.entries(D.STAT_NAME).map(([k, n]) => `<div class="strow"><span><b>${n}</b> <small>${D.STAT_DESC[k]}</small></span><b class="stv">${(inv.st || {})[k] ?? '-'}</b><button data-act="stat" data-k="${k}" data-n="1" ${inv.spts ? '' : 'disabled'}>+1</button><button data-act="stat" data-k="${k}" data-n="10" ${inv.spts >= 10 ? '' : 'disabled'}>+10</button></div>`).join('')}
+    <div class="acts"><button data-act="statreset">İstatistikleri sıfırla (${(2000 + inv.lvl * 400).toLocaleString('tr-TR')} 💰)</button>${inv.lvl >= D.MAX_LVL ? `<button data-act="reset" style="border-color:#ffd040">🔁 Sıfırlama (Reset) — ${(1000000 * (1 + (inv.resets || 0))).toLocaleString('tr-TR')} 💰</button>` : `<small style="color:#998">${D.MAX_LVL}. seviyede Sıfırlama açılır</small>`}</div></div><br>${this.htmlEq(this.sel)}<div class="acts" id="ca"></div><div id="cinfo"></div></div>
+    <div class="stats">${row('Can', st.maxHp)}${st.absorb ? row('Hasar Emme', '%' + st.absorb) : ''}${st.excRate ? row('Mükemmel Vuruş', '%' + st.excRate) : ''}${st.dodge ? row('Savunma Başarısı', '%' + st.dodge) : ''}${row('Hasar', st.dmg[0] + '–' + st.dmg[1])}${row('Hasar Bonusu', '%' + Math.round(st.dmgPct))}${row('Kritik Şansı', '%' + st.crit.toFixed(1))}${row('Kritik Hasarı', '%' + Math.round(st.critDmg))}${row('Saldırı Hızı', st.atkSpd.toFixed(2))}${row('Zırh', st.armor)}${row('Hareket', st.moveSpeed.toFixed(1))}${row('Kaynak Yenilenme', st.resRegen.toFixed(1))}${row('Can Yenilenme', st.hpRegen.toFixed(1))}${row('Vuruşta Can', Math.round(st.lifeOnHit))}${row('Can Çalma', '%' + st.lifeSteal.toFixed(1))}${row('Bekleme Azaltma', '%' + Math.round(st.cdr))}${row('Elit Hasarı', '%' + Math.round(st.eliteDmg))}${row('Altın Bulma', '%' + Math.round(st.goldFind))}${row('Büyülü Bulma', '%' + Math.round(st.magicFind))}${row('Tüm Beceriler', '+' + st.allSkills)}
+    ${Object.keys(st.legs).map(k => `<div style="color:#ff9a3a;font-style:italic">✦ ${D.LEGENDS[k].n}: ${D.LEGENDS[k].d}</div>`).join('')}
+    <br><div style="color:#998">Kabus seviyeleri: ${Object.entries(inv.tiers).map(([z, t]) => D.ZONES[z].name + ' ' + (t + 1)).join(', ') || 'henüz yok'}</div></div></div>`;
+  }
+  htmlSkills() {
+    const inv = this.inv, C = D.CLASSES[this.g.cls], bar = D.barOf(inv, this.g.cls), keys = ['SOL', '1', '2', '3', '4'];
+    const mods = inv.mods || {}, modsHTML = (k, r) => { const ms = D.skillMods(k); if (!ms.length || D.SKILLS[k].type === 'passive') return ''; if (r < D.MOD_RANK) return `<div class="mods off"><small>◆ ${D.MOD_RANK}. sırada güçlendirme seçimi açılır</small></div>`;
+      return `<div class="mods">${ms.map((o, i) => `<button data-act="skmod" data-k="${k}" data-i="${i}" class="${mods[k] === i ? 'on' : ''}" title="${o.d}">◆ ${o.n}<small>${o.d}</small></button>`).join('')}</div>`; };
+    const card = k => { const sk = D.SKILLS[k], r = inv.skills[k] || 0, lockLvl = inv.lvl < sk.unlock && !inv.resets, can = inv.pts > 0 && !lockLvl && r < (sk.key ? 1 : D.SKILL_MAX) && !(sk.key && C.tree.some(q => q !== k && D.SKILLS[q].key && inv.skills[q] > 0)), pas = sk.type === 'passive', on = bar.indexOf(k);
+      const info = pas ? Object.entries(sk.pas).map(([a, v]) => `${({ crit: 'Kritik %', critDmg: 'Kritik hasarı %', armorPct: 'Zırh %', hpPct: 'Can %', lifeSteal: 'Can çalma %', dmgPct: 'Hasar %', msPct: 'Hız %', asPct: 'Saldırı hızı %', resRegen: 'Kaynak yenilenme', cdr: 'Bekleme azaltma %', eliteDmg: 'Elit hasarı %', hpRegen: 'Can yenilenme' })[a] || a} +${+(v * Math.max(1, r)).toFixed(1)}`).join(' • ') : [sk.dmg ? `Hasar %${Math.round(sk.dmg * 100 * D.skillRankBonus(Math.max(1, r) + inv.stats.allSkills))}` : '', sk.cost ? `Bedel ${sk.cost}` : '', sk.gen ? `+${sk.gen} ${C.res}` : '', sk.cd ? `Bekleme ${sk.cd}sn` : ''].filter(Boolean).join(' • ');
+      const assign = !pas && r ? `<div class="bind">${keys.map((kk, si) => (si === 0) === !!(sk.basic && !sk.cd && !sk.cost) ? `<button data-act="bar" data-k="${k}" data-s="${si}" class="${on === si ? 'on' : ''}">${kk}</button>` : '').join('')}</div>` : '';
+      return `<div class="skc ${r ? '' : 'off'} ${on >= 0 ? 'eq' : ''}"><div class="ic">${D.skIcon(k)}</div><div class="d"><b>${sk.name}</b> <small>${r}/${D.SKILLS[k].key ? 1 : D.SKILL_MAX}${lockLvl ? ` • ${sk.unlock}. sv` : ''}</small><br><small>${sk.desc}</small><br><small style="color:#c9a">${info}</small>${assign}${modsHTML(k, r)}</div><button data-act="skillup" data-k="${k}" ${can ? '' : 'disabled'}>+</button></div>`; };
+    const tiers = D.SKILL_TIERS.map((t, ti) => { const ks = C.tree.filter(k => D.TIER_OF[k] === ti), lock = inv.lvl < t.lv && !inv.resets;
+      return `<div class="tier ${lock ? 'lock' : ''}"><h3>${t.n} <small>${lock ? `🔒 ${t.lv}. seviyede açılır` : t.d}</small></h3><div class="tgrid">${ks.map(card).join('')}</div></div>`; }).join('');
+    return `<div style="margin-bottom:8px">Beceri puanı: <b style="color:#ffcc33">${inv.pts}</b> <small style="color:#998">Her seviye +1 puan. Aktif becerileri SOL/1-4 ile çubuğa ata. ${D.MOD_RANK}. sıradan sonra her beceri için iki güçlendirmeden birini seç (savaş dışında ücretsiz değişir).</small><button data-act="respec" style="float:right">Puanları sıfırla</button></div>${tiers}`;
+  }
+  htmlSettings() {
+    const s = this.g.settings, Q = ['Düşük', 'Optimum', 'Yüksek', 'Ultra'];
+    const seg = (k, opts) => `<span class="seg">${opts.map((o, i) => `<button data-set="${k}" data-val="${i}" class="${s[k] === i ? 'on' : ''}">${o}</button>`).join('')}</span>`;
+    const rng = (k, n) => `<div class="set"><span>${n}</span><input type="range" min="0" max="1" step=".05" value="${s[k]}" data-rng="${k}"></div>`;
+    return `<div class="set"><span>Grafik kalitesi <small style="color:#887">(Düşük: basit modeller, en hızlı)</small></span>${seg('q', Q)}</div><div class="set"><span>FPS göstergesi</span>${seg('fps', ['Kapalı', 'Açık'])}</div><div class="set"><span>Oto Sat <small style="color:#887">(yerden alınca altına çevir; Mükemmel ve kanat hariç)</small></span><span class="seg">${['Kapalı', 'Sıradan', '+Büyülü', '+Nadir'].map((o, i) => `<button data-autosell="${i - 1}" class="${(this.inv?.autoSell ?? -1) === i - 1 ? 'on' : ''}">${o}</button>`).join('')}</span></div><div class="set"><span>Hasar sayıları</span>${seg('nums', ['Kapalı', 'Açık'])}</div><div class="set"><span>Ekran sarsıntısı</span>${seg('shake', ['Kapalı', 'Açık'])}</div>
+    ${rng('master', 'Ana ses')}${rng('music', 'Müzik')}${rng('sfx', 'Efektler')}${rng('zoom', 'Kamera uzaklığı')}
+    <p style="color:#998;font-size:12px;margin-top:12px">Kısayollar: Sol tık hareket/saldırı • 1-4 beceri • Boşluk yerinde saldırı • Q iksir • T kasaba • E etkileşim • I çanta • C karakter • K beceri • Enter sohbet • WASD hareket<br>Gerçek ses paketi: sunucu klasöründeki <b>sounds</b> içine dosya koyun (README'ye bakın).</p>
+    ${this.g.isAdmin ? '' : `<h3 style="margin-top:14px">👤 Hesap</h3><div class="set"><span>Kullanıcı adı: <b>${esc(this.g.name || '')}</b> • Şifre: <b id="pwshow" data-pw="${esc(this.g.pw || '')}">••••••</b> <button data-acc="show">👁 Göster</button></span></div>
+    <div class="acts"><input id="accname" placeholder="Yeni ad (boş = aynı)" maxlength="16" style="width:150px"><input id="accpass" type="password" placeholder="Yeni şifre (boş = aynı)" style="width:150px"><input id="accold" type="password" placeholder="Mevcut şifre" style="width:130px"><button data-acc="save">Kaydet</button></div>${this.acctErr ? `<div style="color:#f66;font-size:13px">${esc(this.acctErr)}</div>` : ''}`}
+    <p style="margin:10px 0;font-size:14px">PC'den bağlanmak için tarayıcıya yazın:<br><b style="color:#ffd060;font-size:17px;user-select:text;-webkit-user-select:text">${esc(this.g.srvAddr || location.origin)}</b></p><div class="acts"><button data-act="dllog">📜 Oyun günlüğünü indir</button><button data-act="logout">Ana menüye dön</button></div><p style="color:#776;font-size:11px">Baba Masalları • Sürüm ${esc(this.g.ver || D.VERSION)}<br>Krediler: Quaternius, KayKit, Poly Haven, Kenney, Ogrebane, rubberduck, HaelDB (CC0) • Büyü sesleri: leohpaz (CC BY 4.0) • Boss müziği: CC0 • Beceri ikonları: game-icons.net — Lorc, Delapouite ve diğerleri (CC BY 3.0) • Efekt dokuları: Kenney (CC0)</p>`;
+  }
+  htmlGamble() {
+    const cost = D.gambleCost(this.inv.lvl), sl = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'];
+    return `<p>Şansını dene! Her deneme <b style="color:#ffd060">${cost} 💰</b>. Efsanevi şansı %9, Eşsiz şansı %2.</p><div class="grid" style="margin:12px 0">${sl.map(s => `<div class="it" data-gamble="${s}" title="${D.SLOT_NAME[s]}">${s === 'weapon' ? '⚔️' : ICON[s]}</div>`).join('')}</div><div id="gres">${this._gres ? this.itemHTML(this._gres, true) : ''}</div>`;
+  }
+  htmlHealer() {
+    const m = this.inv.mpot, cost = 400 * (m - 3) ** 2;
+    return `<p>İksir kapasiten: <b>${m}</b> / 8. Kasabaya her gelişte iksirlerin dolar.</p><div class="acts"><button data-act="buypot" ${m >= 8 || this.inv.gold < cost ? 'disabled' : ''}>Kapasite +1 (${cost} 💰)</button></div>`;
+  }
+  questText(q, st) { const n = st ? st.p : 0; return `${q.t} — ${q.k === 'rift' || q.k === 'up' ? (st && st.ready ? 'tamam' : 'hedef ' + q.n) : n + '/' + q.n}`; }
+  rewardText(r) { return `+${r.xp.toLocaleString('tr-TR')} XP • ${r.gold.toLocaleString('tr-TR')} 💰 • ${Object.entries(r.jw).map(([j, n]) => n + ' ' + D.JEWELS[j].n).join(', ')}${r.set ? ' • ◆ Antik set parçası' : ''}`; }
+  htmlQuest() {
+    const inv = this.inv, st = inv.q || { i: 0, p: 0 }, q = D.QUESTS[st.i], town = this.g.zone && this.g.zone.type === 'town'; let h = '';
+    h += `<p style="color:#c8b890;font-size:13px">“Kervan bu küllü topraklarda ancak senin gibi kahramanlarla ayakta kalır. İşte yapılması gerekenler.”</p>`;
+    if (q) { const lock = inv.lvl < q.lvl; h += `<div class="qcard ${st.ready ? 'ready' : ''}"><h4>📜 ${st.i + 1}. ${esc(q.t)}</h4><div>${esc(q.d)}</div>
+      <div style="margin-top:6px">${lock ? `<span style="color:#f88">Seviye ${q.lvl} gerekli</span>` : st.ready ? '<b style="color:#8f8">✔ Tamamlandı</b>' : `İlerleme: <b>${q.k === 'rift' || q.k === 'up' ? 'hedef ' + q.n : st.p + ' / ' + q.n}</b>`}</div>
+      <div class="rw">Ödül: ${this.rewardText(D.questReward(q, inv.lvl))}</div>${st.ready ? `<button data-act="qclaim" ${town ? '' : 'disabled'}>Ödülü al</button>` : ''}</div>`; }
+    else h += '<div class="qcard ready"><h4>🏆 Tüm hikâye görevleri bitti!</h4><div>Kervan seni efsane olarak anıyor. Günlük av görevleri her gün yenilenir.</div></div>';
+    h += `<h3 style="margin-top:14px">🎯 Günlük av görevleri <small style="color:#998">(her gün yenilenir)</small></h3>`;
+    (inv.qb || []).forEach((b, i) => { h += `<div class="qcard ${b.done && !b.got ? 'ready' : ''}" style="padding:7px"><b>${esc(D.ZONES[b.zone].name)}</b>: ${b.n} canavar — ${b.got ? '<span style="color:#888">ödül alındı</span>' : b.done ? '<b style="color:#8f8">✔ Tamam</b>' : b.p + '/' + b.n}
+      <div class="rw">Ödül: ${this.rewardText(D.bountyReward(b, inv.lvl))}</div>${b.done && !b.got ? `<button data-act="qclaim" data-b="${i}" ${town ? '' : 'disabled'}>Ödülü al</button>` : ''}</div>`; });
+    return h;
+  }
+  htmlLore() {
+    const L = ['Bir zamanlar bu ovalar yeşildi. Kül Kralı göklerden düştüğünde her şey yandı ve ölüler kalktı.', 'Kasap Gorvan, kralın aşçısıydı. Açlık onu bir canavara çevirdi; mahzende hâlâ et arıyor.', 'Kemik Kraliçe Ysolde ölümü sevdi; ölüm de onu. Katakomblar onun düğün salonu.', 'Buz Kralı Hrimvald, külü dondurarak durdurmak istedi. Kendi kalbini dondurdu.', 'Kırık Diyar… zamanın paramparça olduğu yer. Derinlere indikçe kendi gölgenle savaşırsın.', 'Antik eşyalar eski kahramanlardan kalma. Bir seti tamamlayan, onların gücünü uyandırır.'];
+    return `<div class="qcard"><h4>🎻 Ozan Kerem anlatıyor…</h4>${L.map(t => `<p style="margin:6px 0">“${t}”</p>`).join('')}</div><p style="color:#998;font-size:12px">Görevler için Komutan Darius'la konuş.</p>`;
+  }
+  questHud() {
+    const el = $('#qbox'), inv = this.inv; if (!el || !inv || !inv.q) return; const st = inv.q, q = D.QUESTS[st.i], b = (inv.qb || []).find(x => !x.got);
+    if (!q && !b) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); let h = '';
+    if (q) { const pct = st.ready ? 100 : q.k === 'rift' || q.k === 'up' ? 0 : Math.round(st.p / q.n * 100); h += `📜 <b>${esc(q.t)}</b> ${inv.lvl < q.lvl ? `<small>(Sv ${q.lvl})</small>` : st.ready ? '<small style="color:#8f8">✔ Darius\'a dön</small>' : `<small>${q.k === 'rift' || q.k === 'up' ? 'hedef ' + q.n : st.p + '/' + q.n}</small>`}<div class="qb"><i style="width:${pct}%"></i></div>`; }
+    if (b) h += `<div style="margin-top:4px">🎯 ${esc(D.ZONES[b.zone].name)} <small>${b.done ? '<span style="color:#8f8">✔</span>' : b.p + '/' + b.n}</small></div>`;
+    el.innerHTML = h; el.onclick = () => this.open('quest');
+  }
+  htmlWaypoint() {
+    const inv = this.inv, here = this.g.zone?.zid;
+    let h = '';
+    if (here !== 'town') h += `<div class="zl"><div><b>Son Kervan</b><br><small>Güvenli kamp</small></div><button data-wp="town">Git</button></div>`;
+    if (here !== 'wilds') h += `<div class="zl"><div><b>Küllü Ovalar</b><br><small>Açık dünya • Canavarlar seviyene göre • Lanet Olayları</small></div><button data-wp="wilds">Git</button></div>`;
+    for (const z of Object.keys(D.ZONES).filter(k => D.ZONES[k].type === 'dungeon' && !D.ZONES[k].hidden)) {
+      const d = D.ZONES[z], max = (inv.tiers[z] ?? -1) + 1, lock = inv.lvl < d.req;
+      h += `<div class="zl"><div><b>${d.name}</b><br><small>Gereken Sv ${d.req} • Boss: ${D.MONSTERS[d.boss].name}</small><br><small>Kabus: <select data-tier="${z}" ${lock ? 'disabled' : ''}>${Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === max ? 'selected' : ''}>${i ? 'Kabus ' + i : 'Normal'} (canavar Sv ${Math.max(d.minLvl, inv.lvl) + i * 2})</option>`).join('')}</select></small></div><button data-wp="${z}" ${lock ? 'disabled' : ''}>Gir</button></div>`;
+    }
+    if (here === 'town') { const rm = inv.riftMax || 0, st = (inv.jw || {}).rift || 0, cost = D.riftStoneCost(inv.lvl), lock = inv.lvl < 10;
+      h += `<div class="zl" style="border-color:#a040e0;background:linear-gradient(90deg,#2a0f38,#140a10)"><div><b style="color:#e080ff">🌀 Kırık Diyar</b> <small>(sonsuz seviye • 10 dk • Diyar Bekçisi)</small><br><small>Diyar Taşı: <b style="color:#d040ff">${st}</b> • En yüksek: ${rm} • Canavar gücü seviyeyle sınırsız artar, ganimet ve XP de</small><br><small>Seviye: <select data-rift ${lock ? 'disabled' : ''}>${Array.from({ length: rm + 1 }, (_, i) => `<option value="${i + 1}" ${i === rm ? 'selected' : ''}>${i + 1}</option>`).join('')}</select> <button data-act="buyrift" ${inv.gold < cost ? 'disabled' : ''} style="font-size:12px">Taş al (${cost.toLocaleString('tr-TR')} 💰)</button>${inv.prift ? ' <button data-act="riftjoin" style="font-size:12px;border-color:#a040e0">Partinin diyarına katıl</button>' : ''}</small></div><button data-act="rift" ${lock || st < 1 ? 'disabled' : ''}>${lock ? 'Sv 10' : 'Aç'}</button></div>`; }
+    return h + '<p style="color:#998;font-size:12px">Bir zindanın bossunu yendiğinde bir üst Kabus seviyesi açılır: daha güçlü canavarlar, daha iyi ganimet.</p>';
+  }
+  htmlAdmin() {
+    const d = this.admData; if (!d) return 'Yükleniyor…';
+    const ago = t => { if (!t) return '-'; const m = (Date.now() - t) / 60000; return m < 1 ? 'şimdi' : m < 60 ? Math.round(m) + ' dk' : m < 1440 ? Math.round(m / 60) + ' sa' : Math.round(m / 1440) + ' gün'; };
+    const dur = s => { s = s || 0; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} sa ${m} dk` : `${m} dk`; };
+    const list = [...d.list].sort((a, b) => b.online - a.online || b.lvl - a.lvl);
+    let h = `<div style="margin-bottom:8px;color:#998">Sunucu sürümü ${esc(d.ver)} • Çevrimiçi ${list.filter(x => x.online).length} / Kayıtlı ${list.length} • Bölgeler: ${d.zones.map(z => `${esc(z.name)} (${z.players} oy., ${z.mons} can.)`).join(', ')}</div>
+    <div class="acts"><input id="admsay" placeholder="Herkese duyuru" style="flex:1"><button data-adm="say">Duyur</button><button data-adm="refresh">Yenile</button><button data-adm="log">📜 Sunucu günlüğü</button></div>${this.admLog != null ? `<div class="acts"><button data-adm="logdl">Günlüğü indir</button><button data-adm="logclose">Kapat</button></div><div id="logbox">${esc(this.admLog || '(boş)')}</div>` : ''}
+    <table class="adm" style="width:100%;border-collapse:collapse"><tr><th>Ad</th><th>Sınıf</th><th>Sv</th><th>Güç</th><th>Altın</th><th>Bölge</th><th>Süre</th><th>Son</th><th></th></tr>`;
+    for (const c of list) h += `<tr class="${c.online ? 'on' : ''}"><td>${c.online ? '● ' : ''}${esc(c.name)}${c.admin ? ' 👑' : ''}${c.nopass ? ' <small style="color:#f80">(şifresiz)</small>' : ''}</td><td>${D.RACES[c.race]?.name || ''} ${D.CLASSES[c.cls]?.name || ''}</td><td>${c.lvl}${c.para ? '+P' + c.para : ''}</td><td>${c.power}</td><td>${(c.gold || 0).toLocaleString('tr-TR')}</td><td>${esc(c.zone || '-')}</td><td>${dur(c.playSec)}</td><td>${c.online ? 'oyunda' : ago(c.seen)}</td><td><button data-adm="view" data-n="${esc(c.name)}">Detay</button></td></tr>`;
+    h += '</table>';
+    const c = this.admSel && list.find(x => x.name === this.admSel);
+    if (c) {
+      h += `<h3 style="margin-top:14px">${esc(c.name)} — Sv ${c.lvl} ${D.CLASSES[c.cls]?.name || ''} ${c.hp ? '• Can ' + c.hp : ''}</h3>
+      <div style="font-size:13px;color:#b8a888">Oynama süresi: ${dur(c.playSec)} • Giriş: ${c.logins} • Öldürme: ${c.kills} • Boss: ${c.bossKills} • Ölüm: ${c.deaths}<br>Oluşturma: ${c.created ? new Date(c.created).toLocaleDateString('tr-TR') : '-'} • Kabus: ${Object.entries(c.tiers).map(([z, t]) => D.ZONES[z].name + ' ' + (t + 1)).join(', ') || 'yok'} • Beceriler: ${Object.entries(c.skills || {}).filter(([, r]) => r).map(([k, r]) => D.SKILLS[k].name + ' ' + r).join(', ')}</div>
+      <div style="margin:8px 0"><b>Kuşanılan:</b> ${D.SLOTS.map(s => c.eq[s] ? `<span style="color:${rc(c.eq[s].rarity)}">${esc(c.eq[s].name)}${c.eq[s].up ? ' +' + c.eq[s].up : ''}</span>` : '').filter(Boolean).join(', ') || '-'}</div>
+      <div style="margin:8px 0"><b>Çanta (${c.inv.length}):</b> ${c.inv.map(it => `<span style="color:${rc(it.rarity)}">${esc(it.name)}</span>`).join(', ') || '-'}</div>
+      <div class="acts"><input id="admamt" type="number" value="1000" style="width:110px"><button data-adm="gold">Altın ver</button><button data-adm="ungold">Altın al</button><input id="admlvl" type="number" value="${c.lvl}" style="width:70px"><button data-adm="lvl">Seviye ayarla</button>
+      ${c.online ? '<button data-adm="tp">Yanına ışınlan</button><button data-adm="kick">Oyundan at</button>' : ''}<button data-adm="resetpw">Şifre sıfırla</button>${c.admin ? '' : `</div><div class="acts"><span>Şifre: <b id="admpw" data-pw="${esc(c.pw || '')}">••••••</b></span><button data-adm="showpw">👁</button><input id="admnn" value="${esc(c.name)}" maxlength="16" style="width:140px"><input id="admnp" placeholder="Yeni şifre (boş = aynı)" style="width:150px"><button data-adm="acct">Hesabı güncelle</button>`}<button data-adm="del" style="border-color:#a22">Sil</button></div>`;
+    }
+    return h;
+  }
+  lookEditorHTML(L, race = this.g.race) {
+    const hex = n => '#' + n.toString(16).padStart(6, '0'), sw = (k, arr, nm) => `<div class="lkrow">${arr.map((c, i) => `<span class="sw ${L[k] === i ? 'on' : ''}" data-lkk="${k}" data-lki="${i}" title="${nm ? nm[i] : ''}" style="background:${hex(c)}"></span>`).join('')}</div>${nm && nm[L[k]] ? `<small style="opacity:.8">${nm[L[k]]}</small>` : ''}`;
+    const st = (k, n, names) => `<div class="lkrow seg">${names.map((t, i) => `<button data-lkk="${k}" data-lki="${i}" class="${L[k] === i ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const hn = L.g ? ['Uzun', 'Topuz', 'Kısa', 'Uzun 2'] : ['Ayrık', 'Kazınmış', 'Sakallı', 'Kel+Sakal'];
+    return `<div class="lbl2">Cinsiyet</div>${st('g', 2, ['Erkek', 'Kadın'])}<div class="lbl2">Saç</div>${st('y', 4, hn)}<div class="lbl2">Saç rengi</div>${sw('hc', D.LOOK.hair)}<div class="lbl2">Ten rengi</div>${sw('s', D.RACE_SKIN[race] || D.LOOK.skin, D.RACE_SKIN_NAME[race])}<div class="lbl2">Kıyafet rengi</div>${sw('c', D.LOOK.cloth)}<div class="lbl2">Başlık / omuzluk rengi</div>${sw('k', D.LOOK.cape)}<div class="lbl2">Boy</div>${st('h', 5, ['Kısa', 'Ufak', 'Orta', 'Uzun', 'Dev'])}<div class="lbl2">Yapı</div>${st('w', 5, ['İnce', 'Zayıf', 'Orta', 'Geniş', 'İri'])}`;
+  }
+  bindLook(B, L, onChange) { B.querySelectorAll('[data-lkk]').forEach(el => el.onclick = () => { L[el.dataset.lkk] = +el.dataset.lki; this.g.sound.play('ui'); onChange(); }); }
+  htmlTrade() {
+    const T = this.g.trade, inv = this.inv; if (!T || !inv) return 'Takas yok.';
+    const mine = new Set(T.mine.items.map(i => i.id)), cell = (it, attr) => `<div class="it" ${attr} style="border-color:${it.set ? D.SET_COLOR : rc(it.rarity)}">${itemIcon(it)}${it.up ? `<span class="up">+${it.up}</span>` : ''}</div>`;
+    const side = (o, me) => `<div class="grid" style="min-height:58px">${o.items.map((it, i) => cell(it, `data-to="${me ? 'm' : 't'}${i}"`)).join('') || '<small style="color:#776">Eşya yok</small>'}</div><div style="margin-top:6px">💰 ${o.gold.toLocaleString('tr-TR')} altın ${Object.entries(o.jw || {}).map(([k, n]) => `<span style="color:${D.JEWELS[k].c}">💎${n} ${D.JEWELS[k].n.split(' ')[0]}</span>`).join(' ')}</div>`;
+    return `<div class="trc"><div><h3>Senin teklifin ${T.lockMe ? '<span class="ok">✔ hazır</span>' : ''}</h3>${side(T.mine, 1)}
+      <div class="acts"><input id="trgold" type="number" min="0" max="${inv.gold}" value="${T.mine.gold}" style="width:120px"><button data-tr="gold">Altını ayarla</button></div>
+      <div class="jw">${Object.entries(D.JEWELS).map(([k, J]) => `<label style="color:${J.c}">💎<input type="number" min="0" max="${(inv.jw || {})[k] || 0}" value="${(T.mine.jw || {})[k] || 0}" data-trj="${k}" style="width:52px"></label>`).join('')}<button data-tr="gold">Mücevherleri ayarla</button></div></div>
+      <div><h3>Karşı teklif (${esc(T.with)}) ${T.lockThem ? '<span class="ok">✔ hazır</span>' : '<span class="no">düşünüyor…</span>'}</h3>${side(T.theirs, 0)}</div></div>
+      <p style="color:#998;font-size:13px;margin:8px 0">Çantandan eşyaya dokun → teklife eklenir. Teklifteki eşyaya dokun → çıkar. Bir şey değişince iki tarafın "hazır" onayı sıfırlanır.</p>
+      ${this.htmlGrid(inv.inv.filter(it => !mine.has(it.id)), 'ti', null)}
+      <div class="acts" style="margin-top:10px"><button data-tr="lock">${T.lockMe ? 'Kilidi aç' : '✔ Hazırım'}</button>
+      ${T.lockMe && T.lockThem ? `<button data-tr="conf" ${T.confMe ? 'disabled' : ''} style="border-color:#7f7">${T.confMe ? 'Karşı taraf bekleniyor…' : '🤝 Takası Onayla'}</button>` : ''}<button data-tr="cancel">İptal</button></div>`;
+  }
+  htmlParty() {
+    const g = this.g, pt = g.party || [], me = pt.find(p => p.id === g.myId), lead = me && me.leader, list = this.plist || [];
+    let h = '<p style="color:#998;font-size:13px">Partide en fazla 4 kişi. Parti üyeleri birlikte savaşınca +%20 XP (kişi başı) kazanır, haritada yeşil görünür ve birbirinin yanına ışınlanabilir. Parti sohbeti: /p mesaj</p>';
+    if (pt.length) {
+      h += '<h3>Partin</h3>' + pt.map(p => `<div class="zl"><div><b>${p.leader ? '👑 ' : ''}${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)} • Can %${Math.round(p.hp / 10)}</small></div><div>${p.id !== g.myId && !p.safe ? `<button data-pa="ptp" data-n="${esc(p.name)}">Yanına git</button>` : ''}${lead && p.id !== g.myId ? `<button data-pa="pkick" data-n="${esc(p.name)}">Çıkar</button>` : ''}</div></div>`).join('');
+      h += '<div class="acts"><button data-pa="pleave">Partiden ayrıl</button><button data-pa="pchat">Parti sohbeti</button></div>';
+    }
+    const others = list.filter(p => !p.me && !pt.some(q => q.name === p.name));
+    h += '<h3>Çevrimiçi oyuncular</h3>' + (others.length ? others.map(p => `<div class="zl"><div><b>${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}${p.party ? ' • partide' : ''}</small></div><div>${!p.party && (!pt.length || lead) ? `<button data-pa="pinv" data-n="${esc(p.name)}">Davet et</button>` : ''}<button data-pa="tr_req" data-n="${esc(p.name)}">🤝 Takas</button><button data-pa="whisper" data-n="${esc(p.name)}">Fısılda</button></div></div>`).join('') : '<p style="color:#998">Başka oyuncu yok.</p>');
+    return h + '<div class="acts"><button data-pa="refresh">Yenile</button></div>';
+  }
+  selItem() { const s = this.sel; if (!s) return null; const t = s[0], k = s.slice(1); return t === 'i' ? this.inv.inv[k] : t === 'e' ? this.inv.eq[k] : t === 'v' ? this.inv.vendor?.[k] : null; }
+  bind(B) {
+    const g = this.g;
+    B.querySelectorAll('[data-i],[data-eq],[data-v]').forEach(el => {
+      const key = el.dataset.i !== undefined ? 'i' + el.dataset.i : el.dataset.eq !== undefined ? 'e' + el.dataset.eq : 'v' + el.dataset.v;
+      el.onclick = () => { if (el.classList.contains('empty')) return; this.sel = this.sel === key ? null : key; g.sound.play('ui'); this.render(); };
+      el.ondblclick = () => { if (key[0] === 'i') g.send({ t: 'equip', i: +key.slice(1) }); else if (key[0] === 'e') g.send({ t: 'unequip', s: key.slice(1) }); this.sel = null; };
+      el.oncontextmenu = e => { e.preventDefault(); el.ondblclick(); };
+      el.onmouseenter = e => { const prev = this.sel; this.sel = key; const it = this.selItem(); this.sel = prev; if (it) this.showTip(this.itemHTML(it, key[0] !== 'e'), e); };
+      el.onmouseleave = () => this.hideTip();
+    });
+    B.querySelectorAll('[data-act]').forEach(el => el.onclick = () => {
+      const a = el.dataset.act, s = this.sel, k = s && s.slice(1);
+      if (a === 'equip') g.send({ t: 'equip', i: +k }); else if (a === 'unequip') g.send({ t: 'unequip', s: k }); else if (a === 'sell') g.send({ t: 'sell', i: +k });
+      else if (a === 'buy') g.send({ t: 'buy', i: +k }); else if (a === 'upgrade') g.send(s[0] === 'e' ? { t: 'upgrade', eq: k } : { t: 'upgrade', i: +k }); else if (a === 'smithup') g.send({ t: 'smithup', prot: !!el.dataset.prot, ...(s[0] === 'e' ? { eq: k } : { i: +k }) });
+      else if (a === 'sellall') { const r = +el.dataset.r; if (r === 9 && !confirm(`Çantadaki ${this.inv.inv.filter(it => it.slot !== 'pet' && it.slot !== 'wings').length} eşyanın HEPSİ (Mükemmel/Eşsiz/Antik dahil) satılsın mı? Kanat ve yoldaşlar satılmaz.`)) return; g.send({ t: 'sellall', r }); } else if (a === 'sortinv') g.send({ t: 'sortinv' }); else if (a === 'qclaim') g.send({ t: 'qclaim', b: el.dataset.b != null ? +el.dataset.b : null }); else if (a === 'rift') { g.send({ t: 'rift', L: +(B.querySelector('[data-rift]')?.value || 1) }); this.close(); } else if (a === 'buyrift') g.send({ t: 'buyrift' }); else if (a === 'riftjoin') { g.send({ t: 'riftjoin' }); this.close(); } else if (a === 'skillup') g.send({ t: 'skillup', k: el.dataset.k }); else if (a === 'respec') g.send({ t: 'respec' });
+      else if (a === 'life') g.send(s[0] === 'e' ? { t: 'life', eq: k } : { t: 'life', i: +k });
+      else if (a === 'chaosup') g.send(s[0] === 'e' ? { t: 'chaos', op: 'up', eq: k } : { t: 'chaos', op: 'up', i: +k });
+      else if (a === 'wing') { if (!confirm('Birleşim başarısız olursa malzemeler ve eşya yanar. Devam?')) return; g.send({ t: 'chaos', op: 'wing', i: +k, tier: +el.dataset.t }); this.sel = null; }
+      else if (a === 'stat') g.send({ t: 'stat', k: el.dataset.k, n: +el.dataset.n });
+      else if (a === 'statreset') { if (confirm('İstatistik puanları geri alınsın mı?')) g.send({ t: 'statreset' }); }
+      else if (a === 'reset') { if (confirm('Seviyen 1 olacak, eşyaların ve istatistiklerin kalacak. Sıfırlama yapılsın mı?')) g.send({ t: 'reset' }); }
+      else if (a === 'bar') g.send({ t: 'setbar', s: +el.dataset.s, k: el.dataset.k });
+      else if (a === 'skmod') g.send({ t: 'skmod', k: el.dataset.k, i: +el.dataset.i });
+      else if (a === 'buypet') g.send({ t: 'buypet', n: el.dataset.n });
+      else if (a === 'buypot') g.send({ t: 'buypot' }); else if (a === 'logout') location.reload(); else if (a === 'look') { this.editLook = null; this.open('look'); return; } else if (a === 'dllog') g.downloadLog();
+      if (['equip', 'unequip', 'sell', 'buy'].includes(a)) this.sel = null; this.hideTip();
+    });
+    const T = g.trade, jwOf = () => { const o = {}; B.querySelectorAll('[data-trj]').forEach(el => o[el.dataset.trj] = +el.value || 0); return o; }, setOffer = (ids, gold) => g.send({ t: 'tr_set', items: ids, gold, jw: B.querySelector('[data-trj]') ? jwOf() : T && T.mine.jw });
+    B.querySelectorAll('[data-ti]').forEach(el => { const it = this.inv.inv.filter(x => !T || !T.mine.items.some(y => y.id === x.id))[+el.dataset.ti];
+      el.onclick = () => { if (T && it) setOffer([...T.mine.items.map(i => i.id), it.id], T.mine.gold); };
+      el.onmouseenter = e => it && this.showTip(this.itemHTML(it, false), e); el.onmouseleave = () => this.hideTip(); });
+    B.querySelectorAll('[data-to]').forEach(el => { const me = el.dataset.to[0] === 'm', i = +el.dataset.to.slice(1), it = T && (me ? T.mine : T.theirs).items[i];
+      el.onclick = () => { if (me && T) setOffer(T.mine.items.filter((_, k) => k !== i).map(x => x.id), T.mine.gold); };
+      el.onmouseenter = e => it && this.showTip(this.itemHTML(it, !me), e); el.onmouseleave = () => this.hideTip(); });
+    B.querySelectorAll('[data-tr]').forEach(el => el.onclick = () => {
+      const a = el.dataset.tr; if (!T) return;
+      if (a === 'gold') setOffer(T.mine.items.map(i => i.id), +B.querySelector('#trgold').value || 0);
+      else if (a === 'lock') g.send({ t: 'tr_lock' }); else if (a === 'conf') g.send({ t: 'tr_conf' }); else if (a === 'cancel') this.close();
+      this.hideTip();
+    });
+    B.querySelectorAll('[data-pa]').forEach(el => el.onclick = () => {
+      const a = el.dataset.pa, n = el.dataset.n;
+      if (a === 'refresh') return g.send({ t: 'plist' });
+      if (a === 'pchat') { this.close(); return g.openChat('p'); }
+      if (a === 'whisper') { this.close(); g.openChat('w'); $('#chatto').value = n; return; }
+      g.send({ t: a, name: n }); if (a === 'ptp') this.close(); setTimeout(() => g.send({ t: 'plist' }), 300);
+    });
+    B.querySelectorAll('[data-adm]').forEach(el => el.onclick = () => {
+      const a = el.dataset.adm, n = this.admSel, v = id => B.querySelector(id)?.value;
+      if (a === 'view') { this.admSel = el.dataset.n; this.render(); return; }
+      if (a === 'refresh') return g.send({ t: 'adm_list' });
+      if (a === 'log') return g.send({ t: 'adm_log' });
+      if (a === 'logclose') { this.admLog = null; return this.render(); }
+      if (a === 'logdl') return g.saveText(`BabaMasallari_sunucu_gunluk_${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.txt`, this.admLog || '');
+      if (a === 'say') return g.send({ t: 'adm_say', text: v('#admsay'), big: 1 });
+      if (a === 'gold' || a === 'ungold') return g.send({ t: 'adm_gold', name: n, amt: (a === 'gold' ? 1 : -1) * +v('#admamt') });
+      if (a === 'lvl') return g.send({ t: 'adm_lvl', name: n, lvl: +v('#admlvl') });
+      if (a === 'showpw') { const b = B.querySelector('#admpw'); b.textContent = b.textContent === '••••••' ? (b.dataset.pw || '(bilinmiyor — oyuncu bir kez girince görünür)') : '••••••'; return; }
+      if (a === 'acct') { const nn = v('#admnn').trim(), np = v('#admnp'); if (np && np.length < 4) return alert('Şifre en az 4 karakter'); if (nn && nn !== n) this.admSel = nn; return g.send({ t: 'adm_acct', name: n, nn, np }); }
+      if (a === 'del' && !confirm(n + ' kalıcı olarak silinsin mi?')) return;
+      if (a === 'resetpw' && !confirm(n + ' şifresi sıfırlansın mı?')) return;
+      g.send({ t: 'adm_' + a, name: n }); if (a === 'tp') this.close();
+    });
+    B.querySelectorAll('[data-gamble]').forEach(el => el.onclick = () => g.send({ t: 'gamble', slot: el.dataset.gamble }));
+    B.querySelectorAll('[data-wp]').forEach(el => el.onclick = () => { const z = el.dataset.wp, sel = B.querySelector(`[data-tier="${z}"]`); g.send({ t: 'portal', zone: z, tier: sel ? +sel.value : 0 }); this.close(); });
+    B.querySelectorAll('[data-acc]').forEach(el => el.onclick = () => {
+      if (el.dataset.acc === 'show') { const b = B.querySelector('#pwshow'); b.textContent = b.textContent === '••••••' ? (b.dataset.pw || '-') : '••••••'; return; }
+      const nn = B.querySelector('#accname').value.trim(), np = B.querySelector('#accpass').value, old = B.querySelector('#accold').value;
+      if (!nn && !np) { this.acctErr = 'Yeni ad ya da yeni şifre girin'; return this.render(); }
+      if (np && np.length < 4) { this.acctErr = 'Şifre en az 4 karakter olmalı'; return this.render(); }
+      if (!old) { this.acctErr = 'Mevcut şifreyi girin'; return this.render(); }
+      g.send({ t: 'acct', name: nn, pass: np, old });
+    });
+    B.querySelectorAll('[data-autosell]').forEach(el => el.onclick = () => g.send({ t: 'autosell', r: +el.dataset.autosell }));
+    B.querySelectorAll('[data-set]').forEach(el => el.onclick = () => { g.setSetting(el.dataset.set, +el.dataset.val); this.render(); });
+    B.querySelectorAll('[data-rng]').forEach(el => el.oninput = () => g.setSetting(el.dataset.rng, +el.value));
+  }
+  // ---------- tooltip ----------
+  itemHTML(it, compare) {
+    let h = `<div class="n" style="color:${it.set ? D.SET_COLOR : it.exc ? D.EXC_COLOR : rc(it.rarity)}">${esc(it.name)}${it.up ? ' +' + it.up : ''}</div><div class="ty">${it.set ? 'Antik Set' : it.exc ? 'Mükemmel' : D.RARITY[it.rarity].name} ${D.SLOT_NAME[it.slot]} • Eşya Sv ${it.ilvl}</div>`;
+    { const rq = D.itemReq(it), st = this.inv?.st; if (rq) h += Object.entries(rq).map(([k, v]) => `<div style="color:${(st?.[k] || 0) >= v ? '#9a9' : '#f55'};font-size:12px">Gereken ${D.STAT_NAME[k]}: ${v}</div>`).join(''); if (it.luck) h += '<div style="color:#8cf">+Şans (Kritik +%5, yükseltme şansı +%25)</div>'; if (it.skill) h += '<div style="color:#8cf">+Beceri (Hasar +%10)</div>'; }
+    if (it.slot === 'wings') { const W = D.WING_STAT[it.tier || 1]; h += `<div class="bs">${it.tier}. seviye kanat</div><div class="af">+%${W.dmg + (it.up || 0) * 2} Hasar</div><div class="af">%${W.abs + (it.up || 0)} Hasar emme</div><div class="af">+${W.hp + (it.opt || 0) * 25} Can</div>`; }
+    if (it.slot === 'pet' && D.PETS[it.base]) h += `<div class="af">${D.PETS[it.base].d}</div>`;
+    const um = D.upMul(it);
+    if (it.dmg) h += `<div class="bs">${Math.round(it.dmg[0] * um)}–${Math.round(it.dmg[1] * um)} Hasar</div>`;
+    if (it.armor) h += `<div class="bs">${Math.round(it.armor * um)} Zırh</div>`;
+    for (const a of it.aff) h += `<div class="af">${D.affixText({ k: a.k, v: Math.round(a.v * um * 10) / 10 })}</div>`;
+    if (it.opt) h += `<div class="af" style="color:#7fd4ff">Ek seçenek: +${it.opt * 4} ${it.slot === 'weapon' ? 'Hasar' : it.slot === 'wings' ? '(Can)' : 'Zırh'}</div>`;
+    if (it.exc) h += it.exc.map(k => `<div class="af" style="color:${D.EXC_COLOR}">${D.EXC_INFO[k].n}</div>`).join('');
+    if (it.leg) h += `<div class="lg">✦ ${D.LEGENDS[it.leg].d}</div>`;
+    if (it.set && D.SETS[it.set]) { const S = D.SETS[it.set], n = D.setCounts(this.inv?.eq)[it.set] || 0; h += `<div style="color:${D.SET_COLOR};margin-top:4px">◆ ${S.n} (${n}/5 kuşanılı)</div>` + [2, 3, 5].map(k => `<div style="color:${n >= k ? D.SET_COLOR : '#667'};font-size:12px">(${k}) ${D.setBonusText(S.b[k])}</div>`).join(''); }
+    h += `<div class="v">Değer: ${D.itemValue(it)} 💰</div>`;
+    if (compare && this.inv) {
+      const g = this.g, base = { cls: g.cls, race: g.race, lvl: this.inv.lvl, para: this.inv.para, eq: this.inv.eq, st: this.inv.st, skills: this.inv.skills }, s0 = D.computeStats(base);
+      let sl = it.slot; if (sl === 'ring') sl = !this.inv.eq.ring1 ? 'ring1' : !this.inv.eq.ring2 ? 'ring2' : 'ring1';
+      const s1 = D.computeStats({ ...base, eq: { ...this.inv.eq, [sl]: it } });
+      const df = (n, a, b) => { const d = Math.round(b - a); return d ? `<span class="${d > 0 ? 'up1' : 'dn1'}">${d > 0 ? '▲ +' : '▼ '}${d} ${n}</span> ` : ''; };
+      h += `<div class="cmp">Kuşanılırsa: ${df('Güç', s0.power, s1.power)}${df('Can', s0.maxHp, s1.maxHp)}${df('Zırh', s0.armor, s1.armor)}` + (s0.power === s1.power && s0.maxHp === s1.maxHp ? 'değişiklik yok' : '') + '</div>';
+    }
+    return h;
+  }
+  skillTip(i, e) { const k = D.barOf(this.inv, this.g.cls)[i], sk = D.SKILLS[k]; this.showTip(`<div class="n" style="color:#f0c878">${sk.name}</div><div>${sk.desc}</div>${sk.cost ? `<div class="ty">Bedel: ${sk.cost}</div>` : ''}${sk.cd ? `<div class="ty">Bekleme: ${sk.cd} sn</div>` : ''}`, e); }
+  showTip(html, e) { const t = $('#tip'); t.innerHTML = html; t.classList.remove('hidden'); if (e) this.placeTip(e.clientX, e.clientY); }
+  placeTip(x, y) { const t = $('#tip'), r = t.getBoundingClientRect(); t.style.left = Math.min(innerWidth - r.width - 8, x + 16) + 'px'; t.style.top = Math.min(innerHeight - r.height - 8, y + 12) + 'px'; }
+  hideTip() { $('#tip').classList.add('hidden'); }
+}
+export function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }

@@ -1,0 +1,335 @@
+// Görsel efektler: doku atlaslı parçacıklar (alev, duman, kıvılcım, buz…), kılıç izleri, şok dalgaları,
+// yer izleri (yanık, çatlak, kan), yıldırım, buz dikenleri, ışık sütunları, mermiler ve ışık patlamaları.
+// Mobil için: tek çizim çağrılı iki parçacık sistemi (toplamalı + saydam), dokular bir kez kanvasta üretilir.
+import * as THREE from 'three';
+
+// ---------- doku atlası (4x4, kanvasta üretilir) ----------
+const T = { glow: 0, flame: 1, smoke: 2, spark: 3, star: 4, ember: 5, shard: 6, ring: 7, rune: 8, slash: 9, scorch: 10, beam: 11, blood: 12, rock: 13, wave: 14, crack: 15 };
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, o = 4) { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, y * f); f *= 2; a *= .5; } return s; }
+function makeAtlas() {
+  const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N * 4; const g = cv.getContext('2d'); const img = g.createImageData(N * 4, N * 4), D = img.data;
+  const put = (tile, fn) => { const ox = (tile % 4) * N, oy = ((tile / 4) | 0) * N; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x + .5) / N * 2 - 1, v = (y + .5) / N * 2 - 1; const [r, gg, b, a] = fn(u, v, x, y); const i = ((oy + y) * N * 4 + ox + x) * 4; D[i] = r * 255; D[i + 1] = gg * 255; D[i + 2] = b * 255; D[i + 3] = Math.max(0, Math.min(1, a)) * 255; } };
+  const W = (a) => [1, 1, 1, a];
+  put(T.glow, (u, v) => { const d = Math.hypot(u, v); return W(Math.exp(-d * d * 5) * (1 - d)); });
+  put(T.flame, (u, v) => { const n = fbm(u * 2.5 + 3, v * 2.5 - 1.7, 5), d = Math.hypot(u * 1.25, (v + .15) * .9 + (v < 0 ? v * .35 : 0)); const a = Math.max(0, 1 - d * (1.15 - n * .7)); return W(Math.pow(a, 1.4) * 1.3); });
+  put(T.smoke, (u, v) => { const n = fbm(u * 2 + 9, v * 2 + 4, 5), d = Math.hypot(u, v); const a = Math.max(0, (1 - d) * (n * 1.4 - .15)); return [.85 + n * .15, .85 + n * .15, .85 + n * .15, a * 1.25]; });
+  put(T.spark, (u, v) => { const a = Math.exp(-v * v * 160) * Math.max(0, 1 - Math.abs(u)) ; return W(a * 1.4); });
+  put(T.star, (u, v) => { const d = Math.hypot(u, v), a = Math.exp(-u * u * 90) * (1 - Math.abs(v)) + Math.exp(-v * v * 90) * (1 - Math.abs(u)) + Math.exp(-d * d * 14); return W(Math.min(1, a)); });
+  put(T.ember, (u, v) => { const d = Math.hypot(u, v); return W(Math.exp(-d * d * 30) + Math.exp(-d * d * 4) * .35); });
+  put(T.shard, (u, v) => { const a = Math.abs(u) * 2.2 + Math.abs(v) * .9 < 1 ? 1 : 0, e = Math.abs(u) < .05 ? .4 : 0; return [.85 + e, .95, 1, a * (.7 + (1 - Math.abs(v)) * .3)]; });
+  put(T.ring, (u, v) => { const d = Math.hypot(u, v); return W(Math.exp(-Math.pow((d - .82) * 14, 2))); });
+  put(T.rune, (u, v) => { const d = Math.hypot(u, v), an = Math.atan2(v, u); let a = Math.exp(-Math.pow((d - .9) * 40, 2)) + Math.exp(-Math.pow((d - .74) * 50, 2)) * .8 + Math.exp(-Math.pow((d - .42) * 50, 2)) * .7;
+    const s = Math.floor((an + Math.PI) / (Math.PI * 2) * 12), sa = (an + Math.PI) / (Math.PI * 2) * 12 - s; if (d > .76 && d < .88 && hash(s, 3) > .3 && Math.abs(sa - .5) < .3 && ((hash(s, Math.floor(d * 30)) > .5) || Math.abs(sa - .5) < .06)) a += .9;
+    for (let k = 0; k < 6; k++) { const t = k / 6 * Math.PI * 2, x1 = Math.cos(t) * .74, y1 = Math.sin(t) * .74, t2 = (k + 2) / 6 * Math.PI * 2, x2 = Math.cos(t2) * .74, y2 = Math.sin(t2) * .74; const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); const pr = Math.max(0, Math.min(1, ((u - x1) * dx + (v - y1) * dy) / (L * L))); const q = Math.hypot(u - x1 - dx * pr, v - y1 - dy * pr); a += Math.exp(-q * q * 2500) * .8; }
+    return W(Math.min(1, a) * (d < 1 ? 1 : 0)); });
+  put(T.slash, (u, v) => { const d = Math.hypot(u, v), an = Math.atan2(v, u); const band = Math.exp(-Math.pow((d - .78) * 9, 2)), along = Math.max(0, Math.sin(Math.min(Math.PI, Math.max(0, an + Math.PI * .9)))); return W(band * along); });
+  put(T.scorch, (u, v) => { const n = fbm(u * 3 + 20, v * 3 + 7, 5), d = Math.hypot(u, v); const a = Math.max(0, 1 - d * (1.3 - n * .8)); return [.05, .035, .025, Math.min(1, a * 1.6) * .9]; });
+  put(T.beam, (u, v) => { const a = Math.exp(-u * u * 18) * (1 - Math.pow(Math.abs(v), 6)); return W(a); });
+  put(T.blood, (u, v) => { const n = fbm(u * 4 + 40, v * 4 + 2, 4), d = Math.hypot(u, v); let a = Math.max(0, 1 - d * (1.6 - n)) * 2; for (let k = 0; k < 7; k++) { const cx = (hash(k, 9) - .5) * 1.5, cy = (hash(k, 4) - .5) * 1.5; a += Math.max(0, 1 - Math.hypot(u - cx, v - cy) * 9); } return [.42, .02, .02, Math.min(1, a) * .92]; });
+  put(T.rock, (u, v) => { const n = fbm(u * 5 + 2, v * 5 + 8, 4), a = Math.abs(u) + Math.abs(v) * 1.2 < .75 + n * .3 ? 1 : 0; return [.35 + n * .3, .3 + n * .25, .26 + n * .2, a]; });
+  put(T.wave, (u, v) => { const d = Math.hypot(u, v); return W(Math.max(0, Math.exp(-Math.pow((d - .8) * 6, 2)) * (d < .8 ? .6 + d * .5 : 1) * (1 - Math.max(0, d - .95) * 20))); });
+  put(T.crack, (u, v) => { const d = Math.hypot(u, v), an = Math.atan2(v, u); let a = 0; for (let k = 0; k < 9; k++) { const t = hash(k, 1) * Math.PI * 2, w = an - t - Math.sin(d * 9 + k) * .12; const dd = Math.abs(Math.atan2(Math.sin(w), Math.cos(w))); a += Math.exp(-dd * dd * 900 * (1 + d * 2)) * (d < .25 + hash(k, 5) * .75 ? 1 : 0); } a += Math.max(0, 1 - d * 4) * .8; return [.06, .04, .03, Math.min(1, a)]; });
+  g.putImageData(img, 0, 0);
+  // 2x büyüt (256 px kare); Kenney Particle Pack (CC0) dokuları gelince ilgili kareleri değiştirir
+  const big = document.createElement('canvas'); big.width = big.height = 1024; const bg = big.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(cv, 0, 0, 1024, 1024);
+  const tex = new THREE.CanvasTexture(big); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const KP = { [T.glow]: 'star_05', [T.flame]: 'fire_01', [T.smoke]: 'smoke_04', [T.spark]: 'trace_01', [T.star]: 'star_09', [T.ember]: 'circle_05', [T.ring]: 'circle_02', [T.scorch]: 'scorch_02', [T.wave]: 'circle_03' };
+  for (const [ti, n] of Object.entries(KP)) { const im = new Image(); im.onload = () => { const ox = (ti % 4) * 256, oy = ((ti / 4) | 0) * 256; bg.clearRect(ox, oy, 256, 256);
+      if (+ti === T.scorch) { const c2 = document.createElement('canvas'); c2.width = c2.height = 256; const g2 = c2.getContext('2d'); g2.drawImage(im, 0, 0, 256, 256); g2.globalCompositeOperation = 'source-in'; g2.fillStyle = '#0d0906'; g2.fillRect(0, 0, 256, 256); bg.drawImage(c2, ox, oy); }
+      else bg.drawImage(im, ox + 4, oy + 4, 248, 248); tex.needsUpdate = true; }; im.src = 'assets/vfx/' + n + '.png'; }
+  return tex;
+}
+/** kılıç izi için enerji dokusu (Kenney duman) */
+let STREAK = null; function streakTex() { if (STREAK) return STREAK; STREAK = new THREE.TextureLoader().load('assets/vfx/smoke_08.png'); STREAK.wrapS = STREAK.wrapT = THREE.RepeatWrapping; return STREAK; }
+
+const VS = `attribute float size; attribute vec4 col; attribute vec2 fr; varying vec4 vC; varying vec2 vF; uniform float uScale;
+void main(){ vC=col; vF=fr; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=size*uScale/-mv.z; gl_Position=projectionMatrix*mv; }`;
+const FS = `uniform sampler2D map; varying vec4 vC; varying vec2 vF;
+void main(){ vec2 p=gl_PointCoord-.5; float c=cos(vF.y), s=sin(vF.y); p=vec2(c*p.x-s*p.y, s*p.x+c*p.y)+.5; if(p.x<0.||p.y<0.||p.x>1.||p.y>1.) discard;
+  float f=floor(vF.x+.5); vec2 uv=(vec2(mod(f,4.), 3.-floor(f/4.))+p*vec2(1.,-1.)+vec2(0.,1.))/4.; vec4 t=texture2D(map,uv); float a=t.a*vC.a; if(a<.004) discard;
+  gl_FragColor=vec4(vC.rgb*t.rgb*(1.+a*.5), a); }`;
+
+class Particles {
+  constructor(scene, max, blending, atlas) {
+    this.max = max; this.p = [];
+    const g = this.geo = new THREE.BufferGeometry();
+    this.pos = new Float32Array(max * 3); this.col = new Float32Array(max * 4); this.size = new Float32Array(max); this.fr = new Float32Array(max * 2);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('col', new THREE.BufferAttribute(this.col, 4)); g.setAttribute('size', new THREE.BufferAttribute(this.size, 1)); g.setAttribute('fr', new THREE.BufferAttribute(this.fr, 2));
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uScale: { value: 500 }, map: { value: atlas } }, transparent: true, depthWrite: false, blending });
+    this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = blending === THREE.AdditiveBlending ? 3 : 2; scene.add(this.points);
+  }
+  update(dt) {
+    const P = this.p;
+    for (let i = P.length - 1; i >= 0; i--) {
+      const q = P[i]; q.t += dt; if (q.t >= q.life) { P[i] = P[P.length - 1]; P.pop(); continue; }
+      const dr = Math.exp(-q.drag * dt); q.vx *= dr; q.vz *= dr; q.vy = q.vy * dr + q.grav * dt; q.rot += q.spin * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < .05 && q.grav < 0) { q.y = .05; q.vy *= -.3; q.vx *= .6; q.vz *= .6; }
+    }
+    const n = P.length;
+    for (let i = 0; i < n; i++) {
+      const q = P[i], k = q.t / q.life, fade = q.fin ? Math.min(1, k / q.fin) : 1, a = (1 - Math.pow(k, q.fo)) * q.a * fade;
+      this.pos[i * 3] = q.x; this.pos[i * 3 + 1] = q.y; this.pos[i * 3 + 2] = q.z;
+      this.col[i * 4] = q.r + (q.r2 - q.r) * k; this.col[i * 4 + 1] = q.g + (q.g2 - q.g) * k; this.col[i * 4 + 2] = q.b + (q.b2 - q.b) * k; this.col[i * 4 + 3] = a;
+      this.size[i] = q.s * (1 + (q.grow - 1) * k); this.fr[i * 2] = q.f; this.fr[i * 2 + 1] = q.rot;
+    }
+    const g = this.geo; g.setDrawRange(0, n);
+    g.attributes.position.needsUpdate = g.attributes.col.needsUpdate = g.attributes.size.needsUpdate = g.attributes.fr.needsUpdate = true;
+  }
+}
+
+// kılıç izi: yay boyunca şerit, ön kenar parlak, arka kenar sönen
+const SLASH_VS = `attribute vec2 ar; varying vec2 vA; void main(){ vA=ar; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const SLASH_FS = `uniform vec3 uC; uniform float uP; uniform float uO; uniform sampler2D uN; varying vec2 vA;
+void main(){ float head=uP, tail=uP-.9; float a=sqrt(smoothstep(tail,head,vA.x))*step(vA.x,head);
+  float n=texture2D(uN, vec2(vA.x*1.6-uP*.8, vA.y*.7)).a, st=texture2D(uN, vec2(vA.x*.35, vA.y*3.)).a;
+  float r=smoothstep(0.,.35,vA.y)*smoothstep(1.,.82,vA.y); float edge=smoothstep(.62,.9,vA.y)*smoothstep(1.,.9,vA.y);
+  float al=min(.75, a*uO*(r*(.12+.55*n)*(.5+.5*st)+edge*.9)); vec3 c=mix(uC, vec3(1.,.96,.88), edge*pow(max(a,0.),3.)*.8); gl_FragColor=vec4(c*1.35, al); }`;
+function slashGeo(r0, r1, arc, seg = 28) {
+  const pos = [], ar = [], idx = [];
+  for (let i = 0; i <= seg; i++) { const t = i / seg, a = -arc / 2 + arc * t; for (const [r, j] of [[r0, 0], [r1, 1]]) { pos.push(Math.cos(a) * r, Math.sin(t * Math.PI) * .25 * j, Math.sin(a) * r); ar.push(t, j); } if (i < seg) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('ar', new THREE.Float32BufferAttribute(ar, 2)); g.setIndex(idx); return g;
+}
+// ışık sütunu: dikey yumuşak silindir
+const PIL_FS = `uniform vec3 uC; uniform float uO; varying vec2 vU; void main(){ float a=pow(max(1.-vU.y,0.),1.5)*(.6+.4*sin(vU.x*40.+uO*20.)); gl_FragColor=vec4(uC*1.8, a*uO); }`;
+const PIL_VS = `varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+
+export class FX {
+  constructor(scene, camera) {
+    this.scene = scene; this.camera = camera; this.mul = 1; this.lightsOn = true; this.q = 2;
+    this.atlas = makeAtlas();
+    this.add = new Particles(scene, 5000, THREE.AdditiveBlending, this.atlas);
+    this.alpha = new Particles(scene, 2500, THREE.NormalBlending, this.atlas);
+    this.p = this.add.p; // eski uyumluluk
+    this.objs = []; this.projs = new Map(); this.lights = []; this.shake = 0; this.decals = []; this.tileTex = {};
+    for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.position.y = 1.5; scene.add(l); this.lights.push({ l, t: 0, d: 1, follow: null }); }
+    this.ringGeo = new THREE.RingGeometry(.92, 1, 48); this.discGeo = new THREE.CircleGeometry(1, 40); this.plane = new THREE.PlaneGeometry(2, 2);
+    this.sph = new THREE.SphereGeometry(1, 12, 10); this.cone = new THREE.OctahedronGeometry(.3, 0); this.cone.scale(.75, 2.8, .75); this.cone.translate(0, .55, 0); this.cone.computeVertexNormals(); /* buz kristali (koni değil) */
+    this.pil = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true); this.pil.translate(0, .5, 0);
+    this.iceMat = new THREE.MeshStandardMaterial({ color: 0x8fc8ee, emissive: 0x1a4a8a, emissiveIntensity: .55, roughness: .05, metalness: .2, transparent: true, opacity: .72, flatShading: true, depthWrite: false });
+    this.rockMat = new THREE.MeshStandardMaterial({ color: 0x4a3c30, roughness: 1, flatShading: true });
+    this.rockGeo = new THREE.DodecahedronGeometry(.25, 0);
+  }
+  setQuality(q) { this.q = q; this.mul = [.35, .7, 1, 1.35][q]; this.lightsOn = q >= 1; this.lights.forEach((o, i) => o.l.visible = this.lightsOn && i < [0, 4, 6, 8][q]); const s = innerHeight * .6; this.add.mat.uniforms.uScale.value = s; this.alpha.mat.uniforms.uScale.value = s; }
+  tile(i) { if (this.tileTex[i]) return this.tileTex[i]; const t = this.atlas.clone(); t.needsUpdate = true; t.repeat.set(.25, .25); t.offset.set((i % 4) * .25, (3 - ((i / 4) | 0)) * .25); return this.tileTex[i] = t; }
+  /** parçacık: o = { n, c, c2 (bitiş rengi), f (atlas karesi), blend:'alpha', sp, up, life, s, grow, grav, drag, a, spin, spread, spreadY, vx/vy/vz, fo (sönme üssü), fin } */
+  emit(x, y, z, o) {
+    const S = o.blend === 'alpha' ? this.alpha : this.add; const n = Math.max(1, Math.round((o.n || 1) * this.mul)); const c = new THREE.Color(o.c ?? 0xffffff), c2 = o.c2 != null ? new THREE.Color(o.c2) : c;
+    for (let i = 0; i < n && S.p.length < S.max; i++) {
+      const a = Math.random() * 6.283, sp = (o.sp ?? 2) * (.3 + Math.random() * .7), up = o.up ?? 1;
+      S.p.push({ x: x + (Math.random() - .5) * (o.spread || 0), y: y + (Math.random() - .5) * (o.spreadY || 0), z: z + (Math.random() - .5) * (o.spread || 0),
+        vx: Math.cos(a) * sp + (o.vx || 0), vy: (Math.random() * up) + (o.vy || 0), vz: Math.sin(a) * sp + (o.vz || 0),
+        life: (o.life || .6) * (.6 + Math.random() * .6), t: 0, s: (o.s || .3) * (.6 + Math.random() * .8) * (o.f === T.smoke || o.f === T.flame ? 2.2 : o.f === T.spark ? 1.6 : 1.5), r: c.r, g: c.g, b: c.b, r2: c2.r, g2: c2.g, b2: c2.b,
+        grav: o.grav ?? 0, drag: o.drag ?? 1.5, a: o.a ?? 1, f: o.f ?? T.glow, rot: o.rot ?? Math.random() * 6.28, spin: o.spin ?? (Math.random() - .5) * 2, grow: o.grow ?? (o.f === T.smoke ? 2.2 : .5), fo: o.fo ?? 1, fin: o.fin || 0 });
+    }
+  }
+  // hazır karışımlar
+  fire(x, y, z, k = 1, o = {}) { this.emit(x, y, z, { n: 6 * k, f: T.flame, c: 0xfff0b0, c2: 0xff2200, sp: .8 * k, up: 2.2 * k, life: .55, s: .5 * k, grow: .3, spin: 1, spread: .3 * k, ...o }); this.emit(x, y + .4, z, { n: 2 * k, f: T.smoke, blend: 'alpha', c: 0x3a3028, c2: 0x111111, sp: .5, up: 2 * k, life: 1.2, s: .6 * k, a: .5, fin: .2 }); if (Math.random() < .6) this.emit(x, y, z, { n: 2, f: T.ember, c: 0xffcc66, c2: 0xff3300, sp: 2 * k, up: 4 * k, life: .9, s: .1, grav: 2, drag: .6 }); }
+  sparks(x, y, z, c = 0xffd080, n = 10, sp = 6) { this.emit(x, y, z, { n, f: T.spark, c: 0xffffff, c2: c, sp, up: sp * .6, life: .3, s: .35, grav: -14, drag: 3 }); this.emit(x, y, z, { n: 1, f: T.star, c, sp: 0, up: 0, life: .12, s: 1.6, grow: 1.6, spin: 0 }); }
+  dust(x, z, r = 1, n = 8) { this.emit(x, .3, z, { n, f: T.smoke, blend: 'alpha', c: 0x8a7a68, c2: 0x5a4c40, sp: 2.2 * r, up: 1, life: 1, s: .7 * r, a: .45, drag: 2.5, spread: r * .5 }); }
+  light(x, z, color, intensity = 3, dist = 9, dur = .3, y = 1.5, follow = null) {
+    if (!this.lightsOn) return null; const act = this.lights.filter(o => o.l.visible); if (!act.length) return null; const o = act.reduce((a, b) => a.t < b.t ? a : b);
+    o.l.color.setHex(color); o.l.position.set(x, y, z); o.l.distance = dist; o.base = intensity; o.t = dur; o.d = dur; o.follow = follow; return o;
+  }
+  // yere yatay doku (yanık, çatlak, kan, rün) — kalıcı izler yavaşça kaybolur
+  decal(x, z, r, tile, { dur = 6, color = 0xffffff, add = false, opacity = 1, spin = 0, grow = 0, y = .03 } = {}) {
+    const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(tile), color, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6.28; m.position.set(x, y + this.decals.length * .0005, z); m.scale.setScalar(r); m.renderOrder = 1; this.scene.add(m);
+    const o = { m, t: 0, d: dur, upd: (o, k, dt) => { m.material.opacity = opacity * (k < .7 ? 1 : 1 - (k - .7) / .3); if (spin) m.rotation.z += spin * dt; if (grow) m.scale.setScalar(r * (1 + grow * k)); } };
+    this.objs.push(o); if (!add) { this.decals.push(o); if (this.decals.length > 30) { const old = this.decals.shift(); old.t = Math.max(old.t, old.d * .9); } } return m;
+  }
+  ring(x, z, r, color, dur = .45, filled = false, y = .08) {
+    const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(filled ? T.glow : T.wave), color, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.setScalar(.2); this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { m.scale.setScalar(Math.max(.05, r * (filled ? .4 + .6 * k : (.2 + .9 * Math.sqrt(k))))); m.material.opacity = (1 - k) * (filled ? .45 : .85); } });
+  }
+  warn(x, z, r, dur, color = 0xff2200) {
+    const g = new THREE.Group(); g.position.set(x, .06, z);
+    const ring = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(T.ring), color, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const fill = new THREE.Mesh(this.discGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .22, depthWrite: false }));
+    ring.rotation.x = fill.rotation.x = -Math.PI / 2; ring.scale.setScalar(r * 1.2); g.add(ring, fill); this.scene.add(g);
+    this.objs.push({ m: g, t: 0, d: dur, upd: (o, k) => { fill.scale.setScalar(Math.max(.01, r * k)); fill.material.opacity = .15 + k * .25; ring.material.opacity = .6 + Math.sin(k * 30) * .35; } });
+  }
+  line(x, z, a, l, dur, w = 1.1, c = 0xff2200) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(l, w * 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = -a; m.position.set(x + Math.cos(a) * l / 2, .07, z + Math.sin(a) * l / 2); this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => m.material.opacity = .2 + k * .4 });
+  }
+  /** kılıç/balta izi: a = bakış açısı (dünya, x-z), arc = yay genişliği */
+  slash(x, z, a, r, arc, color, { y = 1.05, dur = .22, tilt = 0, reverse = false } = {}) {
+    const g = slashGeo(r * .35, r, arc), mat = new THREE.ShaderMaterial({ vertexShader: SLASH_VS, fragmentShader: SLASH_FS, uniforms: { uC: { value: new THREE.Color(color) }, uP: { value: 0 }, uO: { value: 1 }, uN: { value: streakTex() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.order = 'YXZ'; m.rotation.y = -a + (reverse ? Math.PI : 0); m.rotation.x = tilt; if (reverse) m.scale.x = -1; this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur + .12, upd: (o, k) => { const p = Math.min(1.9, o.t / dur * 1.9); mat.uniforms.uP.value = p; mat.uniforms.uO.value = o.t > dur ? Math.max(0, 1 - (o.t - dur) / .12) : 1; }, dispose: () => g.dispose() });
+  }
+  pillar(x, z, r, h, color, dur = .7) {
+    const mat = new THREE.ShaderMaterial({ vertexShader: PIL_VS, fragmentShader: PIL_FS, uniforms: { uC: { value: new THREE.Color(color) }, uO: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(this.pil, mat); m.position.set(x, 0, z); m.scale.set(r, h, r); this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mat.uniforms.uO.value = (1 - k) * Math.min(1, k * 8); m.scale.set(r * (1 - k * .5), h * (.6 + k * .4), r * (1 - k * .5)); } });
+  }
+  iceSpikes(x, z, r, n = 12) {
+    for (let i = 0; i < n * Math.max(.6, this.mul); i++) {
+      const a = i / n * 6.28 + Math.random() * .3, rr = r * (.55 + Math.random() * .45), m = new THREE.Mesh(this.cone, this.iceMat);
+      m.position.set(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr); m.rotation.set(Math.sin(a) * (.25 + Math.random() * .35), Math.random() * 6.28, -Math.cos(a) * (.25 + Math.random() * .35)); const h = .5 + Math.random() * 1.1; m.scale.set(1, .01, 1); this.scene.add(m);
+      const d = .9 + Math.random() * .3, dl = i / n * .12;
+      this.objs.push({ m, t: -dl, d, upd: (o, k) => { const t = o.t; m.scale.set(1, t < .08 ? Math.max(.01, h * t / .08) : t > d - .2 ? Math.max(.01, h * (d - t) / .2) : h, 1);
+        if (t > d - .2 && !o.br) { o.br = 1; this.emit(m.position.x, .5, m.position.z, { n: 4, f: T.shard, c: 0xe0f4ff, sp: 3, up: 3, life: .5, s: .25, grav: -14 }); } }, keepMat: true });
+    }
+  }
+  debris(x, z, n = 8, sp = 6) {
+    for (let i = 0; i < n * this.mul; i++) { const m = new THREE.Mesh(this.rockGeo, this.rockMat), a = Math.random() * 6.28, s = sp * (.4 + Math.random() * .6); m.position.set(x, .3, z); m.scale.setScalar(.5 + Math.random()); m.castShadow = false; this.scene.add(m);
+      const v = { x: Math.cos(a) * s, y: 4 + Math.random() * 5, z: Math.sin(a) * s }, rs = Math.random() * 10;
+      this.objs.push({ m, t: 0, d: 1.4, upd: (o, k, dt) => { v.y -= 22 * dt; m.position.x += v.x * dt; m.position.y += v.y * dt; m.position.z += v.z * dt; if (m.position.y < .1) { m.position.y = .1; v.y *= -.35; v.x *= .6; v.z *= .6; } m.rotation.x += rs * dt; m.rotation.z += rs * dt; if (k > .8) m.scale.multiplyScalar(.9); }, keepMat: true }); }
+  }
+  cloud(x, z, r, dur, color, kind) {
+    const disc = this.decal(x, z, r * 1.05, kind === 'rain' ? T.ring : kind === 'fire' ? T.rune : T.glow, { dur, color, add: true, opacity: kind === 'fire' ? .5 : .35, spin: kind === 'fire' ? .4 : 0 });
+    let acc = 0;
+    this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => {
+      acc += dt;
+      if (acc > .05) { acc = 0; const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r;
+        if (kind === 'fire') { this.emit(x + Math.cos(a) * rr, 9, z + Math.sin(a) * rr, { n: 1, f: T.flame, c: 0xffd080, c2: 0xff3300, vy: -22, sp: 0, up: 0, life: .4, s: .8, drag: 0 }); if (Math.random() < .5) { this.fire(x + Math.cos(a) * rr, .2, z + Math.sin(a) * rr, .6); this.decal(x + Math.cos(a) * rr, z + Math.sin(a) * rr, .6, T.scorch, { dur: 3, opacity: .6 }); } }
+        else if (kind === 'rain') { this.emit(x + Math.cos(a) * rr, 7, z + Math.sin(a) * rr, { n: 2, f: T.spark, rot: Math.PI / 2, spin: 0, c: 0xffffff, c2: color, vy: -30, sp: 0, up: 0, life: .24, s: .5, drag: 0 }); if (Math.random() < .4) this.sparks(x + Math.cos(a) * rr, .2, z + Math.sin(a) * rr, color, 3, 3); }
+        else { this.emit(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, { n: 2, f: T.smoke, blend: 'alpha', c: color, c2: 0x203010, sp: .3, up: .6, life: 1.6, s: .9, drag: .5, a: .55, fin: .25 }); if (Math.random() < .3) this.emit(x + Math.cos(a) * rr, .3, z + Math.sin(a) * rr, { n: 1, f: T.ember, c: color, sp: .2, up: 1.5, life: 1, s: .12 }); }
+      } } });
+  }
+  bolt(x, z, color = 0xaaccff) {
+    const mk = (x0, y0, z0, x1, z1, depth) => {
+      const pts = []; let px = x0, py = y0, pz = z0; const steps = 10;
+      for (let i = 0; i <= steps; i++) { const t = i / steps; pts.push(new THREE.Vector3(px + (x1 - x0) * t + (i && i < steps ? (Math.random() - .5) * 1.2 : 0), py * (1 - t), pz + (z1 - z0) * t + (i && i < steps ? (Math.random() - .5) * 1.2 : 0))); }
+      const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, depth ? .04 : .09, 5, false);
+      const m = new THREE.Mesh(tube, new THREE.MeshBasicMaterial({ color: depth ? color : 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(m);
+      this.objs.push({ m, t: 0, d: .3, upd: (o, k) => { m.material.opacity = (1 - k) * (Math.random() < .3 ? .3 : 1); }, dispose: () => tube.dispose() });
+      if (!depth) for (let b = 0; b < 2; b++) { const p = pts[2 + ((Math.random() * 6) | 0)]; mk(p.x, p.y, p.z, p.x + (Math.random() - .5) * 4, p.z + (Math.random() - .5) * 4, 1); }
+      return pts;
+    };
+    const pts = mk(x + (Math.random() - .5) * 3, 14, z, x, z, 0);
+    for (const p of pts) this.emit(p.x, p.y, p.z, { n: 1, f: T.glow, c: color, sp: 0, up: 0, life: .25, s: 1.4, grow: 1 });
+    this.light(x, z, 0xaaccff, 10, 18, .3, 4); this.sparks(x, .3, z, color, 18, 6); this.decal(x, z, 1.6, T.scorch, { dur: 5, opacity: .8 }); this.ring(x, z, 2.5, color, .3);
+  }
+  meteor(x, z, delay, r) {
+    const m = new THREE.Mesh(this.sph, new THREE.MeshBasicMaterial({ color: 0xffcc66 })); m.scale.setScalar(.7); this.scene.add(m);
+    const L = this.light(x, z, 0xff6622, 6, 14, delay + .1, 6);
+    this.objs.push({ m, t: 0, d: delay, upd: (o, k) => { m.position.set(x - 8 * (1 - k), 22 * (1 - k) + .5, z - 4 * (1 - k)); if (L) L.l.position.copy(m.position);
+      this.fire(m.position.x, m.position.y, m.position.z, 1.6, { up: .5, sp: .5, life: .4 }); this.emit(m.position.x, m.position.y, m.position.z, { n: 1, f: T.glow, c: 0xffaa44, sp: 0, up: 0, life: .1, s: 3, grow: 1 }); } });
+  }
+  proj(id, x, z, vx, vz, color, size, life, kind) {
+    let mesh; const arrow = kind === 'arrow' || kind === 'multishot' || size <= .25;
+    if (arrow) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 4), new THREE.MeshBasicMaterial({ color: 0xffeedd })); mesh.rotation.order = 'YXZ'; mesh.rotation.y = -Math.atan2(vz, vx) + Math.PI / 2; mesh.rotation.x = Math.PI / 2; }
+    else { mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.glow), color, blending: THREE.AdditiveBlending, depthWrite: false })); mesh.scale.setScalar(size * 4); const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.star), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .5), blending: THREE.AdditiveBlending, depthWrite: false })); core.scale.setScalar(.45); mesh.add(core); }
+    mesh.position.set(x, 1.2, z); this.scene.add(mesh);
+    const fire = kind === 'firebolt' || kind === 'fireball' || (!arrow && (color & 0xff0000) >> 16 > 0xc0 && (color & 0xff) < 0x60), frost = !arrow && (color & 0xff) > 0xd0 && (color >> 16) < 0xb0;
+    const L = !arrow && this.q >= 2 ? this.light(x, z, color, size > .45 ? 4 : 2.5, 7, life + .2, 1.2) : null;
+    this.projs.set(id, { mesh, vx, vz, life, color, size, arrow, fire, frost, L, kind });
+  }
+  projEnd(id, x, z) {
+    const p = this.projs.get(id); if (!p) return; this.scene.remove(p.mesh); if (p.L) { p.L.t = Math.min(p.L.t, .12); p.L.d = .12; } this.projs.delete(id);
+    if (p.arrow) { this.sparks(x, 1.1, z, p.color, 4, 3); return; }
+    if (p.fire) { this.fire(x, 1, z, 2); this.emit(x, 1, z, { n: 1, f: T.star, c: p.color, sp: 0, up: 0, life: .15, s: 3, grow: 1.5 }); this.decal(x, z, .9 + p.size, T.scorch, { dur: 4, opacity: .7 }); }
+    else if (p.frost) { this.emit(x, 1.1, z, { n: 10, f: T.shard, c: 0xffffff, c2: p.color, sp: 4, up: 3, life: .5, s: .3, grav: -12 }); this.emit(x, 1, z, { n: 4, f: T.smoke, blend: 'alpha', c: 0xd8f0ff, sp: 1, up: .5, life: .8, s: .6, a: .5 }); }
+    else this.sparks(x, 1.1, z, p.color, 10, 4);
+    this.emit(x, 1.1, z, { n: 1, f: T.glow, c: p.color, sp: 0, up: 0, life: .2, s: 2.5, grow: 1.4 }); this.light(x, z, p.color, 5, 7, .2, 1.2); this.emit(x, .9, z, { n: 6, f: T.ember, c: p.color, sp: 3, up: 3.5, life: .7, s: .14, grav: -9, drag: .8 });
+  }
+  boom(x, z, r, color, big) {
+    const lc = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .4).getHex(); this.ring(x, z, r * 1.1, color, .45); this.emit(x, 1, z, { n: 1, f: T.star, c: lc, sp: 0, up: 0, life: .16, s: r * 1.6, grow: 1.3, spin: 0, a: .8 });
+    const hot = ((color >> 16) & 255) > 180 && (color & 255) < 120;
+    if (hot) { for (let i = 0; i < 4 + r; i++) { const a = Math.random() * 6.28, rr = Math.random() * r * .6; this.fire(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, 1.2 + r * .2, { sp: r * 1.2 }); } this.decal(x, z, r * 1.1, T.scorch, { dur: 7, opacity: .85 }); }
+    else { this.emit(x, .6, z, { n: 14 + r * 6, f: T.glow, c: lc, c2: color, sp: r * 2.4, up: 2, life: .55, s: .4, drag: 3, spread: r * .3, a: .7 }); this.decal(x, z, r * .9, T.glow, { dur: 1.2, color, add: true, opacity: .3 }); }
+    this.emit(x, .4, z, { n: 8 + r * 2, f: T.smoke, blend: 'alpha', c: 0x4a4038, c2: 0x161210, sp: r * 1.1, up: 1.5, life: 1.4, s: .6 + r * .12, a: .55, drag: 2, fin: .15 });
+    this.emit(x, .3, z, { n: 6 + r * 2, f: T.spark, c: 0xffffff, c2: color, sp: r * 3, up: 6, life: .45, s: .45, grav: -16, drag: 1.5 });
+    if (big) { this.debris(x, z, 6 + r, r * 1.6); this.decal(x, z, r * 1.2, T.crack, { dur: 8, opacity: .9 }); this.ring(x, z, r * 1.8, lc, .6); }
+    this.light(x, z, color, big ? 10 : 6, r * 3 + 5, big ? .55 : .35);
+  }
+  /** vuruş: et (kan), kemik, iblis (alev) ya da büyü rengi */
+  hitFx(x, y, z, kind, c) {
+    if (kind === 'bone') { this.emit(x, y, z, { n: 6, f: T.rock, c: 0xf0e8d8, sp: 4, up: 3, life: .6, s: .18, grav: -16, spin: 8 }); this.sparks(x, y, z, 0xffffff, 3, 3); }
+    else if (kind === 'fire') { this.fire(x, y, z, .8); }
+    else if (kind === 'ghost') { this.emit(x, y, z, { n: 6, f: T.smoke, blend: 'alpha', c: 0xc8e0ff, sp: 2, up: 1, life: .6, s: .4, a: .5 }); }
+    else { this.emit(x, y, z, { n: 7, f: T.blood, blend: 'alpha', c: 0x8a0808, c2: 0x3a0202, sp: 4, up: 3.5, life: .55, s: .22, grav: -16, spin: 3 }); if (Math.random() < .25) this.decal(x + (Math.random() - .5), z + (Math.random() - .5), .5 + Math.random() * .5, T.blood, { dur: 6, opacity: .85 }); }
+    this.emit(x, y, z, { n: 1, f: T.star, c: c || 0xffe8c0, sp: 0, up: 0, life: .1, s: 1.3, grow: 1.4, spin: 0 });
+  }
+  deathFx(x, z, kind, elite) {
+    if (kind === 'bone') { this.emit(x, 1, z, { n: 16, f: T.rock, c: 0xe8e0d0, sp: 4, up: 4, life: 1, s: .22, grav: -16, spin: 6 }); this.dust(x, z, 1, 6); }
+    else if (kind === 'fire') { this.fire(x, .6, z, 2.2); this.decal(x, z, 1.2, T.scorch, { dur: 6 }); }
+    else if (kind === 'ghost') { this.emit(x, 1, z, { n: 18, f: T.smoke, blend: 'alpha', c: 0xd0e4ff, c2: 0x405060, sp: 2, up: 3, life: 1.2, s: .5, a: .6 }); }
+    else { this.emit(x, 1, z, { n: 14, f: T.blood, blend: 'alpha', c: 0x7a0606, c2: 0x2a0202, sp: 4.5, up: 4, life: .8, s: .26, grav: -16 }); this.decal(x, z, 1.1 + Math.random() * .5, T.blood, { dur: 9, opacity: .9 }); }
+    if (elite) { const c = elite === 3 ? 0xff5511 : elite === 2 ? 0xffcc33 : 0x4466ff; this.pillar(x, z, .9, 8, c, 1.2); this.emit(x, .5, z, { n: 40, f: T.ember, c: 0xffffff, c2: c, sp: 3, up: 7, life: 1.5, s: .16, grav: -3, drag: .8 }); this.ring(x, z, 4, c, .7); this.light(x, z, c, 9, 14, .8); }
+  }
+  /** parçalanarak ölüm (Grim Dawn tarzı): et/kemik parçaları vuruş yönüne savrulur */
+  gibs(x, z, kind, a, size = 1) {
+    const col = kind === 'bone' ? 0xe0d8c8 : kind === 'ghost' ? 0xc8e0ff : kind === 'fire' ? 0x3a1a10 : 0x6a1010, mat = new THREE.MeshStandardMaterial({ color: col, roughness: .6, metalness: 0, emissive: kind === 'fire' ? 0xff3300 : 0, emissiveIntensity: .4 });
+    for (let i = 0; i < 10 * Math.max(.6, this.mul) * size; i++) { const m = new THREE.Mesh(this.rockGeo, mat), aa = a + (Math.random() - .5) * 1.6, sp = 3 + Math.random() * 6; m.position.set(x, .8 + Math.random() * .8, z); m.scale.set(.5 + Math.random() * .8, .4 + Math.random() * .6, .5 + Math.random()); this.scene.add(m);
+      const v = { x: Math.cos(aa) * sp, y: 3 + Math.random() * 5, z: Math.sin(aa) * sp }, rs = (Math.random() - .5) * 16; let bled = false;
+      this.objs.push({ m, t: 0, d: 3, upd: (o, k, dt) => { if (m.position.y > .12) { v.y -= 22 * dt; m.position.x += v.x * dt; m.position.y += v.y * dt; m.position.z += v.z * dt; m.rotation.x += rs * dt; m.rotation.z += rs * dt; if (kind === 'flesh' && Math.random() < .3) this.emit(m.position.x, m.position.y, m.position.z, { n: 1, f: T.blood, blend: 'alpha', c: 0x7a0606, sp: .2, up: 0, life: .4, s: .15, grav: -10 }); } else { m.position.y = .1; if (!bled && kind === 'flesh') { bled = true; this.decal(m.position.x, m.position.z, .35 + Math.random() * .3, T.blood, { dur: 6, opacity: .85 }); } } if (k > .8) m.scale.multiplyScalar(.95); }, keepMat: true }); }
+    this.emit(x, 1, z, { n: 24, f: kind === 'flesh' ? T.blood : T.smoke, blend: 'alpha', c: col, c2: 0x200202, sp: 6, up: 5, life: .8, s: .35, grav: -14, vx: Math.cos(a) * 3, vz: Math.sin(a) * 3 });
+    if (kind === 'flesh') this.decal(x + Math.cos(a), z + Math.sin(a), 1.8, T.blood, { dur: 9, opacity: .95 });
+  }
+  /** oyuncu skill görselleri (sunucunun 'cast' olayı) */
+  skillCast(key, sk, f) {
+    const x = f.x, z = f.y, a = f.a ?? 0, c = sk.color || 0xffffff;
+    switch (key) {
+      case 'cleave': this.slash(x, z, a, sk.range * 1.05, sk.arc || 2.4, c, { tilt: -.25 }); this.slash(x, z, a, sk.range * .8, (sk.arc || 2.4) * .8, new THREE.Color(c).lerp(new THREE.Color(0xffffff), .35).getHex(), { tilt: -.25, dur: .18 }); break;
+      case 'rotblade': this.slash(x, z, a, sk.range, sk.arc || 2, c, { tilt: .3, reverse: true }); this.emit(x + Math.cos(a) * 1.5, 1, z + Math.sin(a) * 1.5, { n: 6, f: T.smoke, blend: 'alpha', c: 0x5a8a22, sp: 2, up: 1, life: .8, s: .5, a: .5 }); break;
+      case 'shieldbash': this.emit(x + Math.cos(a) * 1.4, 1.1, z + Math.sin(a) * 1.4, { n: 1, f: T.star, c: 0xffffff, sp: 0, up: 0, life: .15, s: 3, grow: 1.4, spin: 0 }); this.sparks(x + Math.cos(a) * 1.4, 1.1, z + Math.sin(a) * 1.4, c, 14, 7); this.ring(x + Math.cos(a) * 1.4, z + Math.sin(a) * 1.4, 2, c, .3); break;
+      case 'whirl': for (let i = 0; i < 4; i++) setTimeout(() => this.slash(x, z, a + i * 1.7, 2.6, 3.4, i % 2 ? new THREE.Color(c).lerp(new THREE.Color(0xffffff), .3).getHex() : c, { tilt: (i % 2 ? .15 : -.15), dur: .2 }), i * 90); this.dust(x, z, 1.2, 10); break;
+      case 'quake': this.decal(x, z, (sk.r || 6) * .8, T.crack, { dur: 8 }); this.ring(x, z, sk.r || 6, 0xffaa55, .5); this.debris(x, z, 14, 7); this.dust(x, z, 2.2, 16); this.emit(x, .3, z, { n: 20, f: T.ember, c: 0xffcc66, c2: 0xff3300, sp: 6, up: 5, life: .8, s: .14, grav: -10 }); break;
+      case 'warcry': this.decal(x, z, 3.2, T.rune, { dur: 1.2, color: c, add: true, opacity: 1, spin: 1.2 }); this.ring(x, z, 6, c, .55); this.ring(x, z, 4, 0xffffff, .35); this.emit(x, .2, z, { n: 30, f: T.ember, c: 0xffaa66, c2: c, sp: 2, up: 6, life: 1, s: .15, spread: 2 }); this.light(x, z, c, 6, 10, .5); break;
+      case 'leap': this.dust(x, z, 1.2, 10); this.emit(x, .3, z, { n: 10, f: T.spark, c: 0xffffff, c2: c, sp: 5, up: 3, life: .3, s: .3 }); break;
+      case 'frostnova': this.iceSpikes(x, z, sk.r || 6, 16); this.decal(x, z, (sk.r || 6) * .9, T.glow, { dur: 2.5, color: 0x4a88cc, add: true, opacity: .22 }); this.ring(x, z, sk.r || 6, 0x9ad0ff, .45);
+        this.emit(x, .4, z, { n: 14, f: T.smoke, blend: 'alpha', c: 0xd0ecff, c2: 0x6a90aa, sp: 6, up: .6, life: .9, s: .6, a: .35, drag: 2.5 }); this.emit(x, 1, z, { n: 20, f: T.shard, c: 0xffffff, c2: 0x88ccff, sp: 7, up: 3, life: .6, s: .25, grav: -10 }); break;
+      case 'teleport': this.pillar(x, z, .8, 5, c, .6); this.emit(x, 1, z, { n: 30, f: T.spark, c: 0xffffff, c2: c, sp: 5, up: 4, life: .4, s: .3, spreadY: 2 }); if (f.tx != null) { this.pillar(f.tx, f.ty, .8, 5, c, .7); this.decal(f.tx, f.ty, 1.6, T.rune, { dur: .9, color: c, add: true, spin: 3 }); this.emit(f.tx, 1, f.ty, { n: 30, f: T.ember, c: 0xffffff, c2: c, sp: 3, up: 3, life: .6, s: .15, spreadY: 2 }); } break;
+      case 'firebolt': case 'fireball': case 'arrow': case 'multishot': { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c, sp: 0, up: 0, life: .1, s: 1.4, grow: 1.4, spin: 0 }); if (key[0] === 'f') this.fire(hx, 1.2, hz, .7); else this.sparks(hx, 1.2, hz, c, 4, 3); break; }
+      case 'meteor': this.decal(f.tx ?? x, f.ty ?? z, 2.6, T.rune, { dur: 1, color: 0xff5511, add: true, spin: 2 }); break;
+      case 'trap': this.decal(f.tx ?? x, f.ty ?? z, 1.6, T.rune, { dur: 4, color: c, add: true, spin: .6, opacity: .8 }); break;
+      case 'vault': this.dust(x, z, 1, 8); for (let i = 0; i < 6; i++) this.emit(x - Math.cos(a) * i * .4, 1, z - Math.sin(a) * i * .4, { n: 1, f: T.smoke, blend: 'alpha', c: 0x9a9080, sp: .3, up: .3, life: .5, s: .5, a: .4 }); break;
+      case 'shroud': this.emit(x, .5, z, { n: 26, f: T.smoke, blend: 'alpha', c: 0x2a4a1a, c2: 0x0a1205, sp: 2, up: 2, life: 1.4, s: .8, a: .6, spread: 1.5 }); this.decal(x, z, 2.6, T.rune, { dur: 1.2, color: c, add: true, spin: -1.5 }); break;
+      case 'pestilence': this.ring(x, z, sk.r || 6, c, .5); this.emit(x, .4, z, { n: 26, f: T.smoke, blend: 'alpha', c: 0x6a9a22, c2: 0x1a2a08, sp: 5, up: 1, life: 1.2, s: .7, a: .55, drag: 2 }); this.decal(x, z, (sk.r || 6) * .8, T.scorch, { dur: 5, color: 0x334411, opacity: .7 }); break;
+      // --- önceden efektsiz kalan beceriler (v9.2) ---
+      case 'bash': case 'plaguestrike': { const hx = x + Math.cos(a) * 1.6, hz = z + Math.sin(a) * 1.6; this.slash(x, z, a, sk.range || 2.6, 1.4, c, { tilt: .9, dur: .16 }); this.emit(hx, 1, hz, { n: 1, f: T.star, c: lt(c, .4), sp: 0, up: 0, life: .14, s: 2.2, grow: 1.5, spin: 0, a: .85 }); this.sparks(hx, 1, hz, c, 12, 6); this.decal(hx, hz, 1.1, T.crack, { dur: 3, opacity: .7 }); if (key === 'plaguestrike') this.emit(hx, .8, hz, { n: 8, f: T.smoke, blend: 'alpha', c: 0x5a8a22, c2: 0x1a2a08, sp: 1.5, up: 1, life: 1, s: .6, a: .5 }); break; }
+      case 'axethrow': case 'seismic': this.dust(x + Math.cos(a), z + Math.sin(a), 1, 8); this.sparks(x + Math.cos(a) * .8, 1, z + Math.sin(a) * .8, c, 8, 5); if (key === 'seismic') for (let i = 1; i <= 5; i++) setTimeout(() => this.decal(x + Math.cos(a) * i * 1.8, z + Math.sin(a) * i * 1.8, 1.2, T.crack, { dur: 4, opacity: .8 }), i * 60); break;
+      case 'rend': for (let i = 0; i < 3; i++) setTimeout(() => this.slash(x, z, a + i * 2.09, 3, 2.4, i === 1 ? 0xff2a10 : c, { tilt: (i - 1) * .3, dur: .18 }), i * 70); this.emit(x, 1, z, { n: 18, f: T.ember, c: 0xff4020, c2: 0x600000, sp: 6, up: 2, life: .6, s: .12, grav: -8 }); break;
+      case 'battlerage': this.decal(x, z, 2.8, T.rune, { dur: 1.4, color: 0xff3010, add: true, spin: -2 }); this.pillar(x, z, 1, 3.5, 0xff4020, .5); this.emit(x, .3, z, { n: 26, f: T.flame, c: 0xffaa44, c2: 0xff2200, sp: 1.5, up: 5, life: .7, s: .5, spread: 1 }); this.light(x, z, 0xff4020, 5, 8, .5); this.shake = Math.max(this.shake, .2); break;
+      case 'iceshard': case 'arcorb': case 'bonespear': case 'quickshot': case 'explarrow': case 'strafe': { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .12, s: key === 'arcorb' ? 2.4 : 1.4, grow: 1.4, spin: 0, a: .9 }); this.sparks(hx, 1.2, hz, c, key === 'strafe' ? 10 : 5, 4); if (key === 'arcorb') this.decal(x, z, 1.8, T.rune, { dur: .8, color: c, add: true, spin: 3 }); break; }
+      case 'lightning': this.decal(f.tx ?? x, f.ty ?? z, 2, T.rune, { dur: .7, color: 0x9ad0ff, add: true, spin: 4 }); this.emit(x, 1.5, z, { n: 12, f: T.spark, c: 0xffffff, c2: 0x6aa8ff, sp: 4, up: 3, life: .25, s: .3 }); break;
+      case 'blizzard': case 'cloud': case 'graspgrave': this.decal(f.tx ?? x, f.ty ?? z, (sk.radius || 3) * .9, T.rune, { dur: 1.2, color: c, add: true, spin: key === 'graspgrave' ? -1 : 1.5, opacity: .8 }); this.emit(x, 1.2, z, { n: 10, f: T.glow, c: lt(c, .3), c2: c, sp: 2, up: 2, life: .4, s: .3 }); break;
+      case 'manashield': this.decal(x, z, 2.4, T.rune, { dur: 1.2, color: 0x6aa8ff, add: true, spin: 2 }); this.ring(x, z, 2.2, 0x9ad0ff, .5); this.pillar(x, z, 1.1, 3, 0x5a90ff, .5); break;
+      case 'fanknives': for (let i = 0; i < 16; i++) { const aa = i / 16 * 6.283; this.emit(x + Math.cos(aa) * .6, 1, z + Math.sin(aa) * .6, { n: 1, f: T.spark, c: 0xffffff, c2: c, sp: 0, up: 0, life: .2, s: .7, rot: -aa }); } this.ring(x, z, sk.radius || 5, c, .3); break;
+      case 'smokescreen': this.emit(x, .6, z, { n: 30, f: T.smoke, blend: 'alpha', c: 0x8a8a84, c2: 0x3a3a38, sp: 4, up: 1.2, life: 1.6, s: 1, a: .55, drag: 2, spread: 1 }); break;
+      case 'miasma': case 'rotaura': this.ring(x, z, sk.radius || 5, c, .45); this.decal(x, z, (sk.radius || 5) * .7, T.rune, { dur: 1.2, color: c, add: true, spin: -1.2, opacity: .8 }); this.emit(x, .4, z, { n: 18, f: T.smoke, blend: 'alpha', c: 0x6a9a22, c2: 0x1a2a08, sp: 3, up: 1, life: 1.1, s: .7, a: .5, drag: 2 }); break;
+      case 'hota': { const hx = x + Math.cos(a) * 1.8, hz = z + Math.sin(a) * 1.8; this.slash(x, z, a, 3, 1.2, c, { tilt: 1.2, dur: .2 }); setTimeout(() => { this.emit(hx, .6, hz, { n: 1, f: T.star, c: 0xffe0a0, sp: 0, up: 0, life: .16, s: 3, grow: 1.6, spin: 0, a: .9 }); this.decal(hx, hz, 1.8, T.crack, { dur: 5, opacity: .9 }); this.debris(hx, hz, 8, 3); this.dust(hx, hz, 1.2, 10); this.shake = Math.max(this.shake, .3); }, 120); break; }
+      case 'bloodnova': this.ring(x, z, sk.radius || 4.5, 0xcc1010, .45); for (let i = 0; i < 3; i++) setTimeout(() => this.slash(x, z, a + i * 2.1, 3.2, 2.6, 0xdd1a10, { tilt: (i - 1) * .3, dur: .18 }), i * 60); this.emit(x, 1, z, { n: 26, f: T.ember, c: 0xff3020, c2: 0x500000, sp: 6, up: 2, life: .7, s: .14, grav: -8 }); this.emit(x, 1, z, { n: 10, f: T.glow, c: 0xff4040, c2: 0x600000, sp: -3, up: 1, life: .5, s: .4, spread: 4 }); break;
+      case 'chainlight': this.emit(x + Math.cos(a) * .7, 1.2, z + Math.sin(a) * .7, { n: 14, f: T.spark, c: 0xffffff, c2: 0x6aa8ff, sp: 5, up: 2, life: .2, s: .35 }); this.light(x, z, 0x9ad0ff, 4, 8, .25); break;
+      case 'icearmor': this.decal(x, z, 2.4, T.rune, { dur: 1.2, color: 0x9ad8ff, add: true, spin: -2 }); this.iceSpikes(x, z, 2.2, 8); this.emit(x, 1, z, { n: 20, f: T.shard, c: 0xffffff, c2: 0x88ccff, sp: 3, up: 2, life: .7, s: .2 }); break;
+      case 'shadowstep': this.emit(x, 1, z, { n: 24, f: T.smoke, blend: 'alpha', c: 0x2a1a4a, c2: 0x05020a, sp: 2.5, up: 1, life: 1, s: .8, a: .6, spread: .6 }); if (f.tx != null) this.emit(f.tx, 1, f.ty, { n: 20, f: T.smoke, blend: 'alpha', c: 0x3a2a6a, c2: 0x05020a, sp: 2, up: 1, life: .9, s: .7, a: .55 }); break;
+      case 'poisonarrow': this.emit(x + Math.cos(a) * .7, 1.2, z + Math.sin(a) * .7, { n: 1, f: T.star, c: 0xb8ff70, sp: 0, up: 0, life: .12, s: 1.4, grow: 1.4, spin: 0 }); this.emit(x + Math.cos(a) * .7, 1.2, z + Math.sin(a) * .7, { n: 6, f: T.smoke, blend: 'alpha', c: 0x6a9a22, sp: 1, up: .5, life: .6, s: .4, a: .5 }); break;
+      case 'souldrain': for (let i = 0; i < 16; i++) { const aa = i / 16 * 6.283, rr = sk.radius || 4; this.emit(x + Math.cos(aa) * rr, 1, z + Math.sin(aa) * rr, { n: 1, f: T.glow, c: 0xb8ff90, c2: 0x2a5a10, vx: -Math.cos(aa) * rr * 2, vz: -Math.sin(aa) * rr * 2, sp: 0, up: .5, life: .5, s: .45, drag: 0 }); } this.ring(x, z, sk.radius || 4, c, .4); break;
+      default: if (sk.type === 'melee') this.slash(x, z, a, sk.range || 2, sk.arc || 2, c);
+    }
+    if (sk.ult) { this.decal(x, z, 4, T.rune, { dur: 1.8, color: c, add: true, spin: 1.5, opacity: 1 }); this.pillar(x, z, 1.4, 6, c, .8); this.light(x, z, c, 8, 14, .8); this.shake = Math.max(this.shake, .35); }
+    // kombo bitirici (her 3. temel vuruş): büyük ikinci iz, parlama, sarsıntı
+    if (f.fin) { this.slash(x, z, a, (sk.range || 2.6) * 1.25, (sk.arc || 2.2) * 1.15, lt(c, .45), { tilt: .5, dur: .22 }); this.emit(x + Math.cos(a) * 1.8, 1.1, z + Math.sin(a) * 1.8, { n: 1, f: T.star, c: lt(c, .5), sp: 0, up: 0, life: .16, s: 2.6, grow: 1.6, spin: 0, a: .9 }); this.sparks(x + Math.cos(a) * 1.8, 1.1, z + Math.sin(a) * 1.8, c, 16, 7); this.shake = Math.max(this.shake, .18); }
+    // her aktif becerinin ayağının altında kısa süre parlayan büyü mührü (Diablo Immortal hissi)
+    else if (!sk.basic && sk.type !== 'buff') this.decal(x, z, 1.5, T.rune, { dur: .55, color: c, add: true, spin: 2.5, opacity: .7 });
+  }
+  update(dt) {
+    this.add.update(dt); this.alpha.update(dt);
+    for (let i = this.objs.length - 1; i >= 0; i--) {
+      const o = this.objs[i]; o.t += dt; if (o.t < 0) continue; const k = Math.min(1, o.t / o.d); o.upd(o, k, dt);
+      if (o.t >= o.d) { this.scene.remove(o.m); if (!o.keepMat) o.m.traverse?.(c => { if (c.material && c.material.dispose) c.material.dispose(); if (c.geometry && c.geometry.dispose && ![this.ringGeo, this.discGeo, this.sph, this.plane, this.cone, this.pil, this.rockGeo].includes(c.geometry)) c.geometry.dispose(); }); if (o.dispose) o.dispose(); this.objs.splice(i, 1); const di = this.decals.indexOf(o); if (di >= 0) this.decals.splice(di, 1); }
+    }
+    for (const [id, p] of this.projs) {
+      p.mesh.position.x += p.vx * dt; p.mesh.position.z += p.vz * dt; p.life -= dt; const P = p.mesh.position;
+      if (p.L) p.L.l.position.copy(P);
+      if (p.arrow) { if (Math.random() < .5) this.emit(P.x, P.y, P.z, { n: 1, f: T.spark, c: p.color, sp: 0, up: 0, life: .15, s: .4, rot: -Math.atan2(p.vz, p.vx) }); }
+      else if (p.fire) { this.fire(P.x, P.y, P.z, .6 + p.size, { sp: .4, up: .6, life: .35 }); }
+      else if (p.frost) { this.emit(P.x, P.y, P.z, { n: 2, f: T.shard, c: 0xffffff, c2: p.color, sp: .5, up: .3, life: .35, s: .2 }); this.emit(P.x, P.y, P.z, { n: 1, f: T.smoke, blend: 'alpha', c: 0xd8f0ff, sp: .2, up: .2, life: .6, s: .4, a: .4 }); }
+      else this.emit(P.x, P.y, P.z, { n: 2, f: T.glow, c: p.color, sp: .4, up: .3, life: .35, s: p.size * 1.2 });
+      if (p.life < -.3) { this.scene.remove(p.mesh); this.projs.delete(id); }
+    }
+    for (const o of this.lights) { if (o.t > 0) { o.t -= dt; o.l.intensity = Math.max(0, o.t / o.d) * o.base * 4; } else o.l.intensity = 0; }
+    this.shake = Math.max(0, this.shake - dt * 2.5);
+  }
+  clear() { for (const o of this.objs) this.scene.remove(o.m); this.objs = []; this.decals = []; for (const p of this.projs.values()) this.scene.remove(p.mesh); this.projs.clear(); this.add.p.length = 0; this.alpha.p.length = 0; }
+}
+export const FX_T = T;
+function lt(c, k) { return new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex(); }

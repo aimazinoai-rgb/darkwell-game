@@ -1,0 +1,188 @@
+// Harita üretimi. Karo kodları: 0 duvar, 1 zemin, 2 zemin(alt), 3 lav/su, 4 kaya, 5 ölü ağaç, 6 obje-engeli
+import { TILE } from '../shared/data.js';
+
+export const WALK = t => t === 1 || t === 2;
+const R = Math.random;
+const ri = (a, b) => a + ((R() * (b - a + 1)) | 0);
+
+function mk(w, h, fill) { return { w, h, tiles: new Uint8Array(w * h).fill(fill), props: [] }; }
+function set(m, x, y, v) { if (x >= 0 && y >= 0 && x < m.w && y < m.h) m.tiles[y * m.w + x] = v; }
+function get(m, x, y) { return (x < 0 || y < 0 || x >= m.w || y >= m.h) ? 0 : m.tiles[y * m.w + x]; }
+const W = t => t * TILE + TILE / 2;
+function prop(m, k, tx, ty, block, extra) { m.props.push({ i: m.props.length, k, x: W(tx), y: W(ty), ...extra }); if (block) set(m, tx, ty, 6); }
+
+function valueNoise(w, h, scale) {
+  const gw = Math.ceil(w / scale) + 2, gh = Math.ceil(h / scale) + 2, g = new Float32Array(gw * gh).map(() => R());
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const fx = x / scale, fy = y / scale, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const a = g[iy * gw + ix], b = g[iy * gw + ix + 1], c = g[(iy + 1) * gw + ix], d = g[(iy + 1) * gw + ix + 1];
+    out[y * w + x] = (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+  }
+  return out;
+}
+
+function floodKeep(m, sx, sy, replaceWith) {
+  const seen = new Uint8Array(m.w * m.h), q = [sy * m.w + sx]; seen[q[0]] = 1;
+  while (q.length) {
+    const i = q.pop(), x = i % m.w, y = (i / m.w) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, ni = ny * m.w + nx;
+      if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h || seen[ni] || !WALK(m.tiles[ni])) continue;
+      seen[ni] = 1; q.push(ni);
+    }
+  }
+  for (let i = 0; i < m.tiles.length; i++) if (WALK(m.tiles[i]) && !seen[i]) m.tiles[i] = replaceWith;
+}
+
+export function genTown(def) {
+  const m = mk(def.w, def.h, 1);
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    if (x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1) set(m, x, y, 0);
+    else if (R() < .25) set(m, x, y, 2);
+  }
+  const c = m.w >> 1;
+  prop(m, 'campfire', c, c, true);
+  prop(m, 'waypoint', c, c - 5, true);
+  prop(m, 'npc_vendor', c - 5, c - 2, true, { name: 'Tüccar Mirela' });
+  prop(m, 'npc_smith', c + 5, c - 2, true, { name: 'Demirci Hagan' });
+  prop(m, 'npc_gamble', c, c + 5, true, { name: 'Kumarbaz Zeyd' });
+  prop(m, 'npc_healer', c - 5, c + 4, true, { name: 'Şifacı Elora' });
+  prop(m, 'npc_goblin', c + 5, c + 4, true, { name: 'Goblin Zırgo (Kaos Makinesi)' });
+  prop(m, 'chaosmachine', c + 6, c + 5, true);
+  prop(m, 'npc_quest', c - 2, c - 8, true, { name: 'Komutan Darius (Görevler)' });
+  for (const [x, y] of [[c - 4, 3], [c + 4, 3], [c - 4, m.h - 4], [c + 4, m.h - 4]]) prop(m, 'npc_guard', x, y, true, { name: 'Kervan Muhafızı' });
+  prop(m, 'npc_bard', c + 3, c + 9, true, { name: 'Ozan Kerem' });
+  for (const [x, y, r] of [[4, 4, 0], [m.w - 5, 4, 1.2], [4, m.h - 5, 2.4], [m.w - 5, m.h - 5, 3.9], [c - 8, c, 1.6], [c + 8, c + 1, 4.5]]) prop(m, 'tent', x, y, true, { r });
+  for (const [x, y, r] of [[c - 3, 3, .3], [c + 4, m.h - 4, 1.9], [3, c + 3, 1.57], [m.w - 4, c - 3, 1.4]]) prop(m, 'wagon', x, y, true, { r });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; prop(m, 'torch', Math.round(c + Math.cos(a) * 10), Math.round(c + Math.sin(a) * 10), true); }
+  for (let i = 0; i < 10; i++) prop(m, 'crate', ri(2, m.w - 3), ri(2, m.h - 3), false);
+  m.spawn = { x: W(c), y: W(c + 2) };
+  return m;
+}
+
+export function genWilds(def) {
+  const m = mk(def.w, def.h, 1), n1 = valueNoise(m.w, m.h, 7), n2 = valueNoise(m.w, m.h, 11), n3 = valueNoise(m.w, m.h, 3);
+  const cx = m.w >> 1, cy = m.h >> 1;
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    const i = y * m.w + x, edge = Math.min(x, y, m.w - 1 - x, m.h - 1 - y), dc = Math.hypot(x - cx, y - cy);
+    if (edge < 2 || (edge < 4 && n3[i] > .5)) { m.tiles[i] = 0; continue; }
+    if (dc < 7) { m.tiles[i] = 1; continue; }
+    if (n2[i] > .83) m.tiles[i] = 3;
+    else if (n1[i] > .7) m.tiles[i] = 4;
+    else if (R() < .035) m.tiles[i] = 5;
+    else m.tiles[i] = n3[i] > .55 ? 2 : 1;
+  }
+  floodKeep(m, cx, cy, 4);
+  prop(m, 'waypoint', cx, cy - 3, true);
+  // harabeler & mangallar
+  for (let i = 0; i < 22; i++) {
+    const x = ri(4, m.w - 5), y = ri(4, m.h - 5);
+    if (!WALK(get(m, x, y)) || Math.hypot(x - cx, y - cy) < 8) continue;
+    prop(m, pick3(['pillar', 'brazier', 'grave', 'pillar', 'statue']), x, y, true, { r: R() * 6.28 });
+  }
+  for (let i = 0; i < 60; i++) { const x = ri(3, m.w - 4), y = ri(3, m.h - 4); if (WALK(get(m, x, y))) prop(m, R() < .5 ? 'bones' : 'skull', x, y, false, { r: R() * 6.28 }); }
+  for (let i = 0; i < 7; i++) {
+    for (let k = 0; k < 30; k++) { const x = ri(5, m.w - 6), y = ri(5, m.h - 6); if (WALK(get(m, x, y)) && Math.hypot(x - cx, y - cy) > 14) { prop(m, 'chest', x, y, true, { r: R() * 6.28 }); break; } }
+  }
+  m.spawn = { x: W(cx), y: W(cy + 1) };
+  return m;
+}
+function pick3(a) { return a[(R() * a.length) | 0]; }
+
+/** Hücresel otomat mağara (buz, bataklık, ejder): tamamen organik, odasız; her seferinde farklı */
+function genCave(def) {
+  const m = mk(def.w, def.h, 0), fill = def.theme === 5 ? .41 : .45, A = new Uint8Array(m.w * m.h);
+  for (let y = 2; y < m.h - 2; y++) for (let x = 2; x < m.w - 2; x++) A[y * m.w + x] = R() > fill ? 1 : 0;
+  for (let it = 0; it < 5; it++) { const B = new Uint8Array(A); for (let y = 2; y < m.h - 2; y++) for (let x = 2; x < m.w - 2; x++) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (A[(y + dy) * m.w + x + dx]) n++; B[y * m.w + x] = n >= 5 ? 1 : 0; } A.set(B); }
+  for (let i = 0; i < A.length; i++) if (A[i]) m.tiles[i] = R() < .3 ? 2 : 1;
+  // en büyük bölgeyi bul, gerisini kapat
+  const lab = new Int32Array(m.w * m.h).fill(-1); let best = -1, bestN = 0, bestI = 0, id = 0;
+  for (let i = 0; i < A.length; i++) { if (!WALK(m.tiles[i]) || lab[i] >= 0) continue; const q = [i]; lab[i] = id; let n = 0; while (q.length) { const j = q.pop(); n++; const x = j % m.w, y = (j / m.w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (y + dy) * m.w + x + dx; if (lab[k] < 0 && WALK(m.tiles[k])) { lab[k] = id; q.push(k); } } } if (n > bestN) { bestN = n; best = id; bestI = i; } id++; }
+  for (let i = 0; i < A.length; i++) if (WALK(m.tiles[i]) && lab[i] !== best) m.tiles[i] = 0;
+  // "oda" = birbirinden uzak örnek noktalar; başlangıç → en uzak nokta (boss mağarası)
+  const cells = []; for (let i = 0; i < A.length; i++) if (lab[i] === best) cells.push(i);
+  const pts = []; for (let t = 0; t < 600 && pts.length < 12; t++) { const i = cells[(R() * cells.length) | 0], x = i % m.w, y = (i / m.w) | 0; if (pts.every(p => Math.hypot(p.cx - x, p.cy - y) > 13)) pts.push({ cx: x, cy: y }); }
+  const st = pts[0]; pts.sort((a, b) => Math.hypot(a.cx - st.cx, a.cy - st.cy) - Math.hypot(b.cx - st.cx, b.cy - st.cy));
+  const order = [pts.shift()]; while (pts.length) { const L = order[order.length - 1]; let bi = 0, bd = 1e9; pts.forEach((r, i) => { const d = Math.hypot(r.cx - L.cx, r.cy - L.cy); if (d < bd) { bd = d; bi = i; } }); order.push(pts.splice(bi, 1)[0]); }
+  const boss = order[order.length - 1];
+  for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) if (x * x + y * y <= 49 - R() * 8) { const tx = boss.cx + x, ty = boss.cy + y; if (tx > 1 && ty > 1 && tx < m.w - 2 && ty < m.h - 2) set(m, tx, ty, 1); }
+  for (const r of order) { r.w = 8; r.h = 8; r.x = r.cx - 4; r.y = r.cy - 4; } boss.x = boss.cx - 7; boss.y = boss.cy - 7; boss.w = boss.h = 14;
+  // ejder yuvası: lav gölleri (yürünmez)
+  if (def.theme === 5) for (let k = 0; k < 10; k++) { const r = order[1 + ((R() * (order.length - 2)) | 0)]; if (!r) break; const lx = r.cx + ri(-3, 3), ly = r.cy + ri(-3, 3), rr = 1 + R() * 1.6; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= rr * rr && Math.hypot(lx + x - r.cx, ly + y - r.cy) > 2 && WALK(get(m, lx + x, ly + y))) set(m, lx + x, ly + y, 3); }
+  return { m, order };
+}
+export function genDungeon(def) {
+  if ([3, 4, 5].includes(def.theme)) { const { m, order } = genCave(def); return dressDungeon(def, m, order); }
+  // tema başına yerleşim: 0 mahzen (oda+koridor), 1 katakomb (çok küçük oda, dar dolambaçlı koridor), 2 cehennem (az ama dev arena, geniş geçit, lav)
+  const L = [{ n: 12, a: 6, b: 12, cw: 2 }, { n: 18, a: 4, b: 7, cw: 1 }, { n: 8, a: 11, b: 16, cw: 4 }][def.theme] || { n: 12, a: 6, b: 12, cw: 2 };
+  const m = mk(def.w, def.h, 0), rooms = [];
+  for (let tries = 0; tries < 600 && rooms.length < L.n; tries++) {
+    const w = ri(L.a, L.b), h = ri(L.a, L.b), x = ri(2, m.w - w - 3), y = ri(2, m.h - h - 3);
+    if (rooms.some(r => x < r.x + r.w + 3 && x + w + 3 > r.x && y < r.y + r.h + 3 && y + h + 3 > r.y)) continue;
+    rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
+  }
+  // sırala: en yakın komşu zinciri
+  const order = [rooms.shift()];
+  while (rooms.length) {
+    const L = order[order.length - 1]; let bi = 0, bd = 1e9;
+    rooms.forEach((r, i) => { const d = Math.hypot(r.cx - L.cx, r.cy - L.cy); if (d < bd) { bd = d; bi = i; } });
+    order.push(rooms.splice(bi, 1)[0]);
+  }
+  // oda biçimleri: mağara temalarında (3,4) organik, diğerlerinde dikdörtgen/oval/haç/sütunlu karışık
+  const cave = false, shapes = def.theme === 1 ? ['rect'] : def.theme === 2 ? ['oval', 'blob', 'oval'] : ['rect', 'rect', 'oval', 'cross', 'hall'];
+  for (const r of order) { const sh = pick3(shapes), rx = r.w / 2, ry = r.h / 2;
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+      const nx = (x + .5 - r.x - rx) / rx, ny = (y + .5 - r.y - ry) / ry; let ok = true;
+      if (sh === 'oval') ok = nx * nx + ny * ny <= 1.05; else if (sh === 'blob') ok = nx * nx + ny * ny <= .8 + R() * .45; else if (sh === 'cross') ok = Math.abs(nx) < .45 || Math.abs(ny) < .45;
+      else if (sh === 'hall') ok = !(Math.abs(nx) < .5 && Math.abs(ny) < .5 && (x + y) % 3 === 0 && r.w > 8);
+      if (ok) set(m, x, y, R() < .3 ? 2 : 1); }
+    set(m, r.cx, r.cy, 1); }
+  const cw = L.cw, carve = (x, y) => { const o = def.theme === 2 ? (R() * 2 | 0) - 1 : 0; for (let dy = 0; dy < cw; dy++) for (let dx = 0; dx < cw; dx++) if (get(m, x + dx + o, y + dy + o) === 0 && x + dx + o > 0 && y + dy + o > 0 && x + dx + o < m.w - 1 && y + dy + o < m.h - 1) set(m, x + dx + o, y + dy + o, 1); };
+  for (let i = 1; i < order.length; i++) {
+    const a = order[i - 1], b = order[i]; let x = a.cx, y = a.cy;
+    if (def.theme === 1) { // katakomb: dolambaçlı dar geçit
+      let g = 0; while ((x !== b.cx || y !== b.cy) && g++ < 600) { carve(x, y); if (R() < .3) { const d = R() < .5; if (d && x !== b.cx) x += Math.sign(b.cx - x); else if (y !== b.cy) y += Math.sign(b.cy - y); else x += Math.sign(b.cx - x); } else if (R() < .5 && x !== b.cx) x += Math.sign(b.cx - x); else if (y !== b.cy) y += Math.sign(b.cy - y); else x += Math.sign(b.cx - x); } continue; }
+    const hFirst = R() < .5;
+    if (hFirst) { while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } }
+    else { while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } }
+  }
+  // ekstra döngü bağlantısı
+  if (def.theme === 1) for (let k = 0; k < 3; k++) { const a = order[ri(0, order.length - 1)], b = order[ri(0, order.length - 1)]; let x = a.cx, y = a.cy; while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } }
+  if (order.length > 5) { const a = order[1], b = order[order.length - 2]; let x = a.cx, y = a.cy; while (x !== b.cx) { carve(x, y); x += Math.sign(b.cx - x); } while (y !== b.cy) { carve(x, y); y += Math.sign(b.cy - y); } }
+  // mağara/cehennem/ejder temaları: köşeleri yontarak organik mağara kenarı (yalnız zemin ekler, bağlantı bozulmaz)
+  if (def.theme === 2) for (let it = 0; it < 2; it++) { const add = [];
+    for (let y = 2; y < m.h - 2; y++) for (let x = 2; x < m.w - 2; x++) if (get(m, x, y) === 0) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (WALK(get(m, x + dx, y + dy))) n++; if (n >= 5 || n >= 3 && R() < .18) add.push([x, y]); }
+    for (const [x, y] of add) set(m, x, y, 1); }
+  { const boss = order[order.length - 1];
+  // boss odasını büyüt
+  for (let y = boss.y - 2; y < boss.y + boss.h + 2; y++) for (let x = boss.x - 2; x < boss.x + boss.w + 2; x++) if (x > 1 && y > 1 && x < m.w - 2 && y < m.h - 2) set(m, x, y, 1);
+  boss.x -= 2; boss.y -= 2; boss.w += 4; boss.h += 4; }
+  // cehennem: arenalarda lav gölleri (orta açık kalır)
+  if (def.theme === 2) for (const r of order.slice(1, -1)) for (let k = 0; k < 2; k++) { const lx = ri(r.x + 2, r.x + r.w - 3), ly = ri(r.y + 2, r.y + r.h - 3), rr = 1.2 + R() * 1.5; if (Math.hypot(lx - r.cx, ly - r.cy) < 3) continue; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= rr * rr && WALK(get(m, lx + x, ly + y))) set(m, lx + x, ly + y, 3); }
+  return dressDungeon(def, m, order);
+}
+function dressDungeon(def, m, order) {
+  const start = order[0], boss = order[order.length - 1];
+  for (const r of order) {
+    if (r.w >= 9 && r.h >= 9 && r !== start) for (const [px, py] of [[r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3], [r.x + r.w - 3, r.y + r.h - 3]]) if (WALK(get(m, px, py))) prop(m, 'pillar', px, py, true);
+    for (const [px, py] of [[r.x, r.y], [r.x + r.w - 1, r.y + r.h - 1]]) if (WALK(get(m, px, py))) prop(m, 'brazier', px, py, true);
+    for (let k = 0, nb = def.theme === 1 ? 9 : def.theme >= 3 ? 2 : 4; k < nb; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1); if (WALK(get(m, x, y))) prop(m, R() < .5 ? 'bones' : 'skull', x, y, false, { r: R() * 6.28 }); }
+    if (r !== start && r !== boss && R() < .4) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'chest', x, y, true, { r: R() * 6.28 }); }
+    if (r !== start && r !== boss) for (let k = 0, n = 2 + ((R() * 3) | 0); k < n; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'urn', x + (R() - .5) * .5, y + (R() - .5) * .5, false, { r: R() * 6.28 }); } // kırılabilir küpler (Grim Dawn)
+  }
+  prop(m, 'exitportal', start.cx, start.cy - 2, true);
+  m.spawn = { x: W(start.cx), y: W(start.cy) };
+  m.rooms = order.map(r => ({ x: W(r.x), y: W(r.y), w: r.w * TILE, h: r.h * TILE, cx: W(r.cx), cy: W(r.cy) }));
+  m.bossRoom = m.rooms[m.rooms.length - 1];
+  return m;
+}
+
+/** Şeytan Meydanı: açık, sütunlu, mangallı kare arena (etkinlik) */
+export function genArena(def) {
+  const m = mk(def.w, def.h, 0); for (let y = 2; y < m.h - 2; y++) for (let x = 2; x < m.w - 2; x++) set(m, x, y, R() < .3 ? 2 : 1);
+  const c = m.w >> 1; for (const [dx, dy] of [[-6, -6], [6, -6], [-6, 6], [6, 6], [-10, 0], [10, 0], [0, -10], [0, 10]]) prop(m, 'pillar', c + dx, c + dy, true);
+  for (const [dx, dy] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) prop(m, 'brazier', c + dx, c + dy, true);
+  m.spawn = { x: W(c), y: W(c) }; m.rooms = [{ x: 2, y: 2, w: m.w - 4, h: m.h - 4, cx: W(c), cy: W(c) }]; m.bossRoom = null; return m;
+}

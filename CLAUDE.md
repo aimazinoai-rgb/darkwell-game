@@ -1,0 +1,38 @@
+# Baba Masalları — proje rehberi (Claude Code)
+
+## Kullanıcı kuralları (istisnasız)
+- Kullanıcıya **"Emre Bey"** diye hitap et, **Türkçe** yaz.
+- Soru sorman gerekirse **yalnızca seçmeli** sor (AskUserQuestion aracı; "Önerilen" seçenek ilk sırada).
+- Minimum token, maksimum verim; kısa ve düzenli raporla. Teslimat = çalışan APK (`out/BabaMasallari_Sunucu.apk`).
+- Her araştırma kaynağını `docs/ARASTIRMA_KAYDI.md`'ye yaz; aramadan önce oraya bak, aynı yere tekrar bakma.
+- Hedef: Diablo / Grim Dawn / MU kalitesi, en az 60 FPS. Parti XP paylaşımı korunur. Boyut sorun değil (hedef ~750 MB; dolgu değil, gerçek içerik).
+- Kalite ayarı yalnızca çözünürlüğü ve efekt yoğunluğunu değiştirir; görünüm (model, doku, renk) her cihazda aynı kalmalı.
+
+## Proje
+LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultra); istemciler tarayıcıdan `http://<telefon-ip>:7777` ile bağlanır (PC, Samsung tablet Mali-G57, GTX 1080 PC).
+- `server/sim.js` — tüm oyun mantığı: canavar YZ'si; bosslar (`bossBrain`, `BOSS_SIG` boss başına imza mekanik, `bossAdapt` uyarlanır mod); ganimet, parti, skill.
+- `server/node.js` PC sunucusu, `server/android.js` APK içi sunucu.
+- `shared/data.js` — VERSION, sınıflar, skiller, itemler, ırklar. **Her sürümde VERSION'ı artır.**
+- `client/` — Three.js r187 istemci (`main.js`, `world.js`, `assets.js`, `fx.js`, `ui.js`, `forge.js`, `icons.js`). `public/` derlenmiş istemci ve varlıklar (KTX2, glb).
+- `android/server/` — sunucu APK kaynağı. `android/kul.jks` **imza anahtarı: asla silme ya da değiştirme** (yoksa telefondaki oyun güncellenemez).
+
+## Komutlar (Git Bash)
+- Derle: `./build.sh`
+- Test: `node --test test/sim.test.mjs` (hepsi geçmeli). Denge: `node test/balance.mjs 60`
+- Yerel sunucu: `KUL_DEBUG=1 node dist/server.cjs --sunucu --acma` → tarayıcıda `http://localhost:7777`
+- APK: `./apk.sh <versionCode> "sürüm notu"` (son kod **35**, sürüm 9.4.0; sıradaki kod **36**)
+- Telefona kur (USB hata ayıklama açık): `adb install -r out/BabaMasallari_Sunucu.apk`
+- Tarayıcı duman testleri (gerçek GPU, Playwright; önce yerel sunucu açık olmalı): `python tools/dev/probe2.py d3 1` (bölge, kalite 0-3; görüntü `shots/` klasörüne). Diğerleri: `sk.py` skill efektleri, `races.py` portreler, `panel.py`, `create.py`, `tri.py` üçgen sayımı.
+- Varlık araçları: `tools/gt/` (KTX2 kodlayıcı, doku sıyırma, skill ikonu üretici).
+
+## Bekleyen işler (Emre Bey'in listesi)
+1. Görsel geliştirmeler; skill dinamikleri ve çeşitliliği; sınıf dengesi (Sv60 tek hedef ~94-123k DPS, 8'li paket ~334-363k).
+2. Item kombinasyonları ve çeşitliliği (Grim Dawn bileşen fikri); Grim Dawn devotion benzeri ikinci gelişim ağacı.
+3. Profil bazlı özel kasa.
+4. Harita gelişimi, açık dünya serbestliği, dungeon çeşitliliği ve derinliği.
+5. Boyut ~750 MB, "v9 full" sürüm.
+6. Emre Bey'in YouTube videoları — burada internet serbest, altyazılarını çekip analiz et (`youtube-transcript-api`):
+   aoa29OmTl4s (Diablo Immortal sınıflar 2025), BqsNGbfCEe0 (Grim Dawn başlangıç), OPenJYya9h8 (D4 tüm bosslar), zKkBwYa6Xao (Grim Dawn tüm bosslar).
+
+## İmza anahtarı
+`android/kul.jks` depo herkese açık olduğu için yüklenmedi. APK üretmeden önce Emre Bey'den bu dosyayı iste (yoksa yeni anahtarla imzalanan APK telefondaki eski sürümün üstüne kurulamaz).

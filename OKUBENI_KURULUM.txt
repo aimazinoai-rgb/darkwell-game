@@ -1,0 +1,15 @@
+﻿BABA MASALLARI — Claude Code'a taşıma (Windows PC)
+
+1) Zip'i örneğin C:\Oyun klasörüne çıkarın; içinde "kul" klasörü oluşur (yolda Türkçe karakter ve boşluk olmasın).
+2) Başlat > PowerShell açın ve yazın:
+     cd C:\Oyun\kul
+     powershell -ExecutionPolicy Bypass -File KURULUM.ps1
+   Git, Node.js, Python, Java, Android SDK ve Claude Code kurulur; sonda testler çalışır (yaklaşık 15-30 dk).
+3) Yeni bir PowerShell açın:
+     cd C:\Oyun\kul
+     claude
+   İlk açılışta tarayıcıdan Claude hesabınızla giriş yapın.
+4) Claude'a yazın:  CLAUDE.md'yi oku, v9 full sürüm işine devam et
+
+Telefonu USB ile bağlarsanız (Geliştirici seçenekleri > USB hata ayıklama açık) APK doğrudan telefona kurulabilir.
+ÖNEMLİ: android\kul.jks oyunun imza anahtarıdır. Silinirse telefondaki oyun güncellenemez; ayrıca yedekleyin.

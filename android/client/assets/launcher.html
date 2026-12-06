@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:radial-gradient(ellipse at 50% 80%,#3a0d05,#120604 55%,#000);color:#d8c8a8;font-family:Georgia,serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px}
+h1{font-size:34px;letter-spacing:.1em;text-align:center;color:#e8c070;text-shadow:0 0 24px #f30,0 3px 0 #3a1505;font-weight:normal}.sub{color:#a08868;font-style:italic;margin:4px 0 16px}
+.box{width:min(560px,94vw)}.srv{display:flex;justify-content:space-between;align-items:center;background:rgba(20,10,6,.85);border:1px solid #6a4a2a;border-radius:8px;padding:12px;margin:8px 0}
+.srv b{color:#f0c878;font-size:18px}.srv small{color:#a89070;display:block}
+button{font-family:inherit;color:#ffe0a0;background:linear-gradient(#7a1a10,#3a0805);border:1px solid #d0a050;border-radius:6px;padding:10px 18px;font-size:17px}
+button.s{background:linear-gradient(#3a2618,#1e120a);border-color:#8a6a3a;font-size:14px;padding:8px 12px}
+input{font-family:inherit;background:#120a06;border:1px solid #6a4a2a;color:#f0e0c0;padding:10px;font-size:16px;border-radius:6px;flex:1}
+.row{display:flex;gap:8px;margin-top:10px}#st{color:#a08868;margin:8px 0;min-height:20px}.err{color:#ff8070}.up{color:#7fdf7f;font-size:13px;margin-top:6px}
+</style></head><body>
+<h1>BABA MASALLARI</h1><div class="sub">Son kervan seni bekliyor</div>
+<div class="box">
+  <div id="st">Ağdaki oyunlar aranıyor…</div>
+  <div id="list"></div>
+  <div class="row"><input id="ip" placeholder="Sunucu adresi (ör. 192.168.1.25)" inputmode="decimal"><button class="s" id="con">Bağlan</button></div>
+  <div class="row" id="srvapp" style="display:none"><button class="s" style="flex:1" onclick="KD.openServerApp()">🖥️ Sunucu uygulamasını aç</button></div>
+  <div id="upd"></div>
+</div>
+<script>
+const $ = s => document.querySelector(s), servers = new Map();
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
+if (location.hash === '#hata') $('#st').innerHTML = '<span class="err">Sunucuya ulaşılamadı. Sunucu telefonun açık ve aynı ağda olduğundan emin olun.</span>';
+if (window.KD && KD.hasServerApp()) $('#srvapp').style.display = 'flex';
+$('#ip').value = ls.get('kul_last') || '';
+function base(ip, port) { ip = ip.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (!/:\d+$/.test(ip)) ip += ':' + (port || 7777); return 'http://' + ip; }
+function join(url) { ls.set('kul_last', url.replace('http://', '')); KD.go(url + '/'); }
+$('#con').onclick = () => { const v = $('#ip').value; if (v) probe(base(v), true); };
+function setProg(p) { $('#upd').innerHTML = p < 0 ? '<div class="err">İndirme başarısız</div>' : `<div class="up">Güncelleme indiriliyor… %${p}</div>`; }
+function render() {
+  const L = [...servers.values()].sort((a, b) => b.t - a.t);
+  $('#list').innerHTML = L.map((s, i) => `<div class="srv"><div><b>${esc(s.name || s.ip)}</b><small>${s.ip}:${s.port} • sürüm ${esc(s.ver || '?')} • ${s.online ?? s.n ?? 0} oyuncu</small>${s.apk > KD.appVersion() ? `<div class="up">Uygulama güncellemesi var <button class="s" onclick="KD.installUpdate('${s.url}/apk')">Güncelle</button></div>` : ''}</div><button onclick="join('${s.url}')">Oyna</button></div>`).join('');
+  if (L.length) $('#st').textContent = L.length === 1 ? 'Oyun bulundu:' : 'Bulunan oyunlar:';
+}
+function esc(s) { return String(s).replace(/[<>&"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
+async function probe(url, manual) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), manual ? 3000 : 1200);
+  try { const r = await fetch(url + '/info', { signal: ac.signal, cache: 'no-store' }); const i = await r.json(); if (i.g !== 'kul') throw 0; const ip = url.replace('http://', '').split(':')[0];
+    servers.set(url, { ...i, ip, port: i.port, url, t: Date.now() }); render(); if (manual) join(url); return true;
+  } catch { if (manual) $('#st').innerHTML = '<span class="err">Bu adreste oyun bulunamadı.</span>'; return false; } finally { clearTimeout(t); }
+}
+// 1) UDP yayınları  2) bu telefon + son sunucu  3) alt ağ taraması
+setInterval(() => { try { for (const s of JSON.parse(KD.servers())) { const url = `http://${s.ip}:${s.port}`; if (!servers.has(url)) probe(url); else servers.get(url).t = Date.now(); } } catch { } }, 700);
+probe('http://127.0.0.1:7777'); if (ls.get('kul_last')) probe('http://' + ls.get('kul_last'));
+setTimeout(async () => {
+  if (servers.size) return; $('#st').textContent = 'Ağ taranıyor…';
+  let ips = []; try { ips = JSON.parse(KD.ips()); } catch { }
+  for (const ip of ips) { const p = ip.split('.').slice(0, 3).join('.'); const all = []; for (let i = 1; i < 255; i++) all.push(`http://${p}.${i}:7777`);
+    for (let k = 0; k < all.length; k += 48) { await Promise.all(all.slice(k, k + 48).map(u => probe(u))); if (servers.size) return; } }
+  if (!servers.size) $('#st').innerHTML = 'Oyun bulunamadı. Sunucu telefonda <b>Baba Masalları Sunucu</b> açık mı ve aynı Wi-Fi\'de misiniz? Adresi elle de yazabilirsiniz.';
+}, 3500);
+</script></body></html>

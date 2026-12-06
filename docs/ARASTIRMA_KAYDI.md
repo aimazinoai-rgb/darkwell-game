@@ -1,0 +1,85 @@
+# Araştırma kaydı — Baba Masalları varlık (asset) kaynakları
+
+**Kural:** Yeni GitHub/web araştırmasına başlamadan önce bu dosyayı oku. Burada "kullanıldı" ya da "işe yaramaz" yazan bir kaynağı tekrar arama. Her araştırmadan sonra bu dosyayı güncelle.
+
+## Ortam kısıtları (değişmedikçe tekrar deneme)
+- Kabuktan erişilebilen: github.com (git clone), raw.githubusercontent.com, npm, pip.
+- ENGELLİ (curl 403/000): opengameart.org, itch.io, freesound.org, muted.io, sketchfab, kenney.nl, polyhaven.com (doğrudan). Bu sitelerdeki paketler ancak GitHub'daki bir oyunun deposunda kopyası varsa alınabilir.
+- `gh api` yalnızca eklenmiş depolarda çalışır; diğerleri için `git clone --depth 1 --filter=blob:none --no-checkout` + `git ls-tree` kullan.
+- `gh search code "<dosya adı>"` bir paketin hangi GitHub deposunda kopyası olduğunu bulmanın en hızlı yolu.
+
+## KULLANILDI (tekrar arama)
+| Ne | Kaynak (GitHub) | Lisans | Nerede |
+|---|---|---|---|
+| 2186 CC0 SFX dizini (Kenney + OGA: RPG Sound Pack, Zombies, rubberduck creatures/rpg/water, impact, rpg-audio…) | Legerdo/open-game-sfx-index | CC0 | snd/ v4.3 (canavar, eşya, iksir) |
+| Tasarlanmış büyü/vuruş/kritik/canavar sesleri (Lentikula Basic Spell Impacts, StarNinjas, qubodup, Kenney katmanları) | AryaDSingh/Barrowlight `assets/sounds/sfx` | CC0 (voice_human = CC-BY, KULLANILMADI) | snd/ v6 |
+| Lentikula Druid Spell Impacts (toprak/rüzgâr/bitki) | KaloyanG17/hexbound `apps/web/public/sounds/spells` | CC0 | snd/ v6 (slam, quake, whirl, dash, trap) |
+| Kasaba müzikleri (RandomMind Old Tower Inn, Market Day; Pro Sensory; Geomancer), Tozan Casket, Tad Treasure Hunter, Scary Demon Haunting | arianne/stendhal (`doc/sources/audio-music.txt` lisans listesi) | CC0 / PD | music/ v5 |
+| Dark Forest (cynicmusic), Battle Theme A, ortam sesleri (rüzgâr, mağara, ürkütücü, yağmur+gök gürültüsü, kalabalık) | Pasta-Devs/Marinara-Engine `default-game-assets` | CC0 | music/ v5 |
+| Dungeon Ambience (yd), Dark Cavern Ambient (Paul Wortmann), Battle RPG Theme (CleytonRX) | ManaInfectedRP/Ash-Hollow `public/assets/audio/music` | CC0 | music/ v5 |
+| Gerçekçi PBR iskelet, lich, kurt (tevy, tomek) | parvitium/DungeonDiver `refs/pull/4/head` `assets/models/monsters` | CC0 | mon/pbr_*.glb v6 |
+| Poly Haven model/doku (ph, ph_hd, tex2k) | (önceki sürümler) | CC0 | assets/ph* |
+
+| Poly Haven 2K dokular (diff/nor_gl/rough) — Godot projelerinin depolarındaki kopyalar; `gh search code "<set>_<harita>_2k"` + raw.githubusercontent indirme (/tmp/fetch2k.py) | JakubSakar9/two-tech-demo, vierth/qianlongsworld, ssammarshall/SinglePlayerHorror, Solarcemir/Super-Smash-Ottawa, mucahidyazar/tanhu, mictony6/digging-game, SweatyTryhardx10/GodotOnlineVehiclePrototype, salandered/Godot-Souls-like-Game-Template, th-efool/Parallax, The64thGamer/Give-LIFE, aimforbigfoot/NAD-LAB-Godot-Projects, ShriramAzhagarasan/walker-vidiyum-mun-shriram-a, xDiR0/DEvBuILd, dorianvp/MechGame, TeKatz/casino-anomaly, michel-adelino/fps-mode-godot | CC0 (Poly Haven) | assets/tex2k v7.1 |
+| KTX2 kodlayıcı: npm `ktx2-encoder` + `sharp` (/tmp/gt/enc.mjs) | npm | MIT | — |
+
+## BAKILDI, İŞE YARAMAZ (tekrar bakma)
+- 2K bulunamayanlar (2026-12-01): japanese_stone_wall, monastery_stone_floor, old_sandstone_02 (hiç), withered_grass nor/rough, dirt_floor rough, large_sandstone_blocks rough, white_sandstone_bricks rough, patterned_clay_plaster rough, plastered_stone_wall nor; rock_boulder_dry yalnız 1K.
+- Admiral456/HalloweenCore — ses dosyası depoda yok.
+- soundza/soundkit — depoda ses dosyası yok.
+- novincode/atomcut-library — sadece 38 UI/geçiş sesi.
+- hipdiscovery/Free-Sound-Effects — sadece Kenney arayüz sesleri (zaten var).
+- Gammja17/merge-defense, KOIKOIMARU/AZRAID — bilim kurgu/arcade sesleri, ARPG'ye uymuyor.
+- DungeonDiver pbr_troll.glb — CC-BY ve Idle animasyonu T-poz; kullanılmadı.
+- maximilianfeix/plinkfx — sentez sesler (kod), gerçek kayıt değil.
+- Gobkit (Ariescar/gobkit-free-assets) — sevimli low-poly, Grim Dawn tarzına uymuyor.
+- KayKit Skeletons, Quaternius Ultimate Monsters — çizgi film tarzı (Quaternius zaten var).
+- AlexBell101/ShadowRat — dosyaları depoda değil, dış sitelerden indiriyor.
+
+- `gh search code` ile "zombie/demon/ghoul/werewolf/orc/spider .glb cc0" (2026-12-01) — sonuç yok.
+- huggingface.co (OpenGameArt CC0 veri seti aynası), hakyong-tae.github.io (game-asset-library) — kabuktan ENGELLİ.
+- DAMNinc/zombie-hugs — Quaternius zombi (zaten var olan çizgi film tarzı).
+
+- npm @netforge/asset-library-files (CC0, 35 MB) — voxel/lowpoly/pixel, MU tarzına uymuyor. npm @jgengine/assets — sadece dizin (dosya yok).
+- NOT: npm kayıt defteri açık → içinde gerçek dosya olan CC0 paketler npm'den `npm pack` ile alınabilir (yeni kanal).
+
+## SIRADAKİ ADAYLAR (henüz denenmedi)
+- GrindForgeGames/lost-ticket-godot `sounds/sfx/swishes/` — qubodup "swishes" (CC0, 13 savurma sesi).
+- `gh search code` ile: "skinny troll" dışında gerçekçi CC0 zombi/iblis/ork modelleri.
+
+## 2026-12-01 (v7.2.0)
+- gh search code "*.glb.import" (demon/werewolf/ghoul/spider/minotaur/wraith): sonuç yok ya da işe yaramaz (Godot proje JSON'ları). TEKRAR ARAMA.
+- gh search repos "rpg icons / item icons / weapon icons / inventory icons / painted rpg icons": boyanmış fantastik ikon paketi YOK (FiveM, Minecraft, pixel). TEKRAR ARAMA.
+- Karar: eşya görselleri prosedürel PBR "demirci" (client/forge.js) ile üretiliyor; taban × kademe(5) × stil(8).
+- Duvar: ph/ düşük poligon kaya (rock_09, rock_07, rock_face_01/02, namaqualand_boulder_02) mağara temalarında duvar olarak kullanıldı.
+
+## 2026-12-01 (v8.0.0) — yeni 2K doku setleri (gh search code "<set>_<harita>_2k", /tmp/fetchnew.py)
+- KULLANILDI (Poly Haven CC0, Godot depolarındaki kopyalar): aerial_rocks_02/04, brick_wall_10, broken_brick_wall, castle_brick_07, castle_wall_slates, coast_sand_rocks_02, cobblestone_floor_08, dark_brick_wall, forest_ground_04, red_laterite_soil_stones, rock_face_03, rock_wall_08/10, rocks_ground_05, rough_block_wall, snow_02, stone_tiles_02. Eksik pürüz/normal haritaları üretildi (pürüz = ters parlaklık, normal = düz).
+- BULUNAMADI (tekrar arama): medieval_blocks_02, stone_brick_wall_001, gravel_floor_02, mossy_cobblestone, stone_floor, cracked_red_ground diff.
+
+## 2026-12-02 (v9.0.0)
+- Unreal Engine: motor kaynak kodu GitHub'da yalnız Epic hesabı bağlanınca, UE EULA ile açılıyor (açık kaynak değil, C++; tarayıcı/Three.js oyununa taşınamaz). Alınabilecek tek şey içerik: Fab "Standard License" varlıkları başka motorlarda da kullanılabiliyor (fab.com/cla). Ama Fab giriş istiyor; buradan indirilemez → kullanıcı indirip yüklerse kullanılabilir. "Reference Only" ve "Quixel Legacy" lisanslı olanlar HARİÇ.
+- Tasarım (Diablo 3/4, Grim Dawn, MU): canavar rolleri (kalkanlı blok, sıçrayan, çevik/kaçan, destek, menzilli), yardım çağırma, elit öfkesi, üstel kademe ölçeği (D3 Büyük Yarık ~%15 can/seviye) → v9'da uygulandı. Tema başına farklı yerleşim (mahzen/katakomb/arena/mağara) → v9.
+- gltf-transform simplify ile ph modellerinin %20 üçgenli sürümü (assets/ph_lo, dokusuz; malzeme asıl modelden) — açık dünyada üçgen 6,2M → 0,84M.
+
+## 2026-12-02 (v9.1.0)
+- KULLANILDI: Kenney Particle Pack 1.1 (CC0, 80 doku) — kopya: devloglogan/MultiplayerFPSTutorial `addons/kenney_particle_pack/` (gh search code "twirl_02.png"). 14 doku 256 px'e küçültülüp public/assets/vfx'e kondu (ateş, duman, iz, yıldız parlaması, halka, yanık, enerji). Diğer kopyalar: Freedom-Hunter/Freedom-Hunter, SakuyaCN/TowDownGame.
+
+## 2026-12-02 (v9.2.0)
+- KULLANILDI: game-icons/icons (GitHub, CC BY 3.0, 4176 SVG) — 60 beceri ikonu, Diablo tarzı çerçeve/parıltı ile sharp'ta PNG'ye işlendi (public/assets/skillicons). Atıf menü alt bilgisinde.
+- OKUNDU: grimdawn.fandom.com/wiki/Masteries (çift ustalık, ustalık çubuğu, değiştiriciler, silah havuzu becerileri, Cadence 3. vuruş), maxroll.gg/d4/getting-started/skill-trees (Temel/Çekirdek/Savunma/Nihai kümeleri, üretici-harcayıcı). Uygulanan: temel saldırı 3. vuruş kombosu, sınıf başına hasar azaltma (barbar %20, veba %15, avcı %5), beceri katsayıları test/balance.mjs ile eşitlendi.
+
+## 2026-12-02 (v9.3.0) — beceri ağacı
+- maxroll D4 sayfası tekrar okundu: kümeler toplam puanla açılır (0/2/6/11/16/23/33), her aktif beceride iki katmanlı güçlendirme, nihai 45+ sn bekleme, anahtar pasiften yalnız biri. Grim Dawn: değiştirici/dönüştürücü (transmuter) takas mantığı.
+- Uygulanan (sadeleştirilmiş): 6 küme seviyeyle açılır (1/3/8/15/25/35), 3. sıradan sonra iki güçlendirmeden biri (savaş dışında ücretsiz değişir), sınıf başına +2 aktif, +1 nihai, +2 anahtar pasif. game-icons'tan 20 yeni ikon.
+- Hata: PC Ultra'da GTAO parçacık/efekt karelerini katı sanıp yerde siyah dikdörtgen çiziyordu → saydam nesneler AO'dan çıkarıldı.
+
+## v9.4 (2026-12-06) — Emre Bey'in 4 YouTube videosu + boss kişilikleri
+- YouTube erişimi: doğrudan sayfa ve yt-dlp proxy'de engelli (403). ÇALIŞAN YOL: `youtube.com/oembed?url=...&format=json` ve `noembed.com/embed?url=...` → başlık/kanal verir. Video içeriği izlenemez; konuya göre web araması yapıldı.
+  - aoa29OmTl4s = "What are the BEST Classes in Diablo Immortal 2025" (ECHO tv)
+  - BqsNGbfCEe0 = "Grim Dawn Beginner Guide | Quick Tips 2025" (Manarith)
+  - OPenJYya9h8 = "Diablo 4 - All Boss Fights & True Ending" (MELOO)
+  - zKkBwYa6Xao = "Grim Dawn All Bosses (4K)" (Walkthrough! Database)
+- Bakılan: wowhead D4 en zor 10 boss; blizzardwatch boss ladder; game8 Uber Lilith (kan kabarcıkları yok edilir); crate forum "Rambling quest for a good boss encounter" (GD bossları sıkıcı: etkileşim az), crate forum FG son bosslar (GD bossları uzadıkça güçlenir, tehlikeli mekaniği erken kullanmak iyi tasarım); dexerto/vortexgaming DI tier list 2025; earlyguides/bloxodes GD (çift mastery, devotion, bileşenler).
+- Uygulanan: boss başına imza mekanik (kanca, kemik kafes+dost kurtarma, zincir/kıyamet halkası, buz haçı, patlayan mantar+bölünebilir iyileşme ayini, uçuş+ateş konisi, kalkan duvarı), uyarlanır YZ (uzak/yakın hasar oranına göre mod), 3 dk sonra öfke birikimi.
+- Sıradaki (araştırıldı, uygulanacak): GD tarzı devotion/takımyıldız benzeri ikinci gelişim ağacı, bileşen (component) ile item kombinasyonu, DI tarzı sınıf rolleri.

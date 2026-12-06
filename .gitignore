@@ -1,0 +1,14 @@
+node_modules/
+out/
+dist/
+.build/
+.cache/
+shots/
+*.zip
+release/
+android/server/assets/public/
+android/client/assets/public/
+android/*.apk
+android/*.idsig
+android/server/assets/sim.bundle.js
+android/kul.jks

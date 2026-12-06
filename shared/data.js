@@ -1,0 +1,569 @@
+// KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
+export const TILE = 2;          // 1 karo = 2 birim
+export const TICK = 20;         // sunucu simülasyon hızı (Hz)
+export const PORT = 7777;
+export const MAX_LVL = 150;   // MU tarzı: 150'de Sıfırlama (Reset)
+export const STAT_PER_LVL = 5;
+export const BAG = 64;   // MU gibi 8x8 çanta
+export const VERSION = '9.4.0';
+// Karakter görünüm düzenleyici paletleri (renk çarpanları)
+export const LOOK = {
+  skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
+  cloth: [0xffffff, 0xff8a80, 0x8aa8ff, 0x96e096, 0x707070, 0xe8c878, 0xc890ff, 0xffb46a],
+  cape: [0xffffff, 0xd03028, 0x2848c8, 0x2a8a3a, 0x303030, 0xd8a838, 0x7a38c8, 0xf0f0f0],
+  h: [.88, .94, 1, 1.07, 1.15], w: [.86, .93, 1, 1.1, 1.22],
+  hair: [0x3a2618, 0x14100c, 0x7a4a24, 0xc89850, 0xa03a1c, 0x9a9a9a, 0xe8e0d0, 0x4a2a4a],
+};
+/** Irka özel ten paleti (0 = ırkın kendi rengi). Ork yeşil→kömür siyahı, elf porselen→kara elf, cüce kızıl ten, insan açık→koyu */
+export const RACE_SKIN = {
+  human: [0xe8c0a0, 0xf4dcc8, 0xc8966c, 0x9a6844, 0x6a4430, 0x3a2418],
+  elf: [0xf0e0d0, 0xfff0e6, 0xdcbc94, 0xb4a8d0, 0x9aa0aa, 0x4a3e5a],
+  dwarf: [0xd8a080, 0xecc0a0, 0xb47a58, 0x8a5a3c, 0x5c3a28, 0x8a8a84],
+  orc: [0x6e8a48, 0x8aa050, 0x5a6a3a, 0x7a7060, 0x4a4a3e, 0x24241e],
+};
+export const RACE_SKIN_NAME = { human: ['Buğday', 'Açık', 'Esmer', 'Kumral', 'Koyu', 'Siyah'], elf: ['Fildişi', 'Porselen', 'Altın', 'Lavanta', 'Kül', 'Kara Elf'], dwarf: ['Kızıl', 'Açık', 'Bronz', 'Toprak', 'Koyu', 'Taş'], orc: ['Yeşil', 'Açık Yeşil', 'Bataklık', 'Kül', 'Kömür', 'Siyah'] };
+export const LOOK_DEF = { s: 0, c: 0, k: 0, h: 2, w: 2, g: 0, y: 0, hc: 0 };
+/** Eşya görünüm kodu: kademe (eşya seviyesi + nadirlik) << 3 | stil (eşyanın adı/kimliğinden). Aynı tabanın her eşyası farklı görünür. */
+export function itemVar(it) {
+  if (!it) return 0; let h = 2166136261; const s = String(it.name || it.id || it.base || ''); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  const t = Math.min(4, Math.floor((it.ilvl || 1) / 14) + (it.rarity >= 3 || it.set ? 1 : 0)); return t << 3 | (h & 7);
+}
+export function lookStr(eq, look) {
+  const L = look || LOOK_DEF, r = it => it ? it.rarity : -1, u = it => it ? it.up || 0 : 0, x = it => it && it.exc ? 1 : 0;
+  return [eq.weapon ? eq.weapon.base : '', r(eq.weapon), eq.weapon ? eq.weapon.up || 0 : 0, eq.helm ? eq.helm.base : '', r(eq.helm), r(eq.chest), r(eq.gloves), r(eq.boots), L.s, L.c, L.k, L.h, L.w, eq.chest ? eq.chest.base : '', eq.gloves ? eq.gloves.base : '', eq.boots ? eq.boots.base : '', L.g || 0, L.y || 0, L.hc || 0, u(eq.helm), u(eq.chest), u(eq.gloves), u(eq.boots), eq.wings ? eq.wings.base : '', u(eq.wings), eq.pet ? eq.pet.base : '', x(eq.weapon), x(eq.chest), itemVar(eq.weapon)].join('~');
+}
+export function parseLook(str) {
+  const a = String(str || '').split('~'), n = i => (a[i] === undefined || a[i] === '' ? -1 : +a[i]);
+  return { wb: a[0] || '', wr: n(1), wu: Math.max(0, n(2)), hb: a[3] || '', hr: n(4), cr: n(5), gr: n(6), br: n(7), s: Math.max(0, n(8)), c: Math.max(0, n(9)), k: Math.max(0, n(10)), h: n(11) < 0 ? 2 : n(11), w: n(12) < 0 ? 2 : n(12), cb: a[13] || '', gb: a[14] || '', bb: a[15] || '', g: Math.max(0, n(16)), y: Math.max(0, n(17)), hc: Math.max(0, n(18)), hu: Math.max(0, n(19)), cu: Math.max(0, n(20)), gu: Math.max(0, n(21)), bu: Math.max(0, n(22)), wing: a[23] || '', wingU: Math.max(0, n(24)), pet: a[25] || '', wx: Math.max(0, n(26)), cx: Math.max(0, n(27)), wv: Math.max(0, n(28)) };
+}
+
+export const RACES = {
+  human: { name: 'İnsan', desc: '+%10 XP, +%10 altın bulma', mods: { xp: .10, goldFind: 10 }, scale: [1, 1, 1], skin: 0xc8a07a },
+  elf:   { name: 'Elf', desc: '+%8 kritik, +%10 hareket, -%10 can', mods: { crit: 8, moveSpeed: 10, hpMul: -.10 }, scale: [.92, 1.08, .92], skin: 0xead6b8 },
+  dwarf: { name: 'Cüce', desc: '+%20 can, +25 zırh, +%10 altın, -%5 hareket', mods: { hpMul: .20, armor: 25, goldFind: 10, moveSpeed: -5 }, scale: [1.22, .8, 1.22], skin: 0xb07a58 },
+  orc:   { name: 'Ork', desc: '+%15 hasar, +%2 can çalma', mods: { dmgPct: 15, lifeSteal: 2 }, scale: [1.15, 1.06, 1.15], skin: 0x6b8a4a },
+};
+
+export const CLASSES = {
+  barb:   { tree: ['cleave', 'bash', 'whirl', 'axethrow', 'rend', 'hota', 'p_ruthless', 'p_weapon', 'leap', 'warcry', 'bloodnova', 'p_ironskin', 'quake', 'seismic', 'battlerage', 'p_bloodthirst', 'p_unstop', 'wrath', 'k_bloodrage', 'k_juggernaut'], st: { str: 28, agi: 20, vit: 25, ene: 10 }, prim: 'str',  name: 'Barbar', res: 'Öfke', resColor: '#b3241b', resMax: 100, resRegen: -3, hp: 150, hpLvl: 15, armor: 25, atkSpd: 1.15, speed: 5.4, color: 0x6b4226, accent: 0x9a9a9a, weapon: 'axe', desc: 'Yakın dövüş ustası. Vurdukça öfke biriktirir. %20 daha az hasar alır.', skills: ['cleave', 'leap', 'whirl', 'warcry', 'quake'] },
+  sorc:   { tree: ['firebolt', 'iceshard', 'fireball', 'arcorb', 'chainlight', 'p_power', 'p_mind', 'frostnova', 'teleport', 'manashield', 'icearmor', 'p_flow', 'p_ward', 'meteor', 'lightning', 'blizzard', 'p_haste', 'firestorm', 'k_glass', 'k_arcane'], st: { str: 18, agi: 18, vit: 15, ene: 30 }, prim: 'ene',  name: 'Büyücü', res: 'Mana', resColor: '#2a5bd7', resMax: 130, resRegen: 9, hp: 95, hpLvl: 9, armor: 6, atkSpd: 1.2, speed: 5.2, color: 0x2a2450, accent: 0xd0a040, weapon: 'staff', desc: 'Ateş ve buz ile kalabalıkları siler.', skills: ['firebolt', 'fireball', 'frostnova', 'teleport', 'meteor'] },
+  hunter: { tree: ['arrow', 'quickshot', 'multishot', 'explarrow', 'poisonarrow', 'p_sharp', 'p_marks', 'vault', 'smokescreen', 'shadowstep', 'p_agile', 'trap', 'rain', 'fanknives', 'strafe', 'p_slayer', 'p_lethal', 'arrowstorm', 'k_sniper', 'k_swift'], st: { str: 22, agi: 28, vit: 20, ene: 15 }, prim: 'agi',  name: 'İblis Avcısı', res: 'Odak', resColor: '#c98a1b', resMax: 100, resRegen: 6, hp: 105, hpLvl: 10, armor: 12, atkSpd: 1.45, speed: 5.8, color: 0x2b2b2b, accent: 0x8a1b1b, weapon: 'bow', desc: 'Uzaktan ölüm yağdırır, çevik ve tuzakçı.', skills: ['arrow', 'multishot', 'vault', 'trap', 'rain'] },
+  plague: { tree: ['rotblade', 'plaguestrike', 'cloud', 'bonespear', 'corpse', 'p_rot', 'p_leech', 'shieldbash', 'shroud', 'souldrain', 'p_carapace', 'p_vigor', 'pestilence', 'miasma', 'graspgrave', 'rotaura', 'p_toxic', 'blackplague', 'k_undying', 'k_contagion'], st: { str: 26, agi: 18, vit: 28, ene: 12 }, prim: 'str',  name: 'Veba Şövalyesi', res: 'Veba', resColor: '#4f9a2a', resMax: 100, resRegen: 8, hp: 135, hpLvl: 14, armor: 30, atkSpd: 1.0, speed: 5.0, color: 0x3b4a2a, accent: 0x7aff3a, weapon: 'mace', desc: 'Zehir ve kalkanla çürüten dayanıklı şövalye. %15 daha az hasar alır.', skills: ['rotblade', 'cloud', 'shieldbash', 'shroud', 'pestilence'] },
+};
+
+// type: melee | proj | nova | ground | leap | blink | dash | buff | trap | cloud
+export const SKILLS = {
+  // Barbar
+  cleave:     { basic: 1, name: 'Yarma', icon: '🪓', type: 'melee', range: 2.8, arc: 2.2, dmg: 1.18, gen: 9, unlock: 1, color: 0xff7744, snd: 'swing', desc: 'Önündeki düşmanları yarar. Öfke üretir.' },
+  leap:       { name: 'Sıçrayış', icon: '🦘', type: 'leap', range: 10, radius: 3.2, dmg: 3.13, cd: 7, gen: 15, unlock: 8, color: 0xffaa55, snd: 'slam', stun: .6, desc: 'Hedefe sıçrar, iner ve sersemletir.' },
+  whirl:      { name: 'Girdap', icon: '🌀', type: 'nova', radius: 4.2, dmg: 2.6, cost: 30, cd: 1.5, unlock: 3, color: 0xdddddd, snd: 'whirl', desc: 'Etrafındaki herkese dönerek vurur.' },
+  warcry:     { name: 'Savaş Narası', icon: '📯', type: 'buff', cd: 18, gen: 40, unlock: 8, color: 0xff3300, snd: 'warcry', buff: { dur: 8, dmgPct: 35, armorPct: 30 }, desc: '8 sn +%35 hasar, +%30 zırh, 40 öfke.' },
+  quake:      { name: 'Deprem', icon: '🌋', type: 'nova', radius: 8, dmg: 9, cost: 50, cd: 25, unlock: 15, color: 0xff5500, snd: 'quake', stun: 1.2, desc: 'Yeri yarar: devasa alan hasarı ve sersemletme.' },
+  // Büyücü
+  firebolt:   { basic: 1, name: 'Ateş Oku', icon: '🔥', type: 'proj', speed: 22, dmg: 1.15, gen: 3, unlock: 1, color: 0xff6a1a, snd: 'firebolt', size: .35, desc: 'Hızlı ateş mermisi. Mana yeniler.' },
+  fireball:   { name: 'Ateş Topu', icon: '☄️', type: 'proj', speed: 16, dmg: 0.97, radius: 3, cost: 16, unlock: 3, color: 0xff4400, snd: 'fireball', size: .7, desc: 'Çarpınca patlayan ateş topu.' },
+  frostnova:  { name: 'Buz Novası', icon: '❄️', type: 'nova', radius: 5.5, dmg: 3, cost: 25, cd: 6, unlock: 8, color: 0x88ccff, snd: 'frost', slow: { pct: 55, dur: 3 }, desc: 'Etrafı dondurur ve yavaşlatır.' },
+  teleport:   { name: 'Işınlanma', icon: '✨', type: 'blink', range: 11, cost: 12, cd: 4, unlock: 8, color: 0xaa88ff, snd: 'blink', desc: 'Anında hedef noktaya ışınlan.' },
+  meteor:     { name: 'Meteor', icon: '🌠', type: 'ground', range: 16, radius: 4.5, dmg: 3.2, delay: 1.0, cost: 45, cd: 12, unlock: 15, color: 0xff3300, snd: 'meteor', burn: { dur: 3, pct: .4 }, desc: 'Gökten meteor indirir, yere ateş bırakır.' },
+  // İblis Avcısı
+  arrow:      { basic: 1, name: 'Delici Ok', icon: '🏹', type: 'proj', speed: 30, dmg: 0.81, gen: 6, pierce: 1, unlock: 1, color: 0xffe0a0, snd: 'arrow', size: .25, desc: 'Bir düşmanı delip geçen ok. Odak üretir.' },
+  multishot:  { name: 'Çoklu Atış', icon: '🎯', type: 'proj', speed: 28, dmg: 0.24, count: 5, spread: .55, cost: 20, unlock: 3, color: 0xffd080, snd: 'multishot', size: .25, desc: 'Yelpaze şeklinde 5 ok.' },
+  vault:      { name: 'Takla', icon: '💨', type: 'dash', range: 7, cost: 8, cd: 3, unlock: 8, color: 0xcccccc, snd: 'dash', desc: 'Hızla yuvarlanıp kaç.' },
+  trap:       { name: 'Bomba Tuzağı', icon: '💣', type: 'trap', range: 12, radius: 3.4, dmg: 3, delay: .8, cost: 22, cd: 2.5, unlock: 15, color: 0xff8822, snd: 'trap', desc: 'Kurulup patlayan tuzak.' },
+  rain:       { name: 'Ok Yağmuru', icon: '🌧️', type: 'cloud', range: 16, radius: 5, dmg: 1.41, dur: 4, tick: .5, cost: 40, cd: 15, unlock: 15, color: 0xffd9a0, snd: 'rain', desc: 'Bölgeye 4 sn ok yağdırır.' },
+  // Veba Şövalyesi
+  rotblade:   { basic: 1, name: 'Çürük Kılıç', icon: '🗡️', type: 'melee', range: 2.7, arc: 2.0, dmg: 1.15, gen: 8, unlock: 1, color: 0x88ff44, snd: 'swing', poison: { dur: 3, pct: .3 }, desc: 'Vurur ve zehirler.' },
+  cloud:      { name: 'Veba Bulutu', icon: '☣️', type: 'cloud', range: 13, radius: 3.8, dmg: 0.5, dur: 6, tick: .5, cost: 22, cd: 3, unlock: 3, color: 0x77dd33, snd: 'poison', slow: { pct: 25, dur: 1 }, desc: 'Zehirli bulut: sürekli hasar ve yavaşlatma.' },
+  shieldbash: { name: 'Kalkan Darbesi', icon: '🛡️', type: 'melee', range: 3.2, arc: 1.4, dmg: 7.8, cost: 15, cd: 4, unlock: 8, color: 0xccff88, snd: 'bash', stun: 1.2, desc: 'Ağır darbe, uzun sersemletme.' },
+  shroud:     { name: 'Ölüm Örtüsü', icon: '💀', type: 'buff', cd: 20, unlock: 8, color: 0x55ff33, snd: 'shroud', buff: { dur: 8, armorPct: 50, lifeSteal: 8 }, desc: '8 sn +%50 zırh, +%8 can çalma.' },
+  pestilence: { name: 'Salgın', icon: '🦠', type: 'nova', radius: 8, dmg: 4.2, cost: 45, cd: 22, unlock: 15, color: 0x66ff22, snd: 'pestilence', poison: { dur: 5, pct: 1.2 }, desc: 'Dev zehir dalgası, ağır zehir bırakır.' },
+  // ---- v4: genişletilmiş beceri ağacı (her sınıfa +5 aktif, +5 pasif) ----
+  bash:        { name: 'Ezici Darbe', icon: '🔨', type: 'melee', range: 2.6, arc: 1.2, dmg: 0.92, gen: 7, unlock: 1, basic: 1, color: 0xffcc88, snd: 'bash', stun: .35, desc: 'Tek hedefe ağır darbe, kısa sersemletme. Öfke üretir.' },
+  axethrow:    { name: 'Balta Fırlatma', icon: '🪓', type: 'proj', speed: 20, dmg: 1.48, cost: 14, pierce: 2, unlock: 3, color: 0xddbb99, snd: 'swing', size: .45, desc: 'Düşmanları delip geçen dönen balta.' },
+  seismic:     { name: 'Sismik Dalga', icon: '〽️', type: 'proj', speed: 15, dmg: 0.66, count: 3, spread: .5, pierce: 9, cost: 24, unlock: 15, color: 0xc08a50, snd: 'quake', size: .6, desc: 'Yerde ilerleyen 3 sarsıntı dalgası.' },
+  rend:        { name: 'Parçalama', icon: '🩸', type: 'nova', radius: 3.6, dmg: 0.65, cost: 20, unlock: 3, color: 0xaa1010, snd: 'whirl', poison: { dur: 5, pct: 1.1 }, desc: 'Etrafı parçalar, 5 sn kanama bırakır.' },
+  battlerage:  { name: 'Savaş Hırsı', icon: '😤', type: 'buff', cd: 20, gen: 25, unlock: 15, color: 0xff5522, snd: 'warcry', buff: { dur: 10, atkSpd: 30, dmgPct: 15 }, desc: '10 sn +%30 saldırı hızı, +%15 hasar.' },
+  iceshard:    { name: 'Buz Kıymığı', icon: '🧊', type: 'proj', speed: 24, dmg: 0.61, gen: 3, unlock: 1, basic: 1, color: 0x9ad8ff, snd: 'frost', size: .32, slow: { pct: 30, dur: 1.5 }, desc: 'Yavaşlatan buz mermisi. Mana yeniler.' },
+  lightning:   { name: 'Yıldırım Çarpması', icon: '⚡', type: 'ground', vis: 'bolt', range: 15, radius: 2.6, dmg: 1.31, delay: .15, cost: 18, cd: 1, unlock: 15, color: 0xaaccff, snd: 'blink', stun: .3, desc: 'Hedefe gökten yıldırım indirir.' },
+  blizzard:    { name: 'Kar Fırtınası', icon: '🌨️', type: 'cloud', range: 15, radius: 5, dmg: 0.58, dur: 5, tick: .5, cost: 35, cd: 10, unlock: 15, color: 0xbfe6ff, snd: 'frost', slow: { pct: 50, dur: 1 }, desc: 'Bölgeye 5 sn dondurucu fırtına.' },
+  arcorb:      { name: 'Gizem Küresi', icon: '🔮', type: 'proj', speed: 9, dmg: 1.12, radius: 3.2, cost: 30, unlock: 3, color: 0xc070ff, snd: 'fireball', size: .8, desc: 'Yavaş ama yıkıcı patlayan büyü küresi.' },
+  manashield:  { name: 'Mana Kalkanı', icon: '🛡️', type: 'buff', cd: 22, unlock: 8, color: 0x6a8aff, snd: 'shroud', buff: { dur: 10, armorPct: 70 }, desc: '10 sn +%70 zırh.' },
+  quickshot:   { name: 'Hızlı Atış', icon: '➹', type: 'proj', speed: 32, dmg: 0.73, gen: 5, unlock: 1, basic: 1, color: 0xffeecc, snd: 'arrow', size: .22, desc: 'Çok hızlı ok. Odak üretir.' },
+  explarrow:   { name: 'Patlayan Ok', icon: '💥', type: 'proj', speed: 26, dmg: 1.02, radius: 2.6, cost: 18, unlock: 3, color: 0xff9944, snd: 'arrow', size: .3, desc: 'Çarpınca patlayan ok.' },
+  fanknives:   { name: 'Bıçak Yelpazesi', icon: '🔪', type: 'nova', radius: 3.8, dmg: 4.5, cost: 20, cd: 4, unlock: 15, color: 0xdddddd, snd: 'whirl', slow: { pct: 40, dur: 2 }, desc: 'Etrafa bıçak saçar, yavaşlatır.' },
+  smokescreen: { name: 'Duman Perdesi', icon: '🌫️', type: 'buff', cd: 14, unlock: 8, color: 0x888888, snd: 'shroud', buff: { dur: 4, moveSpeed: 45, armorPct: 50 }, desc: '4 sn +%45 hız, +%50 zırh.' },
+  strafe:      { name: 'Tarama', icon: '🎇', type: 'proj', speed: 28, dmg: 1.86, count: 9, spread: 2.2, cost: 30, cd: 5, unlock: 15, color: 0xffd080, snd: 'multishot', size: .22, desc: 'Geniş açıya 9 ok yağdırır.' },
+  // --- v9.3 yeni beceriler (Diablo 4 kümeleri: çekirdek / savunma / nihai, anahtar pasifler) ---
+  hota:        { name: 'Atalar Çekici', icon: '🔨', type: 'melee', range: 3, arc: 1.3, dmg: 2.0, cost: 35, stun: .5, unlock: 3, color: 0xffaa33, snd: 'slam', desc: 'Tek ağır çekiç darbesi, kısa sersemletme.' },
+  bloodnova:   { name: 'Kan Girdabı', icon: '🩸', type: 'nova', radius: 4.5, dmg: 1.8, cd: 8, heal: .08, unlock: 8, color: 0xcc1010, snd: 'whirl', desc: 'Etrafı yarar, canının %8\'ini geri kazanırsın.' },
+  wrath:       { name: 'Yıkıcı Öfke', icon: '💢', type: 'buff', cd: 50, gen: 50, unlock: 25, ult: 1, color: 0xff2200, snd: 'warcry', buff: { dur: 12, dmgPct: 60, moveSpeed: 25, atkSpd: 25 }, desc: 'NİHAİ: 12 sn +%60 hasar, +%25 hız ve saldırı hızı.' },
+  k_bloodrage: { name: 'Kan Öfkesi', icon: '🔥', type: 'passive', key: 1, unlock: 35, pas: { dmgPct: 30, armorPct: -15 }, desc: 'ANAHTAR: +%30 hasar, -%15 zırh.' },
+  k_juggernaut:{ name: 'Dev Gövde', icon: '🛡️', type: 'passive', key: 1, unlock: 35, pas: { armorPct: 30, hpPct: 20, msPct: -8 }, desc: 'ANAHTAR: +%30 zırh, +%20 can, -%8 hız.' },
+  chainlight:  { name: 'Zincir Şimşek', icon: '⚡', type: 'proj', speed: 26, dmg: 1.4, pierce: 1, cost: 18, unlock: 3, color: 0x9ad0ff, snd: 'bolt', size: .3, desc: 'Düşmanları delip geçen şimşek.' },
+  icearmor:    { name: 'Buz Zırhı', icon: '🧊', type: 'buff', cd: 16, unlock: 8, color: 0x9ad8ff, snd: 'frost', heal: .05, buff: { dur: 8, armorPct: 60 }, desc: '8 sn +%60 zırh, canının %5\'i.' },
+  firestorm:   { name: 'Kıyamet Fırtınası', icon: '☄️', type: 'cloud', range: 14, radius: 6, dmg: 1.6, dur: 6, tick: .5, cost: 40, cd: 45, unlock: 25, ult: 1, color: 0xff5010, snd: 'fireball', desc: 'NİHAİ: geniş alana 6 sn ateş yağdırır.' },
+  k_glass:     { name: 'Cam Top', icon: '🔮', type: 'passive', key: 1, unlock: 35, pas: { dmgPct: 35, hpPct: -15 }, desc: 'ANAHTAR: +%35 hasar, -%15 can.' },
+  k_arcane:    { name: 'Gizem Akışı', icon: '✨', type: 'passive', key: 1, unlock: 35, pas: { cdr: 20, resRegen: 3 }, desc: 'ANAHTAR: %20 bekleme azaltma, +3 kaynak yenilenmesi.' },
+  poisonarrow: { name: 'Zehirli Ok', icon: '🟢', type: 'proj', speed: 28, dmg: 0.7, cost: 14, unlock: 3, color: 0x88ff44, snd: 'arrow', size: .25, poison: { dur: 4, pct: .4 }, desc: 'Zehirleyen ok.' },
+  shadowstep:  { name: 'Gölge Adımı', icon: '👤', type: 'blink', range: 9, cd: 6, unlock: 8, color: 0x8a6aff, snd: 'teleport', buff: { dur: 3, dmgPct: 40 }, desc: 'Gölgeden gölgeye geç, 3 sn +%40 hasar.' },
+  arrowstorm:  { name: 'Ok Fırtınası', icon: '🌪️', type: 'cloud', range: 16, radius: 6, dmg: 1.3, dur: 6, tick: .4, cost: 40, cd: 45, unlock: 25, ult: 1, color: 0xffe0a0, snd: 'rain', desc: 'NİHAİ: geniş alana 6 sn ok fırtınası.' },
+  k_sniper:    { name: 'Keskin Göz', icon: '🎯', type: 'passive', key: 1, unlock: 35, pas: { critDmg: 40, crit: 6, msPct: -5 }, desc: 'ANAHTAR: +%40 kritik hasarı, +%6 kritik, -%5 hız.' },
+  k_swift:     { name: 'Rüzgâr Ayak', icon: '💨', type: 'passive', key: 1, unlock: 35, pas: { msPct: 15, asPct: 20 }, desc: 'ANAHTAR: +%15 hız, +%20 saldırı hızı.' },
+  souldrain:   { name: 'Ruh Emme', icon: '👻', type: 'nova', radius: 4, dmg: 1.6, cd: 7, cost: 15, heal: .1, unlock: 8, color: 0x99ff66, snd: 'poison', desc: 'Etraftan ruh emer, canının %10\'u.' },
+  corpse:      { name: 'Ceset Patlaması', icon: '💥', type: 'ground', vis: 'burst', range: 12, radius: 3.5, dmg: 2.4, delay: .35, cost: 20, cd: 3, unlock: 3, color: 0x88aa22, snd: 'smallboom', desc: 'Hedef noktada çürük et patlatır.' },
+  blackplague: { name: 'Kara Veba', icon: '☠️', type: 'cloud', range: 14, radius: 6.5, dmg: 1.4, dur: 8, tick: .5, cost: 40, cd: 45, unlock: 25, ult: 1, color: 0x4a7a1a, snd: 'poison', slow: { pct: 30, dur: 1 }, desc: 'NİHAİ: 8 sn dev veba bulutu, yavaşlatır.' },
+  k_undying:   { name: 'Ölümsüz', icon: '💚', type: 'passive', key: 1, unlock: 35, pas: { hpPct: 25, lifeSteal: 2 }, desc: 'ANAHTAR: +%25 can, +%2 can çalma.' },
+  k_contagion: { name: 'Bulaşıcı', icon: '🦠', type: 'passive', key: 1, unlock: 35, pas: { dmgPct: 35, armorPct: -10 }, desc: 'ANAHTAR: +%35 hasar, -%10 zırh.' },
+  plaguestrike:{ name: 'Veba Vuruşu', icon: '🧪', type: 'melee', range: 2.8, arc: 1.6, dmg: .57, gen: 8, unlock: 1, basic: 1, color: 0x66ee22, snd: 'swing', poison: { dur: 4, pct: .5 }, desc: 'Ağır zehirli vuruş.' },
+  bonespear:   { name: 'Kemik Mızrak', icon: '🦴', type: 'proj', speed: 26, dmg: 1.45, pierce: 9, cost: 14, unlock: 3, color: 0xeeeedd, snd: 'arrow', size: .35, desc: 'Sıradaki tüm düşmanları delen mızrak.' },
+  miasma:      { name: 'Çürüme Halkası', icon: '🟢', type: 'nova', radius: 5, dmg: 1.69, cost: 20, cd: 5, unlock: 15, color: 0x55cc22, snd: 'poison', poison: { dur: 4, pct: .8 }, desc: 'Etrafa çürüme yayar.' },
+  graspgrave:  { name: 'Mezar Kavrayışı', icon: '🪦', type: 'ground', vis: 'grasp', range: 13, radius: 3.6, dmg: 8.4, delay: .6, cost: 25, cd: 8, unlock: 15, color: 0x9aaa66, snd: 'quake', stun: 1.0, desc: 'Yerden çıkan eller düşmanları sıkar ve tutar.' },
+  rotaura:     { name: 'Çürük Aura', icon: '☠️', type: 'buff', cd: 16, unlock: 15, color: 0x77ff33, snd: 'shroud', buff: { dur: 10, lifeSteal: 5, dmgPct: 20 }, desc: '10 sn +%5 can çalma, +%20 hasar.' },
+  // pasifler (sıra başına)
+  p_ruthless:  { name: 'Acımasızlık', icon: '🎯', type: 'passive', unlock: 3, pas: { crit: 2 }, desc: 'Sıra başına +%2 kritik şansı.' },
+  p_ironskin:  { name: 'Demir Deri', icon: '🧱', type: 'passive', unlock: 8, pas: { armorPct: 6, hpPct: 4 }, desc: 'Sıra başına +%6 zırh, +%4 can.' },
+  p_bloodthirst:{ name: 'Kana Susamışlık', icon: '🩸', type: 'passive', unlock: 15, pas: { lifeSteal: 1 }, desc: 'Sıra başına +%1 can çalma.' },
+  p_weapon:    { name: 'Silah Ustalığı', icon: '⚔️', type: 'passive', unlock: 3, pas: { dmgPct: 5 }, desc: 'Sıra başına +%5 hasar.' },
+  p_unstop:    { name: 'Durdurulamaz', icon: '🐂', type: 'passive', unlock: 15, pas: { msPct: 3, asPct: 4 }, desc: 'Sıra başına +%3 hız, +%4 saldırı hızı.' },
+  p_power:     { name: 'Büyü Kudreti', icon: '📖', type: 'passive', unlock: 3, pas: { dmgPct: 5 }, desc: 'Sıra başına +%5 hasar.' },
+  p_mind:      { name: 'Keskin Zihin', icon: '🧠', type: 'passive', unlock: 3, pas: { crit: 2, critDmg: 6 }, desc: 'Sıra başına +%2 kritik, +%6 kritik hasarı.' },
+  p_flow:      { name: 'Mana Akışı', icon: '💧', type: 'passive', unlock: 8, pas: { resRegen: 1.5 }, desc: 'Sıra başına +1.5 kaynak yenilenmesi.' },
+  p_haste:     { name: 'Çabukluk', icon: '⏳', type: 'passive', unlock: 15, pas: { cdr: 4 }, desc: 'Sıra başına %4 bekleme azaltma.' },
+  p_ward:      { name: 'Koruma Mührü', icon: '🔰', type: 'passive', unlock: 8, pas: { armorPct: 8, hpPct: 5 }, desc: 'Sıra başına +%8 zırh, +%5 can.' },
+  p_sharp:     { name: 'Keskin Nişancı', icon: '👁️', type: 'passive', unlock: 3, pas: { crit: 2 }, desc: 'Sıra başına +%2 kritik şansı.' },
+  p_marks:     { name: 'Usta Okçu', icon: '🏹', type: 'passive', unlock: 3, pas: { dmgPct: 5 }, desc: 'Sıra başına +%5 hasar.' },
+  p_agile:     { name: 'Çeviklik Eğitimi', icon: '🐆', type: 'passive', unlock: 8, pas: { msPct: 3, asPct: 4 }, desc: 'Sıra başına +%3 hız, +%4 saldırı hızı.' },
+  p_slayer:    { name: 'İblis Avcısı', icon: '👹', type: 'passive', unlock: 15, pas: { eliteDmg: 8 }, desc: 'Sıra başına elitlere +%8 hasar.' },
+  p_lethal:    { name: 'Ölümcül', icon: '☠️', type: 'passive', unlock: 15, pas: { critDmg: 10 }, desc: 'Sıra başına +%10 kritik hasarı.' },
+  p_rot:       { name: 'Çürüme Ustası', icon: '🦠', type: 'passive', unlock: 3, pas: { dmgPct: 5 }, desc: 'Sıra başına +%5 hasar.' },
+  p_carapace:  { name: 'Kabuk', icon: '🐢', type: 'passive', unlock: 8, pas: { armorPct: 6, hpPct: 4 }, desc: 'Sıra başına +%6 zırh, +%4 can.' },
+  p_leech:     { name: 'Sülük', icon: '🪱', type: 'passive', unlock: 3, pas: { lifeSteal: 1 }, desc: 'Sıra başına +%1 can çalma.' },
+  p_vigor:     { name: 'Dirilik', icon: '💚', type: 'passive', unlock: 8, pas: { hpRegen: 3 }, desc: 'Sıra başına +3 can yenilenmesi.' },
+  p_toxic:     { name: 'Zehirli Kan', icon: '🧫', type: 'passive', unlock: 15, pas: { critDmg: 10 }, desc: 'Sıra başına +%10 kritik hasarı.' },
+};
+
+export const MONSTERS = {
+  zombie:     { name: 'Çürük Ölü', hp: 42, dmg: 7, speed: 2.3, range: 1.7, cd: 1.4, xp: 12, model: 'zombie', color: 0x56663a, size: 1 },
+  hound:      { name: 'Kül Tazısı', prey: 1, hitrun: 1, hp: 26, dmg: 5, speed: 6.0, range: 1.6, cd: .9, xp: 10, model: 'hound', color: 0x3a2a22, size: .9 },
+  skelarcher: { name: 'İskelet Okçu', hp: 28, dmg: 7, speed: 3.0, range: 13, cd: 1.9, xp: 14, model: 'skeleton', color: 0xd8d0b8, size: 1, proj: { speed: 17, color: 0xeeeedd, size: .2 }, keep: 7 },
+  cultist:    { name: 'Kül Kültisti', support: 'rite', hp: 34, dmg: 10, speed: 3.0, range: 12, cd: 2.4, xp: 16, model: 'cultist', color: 0x4a1010, size: 1, proj: { speed: 11, color: 0xff5522, size: .45, aoe: 1.6 }, keep: 8 },
+  skeleton:   { name: 'İskelet Savaşçı', hp: 48, dmg: 9, speed: 3.4, range: 1.9, cd: 1.2, xp: 14, model: 'skeleton', color: 0xe0d8c0, size: 1.05, armed: true },
+  ghoul:      { name: 'Leş Yiyici', prey: 1, hp: 30, dmg: 6, speed: 5.2, range: 1.6, cd: .8, xp: 12, model: 'zombie', color: 0x7a5a4a, size: .85 },
+  bonepriest: { name: 'Kemik Rahibi', support: 'heal', hp: 40, dmg: 9, speed: 2.8, range: 12, cd: 2.2, xp: 18, model: 'cultist', color: 0xbfb7a0, size: 1.05, proj: { speed: 12, color: 0x99ccff, size: .4, slow: 40 }, keep: 8 },
+  demon:      { name: 'İblis Askeri', hp: 85, dmg: 14, speed: 3.7, range: 2.2, cd: 1.3, xp: 26, model: 'demon', color: 0x7a1a12, size: 1.3 },
+  imp:        { name: 'Ateş Cini', hitrun: 1, hp: 30, dmg: 9, speed: 5.0, range: 10, cd: 1.6, xp: 16, model: 'imp', color: 0xff5a1a, size: .7, proj: { speed: 15, color: 0xffaa22, size: .35 }, keep: 6 },
+  // Yeni yaratıklar (Quaternius CC0 modelleri)
+  orc:        { name: 'Kül Haydudu', hp: 70, dmg: 12, speed: 3.4, range: 2.0, cd: 1.3, xp: 22, model: 'demon', color: 0x4a6a2a, size: 1.15 },
+  orcskull:   { name: 'Kara Şövalye', hp: 95, dmg: 15, speed: 3.6, range: 2.1, cd: 1.2, xp: 30, model: 'demon', color: 0x6a5a3a, size: 1.25 },
+  ninja:      { name: 'Gölge Suikastçı', hitrun: 1, prey: 1, hp: 38, dmg: 12, speed: 6.2, range: 1.8, cd: .9, xp: 20, model: 'zombie', color: 0x202028, size: .95 },
+  tribal:     { name: 'Kan Şamanı', support: 'heal', hp: 44, dmg: 10, speed: 2.9, range: 12, cd: 2.2, xp: 20, model: 'cultist', color: 0x8a5a2a, size: 1.05, proj: { speed: 12, color: 0x66ff88, size: .4 }, keep: 8 },
+  dino:       { name: 'Pul Sürüngen', prey: 1, hp: 52, dmg: 10, speed: 5.4, range: 1.9, cd: 1.0, xp: 20, model: 'hound', color: 0x4a7a3a, size: 1.1 },
+  monkroose:  { name: 'Yaban Canavarı', hp: 80, dmg: 13, speed: 4.2, range: 2.0, cd: 1.3, xp: 24, model: 'demon', color: 0x7a5a3a, size: 1.2 },
+  yeti:       { name: 'Buz Devi', hp: 130, dmg: 18, speed: 2.8, range: 2.4, cd: 1.7, xp: 34, model: 'demon', color: 0xd8e8ff, size: 1.5 },
+  bluedemon:  { name: 'Mavi İblis', hp: 100, dmg: 16, speed: 3.9, range: 2.2, cd: 1.2, xp: 32, model: 'demon', color: 0x2a4a9a, size: 1.35 },
+  ghost:      { name: 'Hortlak', hitrun: 1, hp: 34, dmg: 11, speed: 4.4, range: 1.8, cd: 1.1, xp: 18, model: 'imp', color: 0xbfd8ff, size: 1 },
+  ghostskull: { name: 'Kafatası Hortlağı', hp: 36, dmg: 11, speed: 3.6, range: 11, cd: 1.9, xp: 20, model: 'imp', color: 0xaaccff, size: 1, proj: { speed: 13, color: 0x88aaff, size: .4, slow: 30 }, keep: 7 },
+  dragonling: { name: 'Ejder Yavrusu', hp: 50, dmg: 12, speed: 4.0, range: 10, cd: 1.8, xp: 24, model: 'imp', color: 0xaa3a1a, size: 1.1, proj: { speed: 15, color: 0xff6622, size: .45, aoe: 1.4 }, keep: 6 },
+  golem:      { name: 'Taş Golem', hp: 150, dmg: 16, speed: 2.4, range: 2.2, cd: 1.8, xp: 32, model: 'demon', color: 0x8a8070, size: 1.3 },
+  squidle:    { name: 'Mağara Ahtapotu', hp: 40, dmg: 10, speed: 3.0, range: 11, cd: 2.0, xp: 20, model: 'imp', color: 0x8a4a9a, size: 1, proj: { speed: 11, color: 0x9a5aff, size: .45, slow: 35 }, keep: 7 },
+  bee:        { name: 'Zehir Arısı', hitrun: 1, hp: 24, dmg: 8, speed: 6.4, range: 1.6, cd: .8, xp: 12, model: 'imp', color: 0xe8c040, size: .8 },
+  spikyblob:  { name: 'Dikenli Balçık', hp: 60, dmg: 9, speed: 2.2, range: 1.7, cd: 1.2, xp: 16, model: 'zombie', color: 0x4a8a3a, size: .9 },
+  blobwizard: { name: 'Balçık Büyücü', support: 'rite', hp: 32, dmg: 10, speed: 2.6, range: 11, cd: 2.3, xp: 18, model: 'cultist', color: 0x5a4aaa, size: .9, proj: { speed: 12, color: 0xaa66ff, size: .4 }, keep: 7 },
+  whirl:      { name: 'Rüzgar Cini', hitrun: 1, hp: 28, dmg: 9, speed: 5.6, range: 1.7, cd: .9, xp: 14, model: 'imp', color: 0x9ad8ff, size: .8 },
+  // Bosslar
+  butcher:    { name: 'Kasap Gorvan', boss: true, hp: 1000, dmg: 22, speed: 3.8, range: 2.8, cd: 1.6, xp: 450, model: 'brute', color: 0x6a2a20, size: 2.3, abil: ['charge', 'slam'] },
+  bonequeen:  { name: 'Kemik Kraliçe Ysolde', boss: true, hp: 1400, dmg: 18, speed: 3.0, range: 13, cd: 1.5, xp: 700, model: 'queen', color: 0xe8e0d0, size: 2.1, proj: { speed: 14, color: 0x99ccff, size: .6, aoe: 2 }, keep: 6, abil: ['nova', 'summon', 'volley'] },
+  azgarath:   { name: 'Dehşet Lordu Azgarath', boss: true, hp: 2600, dmg: 30, speed: 3.4, range: 3.2, cd: 1.4, xp: 1400, model: 'lord', color: 0x8a1408, size: 3.2, abil: ['meteor', 'firenova', 'summon', 'charge'] },
+  frostking:  { name: 'Buz Kralı Hrimvald', boss: true, hp: 2000, dmg: 24, speed: 3.0, range: 3.0, cd: 1.5, xp: 1000, model: 'brute', color: 0xbfe0ff, size: 2.8, abil: ['nova', 'slam', 'summon', 'charge'] },
+  mushking:   { name: 'Çürük Mantar Kral', boss: true, hp: 1700, dmg: 20, speed: 2.6, range: 3.0, cd: 1.4, xp: 850, model: 'brute', color: 0x9a4a6a, size: 2.6, proj: { speed: 11, color: 0x88ff44, size: .55, aoe: 2 }, abil: ['volley', 'summon', 'slam'] },
+  ashdragon:  { name: 'Kül Ejderi Vorthax', boss: true, hp: 3400, dmg: 32, speed: 3.6, range: 3.4, cd: 1.4, xp: 1900, model: 'lord', color: 0x5a1a10, size: 3.4, proj: { speed: 16, color: 0xff5511, size: .7, aoe: 2.2 }, abil: ['meteor', 'firenova', 'charge', 'volley', 'summon'] },
+  warlord:    { name: 'Kül Savaş Lordu', boss: true, hp: 900, dmg: 20, speed: 4, range: 2.8, cd: 1.3, xp: 300, model: 'demon', color: 0x3a3a3a, size: 2, abil: ['charge', 'firenova'] },
+};
+
+// Canavar/boss konuşmaları (tepki sistemi)
+export const BARKS = {
+  _: { aggro: ['Taze et!', 'Kokunu aldım!', 'Buraya gel!', 'Hrrr!'], flee: ['Kaçın!', 'Geri çekil!', 'Çok güçlü!'], fear: ['Kardeşim düştü!', 'Bu bir canavar!'], rage: ['Öcünü alacağım!', 'Kan dökülecek!'], kill: ['Bir tane daha!', 'Zayıf!', 'Hah!'], help: ['Yardım edin!', 'Hepiniz gelin!'] },
+  skeleton: { aggro: ['*takırtı*', 'Kemiklerin benim olacak…'], kill: ['Bize katıl…'] }, skelarcher: { aggro: ['*takırtı*', 'Nişan al…'] },
+  zombie: { aggro: ['Beyiiin…', 'Hhhaaa…'], kill: ['Açım…'] }, ghoul: { aggro: ['Leş kokusu!', 'Yemek!'] }, hound: { aggro: ['*hırlama*', '*havlama*'], flee: ['*inleme*'] },
+  cultist: { aggro: ['Kül için!', 'Kurban bulduk!'], help: ['Ayine katılın!'] }, bonepriest: { aggro: ['Ölüm döngüsü sürsün…'], help: ['Kalkın kardeşlerim!'] },
+  orc: { aggro: ['Keseni bırak!', 'Yakalayın onu!'], kill: ['Ceplerine bakın!'] }, orcskull: { aggro: ['Yeminim ölümle bozuldu…', 'Diz çök!'], kill: ['Bir ruh daha.'] }, ninja: { aggro: ['…', 'Gölgelerden geldim.'], flee: ['*duman*'] },
+  yeti: { aggro: ['GRAAAH!', '*kükreme*'] }, golem: { aggro: ['YABANCI… EZ…'], kill: ['TAŞ… KALIR…'] }, ghost: { aggro: ['Huuuu…', 'Soğuk… çok soğuk…'] }, ghostskull: { aggro: ['Ruhunu ver…'] },
+  dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['Bzzzz!'] }, spikyblob: { aggro: ['*vıcık*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
+  demon: { aggro: ['Cehennem seni çağırıyor!', 'Ruhun yanacak!'] }, bluedemon: { aggro: ['Mavi alev seni yakacak!'] }, imp: { aggro: ['Hihihi!', 'Yan bakalım!'] },
+};
+export const BOSS_LINES = {
+  butcher: { intro: 'Taze et! Kasap Gorvan aç!', p70: 'Kancam seni bulacak!', p40: 'KAN! DAHA FAZLA KAN!', kill: 'Bir parça daha!', die: 'Bıçağım… kırıldı…', summon: 'Kalkın leşler!' },
+  bonequeen: { intro: 'Mezarlığıma kim izinsiz girdi?', p70: 'Kemikler, uyanın!', p40: 'Sonsuz kış sizi alsın!', kill: 'Bir kemik daha tahtıma…', die: 'Bu… son değil…', summon: 'Kalkın askerlerim!' },
+  azgarath: { intro: 'Ölümlüler… Cehennem Kapısı\'na hoş geldiniz.', p70: 'Ateşimi hissedin!', p40: 'GERÇEK GÜCÜMÜ GÖRÜN!', kill: 'Ruhun artık benim.', die: 'Ben… geri… döneceğim…', summon: 'Lejyonum, gel!' },
+  frostking: { intro: 'Buzlarım bin yıldır erimedi.', p70: 'Kar fırtınası başlasın!', p40: 'DONUN VE PARÇALANIN!', kill: 'Bir heykel daha.', die: 'Bahar… geliyor…', summon: 'Buz muhafızları!' },
+  mushking: { intro: 'Sporlarım her yerde… nefes al bakalım.', p70: 'Çürüyün güzelce!', p40: 'BATAKLIK BENİM!', kill: 'Gübre oldun.', die: 'Spo… rlar…', summon: 'Çocuklarım, büyüyün!' },
+  ashdragon: { intro: 'KÜÇÜK ÖLÜMLÜLER… YUVAMA GELDİNİZ.', p70: 'Kül olun!', p40: 'GÖKYÜZÜ YANACAK!', kill: 'Bir kemirgen daha.', die: 'Kül… küle…', summon: 'Yavrularım, avlanın!' },
+  warlord: { intro: 'Bu topraklar benim!', p70: 'Askerlerim, saldırın!', p40: 'Öfkemi tadın!', kill: 'Zayıf!', die: 'Kül… geri… döner…', summon: 'Gelin!' },
+};
+
+export const ELITE_AFFIX = {
+  fast:    { name: 'Hızlı' },
+  burning: { name: 'Ateşli' },
+  giant:   { name: 'Dev' },
+  vampire: { name: 'Vampirik' },
+  frozen:  { name: 'Buzlu' },
+  shield:  { name: 'Kalkanlı' },
+};
+
+export const ZONES = {
+  ds:    { name: 'Şeytan Meydanı', type: 'dungeon', arena: 1, w: 34, h: 34, pool: ['demon', 'imp', 'bluedemon', 'orcskull', 'cultist', 'hound', 'ninja'], boss: 'warlord', minLvl: 8, req: 8, music: 'hell', theme: 2, hidden: 1 },
+  town:  { name: 'Son Kervan', type: 'town', w: 26, h: 26, safe: true, music: 'town' },
+  wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal'], minLvl: 1, music: 'wild' },
+  d1:    { name: 'Çürük Mahzen', type: 'dungeon', w: 50, h: 50, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'ghost'], boss: 'butcher', minLvl: 3, req: 1, music: 'dungeon', theme: 0 },
+  d5:    { name: 'Çürümüş Bataklık', type: 'dungeon', w: 56, h: 56, pool: ['spikyblob', 'blobwizard', 'dino', 'bee', 'tribal', 'monkroose'], boss: 'mushking', minLvl: 5, req: 3, music: 'dungeon', theme: 4 },
+  d2:    { name: 'Kemik Katakombu', type: 'dungeon', w: 54, h: 54, pool: ['skeleton', 'skelarcher', 'bonepriest', 'ghoul', 'ghostskull', 'ninja'], boss: 'bonequeen', minLvl: 7, req: 5, music: 'dungeon', theme: 1 },
+  d4:    { name: 'Donmuş Mağaralar', type: 'dungeon', w: 56, h: 56, pool: ['yeti', 'golem', 'ghost', 'ghostskull', 'squidle'], boss: 'frostking', minLvl: 9, req: 8, music: 'dungeon', theme: 3 },
+  d3:    { name: 'Cehennem Kapısı', type: 'dungeon', w: 58, h: 58, pool: ['demon', 'imp', 'cultist', 'hound', 'bluedemon', 'orcskull'], boss: 'azgarath', minLvl: 12, req: 10, music: 'hell', theme: 2 },
+  rift:  { name: 'Kırık Diyar', type: 'dungeon', rift: 1, w: 54, h: 54, pool: ['zombie', 'ghoul', 'skelarcher', 'skeleton', 'bonepriest', 'cultist', 'demon', 'imp', 'orcskull', 'bluedemon', 'yeti', 'golem', 'ghost', 'ghostskull', 'dragonling', 'ninja', 'dino', 'spikyblob', 'blobwizard', 'tribal', 'monkroose', 'hound'], minLvl: 10, req: 10, music: 'hell', theme: 2, hidden: 1 },
+  d6:    { name: 'Ejder Yuvası', type: 'dungeon', w: 62, h: 62, pool: ['dragonling', 'orcskull', 'bluedemon', 'ninja', 'imp', 'orc'], boss: 'ashdragon', minLvl: 16, req: 14, music: 'hell', theme: 5 },
+};
+
+export const RARITY = [
+  { name: 'Sıradan', color: '#c8c8c8' },
+  { name: 'Büyülü', color: '#6b8cff' },
+  { name: 'Nadir', color: '#ffe14a' },
+  { name: 'Efsanevi', color: '#ff8a1a' },
+  { name: 'Eşsiz', color: '#d8b77a' },
+];
+
+export const SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring1', 'ring2', 'wings', 'pet'];
+export const SLOT_NAME = { weapon: 'Silah', helm: 'Kask', chest: 'Zırh', gloves: 'Eldiven', boots: 'Çizme', amulet: 'Kolye', ring1: 'Yüzük', ring2: 'Yüzük', ring: 'Yüzük', wings: 'Kanat', pet: 'Yoldaş' };
+export const BASES = {
+  weapon: ['Kılıç', 'Savaş Baltası', 'Asa', 'Yay', 'Topuz', 'Hançer', 'Tırpan'],
+  helm: ['Miğfer', 'Başlık', 'Kemik Taç', 'Kukuleta'],
+  chest: ['Zırh', 'Cübbe', 'Zincir Zırh', 'Plaka Zırh'],
+  gloves: ['Eldiven', 'Pençe', 'Demir Eldiven'],
+  boots: ['Çizme', 'Sandalet', 'Demir Çizme'],
+  amulet: ['Kolye', 'Muska', 'Tılsım'],
+  ring: ['Yüzük', 'Mühür', 'Halka'],
+};
+
+// v: (ilvl) => [min,max]
+export const AFFIXES = {
+  hp:        { n: '+{v} Can', r: l => [10 + l * 3, 20 + l * 7], int: 1 },
+  dmgPct:    { n: '+%{v} Hasar', r: l => [5 + l * .2, 12 + l * .5], int: 1 },
+  crit:      { n: '+%{v} Kritik Şansı', r: l => [2, 4 + l * .1], int: 0 },
+  critDmg:   { n: '+%{v} Kritik Hasarı', r: l => [10, 25 + l * .8], int: 1 },
+  atkSpd:    { n: '+%{v} Saldırı Hızı', r: l => [4, 9 + l * .15], int: 0 },
+  armor:     { n: '+{v} Zırh', r: l => [5 + l * 1.2, 12 + l * 3], int: 1 },
+  moveSpeed: { n: '+%{v} Hareket Hızı', r: () => [4, 12], int: 1, slots: ['boots', 'amulet'] },
+  resRegen:  { n: '+{v} Kaynak Yenilenmesi/sn', r: l => [1, 2 + l * .08], int: 0 },
+  lifeOnHit: { n: '+{v} Vuruşta Can', r: l => [1 + l * .3, 3 + l * .8], int: 1 },
+  hpRegen:   { n: '+{v} Can Yenilenmesi/sn', r: l => [1 + l * .2, 3 + l * .6], int: 0 },
+  cdr:       { n: '-%{v} Bekleme Süresi', r: () => [3, 10], int: 1 },
+  goldFind:  { n: '+%{v} Altın Bulma', r: () => [10, 35], int: 1 },
+  magicFind: { n: '+%{v} Büyülü Eşya Bulma', r: () => [8, 25], int: 1 },
+  lifeSteal: { n: '+%{v} Can Çalma', r: () => [1, 3], int: 0, slots: ['weapon', 'ring', 'amulet'] },
+  allSkills: { n: '+{v} Tüm Beceri Seviyesi', r: () => [1, 2], int: 1, slots: ['amulet', 'helm', 'weapon'] },
+  eliteDmg:  { n: '+%{v} Elit/Boss Hasarı', r: l => [8, 20 + l * .4], int: 1 },
+};
+
+export const LEGENDS = {
+  flametrail:  { n: 'Alev İzi', d: 'Vuruşların %15 şansla patlama yaratır (%120 hasar).' },
+  vampfang:    { n: 'Vampir Dişi', d: '+%4 can çalma.' },
+  stormcall:   { n: 'Fırtına Çağıran', d: 'Her 8. vuruşta yakındaki düşmana yıldırım (%350).' },
+  giantslayer: { n: 'Dev Katili', d: 'Elit ve bosslara +%45 hasar.' },
+  splitshot:   { n: 'Bölünen Atış', d: 'Mermi becerileri +2 mermi atar.' },
+  frostheart:  { n: 'Buz Kalbi', d: 'Saldırıların düşmanı %30 yavaşlatır.' },
+  bloodlust:   { n: 'Kan Hırsı', d: 'Öldürünce %6 can kazan.' },
+  speeddemon:  { n: 'Hız Şeytanı', d: 'Öldürünce 4 sn +%30 saldırı, +%20 hareket hızı.' },
+  soulshield:  { n: 'Ruh Kalkanı', d: 'Canın %50 altındayken %25 daha az hasar al.' },
+  goldpurse:   { n: 'Altın Kesesi', d: '+%100 altın bulma.' },
+  corpseboom:  { n: 'Patlayan Cesetler', d: 'Ölen düşmanlar patlar (%150, 3 m).' },
+  endless:     { n: 'Bitmeyen Güç', d: 'Bekleme süreleri %25 kısalır.' },
+  berserker:   { n: 'Çılgın Öfke', d: 'Canın %40 altındayken +%50 hasar.' },
+  echo:        { n: 'Yankı', d: 'Becerilerin %20 şansla bedava olur.' },
+};
+
+export const UNIQUES = [
+  { name: 'Kül Kralının Tacı', slot: 'helm', aff: { allSkills: 2, hp: 1, crit: 1 }, leg: 'endless' },
+  { name: 'Ejder Dişi', slot: 'weapon', base: 'Kılıç', aff: { dmgPct: 1, critDmg: 1, atkSpd: 1 }, leg: 'flametrail' },
+  { name: 'Ölüm Fısıltısı', slot: 'weapon', base: 'Yay', aff: { crit: 1, critDmg: 1, dmgPct: 1 }, leg: 'splitshot' },
+  { name: 'Kanlı Ay Yüzüğü', slot: 'ring', aff: { lifeSteal: 1, dmgPct: 1, crit: 1 }, leg: 'vampfang' },
+  { name: 'Sonsuz Kervan Çizmeleri', slot: 'boots', aff: { moveSpeed: 1, hp: 1, goldFind: 1 }, leg: 'speeddemon' },
+  { name: 'Yıldırım Muskası', slot: 'amulet', aff: { allSkills: 1, atkSpd: 1, cdr: 1 }, leg: 'stormcall' },
+  { name: 'Veba Kalbi Zırhı', slot: 'chest', aff: { armor: 1, hp: 1, hpRegen: 1 }, leg: 'soulshield' },
+  { name: 'Dev Avcısı Eldivenleri', slot: 'gloves', aff: { eliteDmg: 1, atkSpd: 1, critDmg: 1 }, leg: 'giantslayer' },
+];
+
+const RARE_A = ['Kan', 'Kül', 'Gölge', 'Ölüm', 'Kemik', 'Fırtına', 'Kıyamet', 'Lanet', 'Ruh', 'Demir', 'Ateş', 'Kuzgun'];
+const RARE_B = ['Fısıltısı', 'Yemini', 'Laneti', 'Çığlığı', 'Dişi', 'Hükmü', 'Pençesi', 'Kaderi', 'Gözü', 'Mührü', 'Şarkısı', 'Gazabı'];
+
+// ---------- yardımcılar ----------
+export function xpFor(lvl) { return Math.floor(120 * Math.pow(lvl, 1.75)); }
+export function rnd(a, b) { return a + Math.random() * (b - a); }
+export function pick(a) { return a[(Math.random() * a.length) | 0]; }
+export function skillRankBonus(rank) { return 1 + (rank - 1) * .13; }
+export const SKILL_MAX = 10;
+export function barOf(inv, cls) { const b = inv && inv.bar; return b && b.length === 5 ? b : CLASSES[cls].skills; }
+
+let _iid = 1;
+export function itemId() { return (Date.now() % 1e9) * 100 + (_iid++ % 100); }
+
+function rollAffix(k, ilvl, mul = 1) {
+  const a = AFFIXES[k]; const [mn, mx] = a.r(ilvl); let v = rnd(mn, mx) * mul;
+  return a.int ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
+}
+function affixPoolFor(slot) {
+  const s = slot === 'ring1' || slot === 'ring2' ? 'ring' : slot;
+  return Object.keys(AFFIXES).filter(k => !AFFIXES[k].slots || AFFIXES[k].slots.includes(s));
+}
+
+// ================= MU tarzı sistemler =================
+export const STAT_NAME = { str: 'Güç', agi: 'Çeviklik', vit: 'Dayanıklılık', ene: 'Zeka' };
+export const STAT_DESC = { str: 'Yakın dövüş hasarı', agi: 'Savunma, saldırı hızı, okçu hasarı', vit: 'Can', ene: 'Büyü hasarı ve kaynak' };
+export const JEWELS = {
+  bless: { n: 'Kutsama Mücevheri', c: '#7fd4ff', hex: 0x7fd4ff, rate: 1 / 95, d: 'Eşyayı +6\'ya kadar yükseltir (%100)' },
+  soul: { n: 'Ruh Mücevheri', c: '#ffd25a', hex: 0xffd25a, rate: 1 / 140, d: 'Eşyayı +7 ~ +9 yükseltir (şanslı)' },
+  chaos: { n: 'Kaos Mücevheri', c: '#ff7a3a', hex: 0xff7a3a, rate: 1 / 120, d: 'Kaos Makinesi birleşimleri: +10 ~ +15, kanatlar' },
+  life: { n: 'Yaşam Mücevheri', c: '#ff5a9a', hex: 0xff5a9a, rate: 1 / 230, d: 'Ek seçenek ekler (+4 … +16)' },
+  rift: { n: 'Diyar Taşı', c: '#d040ff', hex: 0xd040ff, rate: 1 / 380, d: 'Kırık Diyar açar (Yol Taşı). Bosslardan, elitlerden ve Lanet Olayından düşer' },
+  creation: { n: 'Yaratılış Mücevheri', c: '#c07aff', hex: 0xc07aff, rate: 1 / 420, d: '2. ve 3. seviye kanat yapımı' },
+};
+// +seviye çarpanı (MU gibi +10 sonrası büyük sıçrama)
+export const UP_MUL = [1, 1.07, 1.14, 1.22, 1.3, 1.39, 1.49, 1.61, 1.74, 1.89, 2.08, 2.3, 2.55, 2.85, 3.2, 3.6];
+export const MAX_UP = 15;
+/** bir sonraki +seviye için gereken: { j: mücevher, n: adet, ch: başarı %, where: 'jewel'|'chaos', fail: başarısızlıkta yeni seviye } */
+export function upRule(it) {
+  const u = it.up || 0; if (u >= MAX_UP) return null;
+  if (u < 6) return { j: 'bless', n: 1, ch: 100, where: 'jewel', fail: u };
+  if (u < 9) return { j: 'soul', n: 1, ch: Math.min(100, [75, 65, 55][u - 6] + (it.luck ? 25 : 0)), where: 'jewel', fail: u - 1 };
+  return { j: 'chaos', n: 1, extra: { bless: u - 7, soul: u - 7 }, gold: 20000 * (u - 7) ** 2, ch: [62, 56, 50, 44, 38, 32][u - 9] + (it.luck ? 15 : 0), where: 'chaos', fail: 7 };
+}
+// Demirci: altınla +1~+9 (mücevherle yükseltmeye ek yol). Başarısızlıkta şans birikir (+%5), Kutsama Mücevheri düşüşü önler.
+export const SMITH_CH = [100, 100, 100, 90, 80, 70, 55, 45, 35];
+export function smithRule(it) {
+  const u = it.up || 0; if (u >= SMITH_CH.length) return null;
+  const gold = Math.round((250 + (it.ilvl || 1) * 55) * (1 + (it.rarity || 0) * .3) * (it.exc ? 2 : 1) * 1.65 ** u);
+  const bonus = Math.min(30, (it.fails || 0) * 5), ch = Math.min(100, SMITH_CH[u] + (it.luck ? 15 : 0) + bonus);
+  return { gold, ch, bonus, drop: u >= 6, fail: u >= 6 ? u - 1 : u };
+}
+export const LIFE_MAX = 4; // ek seçenek seviyesi (her biri +4)
+// Mükemmel (yeşil) seçenekler
+export const EXC = {
+  weapon: [['excRate', 'Mükemmel vuruş şansı +%10', 10], ['excDmgLvl', 'Hasar +Seviye/20', 1], ['excDmgPct', 'Hasar +%2', 2], ['excAtk', 'Saldırı hızı +%7', 7], ['excLifeKill', 'Öldürünce can +%12', 12], ['excResKill', 'Öldürünce kaynak +10', 10]],
+  armor: [['excHp', 'Maksimum can +%4', 4], ['excRes', 'Maksimum kaynak +%4', 4], ['excRed', 'Hasar azaltma +%4', 4], ['excRefl', 'Hasar yansıtma +%5', 5], ['excDef', 'Savunma başarısı +%10', 10], ['excGold', 'Altın bulma +%30', 30]],
+};
+export const EXC_COLOR = '#3cff6a';
+// Kanatlar (Kaos Makinesi ile yapılır) — tip: feather | membrane | fairy
+export const WINGS = {
+  'Melek Kanatları': { tier: 1, type: 'feather', c: 0xf4f0e8, glow: 0xffffff }, 'Şeytan Kanatları': { tier: 1, type: 'membrane', c: 0x2a1a1a, glow: 0xff3010 }, 'Peri Kanatları': { tier: 1, type: 'fairy', c: 0x9affd0, glow: 0x6affb0 },
+  'Ruh Kanatları': { tier: 2, type: 'feather', c: 0x9ac8ff, glow: 0x5aa0ff }, 'Ejder Kanatları': { tier: 2, type: 'membrane', c: 0x6a1a10, glow: 0xff6a20 }, 'Gölge Kanatları': { tier: 2, type: 'feather', c: 0x1a1420, glow: 0xa040ff },
+  'Fırtına Kanatları': { tier: 3, type: 'feather', c: 0xffe8a0, glow: 0xffc040 }, 'Kıyamet Kanatları': { tier: 3, type: 'membrane', c: 0x200606, glow: 0xff2000 }, 'Işık Kanatları': { tier: 3, type: 'fairy', c: 0xe0f8ff, glow: 0x80e0ff },
+};
+export const WING_STAT = [null, { dmg: 12, abs: 12, hp: 40 }, { dmg: 32, abs: 25, hp: 120 }, { dmg: 39, abs: 30, hp: 250 }];
+export const WING_RECIPE = [null,
+  { need: 'item4', chaos: 1, bless: 2, soul: 2, gold: 10000, ch: 60 },
+  { need: 'wing1', chaos: 1, creation: 1, bless: 5, soul: 5, gold: 150000, ch: 55 },
+  { need: 'wing2', chaos: 2, creation: 2, bless: 10, soul: 10, life: 1, gold: 800000, ch: 45 }];
+export const PETS = { 'Koruyucu Melek': { abs: 20, hp: 50, price: 60000, kind: 'angel', d: 'Alınan hasarın %20\'sini emer, +50 can' }, 'Küçük Şeytan': { dmg: 30, price: 180000, kind: 'satan', d: 'Hasar +%30' } };
+export function makeWing(name, ilvl) { const w = WINGS[name]; return { id: itemId(), slot: 'wings', base: name, name, ilvl, rarity: w.tier + 1, up: 0, opt: 0, aff: [], tier: w.tier }; }
+export function makePet(name) { return { id: itemId(), slot: 'pet', base: name, name, ilvl: 1, rarity: 2, up: 0, aff: [] }; }
+export function addExc(it, n) {
+  const pool = (it.slot === 'weapon' ? EXC.weapon : ['helm', 'chest', 'gloves', 'boots'].includes(it.slot) ? EXC.armor : [...EXC.armor.slice(0, 2), ...EXC.weapon.slice(2, 4)]).slice().sort(() => Math.random() - .5);
+  it.exc = pool.slice(0, n).map(e => e[0]); it.name = 'Mükemmel ' + (it.rarity === 0 ? it.base : it.name.replace(/^Büyülü /, '')); return it;
+}
+export const EXC_INFO = Object.fromEntries([...EXC.weapon, ...EXC.armor].map(e => [e[0], { n: e[1], v: e[2] }]));
+// MU: eşya gereksinimleri (Güç / Çeviklik / Zeka) ve ek seçenekler (+Şans, +Beceri)
+const REQ_STR = ['Kılıç', 'Savaş Baltası', 'Topuz', 'Tırpan', 'Miğfer', 'Kemik Taç', 'Zırh', 'Zincir Zırh', 'Plaka Zırh', 'Demir Eldiven', 'Pençe', 'Demir Çizme'], REQ_AGI = ['Hançer', 'Yay', 'Kukuleta', 'Eldiven', 'Çizme'], REQ_ENE = ['Asa', 'Başlık', 'Cübbe', 'Sandalet'];
+export function itemReq(it) { if (!it || ['amulet', 'ring', 'wings', 'pet'].includes(it.slot)) return null; const v = Math.round(14 + it.ilvl * 1.9 * (it.slot === 'weapon' ? 1 : .8));
+  return REQ_STR.includes(it.base) ? { str: v } : REQ_AGI.includes(it.base) ? { agi: v } : REQ_ENE.includes(it.base) ? { ene: v } : null; }
+export function reqOk(it, st) { const r = itemReq(it); if (!r || !st) return true; return Object.entries(r).every(([k, v]) => (st[k] || 0) >= v); }
+export function itemTitle(it) { return (it.name || it.base) + (it.up ? ' +' + it.up : ''); }
+
+// rarity: 0-4
+export function genItem(ilvl, rarity, slot) {
+  slot = slot || pick(['weapon', 'weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring']);
+  const it = { id: itemId(), slot, ilvl, rarity, up: 0, aff: [] };
+  if (rarity === 4) {
+    const u = pick(UNIQUES.filter(u => u.slot === slot).length ? UNIQUES.filter(u => u.slot === slot) : UNIQUES);
+    it.slot = u.slot; it.name = u.name; it.base = u.base || pick(BASES[u.slot]); it.leg = u.leg;
+    for (const k in u.aff) it.aff.push({ k, v: rollAffix(k, ilvl, 1.3) });
+  } else {
+    it.base = pick(BASES[slot]);
+    const n = [0, 1 + (Math.random() < .5 ? 1 : 0), 3 + (Math.random() < .4 ? 1 : 0), 4][rarity];
+    const pool = affixPoolFor(slot).sort(() => Math.random() - .5);
+    for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1) });
+    if (rarity === 3) it.leg = pick(Object.keys(LEGENDS));
+    if (rarity === 0) it.name = it.base;
+    else if (rarity === 1) it.name = 'Büyülü ' + it.base;
+    else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);
+    else it.name = LEGENDS[it.leg].n + ' ' + it.base;
+  }
+  if (['weapon', 'helm', 'chest', 'gloves', 'boots'].includes(it.slot)) { if (Math.random() < .22) it.luck = 1; if (it.slot === 'weapon' && Math.random() < .3) it.skill = 1; }
+  const qm = [1, 1.1, 1.25, 1.45, 1.6][rarity];
+  if (it.slot === 'weapon') { const b = (6 + ilvl * 2.4) * qm; it.dmg = [Math.round(b * .75), Math.round(b * 1.3)]; }
+  else if (['helm', 'chest', 'gloves', 'boots'].includes(it.slot)) {
+    const f = { helm: .8, chest: 1.4, gloves: .6, boots: .6 }[it.slot]; it.armor = Math.round((5 + ilvl * 1.8) * f * qm);
+  }
+  return it;
+}
+export function upMul(it) { return UP_MUL[Math.min(MAX_UP, it.up || 0)]; }
+export function itemValue(it) { return Math.round((it.set ? 2.5 : 1) * 6 * it.ilvl * (1 + it.rarity * it.rarity) * (1 + (it.up || 0) * .3) * (it.exc ? 3 : 1) * (it.slot === 'wings' ? 20 : 1)); }
+export function upgradeCost(it) { return Math.round(80 * it.ilvl * ((it.up || 0) + 1) * (1 + it.rarity)); }
+export function gambleCost(lvl) { return 250 + lvl * 70; }
+export function affixText(a) { const s = AFFIXES[a.k].n; return s.replace('{v}', a.v); }
+
+export function rollRarity(mf, tier = 0, boss = false) {
+  const m = 1 + mf / 100 + tier * .12;
+  const r = Math.random();
+  if (r < .004 * m * (boss ? 6 : 1)) return 4;
+  if (r < .02 * m * (boss ? 6 : 1)) return 3;
+  if (r < .12 * m * (boss ? 2.5 : 1)) return 2;
+  if (r < .42 * m) return 1;
+  return 0;
+}
+
+// ---------- karakter istatistikleri ----------
+export function computeStats(ch) {
+  const C = CLASSES[ch.cls], R = RACES[ch.race];
+  const s = {
+    maxHp: C.hp + C.hpLvl * (ch.lvl - 1), maxRes: C.resMax, resRegen: C.resRegen, armor: C.armor + ch.lvl * 2,
+    dmg: [6 + ch.lvl * 1.2, 10 + ch.lvl * 1.6], dmgPct: 0, crit: 5, critDmg: 50, atkSpd: C.atkSpd, moveSpeed: C.speed,
+    lifeOnHit: 0, hpRegen: 1 + ch.lvl * .2, cdr: 0, goldFind: 0, magicFind: 0, lifeSteal: 0, allSkills: 0, eliteDmg: 0, legs: {},
+  };
+  let hpMul = 1, msPct = 0, asPct = 0;
+  const rm = R.mods;
+  if (rm.hpMul) hpMul += rm.hpMul; if (rm.crit) s.crit += rm.crit; if (rm.moveSpeed) msPct += rm.moveSpeed;
+  if (rm.armor) s.armor += rm.armor; if (rm.goldFind) s.goldFind += rm.goldFind; if (rm.dmgPct) s.dmgPct += rm.dmgPct; if (rm.lifeSteal) s.lifeSteal += rm.lifeSteal;
+  const para = ch.para || 0; s.dmgPct += para; s.maxHp += para * 6;
+  // MU istatistikleri: Güç / Çeviklik / Dayanıklılık / Enerji
+  const st = ch.st || C.st, prim = C.prim; s.st = st; s.absorb = 0; s.dmgRed = 0; s.refl = 0; s.dodge = 0; s.excRate = 0; s.lifeKill = 0; s.resKill = 0; let resPct = 0;
+  s.maxHp += (st.vit - C.st.vit) * (C.hpLvl / 5 + 1.2); s.armor += (st.agi - C.st.agi) * .35; asPct += (st.agi - C.st.agi) * .06; s.maxRes += (st.ene - C.st.ene) * (prim === 'ene' ? .9 : .3);
+  const pv = st[prim] - C.st[prim]; s.statDmg = pv * .32; s.dmgPct += pv * .12; if (prim !== 'str') s.dmgPct += (st.str - C.st.str) * .03;
+  for (const sl of SLOTS) {
+    const it = ch.eq && ch.eq[sl]; if (!it) continue; const um = upMul(it);
+    if (it.dmg) s.dmg = [it.dmg[0] * um + ch.lvl * .4 + (it.opt || 0) * 4, it.dmg[1] * um + ch.lvl * .6 + (it.opt || 0) * 4];
+    if (it.armor) s.armor += it.armor * um + (it.opt || 0) * 4;
+    if (it.slot === 'wings') { const W = WING_STAT[it.tier || 1]; s.dmgPct += W.dmg + (it.up || 0) * 2; s.absorb += W.abs + (it.up || 0); s.maxHp += W.hp + (it.opt || 0) * 25; }
+    if (it.slot === 'pet') { const P = PETS[it.base]; if (P) { s.absorb += P.abs || 0; s.maxHp += P.hp || 0; s.dmgPct += P.dmg || 0; } }
+    if (it.exc) for (const k of it.exc) { const v = EXC_INFO[k].v;
+      if (k === 'excRate') s.excRate += v; else if (k === 'excDmgLvl') s.statDmg += ch.lvl / 20 * 4; else if (k === 'excDmgPct') s.dmgPct += v; else if (k === 'excAtk') asPct += v; else if (k === 'excLifeKill') s.lifeKill += v; else if (k === 'excResKill') s.resKill += v;
+      else if (k === 'excHp') hpMul += v / 100; else if (k === 'excRes') resPct += v; else if (k === 'excRed') s.dmgRed += v; else if (k === 'excRefl') s.refl += v; else if (k === 'excDef') s.dodge += v; else if (k === 'excGold') s.goldFind += v; }
+    for (const a of it.aff) {
+      const v = a.v * um;
+      if (a.k === 'hp') s.maxHp += v; else if (a.k === 'moveSpeed') msPct += v; else if (a.k === 'atkSpd') asPct += v; else s[a.k] += v;
+    }
+    if (it.luck) s.crit += 5; if (it.skill) s.dmgPct += 10;
+    if (it.leg) s.legs[it.leg] = 1;
+  }
+  // set bonusları
+  let armorPas = 0;
+  for (const [k, n] of Object.entries(setCounts(ch.eq))) { const S = SETS[k]; if (!S) continue; for (const need of [2, 3, 5]) if (n >= need) for (const [a, v] of Object.entries(S.b[need])) {
+    if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else s[a] += v; } }
+  // pasif beceriler
+  for (const k in (ch.skills || {})) { const sk = SKILLS[k], r = ch.skills[k]; if (!sk || sk.type !== 'passive' || !r) continue; for (const [a, v] of Object.entries(sk.pas)) {
+    if (a === 'hpPct') hpMul += v * r / 100; else if (a === 'msPct') msPct += v * r; else if (a === 'asPct') asPct += v * r; else if (a === 'armorPct') armorPas += v * r; else s[a] += v * r; } }
+  s.armor *= 1 + armorPas / 100;
+  if (s.legs.vampfang) s.lifeSteal += 4; if (s.legs.goldpurse) s.goldFind += 100; if (s.legs.endless) s.cdr += 25;
+  s.maxHp = Math.round(s.maxHp * hpMul); s.armor = Math.round(s.armor);
+  s.moveSpeed = C.speed * (1 + msPct / 100); s.atkSpd = C.atkSpd * (1 + asPct / 100);
+  s.cdr = Math.min(60, s.cdr); s.crit = Math.min(75, s.crit);
+  s.dmg = [Math.round(s.dmg[0] + s.statDmg), Math.round(s.dmg[1] + s.statDmg)]; s.maxRes = Math.round(s.maxRes * (1 + resPct / 100)); s.absorb = Math.min(60, s.absorb); s.dodge = Math.min(40, s.dodge); s.dmgRed = Math.min(30, s.dmgRed) + ({ barb: 20, plague: 15, hunter: 5 }[ch.cls] || 0); /* D4 gibi: yakın dövüşçüler doğuştan dayanıklı */
+  s.power = Math.round(((s.dmg[0] + s.dmg[1]) / 2) * (1 + s.dmgPct / 100) * (1 + s.crit / 100 * s.critDmg / 100) * s.atkSpd);
+  return s;
+}
+export function dmgReduction(armor, lvl) { return armor / (armor + 40 + lvl * 25); }
+// Canavar canı oyuncu hasarıyla birlikte büyür: sıradan canavar ≈3-5 vuruş, güçlü ≈6-10, elit ≈15+ (MU / Grim Dawn hissi)
+export function monsterLevelScale(lvl) { const l = lvl - 1; return { hp: 1.6 * (1 + l * .25 + l * l * .012) * Math.min(1, .6 + l * .045), dmg: 1 + l * .2 }; }
+
+// Kırık Diyar (Grim Dawn: Shattered Realm / D3: Rift) — sonsuz seviye, süre, bekçi boss
+export const RIFT_BOSSES = ['butcher', 'bonequeen', 'azgarath', 'frostking', 'mushking', 'ashdragon', 'warlord'];
+export const RIFT_TIME = 600;
+export const riftStoneCost = lvl => Math.round(1500 + lvl * lvl * 12);
+
+// MU Online "Antik" set eşyaları — Grim Dawn set bonusları (2/3/5 parça)
+export const SET_COLOR = '#3cdc8c';
+export const SETS = {
+  gorvan: { n: 'Gorvan\'ın Öfkesi', b: { 2: { dmgPct: 15 }, 3: { critDmg: 40, lifeSteal: 3 }, 5: { asPct: 25, dmgPct: 30 } } },
+  ysolde: { n: 'Ysolde\'nin Laneti', b: { 2: { hpPct: 12 }, 3: { cdr: 15 }, 5: { allSkills: 1, dmgPct: 25 } } },
+  azgar: { n: 'Azgarath\'ın Kor Zırhı', b: { 2: { armorPct: 25 }, 3: { absorb: 8 }, 5: { dmgRed: 10, hpPct: 25 } } },
+  golge: { n: 'Gölge Avcısı', b: { 2: { crit: 5 }, 3: { critDmg: 50 }, 5: { msPct: 15, asPct: 15, dmgPct: 20 } } },
+  ejder: { n: 'Kül Ejderinin Mirası', b: { 2: { dmgPct: 10, hpPct: 10 }, 3: { goldFind: 60, magicFind: 60 }, 5: { allSkills: 2, dmgPct: 35 } } },
+};
+export const SET_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots'];
+const SET_STAT = { dmgPct: '+%{v} Hasar', critDmg: '+%{v} Kritik Hasarı', lifeSteal: '%{v} Can Çalma', asPct: '+%{v} Saldırı Hızı', hpPct: '+%{v} Can', cdr: '-%{v} Bekleme', allSkills: '+{v} Tüm Beceriler', armorPct: '+%{v} Zırh', absorb: '%{v} Hasar Emme', dmgRed: '%{v} Hasar Azaltma', crit: '+%{v} Kritik Şansı', msPct: '+%{v} Hareket Hızı', goldFind: '+%{v} Altın Bulma', magicFind: '+%{v} Büyü Bulma' };
+export const setBonusText = b => Object.entries(b).map(([k, v]) => SET_STAT[k].replace('{v}', v)).join(', ');
+export function genSet(ilvl, key, slot) {
+  key = key || pick(Object.keys(SETS)); slot = slot || pick(SET_SLOTS);
+  const it = genItem(ilvl, 3, slot); it.set = key; delete it.leg; it.name = SETS[key].n + ' ' + SLOT_NAME[slot];
+  it.aff = it.aff.slice(0, 3); return it;
+}
+export function setCounts(eq) { const c = {}; for (const sl of SLOTS) { const it = eq && eq[sl]; if (it && it.set) c[it.set] = (c[it.set] || 0) + 1; } return c; }
+
+// ---------- Görevler (MU Online / Grim Dawn tarzı hikâye zinciri + günlük av görevleri) ----------
+// k: kill (bölgede n canavar) • type (belirli türler) • boss (belirli boss) • ds (Şeytan Meydanı'na katıl) • rift (Kırık Diyar'da n. seviyeyi bitir) • up (bir eşyayı +n yap) • set (Antik parça bul) • kabus (Kabus n zindan bossu)
+export const QUESTS = [
+  { t: 'Kervanı Koru', k: 'kill', zone: 'wilds', n: 15, lvl: 1, d: 'Küllü Ovalar\'da kervana saldıran 15 yaratığı öldür.', r: { xp: .6, gold: 400, jw: { bless: 1 } } },
+  { t: 'Mahzendeki Koku', k: 'kill', zone: 'd1', n: 25, lvl: 2, d: 'Çürük Mahzen\'e in ve 25 ölüyü temizle.', r: { xp: .6, gold: 700, jw: { bless: 1 } } },
+  { t: 'Kasabın Sonu', k: 'boss', mon: 'butcher', n: 1, lvl: 3, d: 'Mahzenin dibindeki Kasap Gorvan\'ı öldür.', r: { xp: .8, gold: 1200, jw: { soul: 1 } } },
+  { t: 'Bataklık Vebası', k: 'kill', zone: 'd5', n: 30, lvl: 4, d: 'Çürümüş Bataklık\'ta vebayı yayan 30 yaratığı yok et.', r: { xp: .6, gold: 1500, jw: { bless: 2 } } },
+  { t: 'Mantar Kral', k: 'boss', mon: 'mushking', n: 1, lvl: 5, d: 'Bataklığın efendisi Çürük Mantar Kral\'ı yen.', r: { xp: .8, gold: 2500, jw: { soul: 1, life: 1 } } },
+  { t: 'Kemik Avcısı', k: 'type', mons: ['skeleton', 'skelarcher', 'bonepriest'], n: 30, lvl: 6, d: 'Kemik Katakombu\'nda 30 iskelet kır.', r: { xp: .6, gold: 3000, jw: { bless: 2 } } },
+  { t: 'Kemik Kraliçe', k: 'boss', mon: 'bonequeen', n: 1, lvl: 7, d: 'Katakombun kraliçesi Ysolde\'yi sonsuz uykusuna gönder.', r: { xp: .8, gold: 4500, jw: { soul: 2 } } },
+  { t: 'Şeytan Meydanı', k: 'ds', n: 1, lvl: 8, d: 'Şeytan Meydanı etkinliğine katıl ve sonuna kadar dayan.', r: { xp: .7, gold: 6000, jw: { chaos: 2 } } },
+  { t: 'Buzun Kalbi', k: 'kill', zone: 'd4', n: 40, lvl: 9, d: 'Donmuş Mağaralar\'da 40 buz yaratığını parçala.', r: { xp: .6, gold: 7000, jw: { bless: 3 } } },
+  { t: 'Buz Kralı', k: 'boss', mon: 'frostking', n: 1, lvl: 10, d: 'Buz Kralı Hrimvald\'ın tahtını devir.', r: { xp: .8, gold: 9000, jw: { soul: 2, life: 1 } } },
+  { t: 'Kırık Diyar', k: 'rift', n: 3, lvl: 11, d: 'Yol Taşı\'ndan Kırık Diyar aç ve 3. seviyeyi bitir.', r: { xp: .8, gold: 10000, jw: { rift: 2, chaos: 2 } } },
+  { t: 'Cehennem Kapısı', k: 'kill', zone: 'd3', n: 50, lvl: 12, d: 'Cehennem Kapısı\'ndan taşan 50 iblisi geri püskürt.', r: { xp: .6, gold: 12000, jw: { soul: 2 } } },
+  { t: 'Dehşet Lordu', k: 'boss', mon: 'azgarath', n: 1, lvl: 13, d: 'Dehşet Lordu Azgarath\'ı alevlerine geri gönder.', r: { xp: .9, gold: 16000, jw: { creation: 1, soul: 2 } } },
+  { t: 'Usta Demirci', k: 'up', n: 7, lvl: 13, d: 'Mücevherle ya da Demirci\'de bir eşyayı +7\'ye yükselt.', r: { xp: .5, gold: 8000, jw: { soul: 3 } } },
+  { t: 'Ejder Kuluçkası', k: 'kill', zone: 'd6', n: 60, lvl: 15, d: 'Ejder Yuvası\'nda 60 ejder soylu yaratığı öldür.', r: { xp: .6, gold: 20000, jw: { bless: 4 } } },
+  { t: 'Kül Ejderi', k: 'boss', mon: 'ashdragon', n: 1, lvl: 16, d: 'Kül Ejderi Vorthax\'ı yere indir.', r: { xp: 1, gold: 30000, jw: { creation: 2, life: 2 } } },
+  { t: 'Antik Miras', k: 'set', n: 1, lvl: 16, d: 'Bir Antik set parçası bul (bosslardan ve Diyar Bekçisi\'nden düşer).', r: { xp: .6, gold: 25000, jw: { chaos: 4 } } },
+  { t: 'Kabus Avcısı', k: 'kabus', n: 3, tier: 3, lvl: 18, d: 'Kabus 3 ya da üstü zindanlarda 3 boss yen.', r: { xp: .9, gold: 40000, jw: { soul: 4, creation: 1 } } },
+  { t: 'Diyar Yürüyüşçüsü', k: 'rift', n: 10, lvl: 22, d: 'Kırık Diyar\'da 10. seviyeyi bitir.', r: { xp: 1, gold: 60000, jw: { rift: 3, creation: 2 } } },
+  { t: 'Efsanelerin Efsanesi', k: 'rift', n: 20, lvl: 30, d: 'Kırık Diyar\'da 20. seviyeyi bitir. Kervan seni asla unutmayacak.', r: { xp: 1.5, gold: 150000, jw: { creation: 5 }, set: 1 } },
+];
+export const QUEST_GIVER = 'Komutan Darius';
+// günlük av görevleri (her gün yenilenir, 3 tane): oyuncu seviyesine uygun bölgeden
+const BOUNTY_Z = [['wilds', 1], ['d1', 1], ['d5', 3], ['d2', 5], ['d4', 8], ['d3', 10], ['d6', 14]];
+export function genBounties(lvl, seed) {
+  let s = seed >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const zs = BOUNTY_Z.filter(z => lvl >= z[1]), out = [];
+  for (let i = 0; i < 3; i++) { const [zone] = zs[Math.floor(rnd() * zs.length)], n = 40 + Math.floor(rnd() * 5) * 10; out.push({ k: 'kill', zone, n, p: 0, done: 0, got: 0 }); }
+  return out;
+}
+export const questReward = (q, lvl) => ({ xp: Math.round(xpFor(lvl) * q.r.xp), gold: Math.round(q.r.gold * (1 + Math.max(0, lvl - q.lvl) * .08)), jw: q.r.jw || {}, set: q.r.set });
+export const bountyReward = (b, lvl) => ({ xp: Math.round(xpFor(lvl) * .3), gold: Math.round(b.n * (30 + lvl * 6)), jw: { bless: 1, chaos: 1, ...(b.n >= 70 ? { soul: 1 } : {}) } });
+
+/** Beceri ikonu (game-icons.net, CC BY 3.0, Diablo tarzı çerçeve ve parıltı ile işlendi) */
+export function skIcon(k, cls = 'ski') { return `<img class="${cls}" src="assets/skillicons/${k}.png" alt="" draggable="false">`; }
+
+/** Beceri ağacı kümeleri (Diablo 4 düzeni, sadeleştirilmiş) */
+export const SKILL_TIERS = [
+  { n: 'Temel', lv: 1, d: 'Kaynak üreten temel saldırılar' }, { n: 'Çekirdek', lv: 3, d: 'Kaynak harcayan ana hasar becerileri' },
+  { n: 'Savunma ve Hareket', lv: 8, d: 'Kaçış, kalkan, can' }, { n: 'Ustalık', lv: 15, d: 'Güçlü bekleme süreli beceriler' },
+  { n: 'Nihai', lv: 25, d: 'Tek bir büyük beceri (uzun bekleme)' }, { n: 'Anahtar Pasif', lv: 35, d: 'Yalnızca BİRİNİ seçebilirsin' },
+];
+export const TIER_OF = {}; for (const C of Object.values(CLASSES)) C.tree.forEach(k => { const lv = SKILLS[k].unlock; TIER_OF[k] = SKILL_TIERS.findIndex(t => t.lv === lv); });
+export const MOD_RANK = 3;
+/** Güçlendirmeler (Diablo 4 "skill upgrade" / Grim Dawn "modifier"): 3. sıradan sonra iki seçenekten biri, kasabada ücretsiz değişir */
+export function skillMods(k) {
+  const sk = SKILLS[k]; if (!sk || sk.type === 'passive') return [];
+  if (sk.ult) return [{ n: 'Uzun Kıyamet', d: '+%40 süre ve alan', fx: { dur: 1.4, bdur: 1.4, radius: 1.2 } }, { n: 'Erken Dönüş', d: '-%30 bekleme', fx: { cd: .7 } }];
+  if (sk.basic && !sk.cost && !sk.cd) return [{ n: 'Hırs', d: '+%60 kaynak üretimi', fx: { gen: 1.6 } }, { n: 'Keskin', d: '+%30 hasar', fx: { dmg: 1.3 } }];
+  switch (sk.type) {
+    case 'melee': return [{ n: 'Geniş Savuruş', d: '+%40 menzil ve açı', fx: { range: 1.25, arc: 1.4 } }, { n: 'Ezici', d: '+%35 hasar, 0.5 sn sersemletme', fx: { dmg: 1.35, stun: .5 } }];
+    case 'proj': return [{ n: 'Çoğalma', d: '+2 mermi (mermi başına -%35 hasar)', fx: { count: 2, dmg: .65 } }, { n: 'Yoğun', d: '+%45 hasar, daha büyük', fx: { dmg: 1.45, size: 1.3 } }];
+    case 'nova': return [{ n: 'Genişleme', d: '+%40 alan', fx: { radius: 1.4 } }, { n: 'Yoğunlaşma', d: '+%50 hasar, -%20 alan', fx: { dmg: 1.5, radius: .8 } }];
+    case 'ground': case 'trap': return [{ n: 'Geniş Etki', d: '+%40 alan', fx: { radius: 1.4 } }, { n: 'Yıkım', d: '+%50 hasar, +%25 bekleme', fx: { dmg: 1.5, cd: 1.25 } }];
+    case 'cloud': return [{ n: 'Kalıcı', d: '+%50 süre', fx: { dur: 1.5 } }, { n: 'Yayılma', d: '+%35 alan', fx: { radius: 1.35 } }];
+    case 'buff': return [{ n: 'Uzun Soluk', d: '+%50 süre', fx: { bdur: 1.5 } }, { n: 'Çabuk Dönüş', d: '-%35 bekleme', fx: { cd: .65 } }];
+    default: return [{ n: 'Çevik', d: '-%35 bekleme', fx: { cd: .65 } }, { n: 'Atılım', d: 'Sonrasında 3 sn +%35 hız ve +%20 hasar', fx: { addBuff: { dur: 3, moveSpeed: 35, dmgPct: 20 } } }];
+  }
+}
+/** güçlendirmeyi beceriye uygula (kopya döner) */
+export function modSkill(sk, fx) {
+  const o = { ...sk }, m = (k, f) => { if (o[k] != null && fx[f] != null) o[k] *= fx[f]; };
+  m('dmg', 'dmg'); m('radius', 'radius'); m('range', 'range'); m('arc', 'arc'); m('cd', 'cd'); m('size', 'size'); m('dur', 'dur'); m('gen', 'gen');
+  if (fx.count) o.count = (sk.count || 1) + fx.count; if (fx.stun) o.stun = (sk.stun || 0) + fx.stun;
+  if (fx.bdur && sk.buff) o.buff = { ...sk.buff, dur: sk.buff.dur * fx.bdur };
+  if (fx.addBuff) o.buff = { ...(sk.buff || {}), ...fx.addBuff };
+  return o;
+}

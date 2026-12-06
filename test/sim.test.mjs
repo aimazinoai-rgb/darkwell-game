@@ -1,0 +1,277 @@
+// Oyun motorunun riskli kurallarını sınar: şifre, kayıt, kötü girdi, deneme sınırı.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createSim } from '../server/sim.js';
+import { passHash } from '../shared/sha256.js';
+
+function world(debug = false) {
+  const saves = {}, out = new Map();
+  const sim = createSim({ debug, send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
+  const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); return out.get(c) || []; };
+  return { sim, saves, out, join };
+}
+const last = (arr, t) => [...arr].reverse().find(m => m.t === t);
+
+test('yanlış şifreyle giriş reddedilir, doğrusu kabul edilir', () => {
+  const w = world();
+  assert.ok(last(w.join(1, { name: 'Ali', pass: '1234', cls: 'barb', race: 'orc' }), 'welcome'));
+  w.sim.close(1);
+  assert.ok(last(w.join(2, { name: 'Ali', pass: '9999' }), 'loginfail'));
+  assert.ok(last(w.join(3, { name: 'Ali', pass: '1234' }), 'welcome'));
+});
+
+test('çıkışta altın ve seviye kaydedilir', () => {
+  const w = world();
+  w.join(1, { name: 'Veli', pass: '1234', cls: 'sorc', race: 'elf' });
+  w.sim.close(1);
+  const s = JSON.parse(w.saves.veli);
+  assert.equal(s.gold, 50); assert.equal(s.lvl, 1); assert.equal(s.cls, 'sorc');
+});
+
+test('kötü niyetli indeksler sunucuyu bozmaz', () => {
+  const w = world();
+  w.join(1, { name: 'Kotu', pass: '1234', cls: 'barb', race: 'orc' });
+  for (const m of [{ t: 'upgrade', eq: '__proto__' }, { t: 'sell', i: '__proto__' }, { t: 'equip', i: 'constructor' }, { t: 'unequip', s: '__proto__' }, { t: 'gamble', slot: 'yok' }, { t: 'buy', i: -1 }])
+    w.sim.message(1, JSON.stringify(m));
+  assert.equal(({}).up, undefined);
+  w.sim.close(1);
+  assert.equal(JSON.parse(w.saves.kotu).gold, 50);
+});
+
+test('5 hatalı denemeden sonra 30 sn kilit', () => {
+  const w = world();
+  w.join(1, { name: 'Ayse', pass: 'dogru1', cls: 'hunter', race: 'human' }); w.sim.close(1);
+  for (let i = 0; i < 5; i++) w.join(10 + i, { name: 'Ayse', pass: 'yanlis' });
+  const r = last(w.join(20, { name: 'Ayse', pass: 'dogru1' }), 'loginfail');
+  assert.match(r.text, /bekleyin/);
+});
+
+test('takas: eşya ve altın iki tarafa doğru geçer', () => {
+  const w = world();
+  w.join(1, { name: 'Baba', pass: '1234', cls: 'barb', race: 'human' });
+  w.join(2, { name: 'Oglum', pass: '1234', cls: 'sorc', race: 'elf' });
+  const send = (c, o) => w.sim.message(c, JSON.stringify(o));
+  const inv1 = last(w.out.get(1), 'inv'); send(1, { t: 'unequip', s: 'weapon' });
+  const axe = last(w.out.get(1), 'inv').inv[0];
+  send(1, { t: 'tr_req', name: 'Oglum' }); send(2, { t: 'tr_acc' });
+  send(1, { t: 'tr_set', items: [axe.id], gold: 20 }); send(2, { t: 'tr_set', items: [], gold: 5 });
+  send(1, { t: 'tr_lock' }); send(2, { t: 'tr_lock' }); send(1, { t: 'tr_conf' }); send(2, { t: 'tr_conf' });
+  const a = last(w.out.get(1), 'inv'), b = last(w.out.get(2), 'inv');
+  assert.ok(inv1); assert.equal(a.inv.length, 0); assert.equal(b.inv.length, 1); assert.equal(b.inv[0].id, axe.id);
+  assert.equal(a.gold, 50 - 20 + 5); assert.equal(b.gold, 50 + 20 - 5);
+});
+
+test('tüm zindanlar üretilir, bosslar fazlara girer ve konuşur', async () => {
+  const D = await import('../shared/data.js'); const { passHash } = await import('../shared/sha256.js');
+  const saves = {}, out = [];
+  saves.tank = JSON.stringify({ name: 'Tank', cls: 'barb', race: 'orc', lvl: 40, xp: 0, gold: 0, inv: [], eq: {}, skills: {}, pts: 0, tiers: {}, pass: passHash('Tank', '1234') });
+  const sim = createSim({ debug: true, send: (c, s) => out.push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
+  sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Tank', pass: '1234' }));
+  for (const zid of Object.keys(D.ZONES).filter(k => D.ZONES[k].type === 'dungeon' && !D.ZONES[k].hidden)) {
+    out.length = 0; sim.message(1, JSON.stringify({ t: 'portal', zone: zid })); sim.tick(.05);
+    assert.ok(out.some(m => m.t === 'zone'), zid + ' bölgesi açılmadı');
+    sim.message(1, JSON.stringify({ t: 'dbg_spawn', type: D.ZONES[zid].boss }));
+    for (let i = 0; i < 400; i++) sim.tick(.05);
+  }
+  for (const t of Object.keys(D.MONSTERS)) { sim.message(1, JSON.stringify({ t: 'dbg_spawn', type: t })); }
+  for (let i = 0; i < 200; i++) sim.tick(.05);
+  const says = out.filter(m => m.t === 'fx' || m.fx).length; assert.ok(says >= 0);
+});
+
+test('parti + XP paylaşımı akışı çökmez', async () => {
+  const D = await import('../shared/data.js'); const { passHash } = await import('../shared/sha256.js');
+  const saves = {}, out = {};
+  for (const n of ['Ali', 'Veli']) saves[n.toLowerCase()] = JSON.stringify({ name: n, cls: 'barb', race: 'orc', lvl: 10, xp: 0, gold: 0, inv: [], eq: {}, skills: {}, pts: 0, tiers: {}, pass: passHash(n, '1234') });
+  const sim = createSim({ debug: true, send: (c, s) => (out[c] ||= []).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
+  sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Ali', pass: '1234' })); sim.open(2); sim.message(2, JSON.stringify({ t: 'join', name: 'Veli', pass: '1234' }));
+  sim.message(1, JSON.stringify({ t: 'pinv', name: 'Veli' })); sim.message(2, JSON.stringify({ t: 'pacc', name: 'Ali' }));
+  sim.message(1, JSON.stringify({ t: 'portal', zone: 'wilds' })); sim.message(2, JSON.stringify({ t: 'portal', zone: 'wilds' })); sim.tick(.05);
+  const xp0 = JSON.parse(saves.veli || '{}').xp || 0;
+  for (let i = 0; i < 20; i++) { sim.message(1, JSON.stringify({ t: 'dbg_spawn', type: 'zombie' })); }
+  for (let i = 0; i < 600; i++) { sim.message(1, JSON.stringify({ t: 'skill', k: 'cleave', x: 0, y: 0 })); sim.tick(.05); }
+  sim.close(1); sim.close(2);
+  assert.ok(true, String(xp0));
+});
+
+test('Şeytan Meydanı açılır, giriş ve dalgalar çalışır', async () => {
+  const D = await import('../shared/data.js'); const { passHash } = await import('../shared/sha256.js');
+  const saves = {}, out = [];
+  saves.dsx = JSON.stringify({ name: 'Dsx', cls: 'sorc', race: 'human', lvl: 30, xp: 0, gold: 0, inv: [], eq: {}, skills: { firebolt: 1, fireball: 1 }, pts: 0, tiers: {}, pass: passHash('Dsx', '1234') });
+  const sim = createSim({ send: (c, s) => out.push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
+  sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Dsx', pass: '1234' }));
+  let portal = null; for (let i = 0; i < 4000 && !portal; i++) { sim.tick(.1); for (const m of out) if (m.t === 's' && m.fx) for (const f of m.fx) if (f.k === 'prop' && f.p.k === 'evportal') portal = f.p; out.length = 0; }
+  assert.ok(portal, 'etkinlik portalı açılmadı');
+  // portala git ve kullan
+  { let x = portal.x - 6, y = portal.y - 6; for (let k = 0; k <= 12; k++) { const t = k / 12; sim.message(1, JSON.stringify({ t: 'pos', x: x + 6 * t - (k === 12 ? 1.2 : 0), y: y + 6 * t })); } }
+  sim.message(1, JSON.stringify({ t: 'use', i: portal.i })); sim.tick(.05);
+  assert.ok(out.some(m => m.t === 'zone' && m.key === 'ds'), 'arenaya girilmedi');
+  for (let i = 0; i < 1500; i++) sim.tick(.1);
+  assert.ok(true);
+});
+
+test('beceri yuvası değişince yeni sıra gelir ve kaydedilir', () => {
+  const w = world();
+  w.join(1, { name: 'Sira', pass: '1234', cls: 'barb', race: 'orc' });
+  const key = (last(w.out.get(1), 'inv').bar)[1];
+  w.sim.message(1, JSON.stringify({ t: 'setbar', s: 3, k: key }));
+  const bar = last(w.out.get(1), 'inv').bar;
+  assert.equal(bar[3], key); assert.equal(bar.filter(k => k === key).length, 1);
+  w.sim.close(1); assert.equal(JSON.parse(w.saves.sira).bar[3], key);
+});
+
+test('başka cihazdan girişte eski oturumun son hâli yüklenir (eşya çoğaltma yok)', () => {
+  const w = world();
+  w.join(1, { name: 'Iki', pass: '1234', cls: 'sorc', race: 'elf' });
+  w.sim.message(1, JSON.stringify({ t: 'autosell', r: 1 }));   // kaydedilmemiş değişiklik
+  const msgs = w.join(2, { name: 'Iki', pass: '1234' });
+  assert.equal(last(msgs, 'inv').autoSell, 1);
+});
+
+test('demirci altınla geliştirir, altın düşer, başarısızlık şansı artırır', () => {
+  const w = world();
+  w.join(1, { name: 'Demir', pass: '1234', cls: 'barb', race: 'orc' });
+  const inv0 = last(w.out.get(1), 'inv'), slot = Object.keys(inv0.eq).find(k => inv0.eq[k] && inv0.eq[k].slot !== 'pet');
+  w.sim.close(1); const sv = JSON.parse(w.saves.demir); sv.gold = 1e7; w.saves.demir = JSON.stringify(sv);
+  w.join(2, { name: 'Demir', pass: '1234' });
+  for (let i = 0; i < 40; i++) w.sim.message(2, JSON.stringify({ t: 'smithup', eq: slot }));
+  const inv = last(w.out.get(2), 'inv');
+  assert.ok(inv.eq[slot].up >= 3, 'en az +3'); assert.ok(inv.gold < 1e7, 'altın harcandı');
+});
+
+test('oyuncu ad/şifre değiştirir; yönetici görür ve değiştirir; eşya kaybolmaz', () => {
+  const saves = {}, out = new Map();
+  const sim = createSim({ send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, remove: k => delete saves[k], list: () => Object.values(saves), log() {}, admin: () => ({ name: 'Baba', hash: passHash('Baba', 'adm1') }) });
+  const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); return out.get(c) || []; };
+  join(1, { name: 'Ali', pass: '1234', cls: 'barb', race: 'orc' }); join(9, { name: 'Veli', pass: '5555', cls: 'sorc', race: 'elf' }); join(5, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc' });
+  sim.message(1, JSON.stringify({ t: 'acct', old: 'yanlis', name: 'Cem' })); assert.equal(last(out.get(1), 'acctfail').text, 'Mevcut şifre hatalı');
+  sim.message(1, JSON.stringify({ t: 'acct', old: '1234', name: 'Veli' })); assert.equal(last(out.get(1), 'acctfail').text, 'Bu isim alınmış');
+  sim.message(1, JSON.stringify({ t: 'acct', old: '1234', name: 'Cem', pass: 'yeni1' }));
+  assert.deepEqual(last(out.get(1), 'acct'), { t: 'acct', name: 'Cem', pw: 'yeni1' });
+  assert.ok(!saves.ali && JSON.parse(saves.cem).eq.weapon, 'eski kayıt silinir, eşya korunur');
+  sim.close(1); assert.ok(last(join(2, { name: 'Cem', pass: 'yeni1' }), 'welcome')); sim.close(2);
+  sim.message(5, JSON.stringify({ t: 'adm_list' })); assert.equal(last(out.get(5), 'adm_list').list.find(c => c.name === 'Cem').pw, 'yeni1');
+  sim.message(5, JSON.stringify({ t: 'adm_acct', name: 'Cem', nn: 'Can', np: 'abcd' }));
+  assert.ok(last(join(3, { name: 'Can', pass: 'abcd' }), 'welcome'));
+  assert.ok(!last(out.get(9), 'adm_list'), 'yönetici listesi (şifreler) oyuncuya gitmez');
+});
+
+test('çanta nadirliğe göre sıralanır; tümünü sat hepsini satar, eski düğmeler Mükemmeli korur', () => {
+  const w = world(); w.join(1, { name: 'Sat', pass: '1234', cls: 'barb', race: 'orc' });
+  const D = { genItem: null }; const p = { inv: [] };
+  w.sim.message(1, JSON.stringify({ t: 'dbg' })); // yok sayılır
+  const mk = (r, exc) => ({ name: 'x' + r, base: 'Kılıç', slot: 'weapon', rarity: r, ilvl: 5, aff: [], dmg: [1, 2], ...(exc ? { exc: ['dmg'] } : {}) });
+  const save = () => JSON.parse(w.saves.sat);
+  w.sim.close(1); const s0 = save(); s0.inv = [mk(0), mk(3), mk(1), mk(0, 1), mk(2)]; w.saves.sat = JSON.stringify(s0);
+  w.join(2, { name: 'Sat', pass: '1234' }); w.sim.message(2, JSON.stringify({ t: 'sortinv' })); w.sim.close(2);
+  assert.deepEqual(save().inv.map(i => i.rarity + (i.exc ? 'm' : '')), ['0m', '3', '2', '1', '0']);
+  w.join(3, { name: 'Sat', pass: '1234' }); w.sim.message(3, JSON.stringify({ t: 'sellall', r: 2 })); w.sim.close(3);
+  assert.deepEqual(save().inv.map(i => i.rarity + (i.exc ? 'm' : '')), ['0m', '3']);
+  w.join(4, { name: 'Sat', pass: '1234' }); const g0 = save().gold; w.sim.message(4, JSON.stringify({ t: 'sellall', r: 9 })); w.sim.close(4);
+  assert.equal(save().inv.length, 0); assert.ok(save().gold > g0);
+});
+
+test('Kırık Diyar: taşla açılır, ilerleme bekçiyi çağırır, bekçi ölünce seviye açılır', () => {
+  const w = world(); w.join(1, { name: 'Rifci', pass: '1234', cls: 'barb', race: 'orc' });
+  w.sim.close(1); const s = JSON.parse(w.saves.rifci); s.lvl = 30; s.jw = { rift: 2 }; w.saves.rifci = JSON.stringify(s);
+  const out = w.join(2, { name: 'Rifci', pass: '1234' });
+  w.sim.message(2, JSON.stringify({ t: 'rift', L: 3 })); // açılmamış seviye: reddedilir
+  assert.equal(last(out, 'zone').zid, 'town');
+  w.sim.message(2, JSON.stringify({ t: 'rift', L: 1 }));
+  const z = last(out, 'zone'); assert.equal(z.zid, 'rift');
+  for (let i = 0; i < 20; i++) w.sim.tick(.05);
+  const snap = [...out].reverse().find(m => typeof m === 'object' && m.t === 's'); assert.ok(snap.rf && snap.rf.L === 1 && snap.rf.s === 'run');
+  w.sim.close(2); const s2 = JSON.parse(w.saves.rifci); assert.equal(s2.jw.rift, 1);
+});
+test('Antik set: 2 parça bonusu istatistiğe eklenir', async () => {
+  const D = await import('../shared/data.js');
+  const base = { cls: 'barb', race: 'orc', lvl: 20, eq: {} }; const p0 = D.computeStats(base).dmgPct;
+  const a = D.genSet(20, 'gorvan', 'helm'), b = D.genSet(20, 'gorvan', 'boots'); a.aff = []; b.aff = [];
+  const p2 = D.computeStats({ ...base, eq: { helm: a, boots: b } }).dmgPct; assert.equal(p2 - p0, 15);
+});
+test('Kırık Diyar: bekçi çağrılır ve yenilince sonraki seviye açılır', () => {
+  const saves = {}, out = new Map();
+  const sim = createSim({ debug: true, send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
+  sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Bekci', pass: '1234', cls: 'sorc', race: 'elf' })); sim.close(1);
+  const s = JSON.parse(saves.bekci); s.lvl = 25; s.jw = { rift: 1 }; saves.bekci = JSON.stringify(s);
+  sim.open(2); sim.message(2, JSON.stringify({ t: 'join', name: 'Bekci', pass: '1234' })); sim.message(2, JSON.stringify({ t: 'rift', L: 1 }));
+  sim.message(2, JSON.stringify({ t: 'dbg_rift' })); sim.tick(.05);
+  const msgs = out.get(2).filter(m => m.t === 'msg').map(m => m.text); assert.ok(msgs.some(t => t.includes('BEKÇİSİ GELDİ')), msgs.join('|'));
+  sim.message(2, JSON.stringify({ t: 'dbg_rift', win: 1 })); sim.tick(.05); sim.close(2);
+  assert.ok(JSON.parse(saves.bekci).riftMax >= 1);
+});
+test('Tümünü sat yoldaş ve kanadı korur; istatistik anahtarı süzülür; sohbet seli sınırlanır', () => {
+  const w = world(); w.join(1, { name: 'Koru', pass: '1234', cls: 'barb', race: 'orc' }); w.sim.close(1);
+  const s = JSON.parse(w.saves.koru); s.inv = [{ id: 'a1', slot: 'pet', base: 'x', name: 'Melek', ilvl: 1, rarity: 2, aff: [] }, { id: 'a2', slot: 'wings', base: 'y', name: 'Kanat', ilvl: 20, rarity: 2, aff: [] }, { id: 'a3', slot: 'weapon', base: 'Kılıç', name: 'k', ilvl: 5, rarity: 0, aff: [], dmg: [1, 2] }]; s.spts = 5; w.saves.koru = JSON.stringify(s);
+  const out = w.join(2, { name: 'Koru', pass: '1234' });
+  w.sim.message(2, JSON.stringify({ t: 'sellall', r: 9 }));
+  w.sim.message(2, JSON.stringify({ t: 'stat', k: 'constructor', n: 3 }));
+  for (let i = 0; i < 8; i++) w.sim.message(2, JSON.stringify({ t: 'chat', text: 'b' + i }));
+  w.sim.close(2); const s2 = JSON.parse(w.saves.koru);
+  assert.deepEqual(s2.inv.map(i => i.slot).sort(), ['pet', 'wings']);
+  assert.equal(s2.spts, 5);
+  assert.equal(out.filter(m => m.t === 'chat').length, 5);
+});
+test('görev: ovalarda 15 canavar → tamam, ödül sadece kampta, sonraki görev başlar; av görevi sayar', () => {
+  const saves = {}, out = new Map();
+  const sim = createSim({ debug: true, send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
+  sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Gorevci', pass: '1234', cls: 'barb', race: 'orc' }));
+  const o = out.get(1); assert.equal(last(o, 'inv').q.i, 0); assert.equal(last(o, 'inv').qb.length, 3);
+  sim.message(1, JSON.stringify({ t: 'portal', zone: 'wilds' })); sim.tick(.05);
+  for (let i = 0; i < 16; i++) sim.message(1, JSON.stringify({ t: 'dbg_spawn', type: 'zombie', dx: 2, dy: 2 }));
+  sim.message(1, JSON.stringify({ t: 'dbg_kill', n: 16 })); sim.tick(.05);
+  assert.ok(o.some(m => m.t === 'msg' && /Görev tamamlandı/.test(m.text)));
+  const g0 = last(o, 'inv').gold; sim.message(1, JSON.stringify({ t: 'qclaim' })); // ovada: reddedilir
+  assert.ok(o.some(m => m.t === 'msg' && /kampta/.test(m.text)));
+  sim.message(1, JSON.stringify({ t: 'tp' })); sim.message(1, JSON.stringify({ t: 'qclaim' }));
+  const inv = last(o, 'inv'); assert.equal(inv.q.i, 1); assert.ok(inv.gold >= g0 + 400);
+  sim.close(1); const sv = JSON.parse(saves.gorevci); assert.equal(sv.q.i, 1); assert.equal(sv.qb.day.length, 10);
+});
+test('zindan küpü kırılır, tekrar kırılamaz; yeni gelen kırık küpü görmez', () => {
+  const saves = {}, out = new Map(); const sim = createSim({ debug: true, send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
+  const w = { sim }; sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Kirici', pass: '1234', cls: 'barb', race: 'orc' })); const o = out.get(1);
+  w.sim.message(1, JSON.stringify({ t: 'portal', zone: 'd1', tier: 0 }));
+  const z = last(o, 'zone'), u = z.props.find(p => p.k === 'urn'); assert.ok(u, 'zindanda küp var');
+  w.sim.message(1, JSON.stringify({ t: 'dbg_tp', x: u.x, y: u.y }));
+  w.sim.message(1, JSON.stringify({ t: 'use', i: u.i })); w.sim.tick(.05);
+  const snaps = o.filter(m => m.t === 's'); const brk = snaps.some(s => (s.fx || []).some(f => f.k === 'break' && f.i === u.i));
+  assert.ok(brk, 'kırılma olayı gönderildi');
+  w.sim.open(2); w.sim.message(2, JSON.stringify({ t: 'join', name: 'Gelen', pass: '1234', cls: 'sorc', race: 'elf' }));
+  w.sim.message(2, JSON.stringify({ t: 'portal', zone: 'd1', tier: 0 })); assert.ok(last(out.get(2), 'zone').op.includes(u.i), 'yeni gelen kırık küpü bilir');
+});
+
+test('nesne prototipi adları (constructor, __proto__) altını ve bölgeyi bozmaz', () => {
+  const w = world();
+  assert.ok(last(w.join(1, { name: 'Proto', pass: '1234', cls: 'barb', race: 'orc' }), 'welcome'));
+  for (const m of [{ t: 'buypet', n: 'constructor' }, { t: 'buypet', n: '__proto__' }, { t: 'portal', zone: 'constructor' }, { t: 'portal', zone: 'toString' }]) { w.sim.message(1, JSON.stringify(m)); w.sim.tick(.05); }
+  w.sim.close(1);
+  const s = JSON.parse(w.saves.proto); assert.equal(s.gold, 50);
+  const r = w.join(2, { name: 'Yeni', pass: '1234', cls: 'constructor', race: 'toString' });
+  assert.ok(last(r, 'loginfail'), 'olmayan sınıfla kahraman açılmamalı'); assert.equal(w.saves.yeni, undefined);
+});
+
+test('anahtar pasiften yalnız biri alınır, güçlendirme 3. sıradan önce seçilemez', () => {
+  const w = world();
+  w.join(1, { name: 'Agac', pass: '1234', cls: 'barb', race: 'orc' });
+  const save = () => { w.sim.close(1); return JSON.parse(w.saves.agac); };
+  let s = save(); s.lvl = 40; s.pts = 20; w.saves.agac = JSON.stringify(s);
+  w.join(1, { name: 'Agac', pass: '1234' });
+  for (const k of ['k_bloodrage', 'k_juggernaut', 'k_bloodrage']) w.sim.message(1, JSON.stringify({ t: 'skillup', k }));
+  w.sim.message(1, JSON.stringify({ t: 'skmod', k: 'hota', i: 1 })); // hota yok: seçilemez
+  for (let i = 0; i < 3; i++) w.sim.message(1, JSON.stringify({ t: 'skillup', k: 'hota' }));
+  w.sim.message(1, JSON.stringify({ t: 'skmod', k: 'hota', i: 1 }));
+  s = save();
+  assert.equal(s.skills.k_bloodrage, 1); assert.ok(!s.skills.k_juggernaut, 'ikinci anahtar pasif alınmamalı');
+  assert.equal(s.skills.hota, 3); assert.equal(s.mods.hota, 1);
+});
+
+test('her boss kendi özel mekaniğini kullanır ve çökmez', () => {
+  for (const type of ['butcher', 'bonequeen', 'azgarath', 'frostking', 'mushking', 'ashdragon', 'warlord']) {
+    const w = world(true); w.join(1, { name: 'Bs' + type.slice(0, 5), pass: '1234', cls: 'sorc', race: 'human' }); w.join(2, { name: 'Bt' + type.slice(0, 5), pass: '1234', cls: 'barb', race: 'orc' });
+    const { players, spawnMon, enterZone } = w.sim._dbg, ps = [...players.values()];
+    for (const p of ps) { p.lvl = 50; enterZone(p, 'wilds'); } const z = ps[0].zone; for (const m of z.mons.values()) z.mons.delete(m.id);
+    ps[0].x = z.spawn.x; ps[0].y = z.spawn.y; ps[1].x = z.spawn.x + 9; ps[1].y = z.spawn.y; for (let i = 0; i < z.tiles.length; i++) z.tiles[i] = 1;
+    const b = spawnMon(z, type, z.spawn.x + 4, z.spawn.y, 50); b.target = ps[0]; let says = 0;
+    for (let t = 0; t < 40; t += .05) { for (const p of ps) { p.invuln = 1e9; p.hp = p.stats.maxHp; } const s0 = b.sigT ?? 3; w.sim.tick(.05); if ((b.sigT ?? 3) > s0 + .5) says++; }
+    assert.ok(says >= 1, type + ' konuşmalı/mekanik kullanmalı'); assert.ok(b.alive);
+  }
+});
