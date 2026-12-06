@@ -302,7 +302,9 @@ export function rnd(a, b) { return a + Math.random() * (b - a); }
 export function pick(a) { return a[(Math.random() * a.length) | 0]; }
 export function skillRankBonus(rank) { return 1 + (rank - 1) * .13; }
 export const SKILL_MAX = 10;
-export function barOf(inv, cls) { const b = inv && inv.bar; return b && b.length === 5 ? b : CLASSES[cls].skills; }
+export const BAR_N = 8; // sol tık + 7 aktif beceri
+function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) { if (r.length >= BAR_N) break; const sk = SKILLS[k]; if (!r.includes(k) && sk.type !== 'passive' && !(sk.basic && !sk.cd && !sk.cost)) r.push(k); } return r; }
+export function barOf(inv, cls) { const b = inv && inv.bar; return b && b.length === BAR_N ? b : padBar(b && b.length === 5 ? b : CLASSES[cls].skills, cls); }
 
 let _iid = 1;
 export function itemId() { return (Date.now() % 1e9) * 100 + (_iid++ % 100); }

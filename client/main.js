@@ -342,7 +342,7 @@ class Game {
     // beceriler: bekleme ve kaynak uygunsa
     if (now - (this._askill || 0) < 350) return; this._askill = now;
     const bar = D.barOf(this.inv, this.cls), d = Math.hypot(tg.x - this.pos.x, tg.y - this.pos.y); let near = 0; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 5) near++;
-    for (let i = 1; i < 5; i++) { const k = bar[i], sk = D.SKILLS[k]; if (!sk || !(this.inv?.skills[k] > 0) || (me.cds[k] || 0) > 0 || (sk.cost && me.res < sk.cost)) continue;
+    for (let i = 1; i < D.BAR_N; i++) { const k = bar[i], sk = D.SKILLS[k]; if (!sk || !(this.inv?.skills[k] > 0) || (me.cds[k] || 0) > 0 || (sk.cost && me.res < sk.cost)) continue;
       if (['leap', 'blink', 'dash'].includes(sk.type)) continue;
       if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }); break; } }
   }
@@ -402,7 +402,7 @@ class Game {
       if (document.activeElement === $('#chatin') || document.activeElement === $('#chatto')) { if (e.key === 'Enter') this.sendChat(); else if (e.key === 'Escape') this.closeChat(); return; }
       if (document.activeElement?.tagName === 'INPUT' || !this.myId) return;
       const k = e.key.toLowerCase(); this.keys[k] = true; this.sound.init();
-      if (k >= '1' && k <= '4') this.cast(+k);
+      if (k >= '1' && k <= '7') this.cast(+k);
       else if (k === 'q') this.send({ t: 'pot' });
       else if (k === 't') this.send({ t: 'tp' });
       else if (k === 'z') this.toggleAuto();
@@ -510,13 +510,13 @@ class Game {
   }
   layoutMobile() {
     if (!TOUCH) return; const H = innerHeight, W = innerWidth, s = Math.max(.7, Math.min(1.15, H / 420));
-    const A = Math.round(80 * s), B = Math.round(52 * s), R = Math.round(A / 2 + B / 2 + 12 * s), mbw = Math.round(A / 2 + R + B / 2 + 4);
+    const A = Math.round(80 * s), B = Math.round(52 * s), R = Math.round(A / 2 + B / 2 + 12 * s), mbw = Math.round(A / 2 + R + B + 6 * s + B / 2 + 4);
     const st = document.body.style, set = (k, v) => st.setProperty(k, v + 'px');
     set('--joy', Math.round(128 * s)); set('--mbw', mbw); set('--globe', Math.round(62 * s)); set('--mini', Math.round(Math.min(110 * s, H * .28))); set('--xpw', Math.max(90, Math.min(190, W - 2 * Math.round(128 * s) - mbw - 2 * Math.round(62 * s) - 60)));
     set('--useb', Math.round(62 * s) + 24);
     const mb = $('#mbtns'); mb.querySelectorAll('.mb').forEach(el => {
       const i = +el.dataset.i; if (!i) { Object.assign(el.style, { width: A + 'px', height: A + 'px', right: '0px', bottom: '0px', fontSize: Math.round(A * .45) + 'px' }); return; }
-      const th = (82 + (i - 1) * 36) * Math.PI / 180, dx = R * Math.cos(th), dy = R * Math.sin(th);
+      const o = i > 4, RR = o ? R + B + 6 * s : R, th = (o ? 100 + (i - 5) * 40 : 82 + (i - 1) * 36) * Math.PI / 180, dx = RR * Math.cos(th), dy = RR * Math.sin(th);
       Object.assign(el.style, { width: B + 'px', height: B + 'px', fontSize: Math.round(B * .5) + 'px', right: Math.max(0, A / 2 - dx - B / 2) + 'px', bottom: Math.max(0, A / 2 + dy - B / 2) + 'px' });
     });
   }

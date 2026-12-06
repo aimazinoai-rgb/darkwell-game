@@ -314,3 +314,13 @@ test('zindan odaları: tapınak bulunur ve buff verir', () => {
     assert.ok(w.out.get(1).some(m => m.t === 'msg' && /Tapına/.test(m.text))); }
   assert.ok(found, 'tapınak bulunamadı');
 });
+
+test('beceri çubuğu 7 aktif yuva: eski 5\'li kayıt genişler, 7. yuvaya atanır', () => {
+  const w = world(), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Yedili', pass: '1234', cls: 'sorc', race: 'elf' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.yedili); sv.lvl = 40; sv.pts = 30; sv.bar = ['firebolt', 'fireball', 'frostnova', 'teleport', 'meteor']; w.saves.yedili = JSON.stringify(sv);
+  w.join(1, { name: 'Yedili', pass: '1234' });
+  let bar = last(w.out.get(1), 'inv').bar; assert.equal(bar.length, 8); assert.deepEqual(bar.slice(0, 5), sv.bar);
+  const k = bar[7]; send({ t: 'skillup', k }); send({ t: 'setbar', s: 7, k }); send({ t: 'setbar', s: 8, k: 'fireball' });
+  bar = last(w.out.get(1), 'inv').bar; assert.equal(bar.length, 8); assert.equal(bar[7], k);
+});

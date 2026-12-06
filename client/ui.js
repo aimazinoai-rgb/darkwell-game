@@ -18,7 +18,7 @@ export class UI {
   }
   // ---------- HUD ----------
   buildSkillbar() {
-    const C = D.CLASSES[this.g.cls], keys = ['SOL', '1', '2', '3', '4'];
+    const C = D.CLASSES[this.g.cls], keys = ['SOL', '1', '2', '3', '4', '5', '6', '7'];
     this._bar = D.barOf(this.inv, this.g.cls).join(); $('#skillbar').innerHTML = D.barOf(this.inv, this.g.cls).map((k, i) => `<div class="sk" data-i="${i}" title="${D.SKILLS[k].name}"><span>${D.skIcon(k)}</span><div class="cd"></div><div class="cdt"></div><span class="key">${keys[i]}</span><span class="rk"></span></div>`).join('');
     document.querySelectorAll('#skillbar .sk').forEach(el => { el.onmouseenter = e => this.skillTip(+el.dataset.i, e); el.onmouseleave = () => this.hideTip(); el.onclick = () => this.toggle('skills'); });
     $('.globe.res .fill').style.background = `radial-gradient(circle at 40% 30%, #fff8, ${C.resColor} 50%, #000 120%)`;
@@ -123,7 +123,8 @@ export class UI {
     const jw = inv.jw || {}, cp = inv.cp || {}, wallet = `<div class="jw">${Object.entries(D.JEWELS).map(([k, J]) => `<span title="${J.n}: ${J.d}" style="color:${J.c}">💎<b>${jw[k] || 0}</b> ${J.n.split(' ')[0]}</span>`).join('')}${Object.entries(D.COMPS).filter(([k]) => cp[k] > 0).map(([k, C]) => `<span title="${C.n}: ${D.bonusText(C.b)} — ${C.s.join('/')}" style="color:${C.c}">🧩<b>${cp[k]}</b> ${C.n.split(' ')[0]}</span>`).join('')}</div>`;
     if (mode === 'inv' && this.g.zone && this.g.zone.type === 'town') left += `<h3>🗄️ Kasa (${(inv.stash || []).length}/${D.STASH})</h3><small style="color:#998">Profiline özel, kalıcı. Çift tık: çantaya al.</small>${this.htmlGrid(inv.stash || [], 'k', s)}`;
     if (mode === 'vendor') left += `<h3>Yoldaşlar</h3>${Object.entries(D.PETS).map(([n, P]) => `<div class="zl"><div><b>${P.kind === 'angel' ? '😇' : '😈'} ${n}</b><br><small>${P.d}</small></div><button data-act="buypet" data-n="${n}" ${inv.gold < P.price ? 'disabled' : ''}>${P.price.toLocaleString('tr-TR')} 💰</button></div>`).join('')}`;
-    return `<div class="cols"><div>${left}</div><div><h3>Çanta (${inv.inv.length}/${D.BAG}) — ${inv.gold.toLocaleString('tr-TR')} 💰 <button data-act="sortinv" style="font-size:12px;padding:2px 8px">⇅ Nadirliğe göre sırala</button></h3>${wallet}${this.htmlGrid(inv.inv, 'i', s)}${acts}</div></div>`;
+    const side = mode !== 'inv'; // pazar/demirci/kaos: işlem düğmeleri solda üstte (aşağı kaydırmadan)
+    return `<div class="cols"><div>${side ? acts : ''}${left}</div><div><h3>Çanta (${inv.inv.length}/${D.BAG}) — ${inv.gold.toLocaleString('tr-TR')} 💰 <button data-act="sortinv" style="font-size:12px;padding:2px 8px">⇅ Nadirliğe göre sırala</button></h3>${wallet}${this.htmlGrid(inv.inv, 'i', s)}${side ? '' : acts}</div></div>`;
   }
   htmlChar() {
     const inv = this.inv, st = inv.stats, g = this.g;
@@ -141,7 +142,7 @@ export class UI {
     <br><div style="color:#998">Kabus seviyeleri: ${Object.entries(inv.tiers).map(([z, t]) => D.ZONES[z].name + ' ' + (t + 1)).join(', ') || 'henüz yok'}</div></div></div>`;
   }
   htmlSkills() {
-    const inv = this.inv, C = D.CLASSES[this.g.cls], bar = D.barOf(inv, this.g.cls), keys = ['SOL', '1', '2', '3', '4'];
+    const inv = this.inv, C = D.CLASSES[this.g.cls], bar = D.barOf(inv, this.g.cls), keys = ['SOL', '1', '2', '3', '4', '5', '6', '7'];
     const mods = inv.mods || {}, modsHTML = (k, r) => { const ms = D.skillMods(k); if (!ms.length || D.SKILLS[k].type === 'passive') return ''; if (r < D.MOD_RANK) return `<div class="mods off"><small>◆ ${D.MOD_RANK}. sırada güçlendirme seçimi açılır</small></div>`;
       return `<div class="mods">${ms.map((o, i) => `<button data-act="skmod" data-k="${k}" data-i="${i}" class="${mods[k] === i ? 'on' : ''}" title="${o.d}">◆ ${o.n}<small>${o.d}</small></button>`).join('')}</div>`; };
     const card = k => { const sk = D.SKILLS[k], r = inv.skills[k] || 0, lockLvl = inv.lvl < sk.unlock && !inv.resets, can = inv.pts > 0 && !lockLvl && r < (sk.key ? 1 : D.SKILL_MAX) && !(sk.key && C.tree.some(q => q !== k && D.SKILLS[q].key && inv.skills[q] > 0)), pas = sk.type === 'passive', on = bar.indexOf(k);

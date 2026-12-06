@@ -839,7 +839,7 @@ function onMessage(p, m) {
       if (d < 4 && canStand(z, m.x, m.y, .3)) { p.x = m.x; p.y = m.y; } else if (d >= 4) send(p, { t: 'tele', x: p.x, y: p.y });
       if (isFinite(m.f)) p.face = m.f; p.mv = !!m.mv; break;
     }
-    case 'cast': if (m.s >= 0 && m.s < 5) castSkill(p, m.s | 0, +m.x, +m.y); break;
+    case 'cast': if (m.s >= 0 && m.s < D.BAR_N) castSkill(p, m.s | 0, +m.x, +m.y); break;
     case 'pot':
       if (p.dead || p.pot <= 0 || p.potT > Date.now()) return; p.pot--; p.potT = Date.now() + 800; healP(p, p.stats.maxHp * .45); send(p, { t: 'sfx', n: 'potion' }); break;
     case 'pick': {
@@ -955,10 +955,10 @@ function onMessage(p, m) {
     }
     case 'respec': { let n = 0; const base = CLASSES[p.cls].skills; CLASSES[p.cls].tree.forEach(k => { const keep = k === base[0] || k === base[1] ? 1 : 0; n += (p.skills[k] || 0) - keep; p.skills[k] = keep; }); p.pts += n; p.bar = [...base]; afterGear(p); break; }
     case 'setbar': { // beceri çubuğuna aktif beceri ata (sol tık: yalnızca temel saldırılar)
-      const sl = m.s | 0, key = m.k, sk = Object.hasOwn(SKILLS, key) && SKILLS[key]; if (sl < 0 || sl > 4 || !sk || sk.type === 'passive' || !CLASSES[p.cls].tree.includes(key) || !(p.skills[key] > 0)) return;
+      const sl = m.s | 0, key = m.k, sk = Object.hasOwn(SKILLS, key) && SKILLS[key]; if (sl < 0 || sl >= D.BAR_N || !sk || sk.type === 'passive' || !CLASSES[p.cls].tree.includes(key) || !(p.skills[key] > 0)) return;
       if (sl === 0 && !sk.basic) { send(p, { t: 'msg', text: 'Sol tık yalnızca temel saldırı olabilir', c: '#f88' }); return; }
       if (sl > 0 && sk.basic && !sk.cd && !sk.cost) { send(p, { t: 'msg', text: 'Temel saldırılar sol tığa atanır', c: '#f88' }); return; }
-      p.bar = p.bar && p.bar.length === 5 ? p.bar : [...CLASSES[p.cls].skills]; const old = p.bar.indexOf(key); if (old >= 0) p.bar[old] = p.bar[sl]; p.bar[sl] = key; sendInv(p); break;
+      p.bar = [...D.barOf(p, p.cls)]; const old = p.bar.indexOf(key); if (old >= 0) p.bar[old] = p.bar[sl]; p.bar[sl] = key; sendInv(p); break;
     }
     case 'vendor': if (z && z.def.safe) { if (!p.vendor) p.vendor = Array.from({ length: 8 }, () => D.genItem(p.lvl, R() < .25 ? 2 : 1)); sendInv(p); } break;
     case 'portal': {
