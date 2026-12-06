@@ -457,6 +457,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) {
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
   const L = s.lg || {}; if (L.berserk) d *= 1.05; if (L.respite) d *= 1 - (2 + L.respite * 2) / 100 * (1 - p.hp / s.maxHp); if (p.lgShield > 0) d *= .35;
   d = Math.max(1, Math.round(d)); p.hp -= d;
+  if (p.dev && p.dev.bear && !(p.lgT.bear_d > 0) && R() < .15) { p.lgT.bear_d = 10; p.lgShield = Math.max(p.lgShield || 0, 3); fx(z, { k: 'buff', id: p.id, c: 0xa07040 }); }
   if (L.blessing && !(p.lgT.blessing > 0) && R() < .2) { p.lgT.blessing = 12; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0xffd080 }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, p) < 5) damageMon(z, q, s.maxHp * (8 + L.blessing * 3) / 100, false, p, { c: 0xffd080 }); }
   if (p.hp <= 0 && L.phoenix && !(p.lgT.phoenix > 0)) { p.lgT.phoenix = 200 - L.phoenix * 20; p.hp = s.maxHp * .3; p.lgShield = 4 + L.phoenix; fx(z, { k: 'nova', x: p.x, y: p.y, r: 4, c: 0xff7a10 }); fx(z, { k: 'buff', id: p.id, c: 0xff7a10 }); send(p, { t: 'msg', text: '🔥 Anka Külleri seni ölümden döndürdü!', c: '#ff7a10', big: 1 }); }
   fx(z, { k: 'dmg', x: p.x, y: p.y, v: d, p: p.id });
@@ -482,7 +483,14 @@ function lgOnHit(z, p, m, sk, opts) {
     if (L.thunder && (p.lgThN = (p.lgThN || 0) + 1) >= 10) { p.lgThN = 0; let cur = m; const hit = new Set(); for (let i = 0; i < 5 && cur; i++) { hit.add(cur); fx(z, { k: 'bolt', x: cur.x, y: cur.y }); hitMon(z, p, cur, (120 + L.thunder * 40) / 100, { color: 0xffe14a }, { noProc: 1 }); let nb = null, bd = 8; for (const q of z.mons.values()) if (q.alive && !hit.has(q) && dist(q, cur) < bd) { bd = dist(q, cur); nb = q; } cur = nb; } }
   }
 }
+// v13 göksel güçler (Grim Dawn): adanmışlık takımyıldızlarının tetiklenen güçleri; bekleme lgT içinde
+function devOnHit(z, p, m) { const V = p.dev, T = p.lgT, s = p.stats, base = (s.dmg[0] + s.dmg[1]) / 2;
+  if (V.wolf && !(T.wolf_d > 0) && R() < .08) { T.wolf_d = 5; fx(z, { k: 'nova', x: p.x, y: p.y, r: 4, c: 0xc0d8ff }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, p) < 4) hitMon(z, p, q, 1.8, { color: 0xc0d8ff, type: 'nova' }, { noProc: 1 }); }
+  if (V.dragon && !(T.dragon_d > 0) && R() < .06) { T.dragon_d = 8; const a = Math.atan2(m.y - p.y, m.x - p.x); for (let d = 1.5; d <= 6; d += 1.5) fx(z, { k: 'boom', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 1.4, c: 0xff6a20 }); for (const q of [...z.mons.values()]) { if (!q.alive) continue; const dx = q.x - p.x, dy = q.y - p.y, dd = Math.hypot(dx, dy); if (dd < 6.5 && Math.abs(((Math.atan2(dy, dx) - a + 9.42) % 6.283) - 3.14) < .6) hitMon(z, p, q, 3, { color: 0xff6a20, type: 'cone', burn: { dur: 3, pct: .4 } }, { noProc: 1 }); } }
+  if (V.titan && !(T.titan_d > 0) && R() < .05) { T.titan_d = 12; fx(z, { k: 'boom', x: m.x, y: m.y, r: 6, c: 0xffaa55, shake: 1 }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, m) < 6) { q.stunT = Math.max(q.stunT, 1); hitMon(z, p, q, 2.5, { color: 0xffaa55, type: 'nova' }, { noProc: 1 }); } }
+}
 function lgOnKill(z, p, m) {
+  if (p.dev && p.dev.reaper && !(p.lgT.reaper_d > 0) && R() < .25) { p.lgT.reaper_d = 4; const ts = [...z.mons.values()].filter(q => q.alive && q !== m && dist(q, m) < 10).sort((a, b) => dist(a, m) - dist(b, m)).slice(0, 3); for (const q of ts) { fx(z, { k: 'bolt', x: q.x, y: q.y }); hitMon(z, p, q, 2, { color: 0xb090ff, type: 'nova' }, { noProc: 1 }); } }
   const L = p.stats.lg, T = p.lgT;
   if (L.hunger && !(T.hunger > 0)) { T.hunger = 10; healP(p, p.stats.maxHp * (4 + L.hunger * 2) / 100); }
   if (L.zwenson && !(T.zwenson > 0)) { T.zwenson = 6; fx(z, { k: 'boom', x: m.x, y: m.y, r: 4, c: 0x7a4aff }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, m) < 4) hitMon(z, p, q, (120 + L.zwenson * 40) / 100, { color: 0x7a4aff }, { noProc: 1 }); }
@@ -509,6 +517,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   const s = p.stats;
   if (!opts.noProc && sk.basic && !(p.ultT > 0)) p.ug = Math.min(100, (p.ug || 0) + 2.2);
   if (!opts.noProc && p.lgs && p.lgs.length) lgOnHit(z, p, m, sk, opts);
+  if (!opts.noProc && p.dev && m.alive) devOnHit(z, p, m);
   if (!opts.noProc) {
     if (s.lifeOnHit) healP(p, s.lifeOnHit);
     const ls = s.lifeSteal + buffSum(p, 'lifeSteal'); if (ls) healP(p, d * ls / 100);
@@ -547,7 +556,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 function killMon(z, m, killer) {
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (killer && killer.stats && !(killer.ultT > 0)) killer.ug = Math.min(100, (killer.ug || 0) + (m.def.boss ? 30 : m.elite ? 10 : 3));
-  if (killer && killer.lgs && killer.lgs.length && killer.stats) lgOnKill(z, killer, m);
+  if (killer && killer.stats && ((killer.lgs && killer.lgs.length) || (killer.dev && killer.dev.reaper))) lgOnKill(z, killer, m);
   // MU tarzı yeniden doğma: canavar kendi yerinde tekrar doğar → sabit noktada kasılabilir
   if (!m.def.boss && !m.noRespawn && !m.golden && !z.def.safe) { const home = m.home, t = m.type, lv = m.lvl; later(z.def.type === 'wilds' ? 8 + R() * 5 : 20 + R() * 8, () => { if (zones.get(z.key) !== z || z.mons.size >= 260 || !canStand(z, home.x, home.y)) return; const n = spawnMon(z, t, home.x, home.y, z.def.type === 'wilds' ? wildsLevel(z, home.x, home.y) : lv, R() < .04 ? 1 : 0); if (n) fx(z, { k: 'spawnfx', x: home.x, y: home.y }); }); }
   if (m.def.boss) bossLine(z, m, 'die');

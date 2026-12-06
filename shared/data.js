@@ -394,11 +394,11 @@ export const DEVOTION = {
   falcon: { n: 'Doğan', need: 6, cost: 4, b: { asPct: 8, msPct: 4 } },
   tortoise: { n: 'Kaplumbağa', need: 6, cost: 4, b: { hpPct: 10, hpRegen: 5 } },
   lotus:  { n: 'Lotus', need: 6, cost: 4, b: { cdr: 6, resRegen: 2 } },
-  wolf:   { n: 'Kurt Sürüsü', need: 14, cost: 5, b: { dmgPct: 14, lifeSteal: 1 } },
-  bear:   { n: 'Ayı', need: 14, cost: 5, b: { dmgRed: 4, hpPct: 8 } },
-  dragon: { n: 'Ejder', need: 24, cost: 6, b: { dmgPct: 18, critDmg: 25 } },
-  titan:  { n: 'Titan', need: 24, cost: 6, b: { hpPct: 15, armorPct: 15 } },
-  reaper: { n: 'Orakçı', need: 34, cost: 7, b: { eliteDmg: 25, crit: 4 } },
+  wolf:   { n: 'Kurt Sürüsü', need: 14, cost: 5, b: { dmgPct: 14, lifeSteal: 1 }, p: 'Göksel güç — Uluma: vuruşta %8 şansla çevreye %180 şok dalgası (5 sn)' },
+  bear:   { n: 'Ayı', need: 14, cost: 5, b: { dmgRed: 4, hpPct: 8 }, p: 'Göksel güç — Ayı Postu: hasar alınca %15 şansla 3 sn kalkan (10 sn)' },
+  dragon: { n: 'Ejder', need: 24, cost: 6, b: { dmgPct: 18, critDmg: 25 }, p: 'Göksel güç — Ejder Nefesi: vuruşta %6 şansla önüne %300 ateş (8 sn)' },
+  titan:  { n: 'Titan', need: 24, cost: 6, b: { hpPct: 15, armorPct: 15 }, p: 'Göksel güç — Titan Adımı: vuruşta %5 şansla %250 deprem ve sersemletme (12 sn)' },
+  reaper: { n: 'Orakçı', need: 34, cost: 7, b: { eliteDmg: 25, crit: 4 }, p: 'Göksel güç — Ruh Biçme: öldürünce %25 şansla en yakın 3 düşmana %200 (4 sn)' },
 };
 export const devPts = ch => Math.min(50, Math.floor((ch.lvl || 1) / 5) + Math.min(20, Math.floor((ch.bossKills || 0) / 3)) + (ch.resets || 0) * 2);
 export const devSpent = dev => Object.keys(dev || {}).reduce((a, k) => a + (DEVOTION[k] ? DEVOTION[k].cost : 0), 0);

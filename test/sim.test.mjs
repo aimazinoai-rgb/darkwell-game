@@ -474,3 +474,11 @@ test('v13 Dönüştürme Kazanı: 3 nadir → 1 efsanevi; karışık nadirlik ve
   send({ t: 'transmute', i: [0, 0, 1] }); assert.equal(p.inv.length, 4);
   send({ t: 'transmute', i: [0, 1, 2] }); assert.equal(p.inv.length, 2); assert.equal(p.inv[1].rarity, 3); assert.ok(p.gold < 1e7);
 });
+
+test('v13 göksel güçler: tüm takımyıldızlar açıkken savaş çökmez ve en az bir güç tetiklenir', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Goksel', pass: '1234', cls: 'barb', race: 'orc' }); send({ t: 'portal', zone: 'd1' });
+  const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.dev = { wolf: 1, bear: 1, dragon: 1, titan: 1, reaper: 1 }; p.invuln = 1e9;
+  for (let i = 0; i < 400; i++) { const m = [...z.mons.values()].find(q => q.alive); if (m) { m.x = p.x + 1.5; m.y = p.y; } send({ t: 'cast', s: 0, x: p.x + 1.5, y: p.y }); p.atkT = 0; w.sim.tick(.05); }
+  assert.ok(Object.keys(p.lgT).some(k => k.endsWith('_d')), 'tetiklendi: ' + JSON.stringify(p.lgT));
+});
