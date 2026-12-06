@@ -92,7 +92,7 @@ public class HttpWsServer {
                 if (op == 9) { sendFrame(c, 10, data); continue; }
                 if (op == 10) continue;
                 if (op != 0) { msg.reset(); msgOp = op; }
-                msg.write(data);
+                msg.write(data); if (msg.size() > 4_000_000) break; // parçalı mesajla bellek şişirilmesin
                 if (fin) { if (msgOp == 1 || msgOp == 2) lis.onText(c.id, new String(msg.toByteArray(), StandardCharsets.UTF_8)); msg.reset(); }
             }
         } catch (Exception ignored) { }

@@ -820,6 +820,7 @@ function enterZone(p, key, pos) {
   if (z.def.safe) { p.pot = p.mpot; p.hp = p.stats.maxHp; }
   send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
   for (const d of z.drops.values()) if (d.owner === p.id) send(p, { t: 'drop', d }); // bölgeye dönünce/yeniden bağlanınca yerdeki eşyalar kaybolmasın
+  if (z.def.safe && p.stash) sendInv(p); // kasa yalnızca kasabada gönderilir
 }
 
 function onMessage(p, m) {
@@ -1051,12 +1052,13 @@ function onMessage(p, m) {
   }
 }
 function afterGear(p) { if (p.trade) { p.trade.lock = {}; p.trade.conf = {}; trSync(p.trade); } const r = p.hp / p.stats.maxHp; recalc(p); p.hp = Math.max(1, p.stats.maxHp * r); p.res = Math.min(p.res, p.stats.maxRes); send(p, { t: 'sfx', n: 'equip' }); sendInv(p); }
-function sendInv(p) { p.dirty = true; send(p, { t: 'inv', mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), stash: p.stash, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
+function sendInv(p) { p.dirty = true; send(p, { t: 'inv', mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
 
 const conns = new Map(), fails = new Map();
 function open(conn) { conns.set(conn, null); }
 function message(conn, raw) {
   let m; try { m = JSON.parse(raw); } catch { return; }
+  if (!m || typeof m !== 'object' || typeof m.t !== 'string') return; // "null" ya da {t:5} sunucuyu düşürmesin
   let p = conns.get(conn);
   if (!p) {
     if (m.t === 'list') { let files = []; try { files = env.list().map(s => { try { const o = JSON.parse(s); return { name: o.name, cls: o.cls, race: o.race, lvl: o.lvl, para: o.para || 0 }; } catch { return null; } }).filter(Boolean); } catch { } env.send(conn, JSON.stringify({ t: 'list', chars: files, online: [...players.values()].map(q => q.name) })); return; }

@@ -343,17 +343,6 @@ export class World {
   }
   // duvar kesme (Grim Dawn gibi): sadece kamerayla oyuncu arasında kalan duvarlar yumuşakça alçalır, diğerleri hiç kıpırdamaz
   // duvar kesme (Grim Dawn gibi): sadece kamerayla oyuncu arasında kalan duvarlar yumuşakça alçalır
-  cutaway(px, pz) {
-    for (const W of this.walls || []) { W.h ||= new Float32Array(W.pos.length).fill(1); W.act ||= new Set();
-      W.pos.forEach((p, i) => { const dz = p[1] - pz, dx = Math.abs(p[0] - px), occ = W.rock ? (dz > -.6 && dz < 9 && dx < 2.6 + dz * .4 ? 1 : 0) : (dz > .4 && dz < 6.5 && dx < 1.7 + dz * .28 ? 1 : 0); if (W.st[i] !== occ) { W.st[i] = occ; W.act.add(i); } }); }
-  }
-  wallAnim(dt) {
-    const m = new THREE.Matrix4(), sc = new THREE.Matrix4(), k = Math.min(1, dt * 7);
-    for (const W of this.walls || []) { if (!W.act || !W.act.size) continue;
-      for (const i of W.act) { const tg = W.st[i] ? (W.rock ? .12 : .22) : 1; let h = W.h[i] + (tg - W.h[i]) * k; if (Math.abs(h - tg) < .01) { h = tg; W.act.delete(i); } W.h[i] = h;
-        if (W.rock) sc.makeScale(.4 + h * .6, h, .4 + h * .6); else sc.makeScale(1, h, 1); W.ims.forEach(im => { if (im.userData.shadowProxy) return; m.copy(W.base[i]).multiply(sc); if (im.userData.local) m.multiply(im.userData.local); im.setMatrixAt(i, m); }); }
-      W.ims.forEach(im => im.instanceMatrix.needsUpdate = true); }
-  }
   update(dt, px, pz, fx) {
     this.t += dt; const t = this.t;
     CUT.value.set(px, 0, pz);

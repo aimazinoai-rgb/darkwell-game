@@ -324,3 +324,18 @@ test('beceri çubuğu 7 aktif yuva: eski 5\'li kayıt genişler, 7. yuvaya atan�
   const k = bar[7]; send({ t: 'skillup', k }); send({ t: 'setbar', s: 7, k }); send({ t: 'setbar', s: 8, k: 'fireball' });
   bar = last(w.out.get(1), 'inv').bar; assert.equal(bar.length, 8); assert.equal(bar[7], k);
 });
+
+test('bozuk mesajlar (null, sayı, t sayı) sunucuyu düşürmez', () => {
+  const w = world();
+  for (const raw of ['null', '5', '"x"', '{"t":5}', '[]']) { w.sim.open(9); w.sim.message(9, raw); }
+  w.join(1, { name: 'Saglam', pass: '1234', cls: 'barb', race: 'orc' });
+  for (const raw of ['null', '{"t":5}', '{"t":null}', '[1]']) w.sim.message(1, raw);
+  assert.ok(last(w.out.get(1), 'welcome'));
+});
+
+test('zindandan kasabaya dönünce kasa yeniden gönderilir', () => {
+  const w = world(), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Donen', pass: '1234', cls: 'barb', race: 'orc' }); send({ t: 'unequip', s: 'weapon' }); send({ t: 'stash_put', i: 0 });
+  send({ t: 'portal', zone: 'd1' }); send({ t: 'sortinv' }); assert.equal(last(w.out.get(1), 'inv').stash, undefined);
+  send({ t: 'portal', zone: 'town' }); assert.equal(last(w.out.get(1), 'inv').stash.length, 1);
+});
