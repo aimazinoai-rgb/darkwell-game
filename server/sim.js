@@ -439,7 +439,10 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) {
   let d = dmg * (1 - D.dmgReduction(s.armor * (1 + buffSum(p, 'armorPct') / 100), lvl)) * D.rnd(.9, 1.1) * (1 - (s.absorb || 0) / 100) * (1 - (s.dmgRed || 0) / 100);
   if (s.refl && src && src.alive && src.hp != null && !src.def?.boss) { src.hp -= dmg * s.refl / 100; if (src.hp <= 0) killMon(z, src, p); }
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
+  const L = s.lg || {}; if (L.berserk) d *= 1.05; if (L.respite) d *= 1 - (2 + L.respite * 2) / 100 * (1 - p.hp / s.maxHp); if (p.lgShield > 0) d *= .35;
   d = Math.max(1, Math.round(d)); p.hp -= d;
+  if (L.blessing && !(p.lgT.blessing > 0) && R() < .2) { p.lgT.blessing = 12; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0xffd080 }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, p) < 5) damageMon(z, q, s.maxHp * (8 + L.blessing * 3) / 100, false, p, { c: 0xffd080 }); }
+  if (p.hp <= 0 && L.phoenix && !(p.lgT.phoenix > 0)) { p.lgT.phoenix = 200 - L.phoenix * 20; p.hp = s.maxHp * .3; p.lgShield = 4 + L.phoenix; fx(z, { k: 'nova', x: p.x, y: p.y, r: 4, c: 0xff7a10 }); fx(z, { k: 'buff', id: p.id, c: 0xff7a10 }); send(p, { t: 'msg', text: '🔥 Anka Külleri seni ölümden döndürdü!', c: '#ff7a10', big: 1 }); }
   fx(z, { k: 'dmg', x: p.x, y: p.y, v: d, p: p.id });
   if (extra.slow) { p.slowT = 2; p.slowP = extra.slow; }
   if (src && src.aff && src.aff.includes('vampire')) src.hp = Math.min(src.mhp, src.hp + d * .3);
@@ -452,8 +455,27 @@ function killPlayer(z, p) {
 
 // ---------------- Oyuncu savaş ----------------
 function buffSum(p, k) { let s = 0; for (const b of p.buffs) s += b[k] || 0; return s; }
+// v10.4 efsanevi mücevher tetikleri
+function lgOnHit(z, p, m, sk, opts) {
+  const L = p.stats.lg, T = p.lgT, mul = 1;
+  if (L.fang) { m.fang ||= {}; m.fang[p.id] = Math.min(4 + L.fang * 2, (m.fang[p.id] || 0) + 1); }
+  if (L.bile && m.alive && R() < .08) m.dots.push({ t: 6, acc: 0, dps: (p.stats.dmg[0] + p.stats.dmg[1]) / 2 * (60 + L.bile * 20) / 100 / 6 * 2, owner: p, c: 0x9adf2a, bile: 1 });
+  if (sk.basic) {
+    if (L.wolf && !(T.wolf > 0) && R() < .12) { T.wolf = 8; const a = Math.atan2(m.y - p.y, m.x - p.x); for (let d = 1; d <= 10; d += 2) fx(z, { k: 'boom', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 1.2, c: 0xb0d8ff });
+      for (const q of [...z.mons.values()]) if (q.alive && segDist(q.x, q.y, p.x, p.y, p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10) < 1.4 + q.size * .4) hitMon(z, p, q, (180 + L.wolf * 60) / 100, { color: 0xb0d8ff }, { noProc: 1 }); }
+    if (L.thunder && (p.lgThN = (p.lgThN || 0) + 1) >= 10) { p.lgThN = 0; let cur = m; const hit = new Set(); for (let i = 0; i < 5 && cur; i++) { hit.add(cur); fx(z, { k: 'bolt', x: cur.x, y: cur.y }); hitMon(z, p, cur, (120 + L.thunder * 40) / 100, { color: 0xffe14a }, { noProc: 1 }); let nb = null, bd = 8; for (const q of z.mons.values()) if (q.alive && !hit.has(q) && dist(q, cur) < bd) { bd = dist(q, cur); nb = q; } cur = nb; } }
+  }
+}
+function lgOnKill(z, p, m) {
+  const L = p.stats.lg, T = p.lgT;
+  if (L.hunger && !(T.hunger > 0)) { T.hunger = 10; healP(p, p.stats.maxHp * (4 + L.hunger * 2) / 100); }
+  if (L.zwenson && !(T.zwenson > 0)) { T.zwenson = 6; fx(z, { k: 'boom', x: m.x, y: m.y, r: 4, c: 0x7a4aff }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, m) < 4) hitMon(z, p, q, (120 + L.zwenson * 40) / 100, { color: 0x7a4aff }, { noProc: 1 }); }
+  if (L.seled && (m.elite || m.def.boss)) { addBuff(p, { id: 'seled', dur: 30, dmgPct: 5 + L.seled * 2 }); }
+  if (m.dots && m.dots.some(d => d.bile)) for (const q of z.mons.values()) if (q.alive && q !== m && dist(q, m) < 4) q.dots.push({ ...m.dots.find(d => d.bile), t: 6, acc: 0 });
+}
 function rollDmg(p, mul, target) {
-  const s = p.stats; let d = D.rnd(s.dmg[0], s.dmg[1]) * mul * (1 + (s.dmgPct + buffSum(p, 'dmgPct')) / 100);
+  const s = p.stats, L = s.lg || {}; if (L.jade) mul *= 1 + (3 + L.jade * 2) / 100 * (.5 + .5 * p.hp / s.maxHp); if (L.fang && target && target.fang) mul *= 1 + (target.fang[p.id] || 0) / 100;
+  let d = D.rnd(s.dmg[0], s.dmg[1]) * mul * (1 + (s.dmgPct + buffSum(p, 'dmgPct')) / 100);
   if (s.legs.berserker && p.hp < s.maxHp * .4) d *= 1.5;
   if (target && target.elite) { d *= 1 + s.eliteDmg / 100; if (s.legs.giantslayer) d *= 1.45; }
   const crit = R() * 100 < s.crit; if (crit) d *= 1 + s.critDmg / 100; else if (s.excRate && R() * 100 < s.excRate) d *= 1.35;
@@ -469,6 +491,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1 }; }
   const s = p.stats;
+  if (!opts.noProc && p.lgs && p.lgs.length) lgOnHit(z, p, m, sk, opts);
   if (!opts.noProc) {
     if (s.lifeOnHit) healP(p, s.lifeOnHit);
     const ls = s.lifeSteal + buffSum(p, 'lifeSteal'); if (ls) healP(p, d * ls / 100);
@@ -506,6 +529,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 
 function killMon(z, m, killer) {
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
+  if (killer && killer.lgs && killer.lgs.length && killer.stats) lgOnKill(z, killer, m);
   // MU tarzı yeniden doğma: canavar kendi yerinde tekrar doğar → sabit noktada kasılabilir
   if (!m.def.boss && !m.noRespawn && !m.golden && !z.def.safe) { const home = m.home, t = m.type, lv = m.lvl; later(z.def.type === 'wilds' ? 8 + R() * 5 : 20 + R() * 8, () => { if (zones.get(z.key) !== z || z.mons.size >= 260 || !canStand(z, home.x, home.y)) return; const n = spawnMon(z, t, home.x, home.y, lv, R() < .04 ? 1 : 0); if (n) fx(z, { k: 'spawnfx', x: home.x, y: home.y }); }); }
   if (m.def.boss) bossLine(z, m, 'die');
@@ -563,7 +587,7 @@ function dropLoot(z, p, m) {
   if (R() < .04 || boss) addDrop(z, p, { kind: 'pot', ...at() });
   const n = boss ? 4 + ((R() * 3) | 0) : el === 2 ? 2 : el === 1 ? (R() < .6 ? 1 : 0) : (R() < .085 ? 1 : 0);
   for (let i = 0; i < n; i++) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl, D.rollRarity(s.magicFind, z.tier, boss || el === 2)), ...at() });
-  if (boss && R() < .4 + z.tier * .06) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl, R() < .15 ? 4 : 3), ...at() });
+  if (boss && R() < .25 + Math.min(z.tier, 10) * .03) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl, R() < .15 ? 4 : 3), ...at() });
   // MU: mücevherler ve mükemmel eşyalar
   const jm = (boss ? 25 : el === 2 ? 6 : el === 1 ? 3 : 1) * (m.golden ? 8 : 1) * (1 + z.tier * .15) * (1 + Math.min(1, m.lvl / 40));
   for (const j in D.JEWELS) if (R() < D.JEWELS[j].rate * jm) addDrop(z, p, { kind: 'jewel', j, ...at() });
@@ -572,6 +596,7 @@ function dropLoot(z, p, m) {
   if ((boss && !z.def.rift) || (el === 2 && R() < .08)) addDrop(z, p, { kind: 'jewel', j: 'rift', ...at() });
   const sc = (m.riftG ? .8 : boss ? .22 : m.golden ? .08 : el === 2 ? .015 : el === 1 ? .004 : .0006) * (1 + z.tier * .05) * (1 + s.magicFind / 300);
   if (m.lvl >= 8 && R() < sc) addDrop(z, p, { kind: 'item', item: D.genSet(m.lvl + 1), ...at() });
+  { const lgc = (m.riftG ? .35 : boss ? .12 : m.golden ? .05 : el === 2 ? .006 : el === 1 ? .002 : 0) * (1 + Math.min(z.tier, 10) * .06); if (m.lvl >= 10 && R() < lgc) addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); }
   const ex = boss ? .3 : m.golden ? .35 : el === 2 ? .06 : el === 1 ? .02 : .0035;
   if (R() < ex * (1 + s.magicFind / 200)) { const it = D.genItem(m.lvl + 2, D.pick([0, 1, 1, 2])); if (['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'].includes(it.slot)) { D.addExc(it, R() < .15 ? 3 : R() < .45 ? 2 : 1); if (R() < .3) it.up = 1 + ((R() * 4) | 0); addDrop(z, p, { kind: 'item', item: it, ...at() }); } }
 }
@@ -674,6 +699,7 @@ function zoneTick(z, dt) {
     const s = p.stats;
     p.atkT -= dt; p.lockT -= dt; if (p.comboT > 0) p.comboT -= dt; if (p.rootT > 0) { p.rootT -= dt; if (p.caged) for (const q of z.players) if (q !== p && !q.dead && dist(q, p) < 2.2) { p.caged = 0; p.rootT = 0; fx(z, { k: 'boom', x: p.x, y: p.y, r: 1.6, c: 0xddeeff }); fx(z, { k: 'say', id: q.id, s: 'Kafesi kırdım!' }); break; } } p.invuln -= dt; if (p.slowT > 0) p.slowT -= dt;
     for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt;
+    for (const k in p.lgT) if (p.lgT[k] > 0) p.lgT[k] -= dt; if (p.lgShield > 0) p.lgShield -= dt;
     let ch = false; for (let i = p.buffs.length - 1; i >= 0; i--) { p.buffs[i].t -= dt; if (p.buffs[i].t <= 0) { p.buffs.splice(i, 1); ch = true; } } if (ch) recalcMove(p);
     p.hp = Math.min(s.maxHp, p.hp + s.hpRegen * dt * (z.def.safe ? 15 : 1));
     const rr = CLASSES[p.cls].resRegen; p.res = Math.max(0, Math.min(s.maxRes, p.res + (rr < 0 ? (p.combatT > 0 ? 0 : rr) : rr + s.resRegen) * dt + (rr < 0 ? s.resRegen * dt * .5 : 0)));
@@ -684,6 +710,7 @@ function zoneTick(z, dt) {
       if (Math.hypot(d.x - p.x, d.y - p.y) < 1.8) {
         if (d.kind === 'gold') { p.gold += d.amt; send(p, { t: 'gold', v: d.amt }); }
         else if (d.kind === 'orb') { healP(p, s.maxHp * .3); send(p, { t: 'sfx', n: 'orb' }); }
+        else if (d.kind === 'lgem') { const n = (p.lg[d.g] || 0) + 1, r0 = D.lgRank(n - 1); p.lg[d.g] = n; const r = D.lgRank(n); send(p, { t: 'msg', text: `💠 ${D.LGEMS[d.g].n} ${r > r0 ? '★' + r + (r0 ? ' (kademe atladı!)' : '') : '(' + n + '/' + D.LG_RANK[Math.min(5, r + 1)] + ')'}`, c: D.LGEMS[d.g].c, big: r > r0 ? 1 : 0 }); send(p, { t: 'sfx', n: 'legend' }); if (p.lgs.length < D.LG_SLOTS && !p.lgs.includes(d.g)) p.lgs.push(d.g); env.log(`MÜCEVHER ${p.name}: ${D.LGEMS[d.g].n} ★${r}`); afterGear(p); }
         else if (d.kind === 'comp') { p.cp[d.c] = (p.cp[d.c] || 0) + 1; send(p, { t: 'msg', text: '🧩 ' + D.COMPS[d.c].n, c: D.COMPS[d.c].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
         else if (d.kind === 'jewel') { p.jw[d.j] = (p.jw[d.j] || 0) + 1; send(p, { t: 'msg', text: '💎 ' + D.JEWELS[d.j].n, c: D.JEWELS[d.j].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
         else if (d.kind === 'pot') { if (p.pot >= p.mpot) continue; p.pot++; send(p, { t: 'sfx', n: 'potpick' }); }
@@ -792,7 +819,7 @@ function respawn(p) {
 const saneName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Gezgin';
 const saveKey = n => n.toLowerCase().replace(/[^a-z0-9ğüşıöç_-]/gi, '_');
 function savePlayer(p) {
-  const o = { autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -820,7 +847,7 @@ function recalc(p) { p.stats = D.computeStats(p); recalcMove(p); }
 function newChar(name, cls, race) {
   const C = CLASSES[cls]; const skills = {}; C.skills.forEach((k, i) => skills[k] = i < 2 ? 1 : 0);
   const w = D.genItem(1, 0, 'weapon'); w.base = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz' }[C.weapon]; w.name = 'Eski ' + w.base;
-  return { name, cls, race, lvl: 1, xp: 0, para: 0, gold: 50, inv: [], eq: { weapon: w }, skills, pts: 0, mpot: 4, tiers: {}, st: { ...C.st }, spts: 0, jw: { bless: 0, soul: 0, chaos: 0, life: 0, creation: 0 }, cp: {}, dev: {}, stash: [], resets: 0 };
+  return { name, cls, race, lvl: 1, xp: 0, para: 0, gold: 50, inv: [], eq: { weapon: w }, skills, pts: 0, mpot: 4, tiers: {}, st: { ...C.st }, spts: 0, jw: { bless: 0, soul: 0, chaos: 0, life: 0, creation: 0 }, cp: {}, dev: {}, stash: [], lg: {}, lgs: [], resets: 0 };
 }
 
 function enterZone(p, key, pos) {
@@ -906,6 +933,7 @@ function onMessage(p, m) {
     }
     case 'stash_put': { if (!z || !z.def.safe || p.trade) return; const it = at(p.inv, m.i); if (!it || p.stash.length >= D.STASH) return; p.inv.splice(m.i, 1); p.stash.push(it); afterGear(p); break; }
     case 'stash_take': { if (!z || !z.def.safe || p.trade) return; const it = at(p.stash, m.i); if (!it || p.inv.length >= D.BAG) return; p.stash.splice(m.i, 1); p.inv.push(it); afterGear(p); break; }
+    case 'lgsock': { const k = m.k; if (!Object.hasOwn(D.LGEMS, k) || !(p.lg[k] > 0)) return; const i = p.lgs.indexOf(k); if (i >= 0) p.lgs.splice(i, 1); else if (p.lgs.length < D.LG_SLOTS) p.lgs.push(k); else return send(p, { t: 'msg', text: `En fazla ${D.LG_SLOTS} mücevher takılır`, c: '#f88' }); afterGear(p); break; }
     case 'devreset': { if (!z || !z.def.safe) return; const cost = 5000 + p.lvl * 500; if (p.gold < cost) return send(p, { t: 'msg', text: `${cost.toLocaleString('tr-TR')} altın gerekli`, c: '#f88' }); p.gold -= cost; p.dev = {}; recalc(p); sendInv(p); break; }
     case 'smithup': { // Demirci: altınla geliştirme (kasabada)
       if (!z || !z.def.safe) return; const it = m.eq ? (okSlot(m.eq) ? p.eq[m.eq] : null) : at(p.inv, m.i); if (!it || it.slot === 'pet' || it.slot === 'wings') return;
@@ -1063,7 +1091,7 @@ function onMessage(p, m) {
   }
 }
 function afterGear(p) { if (p.trade) { p.trade.lock = {}; p.trade.conf = {}; trSync(p.trade); } const r = p.hp / p.stats.maxHp; recalc(p); p.hp = Math.max(1, p.stats.maxHp * r); p.res = Math.min(p.res, p.stats.maxRes); send(p, { t: 'sfx', n: 'equip' }); sendInv(p); }
-function sendInv(p) { p.dirty = true; send(p, { t: 'inv', mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
+function sendInv(p) { p.dirty = true; send(p, { t: 'inv', mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
 
 const conns = new Map(), fails = new Map();
 function open(conn) { conns.set(conn, null); }
@@ -1088,10 +1116,10 @@ function message(conn, raw) {
     data.pass = h; data.pw = pass; data.logins = (data.logins || 0) + 1;
     let kicked = 0; for (const q of players.values()) if (q.name.toLowerCase() === name.toLowerCase()) { send(q, { t: 'kick', text: 'Bu hesapla başka bir cihazdan girildi' }); const c = q.conn; close(c); env.close(c); kicked = 1; }
     if (kicked) { const fresh = loadPlayer(name); if (fresh) data = { ...fresh, pass: h, pw: pass, logins: data.logins }; } // eski oturum kaydedildi: en güncel hâli yükle (eşya çoğaltma olmasın)
-    p = { ...data, id: EID++, conn, admin: isAdmin, x: 0, y: 0, face: 0, hp: 1, res: 0, cds: {}, buffs: [], atkT: 0, lockT: 0, invuln: 0, combatT: 0, slowT: 0, pot: data.mpot, dead: false, moveMul: 1, tiers: data.tiers || {} };
+    p = { ...data, id: EID++, conn, admin: isAdmin, x: 0, y: 0, face: 0, hp: 1, res: 0, cds: {}, buffs: [], atkT: 0, lockT: 0, invuln: 0, combatT: 0, slowT: 0, pot: data.mpot, lgT: {}, lgShield: 0, dead: false, moveMul: 1, tiers: data.tiers || {} };
     // v4 göç: MU istatistikleri, mücevher cüzdanı, sıfırlama sayısı
     if (!p.st) { p.st = { ...CLASSES[p.cls].st }; p.spts = (p.lvl - 1) * D.STAT_PER_LVL; }
-    p.jw = Object.assign({ bless: 0, soul: 0, chaos: 0, life: 0, creation: 0, rift: 1 }, p.jw || {}); p.cp = p.cp || {}; p.dev = p.dev || {}; p.stash = Array.isArray(p.stash) ? p.stash : []; p.resets = p.resets || 0; if (p.spts == null) p.spts = 0;
+    p.jw = Object.assign({ bless: 0, soul: 0, chaos: 0, life: 0, creation: 0, rift: 1 }, p.jw || {}); p.cp = p.cp || {}; p.dev = p.dev || {}; p.stash = Array.isArray(p.stash) ? p.stash : []; p.lg = p.lg || {}; p.lgs = Array.isArray(p.lgs) ? p.lgs.filter(k => Object.hasOwn(D.LGEMS, k)).slice(0, D.LG_SLOTS) : []; p.resets = p.resets || 0; if (p.spts == null) p.spts = 0;
     recalc(p); p.hp = p.stats.maxHp; p.res = CLASSES[p.cls].resRegen < 0 ? 0 : p.stats.maxRes; qInit(p);
     players.set(p.id, p); conns.set(conn, p);
     send(p, { t: 'welcome', id: p.id, name: p.name, cls: p.cls, race: p.race, admin: p.admin, ver: env.version ? env.version() : D.VERSION });

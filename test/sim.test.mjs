@@ -357,3 +357,16 @@ test('zindan örneği kişiye özel: farklı seviyedeki iki oyuncu aynı zindand
   s(3, { t: 'portal', zone: 'd1' }); s(2, { t: 'portal', zone: 'd1' });
   const zb = last(w.out.get(3), 'zone'), zk = last(w.out.get(2), 'zone'); assert.notEqual(zb.key, zk.key); assert.ok(zb.lvl > zk.lvl + 50);
 });
+
+test('efsanevi mücevher: toplanır, kopya kademe yükseltir, takılınca hasar artar, Anka ölümü engeller', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Taci', pass: '1234', cls: 'barb', race: 'orc' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.taci); sv.lg = { berserk: 3, phoenix: 1 }; sv.lgs = ['berserk']; w.saves.taci = JSON.stringify(sv);
+  w.join(1, { name: 'Taci', pass: '1234' }); let inv = last(w.out.get(1), 'inv'); const d1 = inv.stats.dmgPct;
+  send({ t: 'lgsock', k: 'berserk' }); inv = last(w.out.get(1), 'inv'); assert.ok(inv.stats.dmgPct < d1); assert.deepEqual(inv.lgs, []);
+  send({ t: 'lgsock', k: 'berserk' }); send({ t: 'lgsock', k: 'phoenix' }); send({ t: 'lgsock', k: 'wolf' }); send({ t: 'lgsock', k: '__proto__' });
+  inv = last(w.out.get(1), 'inv'); assert.deepEqual(inv.lgs, ['berserk', 'phoenix']); assert.equal(inv.stats.lg.berserk, 2);
+  send({ t: 'portal', zone: 'd1' }); const { players } = w.sim._dbg, p = [...players.values()][0]; p.invuln = 0; p.hp = 5;
+  const mon = [...p.zone.mons.values()][0]; mon.x = p.x + 1; mon.y = p.y; mon.dmg = 99999; mon.atkT = 0; for (let i = 0; i < 40 && !p.dead && !p.lgShield; i++) w.sim.tick(.05);
+  assert.ok(!p.dead && p.lgShield > 0, 'Anka ölümü engelledi');
+});

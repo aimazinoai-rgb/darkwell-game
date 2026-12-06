@@ -5,10 +5,27 @@ export const PORT = 7777;
 export const MAX_LVL = 150;   // MU tarzı: 150'de Sıfırlama (Reset)
 export const STAT_PER_LVL = 5;
 export const SHRINES = { fury: { n: 'Öfke Tapınağı', c: '#ff5030', b: { dmgPct: 40 } }, swift: { n: 'Rüzgâr Tapınağı', c: '#60e0ff', b: { moveSpeed: 30, atkSpd: 20 } }, iron: { n: 'Demir Tapınağı', c: '#c0c8d0', b: { armorPct: 60 } }, blood: { n: 'Kan Tapınağı', c: '#c01040', b: { lifeSteal: 5 } } };
+// v10.4 Efsanevi Mücevherler (Diablo Immortal + Grim Dawn tetiklenen güçleri). 6 yuva; kopyalar kademeyi yükseltir (★1-★5: 1,3,5,8,12 kopya)
+export const LGEMS = {
+  berserk:  { n: 'Öfkeli Göz', c: '#ff5a3a', d: r => `+%${4 + r * 2} hasar verirsin, alınan hasar +%5` },
+  jade:     { n: 'Kanlı Yeşim', c: '#5aff8a', d: r => `Canın doluyken +%${3 + r * 2} hasar (en az yarısı), +%10 hareket hızı` },
+  respite:  { n: 'Dinlenme Taşı', c: '#8ab8ff', d: r => `Canın azaldıkça alınan hasar %${2 + r * 2}'e kadar azalır` },
+  hunger:   { n: 'Açlık', c: '#c0203a', d: r => `Öldürünce canın %${4 + r * 2}'i yenilenir (10 sn'de bir)` },
+  zwenson:  { n: 'Kara Canavar', c: '#7a4aff', d: r => `Öldürünce kara bir canavar çevreye %${120 + r * 40} hasar verir (6 sn'de bir)` },
+  bile:     { n: 'Sızan Safra', c: '#9adf2a', d: r => `Vuruşların %8 şansla ${6} sn boyunca %${60 + r * 20} zehir verir; ölen yayar` },
+  wolf:     { n: 'Uluyan Çağrı', c: '#b0d8ff', d: r => `Temel saldırın %12 şansla hayalet kurt saldırtır: yol boyunca %${180 + r * 60} hasar (8 sn'de bir)` },
+  thunder:  { n: 'Şimşek Çekirdeği', c: '#ffe14a', d: r => `Her 10 temel saldırıda 5 düşmana sekiz şimşek: %${120 + r * 40} hasar` },
+  fang:     { n: 'Ateşli Diş', c: '#ff9a3a', d: r => `Vurduğun düşman senden her vuruşta +%1 fazla hasar alır (en çok %${4 + r * 2})` },
+  blessing: { n: 'Layıkların Kutsaması', c: '#ffd080', d: r => `Hasar alınca %20 şansla çevreye en yüksek canının %${8 + r * 3}'i kadar hasar (12 sn'de bir)` },
+  phoenix:  { n: 'Anka Külleri', c: '#ff7a10', d: r => `Ölümcül darbeyi engeller, ${4 + r} sn kalkan verir (${200 - r * 20} sn'de bir)` },
+  seled:    { n: 'Seled\'in Zaferi', c: '#e05aff', d: r => `Elit ya da boss öldürünce 30 sn +%${5 + r * 2} hasar` },
+};
+export const LG_RANK = [0, 1, 3, 5, 8, 12]; export const LG_SLOTS = 6;
+export const lgRank = n => { let r = 0; for (let i = 1; i <= 5; i++) if (n >= LG_RANK[i]) r = i; return r; };
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '10.3.0';
+export const VERSION = '10.4.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -444,7 +461,7 @@ export function gambleCost(lvl) { return 250 + lvl * 70; }
 export function affixText(a) { const s = AFFIXES[a.k].n; return s.replace('{v}', a.v); }
 
 export function rollRarity(mf, tier = 0, boss = false) {
-  const m = 1 + mf / 100 + tier * .12;
+  const m = 1 + Math.min(mf, 200) / 100 * .5 + Math.min(tier, 12) * .05; // v10.3: tavanlı (eskiden MF+kabus ile boss %60 efsanevi düşürüyordu)
   const r = Math.random();
   if (r < .004 * m * (boss ? 6 : 1)) return 4;
   if (r < .02 * m * (boss ? 6 : 1)) return 3;
@@ -497,6 +514,8 @@ export function computeStats(ch) {
   for (const k in (ch.skills || {})) { const sk = SKILLS[k], r = ch.skills[k]; if (!sk || sk.type !== 'passive' || !r) continue; for (const [a, v] of Object.entries(sk.pas)) {
     if (a === 'hpPct') hpMul += v * r / 100; else if (a === 'msPct') msPct += v * r; else if (a === 'asPct') asPct += v * r; else if (a === 'armorPct') armorPas += v * r; else s[a] += v * r; } }
   s.armor *= 1 + armorPas / 100;
+  s.lg = {}; for (const k of (ch.lgs || [])) { const r = lgRank((ch.lg || {})[k] || 0); if (r && LGEMS[k]) s.lg[k] = r; }
+  if (s.lg.berserk) s.dmgPct += 4 + s.lg.berserk * 2; if (s.lg.jade) msPct += 10;
   if (s.legs.vampfang) s.lifeSteal += 4; if (s.legs.goldpurse) s.goldFind += 100; if (s.legs.endless) s.cdr += 25;
   s.maxHp = Math.round(s.maxHp * hpMul); s.armor = Math.round(s.armor);
   s.moveSpeed = C.speed * (1 + msPct / 100); s.atkSpd = C.atkSpd * (1 + asPct / 100);
