@@ -86,6 +86,8 @@ export function genWilds(def) {
   for (let i = 0; i < 7; i++) {
     for (let k = 0; k < 30; k++) { const x = ri(5, m.w - 6), y = ri(5, m.h - 6); if (WALK(get(m, x, y)) && Math.hypot(x - cx, y - cy) > 14) { prop(m, 'chest', x, y, true, { r: R() * 6.28 }); break; } }
   }
+  // v13 gizli mağaralar: haritada işaretsiz 4 yan zindan girişi (girişten uzakta)
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 60; k++) { const x = ri(6, m.w - 7), y = ri(6, m.h - 7); if (WALK(get(m, x, y)) && Math.hypot(x - cx, y - cy) > 18 + i * 6) { prop(m, 'cave', x, y, true, { r: R() * 6.28 }); break; } }
   m.spawn = { x: W(cx), y: W(cy + 1) };
   return m;
 }

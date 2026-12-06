@@ -253,6 +253,7 @@ export const ZONES = {
   d4:    { name: 'Donmuş Mağaralar', type: 'dungeon', w: 56, h: 56, pool: ['yeti', 'golem', 'ghost', 'ghostskull', 'squidle'], boss: 'frostking', minLvl: 9, req: 8, music: 'dungeon', theme: 3 },
   d3:    { name: 'Cehennem Kapısı', type: 'dungeon', w: 58, h: 58, pool: ['demon', 'imp', 'cultist', 'hound', 'bluedemon', 'orcskull'], boss: 'azgarath', minLvl: 12, req: 10, music: 'hell', theme: 2 },
   rift:  { name: 'Kırık Diyar', type: 'dungeon', rift: 1, w: 54, h: 54, pool: ['zombie', 'ghoul', 'skelarcher', 'skeleton', 'bonepriest', 'cultist', 'demon', 'imp', 'orcskull', 'bluedemon', 'yeti', 'golem', 'ghost', 'ghostskull', 'dragonling', 'ninja', 'dino', 'spikyblob', 'blobwizard', 'tribal', 'monkroose', 'hound'], minLvl: 10, req: 10, music: 'hell', theme: 2, hidden: 1 },
+  cave:  { name: 'Gizli Mağara', type: 'dungeon', single: 1, hidden: 1, w: 38, h: 38, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'bee', 'tribal', 'hound'], boss: 'warlord', minLvl: 1, req: 1, music: 'dungeon', theme: 3 },
   d7:    { name: 'Kül Tahtı', type: 'dungeon', w: 64, h: 64, pool: ['demon', 'bluedemon', 'orcskull', 'cultist', 'imp', 'dragonling', 'ninja'], boss: 'ashking', minLvl: 20, req: 18, music: 'hell', theme: 2 },
   d6:    { name: 'Ejder Yuvası', type: 'dungeon', w: 62, h: 62, pool: ['dragonling', 'orcskull', 'bluedemon', 'ninja', 'imp', 'orc'], boss: 'ashdragon', minLvl: 16, req: 14, music: 'hell', theme: 5 },
 };

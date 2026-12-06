@@ -15,8 +15,8 @@ const R = Math.random, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function getZone(key, creator) {
   if (zones.has(key)) return zones.get(key);
   const [zid, tierS, flS] = key.split(':'), tier = +tierS || 0; let def = ZONES[zid];
-  const floor = !def.rift && def.type === 'dungeon' && !def.arena ? Math.max(0, Math.min(D.FLOORS - 1, +flS || 0)) : 0;
-  if (floor < D.FLOORS - 1 && !def.rift && def.type === 'dungeon' && !def.arena) def = { ...def, boss: null, w: def.w - 6 + floor * 4, h: def.h - 6 + floor * 4 }; // ara katlar: boss yok, merdiven var
+  const floor = !def.rift && !def.single && def.type === 'dungeon' && !def.arena ? Math.max(0, Math.min(D.FLOORS - 1, +flS || 0)) : 0;
+  if (floor < D.FLOORS - 1 && !def.rift && !def.single && def.type === 'dungeon' && !def.arena) def = { ...def, boss: null, w: def.w - 6 + floor * 4, h: def.h - 6 + floor * 4 }; // ara katlar: boss yok, merdiven var
   if (def.rift) { const th = (R() * 6) | 0, pool = [...def.pool].sort(() => R() - .5).slice(0, 6); def = { ...def, theme: th, pool, music: th === 2 || th === 5 ? 'hell' : 'dungeon' }; }
   const m = def.type === 'town' ? genTown(def) : def.type === 'wilds' ? genWilds(def) : def.arena ? genArena(def) : genDungeon(def);
   const z = { key, zid, def, tier, floor, w: m.w, h: m.h, tiles: m.tiles, props: m.props, spawn: m.spawn, rooms: m.rooms, bossRoom: m.bossRoom,
@@ -929,7 +929,7 @@ function enterZone(p, key, pos) {
   const sp = pos || z.spawn; p.x = sp.x; p.y = sp.y; p.dead = false;
   if (z.def.type === 'wilds') for (const m of [...z.mons.values()]) { if (m.target || m.def.boss || m.noRespawn || Math.hypot(m.x - p.x, m.y - p.y) > 70) continue; const L = wildsLevel(z, m.home.x, m.home.y); if (m.lvl > L) { z.mons.delete(m.id); fx(z, { k: 'gone', id: m.id }); spawnMon(z, m.type, m.home.x, m.home.y, L, m.elite, m.aff); } } // v11.1 düşük seviyeli oyuncu girince yakındaki canavarlar ona göre
   if (z.def.safe) { p.pot = p.mpot; p.hp = p.stats.maxHp; }
-  send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : '') + (z.def.type === 'dungeon' && !z.def.rift && !z.def.arena ? ` — Kat ${(z.floor || 0) + 1}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
+  send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : '') + (z.def.type === 'dungeon' && !z.def.rift && !z.def.arena && !z.def.single ? ` — Kat ${(z.floor || 0) + 1}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
   for (const d of z.drops.values()) if (d.owner === p.id) send(p, { t: 'drop', d }); // bölgeye dönünce/yeniden bağlanınca yerdeki eşyalar kaybolmasın
   if (z.def.safe && p.stash) sendInv(p); // kasa yalnızca kasabada gönderilir
 }
@@ -1107,6 +1107,7 @@ function onMessage(p, m) {
         }
       } else if (pr.k === 'shrine' && !z.opened.has(pr.i) && Object.hasOwn(D.SHRINES, pr.s)) { const S = D.SHRINES[pr.s]; z.opened.add(pr.i); fx(z, { k: 'shrine', i: pr.i, x: pr.x, y: pr.y, c: S.c });
         for (const q of z.players) if (!q.dead && dist(q, pr) < 30) { addBuff(q, { id: 'shrine', dur: 60, ...S.b }); recalc(q); send(q, { t: 'msg', text: `✨ ${S.n}: ${D.bonusText(S.b.moveSpeed ? { msPct: S.b.moveSpeed, asPct: S.b.atkSpd } : S.b)} (60 sn)`, c: S.c, big: 1 }); }
+      } else if (pr.k === 'cave' && z.def.type === 'wilds') { enterZone(p, dungeonKey(p, 'cave', 0)); send(p, { t: 'msg', text: '🕳 Gizli bir mağaraya indin!', c: '#ffd080', big: 1 });
       } else if (pr.k === 'stairs' && z.def.type === 'dungeon' && z.floor < D.FLOORS - 1) { enterZone(p, `${z.zid}:${z.tier}:${z.floor + 1}:${z.key.split(':')[3] || instOf(p)}`); send(p, { t: 'msg', text: `⬇️ ${z.def.name} — Kat ${z.floor + 2}`, c: '#ffd080', big: 1 });
       } else if (pr.k === 'portal' || pr.k === 'exitportal') { p.ret = null; enterZone(p, 'town'); }
       else if (pr.k === 'evportal' && DS.state === 'open') { if (p.lvl < 8 && !p.resets) { send(p, { t: 'msg', text: 'Şeytan Meydanı için en az 8. seviye gerekli', c: '#f88' }); return; } enterZone(p, 'ds'); send(p, { t: 'msg', text: `Şeytan Meydanı ${Math.ceil(DS.t)} sn sonra başlıyor!`, c: '#ff6040', big: 1 }); }

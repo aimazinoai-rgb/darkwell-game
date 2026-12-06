@@ -482,3 +482,11 @@ test('v13 göksel güçler: tüm takımyıldızlar açıkken savaş çökmez ve 
   for (let i = 0; i < 400; i++) { const m = [...z.mons.values()].find(q => q.alive); if (m) { m.x = p.x + 1.5; m.y = p.y; } send({ t: 'cast', s: 0, x: p.x + 1.5, y: p.y }); p.atkT = 0; w.sim.tick(.05); }
   assert.ok(Object.keys(p.lgT).some(k => k.endsWith('_d')), 'tetiklendi: ' + JSON.stringify(p.lgT));
 });
+
+test('v13 gizli mağara: ovada giriş var, girince tek katlı mağara ve boss', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Kasif2', pass: '1234', cls: 'barb', race: 'orc' }); send({ t: 'portal', zone: 'wilds' });
+  const zm = last(w.out.get(1), 'zone'), cv = zm.props.find(p => p.k === 'cave'); assert.ok(cv, 'mağara girişi');
+  send({ t: 'dbg_tp', x: cv.x, y: cv.y + 1.5 }); send({ t: 'use', i: cv.i }); const z2 = last(w.out.get(1), 'zone');
+  assert.equal(z2.name, 'Gizli Mağara'); const p = [...w.sim._dbg.players.values()][0]; assert.ok([...p.zone.mons.values()].some(m => m.def.boss));
+});
