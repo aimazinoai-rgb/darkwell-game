@@ -233,7 +233,7 @@ function monsterTick(z, m, dt) {
     if (d.t <= 0) m.dots.splice(i, 1);
   }
   if (m.slowT > 0) m.slowT -= dt; if (m.shieldT > 0) m.shieldT -= dt; if (m.frontGuardT > 0) m.frontGuardT -= dt;
-  if (m.stunT > 0) { m.stunT -= dt; return; }
+  if (m.stunT > 0) { m.stunT -= dt; if (m.charge && m.charge.soft) { m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6); if (m.charge.t <= 0) m.charge = null; } return; } // v13: sersemlemiş düşman da çekilir/savrulur
   const def = m.def;
   // hedef seç
   const had = m.target;
@@ -456,7 +456,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) {
   if (s.refl && src && src.alive && src.hp != null && !src.def?.boss) { src.hp -= dmg * s.refl / 100; if (src.hp <= 0) killMon(z, src, p); }
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
   const L = s.lg || {}; if (L.berserk) d *= 1.05; if (L.respite) d *= 1 - (2 + L.respite * 2) / 100 * (1 - p.hp / s.maxHp); if (p.lgShield > 0) d *= .35;
-  d = Math.max(1, Math.round(d)); p.hp -= d;
+  d = Math.max(1, Math.round(d)); p.hp -= d; if (p.hp < 1 && buffSum(p, 'undying') > 0) p.hp = 1; // v13 Ölümsüz Öfke
   if (p.dev && p.dev.bear && !(p.lgT.bear_d > 0) && R() < .15) { p.lgT.bear_d = 10; p.lgShield = Math.max(p.lgShield || 0, 3); fx(z, { k: 'buff', id: p.id, c: 0xa07040 }); }
   if (L.blessing && !(p.lgT.blessing > 0) && R() < .2) { p.lgT.blessing = 12; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0xffd080 }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, p) < 5) damageMon(z, q, s.maxHp * (8 + L.blessing * 3) / 100, false, p, { c: 0xffd080 }); }
   if (p.hp <= 0 && L.phoenix && !(p.lgT.phoenix > 0)) { p.lgT.phoenix = 200 - L.phoenix * 20; p.hp = s.maxHp * .3; p.lgShield = 4 + L.phoenix; fx(z, { k: 'nova', x: p.x, y: p.y, r: 4, c: 0xff7a10 }); fx(z, { k: 'buff', id: p.id, c: 0xff7a10 }); send(p, { t: 'msg', text: '🔥 Anka Külleri seni ölümden döndürdü!', c: '#ff7a10', big: 1 }); }
@@ -513,7 +513,8 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   damageMon(z, m, d, crit, p, { c: sk.color });
   if (!m.alive) return;
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
-  if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1 }; }
+  if (sk.pull && !m.def.boss && sk.type === 'proj') { const a = Math.atan2(p.y - m.y, p.x - m.x), dd = Math.max(0, dist(p, m) - 2); m.charge = { vx: Math.cos(a) * dd / .18, vy: Math.sin(a) * dd / .18, t: .18, hit: new Set(), soft: 1 }; } // v13 zincirli mızrak: yanına çek
+  else if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1 }; }
   const s = p.stats;
   if (!opts.noProc && sk.basic && !(p.ultT > 0)) p.ug = Math.min(100, (p.ug || 0) + 2.2);
   if (!opts.noProc && p.lgs && p.lgs.length) lgOnHit(z, p, m, sk, opts);
@@ -693,13 +694,15 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
       break;
     }
     case 'blink': case 'dash': {
-      const tgt = landSpot(z, p, gx, gy); p.x = tgt.x; p.y = tgt.y; if (sk.type === 'dash') p.invuln = .3;
+      const ox = p.x, oy = p.y, tgt = landSpot(z, p, gx, gy); p.x = tgt.x; p.y = tgt.y; if (sk.type === 'dash') p.invuln = .3;
+      if (sk.dmg) for (const m of [...z.mons.values()]) if (m.alive && segDist(m.x, m.y, ox, oy, p.x, p.y) < 1.6 + m.size * .4) { hitMon(z, p, m, mul, { ...sk, type: 'leap' }, { key }); } // v13 Öfkeli Hücum: yolundakileri vurup savurur
       send(p, { t: 'tele', x: p.x, y: p.y, dash: sk.type === 'dash' ? .3 : 0 }); break;
     }
     case 'buff':
       addBuff(p, { id: key, ...sk.buff }); fx(z, { k: 'buff', id: p.id, c: sk.color }); break;
     case 'ground': case 'trap':
       fx(z, { k: sk.type === 'trap' ? 'trap' : 'meteor', x: gx, y: gy, r: sk.radius, t: sk.delay, c: sk.color, vis: sk.vis || 0 });
+      if (sk.pull) for (let i = 0; i < 4; i++) later(i * sk.delay / 4, () => { for (const m of z.mons.values()) { if (!m.alive || m.def.boss) continue; const dd = Math.hypot(m.x - gx, m.y - gy); if (dd < sk.radius * 2 && dd > .8) { const a = Math.atan2(gy - m.y, gx - m.x); m.charge = { vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, t: .15, hit: new Set(), soft: 1 }; } } }); // v13 kara delik / mezar kavrayışı: içine çek
       z.areas.push({ kind: 'delay', x: gx, y: gy, t: sk.delay, fn: () => {
         for (const m of z.mons.values()) if (m.alive && Math.hypot(m.x - gx, m.y - gy) <= sk.radius + m.size * .4) hitMon(z, p, m, mul, sk, { key });
         if (!sk.vis) fx(z, { k: 'boom', x: gx, y: gy, r: sk.radius, c: sk.color, shake: sk.type === 'ground' ? 1 : 0, meteor: sk.type === 'ground' ? 1 : 0 });

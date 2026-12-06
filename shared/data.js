@@ -39,7 +39,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '12.0.0';
+export const VERSION = '13.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -119,16 +119,16 @@ export const SKILLS = {
   pestilence: { name: 'Salgın', icon: '🦠', type: 'nova', radius: 8, dmg: 4.2, cost: 45, cd: 22, unlock: 15, color: 0x66ff22, snd: 'pestilence', poison: { dur: 5, pct: 1.2 }, desc: 'Dev zehir dalgası, ağır zehir bırakır.' },
   // ---- v4: genişletilmiş beceri ağacı (her sınıfa +5 aktif, +5 pasif) ----
   bash:        { name: 'Ezici Darbe', icon: '🔨', type: 'melee', range: 2.6, arc: 1.2, dmg: 0.92, gen: 7, unlock: 1, basic: 1, color: 0xffcc88, snd: 'bash', stun: .35, desc: 'Tek hedefe ağır darbe, kısa sersemletme. Öfke üretir.' },
-  axethrow:    { name: 'Balta Fırlatma', icon: '🪓', type: 'proj', speed: 20, dmg: 1.48, cost: 14, pierce: 2, unlock: 3, color: 0xddbb99, snd: 'swing', size: .45, desc: 'Düşmanları delip geçen dönen balta.' },
-  seismic:     { name: 'Sismik Dalga', icon: '〽️', type: 'proj', speed: 15, dmg: 0.66, count: 3, spread: .5, pierce: 9, cost: 24, unlock: 15, color: 0xc08a50, snd: 'quake', size: .6, desc: 'Yerde ilerleyen 3 sarsıntı dalgası.' },
+  axethrow: { name: 'Zincirli Mızrak', icon: '⛓️', type: 'proj', speed: 22, dmg: 1.48, cost: 14, pierce: 3, pull: 1, unlock: 3, color: 0xc0a080, snd: 'metal', size: .4, desc: 'Delici zincirli mızrak: vurduğu düşmanları yanına çeker. (Diablo Immortal)' },
+  seismic: { ch: 3, name: 'Öfkeli Hücum', icon: '🐂', type: 'dash', range: 9, dmg: 2.4, knock: 1, cd: 5, gen: 10, unlock: 15, color: 0xc08a50, snd: 'dash', desc: 'Yolundaki herkesi vurup savurarak ileri atılır. 3 yük. (Diablo Immortal)' },
   rend:        { name: 'Parçalama', icon: '🩸', type: 'nova', radius: 3.6, dmg: 0.65, cost: 20, unlock: 3, color: 0xaa1010, snd: 'whirl', poison: { dur: 5, pct: 1.1 }, desc: 'Etrafı parçalar, 5 sn kanama bırakır.' },
-  battlerage:  { name: 'Savaş Hırsı', icon: '😤', type: 'buff', cd: 20, gen: 25, unlock: 15, color: 0xff5522, snd: 'warcry', buff: { dur: 10, atkSpd: 30, dmgPct: 15 }, desc: '10 sn +%30 saldırı hızı, +%15 hasar.' },
+  battlerage: { name: 'Ölümsüz Öfke', icon: '😤', type: 'buff', cd: 30, gen: 25, unlock: 15, color: 0xff3010, snd: 'warcry', buff: { dur: 5, undying: 1, lifeSteal: 15, dmgPct: 15 }, desc: '5 sn ölmezsin; +%15 can çalma ve hasar. (Diablo Immortal)' },
   iceshard:    { name: 'Buz Kıymığı', icon: '🧊', type: 'proj', speed: 24, dmg: 0.61, gen: 3, unlock: 1, basic: 1, color: 0x9ad8ff, snd: 'frost', size: .32, slow: { pct: 30, dur: 1.5 }, desc: 'Yavaşlatan buz mermisi. Mana yeniler.' },
   lightning:   { name: 'Yıldırım Çarpması', icon: '⚡', type: 'ground', vis: 'bolt', range: 15, radius: 2.6, dmg: 1.31, delay: .15, cost: 18, cd: 1, unlock: 15, color: 0xaaccff, snd: 'blink', stun: .3, desc: 'Hedefe gökten yıldırım indirir.' },
   blizzard:    { name: 'Kar Fırtınası', icon: '🌨️', type: 'cloud', range: 15, radius: 5, dmg: 0.58, dur: 5, tick: .5, cost: 35, cd: 10, unlock: 15, color: 0xbfe6ff, snd: 'frost', slow: { pct: 50, dur: 1 }, desc: 'Bölgeye 5 sn dondurucu fırtına.' },
-  arcorb:      { name: 'Gizem Küresi', icon: '🔮', type: 'proj', speed: 9, dmg: 1.12, radius: 3.2, cost: 30, unlock: 3, color: 0xc070ff, snd: 'fireball', size: .8, desc: 'Yavaş ama yıkıcı patlayan büyü küresi.' },
+  arcorb: { name: 'Kara Delik', icon: '🌑', type: 'ground', range: 13, radius: 4.5, dmg: 3.4, delay: 1.2, pull: 1, cost: 30, cd: 8, unlock: 3, color: 0x8040ff, snd: 'summon', desc: 'Düşmanları içine çeken, sonra patlayan kara delik. (Diablo Immortal)' },
   manashield:  { name: 'Mana Kalkanı', icon: '🛡️', type: 'buff', cd: 22, unlock: 8, color: 0x6a8aff, snd: 'shroud', buff: { dur: 10, armorPct: 70 }, desc: '10 sn +%70 zırh.' },
-  quickshot:   { name: 'Hızlı Atış', icon: '➹', type: 'proj', speed: 32, dmg: 0.73, gen: 5, unlock: 1, basic: 1, color: 0xffeecc, snd: 'arrow', size: .22, desc: 'Çok hızlı ok. Odak üretir.' },
+  quickshot: { name: 'Dönen Çakram', icon: '🌀', type: 'proj', speed: 22, dmg: 0.8, gen: 5, pierce: 4, unlock: 1, basic: 1, color: 0xffd0a0, snd: 'multishot', size: .4, desc: '4 düşmanı delip geçen dönen çakram. Odak üretir. (Diablo Immortal)' },
   explarrow:   { name: 'Patlayan Ok', icon: '💥', type: 'proj', speed: 26, dmg: 1.02, radius: 2.6, cost: 18, unlock: 3, color: 0xff9944, snd: 'arrow', size: .3, desc: 'Çarpınca patlayan ok.' },
   fanknives:   { name: 'Bıçak Yelpazesi', icon: '🔪', type: 'nova', radius: 3.8, dmg: 4.5, cost: 20, cd: 4, unlock: 15, color: 0xdddddd, snd: 'whirl', slow: { pct: 40, dur: 2 }, desc: 'Etrafa bıçak saçar, yavaşlatır.' },
   smokescreen: { name: 'Duman Perdesi', icon: '🌫️', type: 'buff', cd: 14, unlock: 8, color: 0x888888, snd: 'shroud', buff: { dur: 4, moveSpeed: 45, armorPct: 50 }, desc: '4 sn +%45 hız, +%50 zırh.' },
@@ -272,7 +272,7 @@ export const SKILLS = {
   plaguestrike:{ name: 'Veba Vuruşu', icon: '🧪', type: 'melee', range: 2.8, arc: 1.6, dmg: .57, gen: 8, unlock: 1, basic: 1, color: 0x66ee22, snd: 'swing', poison: { dur: 4, pct: .5 }, desc: 'Ağır zehirli vuruş.' },
   bonespear:   { name: 'Kemik Mızrak', icon: '🦴', type: 'proj', speed: 26, dmg: 1.45, pierce: 9, cost: 14, unlock: 3, color: 0xeeeedd, snd: 'arrow', size: .35, desc: 'Sıradaki tüm düşmanları delen mızrak.' },
   miasma:      { name: 'Çürüme Halkası', icon: '🟢', type: 'nova', radius: 5, dmg: 1.69, cost: 20, cd: 5, unlock: 15, color: 0x55cc22, snd: 'poison', poison: { dur: 4, pct: .8 }, desc: 'Etrafa çürüme yayar.' },
-  graspgrave:  { name: 'Mezar Kavrayışı', icon: '🪦', type: 'ground', vis: 'grasp', range: 13, radius: 3.6, dmg: 8.4, delay: .6, cost: 25, cd: 8, unlock: 15, color: 0x9aaa66, snd: 'quake', stun: 1.0, desc: 'Yerden çıkan eller düşmanları sıkar ve tutar.' },
+  graspgrave:  { name: 'Mezar Kavrayışı', icon: '🪦', type: 'ground', pull: 1, vis: 'grasp', range: 13, radius: 3.6, dmg: 8.4, delay: .6, cost: 25, cd: 8, unlock: 15, color: 0x9aaa66, snd: 'quake', stun: 1.0, desc: 'Yerden çıkan eller düşmanları sıkar ve tutar.' },
   rotaura:     { name: 'Çürük Aura', icon: '☠️', type: 'buff', cd: 16, unlock: 15, color: 0x77ff33, snd: 'shroud', buff: { dur: 10, lifeSteal: 5, dmgPct: 20 }, desc: '10 sn +%5 can çalma, +%20 hasar.' },
   // pasifler (sıra başına)
   p_ruthless:  { name: 'Acımasızlık', icon: '🎯', type: 'passive', unlock: 3, pas: { crit: 2 }, desc: 'Sıra başına +%2 kritik şansı.' },

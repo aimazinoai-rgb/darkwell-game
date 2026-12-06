@@ -490,3 +490,16 @@ test('v13 gizli mağara: ovada giriş var, girince tek katlı mağara ve boss', 
   send({ t: 'dbg_tp', x: cv.x, y: cv.y + 1.5 }); send({ t: 'use', i: cv.i }); const z2 = last(w.out.get(1), 'zone');
   assert.equal(z2.name, 'Gizli Mağara'); const p = [...w.sim._dbg.players.values()][0]; assert.ok([...p.zone.mons.values()].some(m => m.def.boss));
 });
+
+test('v13 revize: Zincirli Mızrak çeker, Ölümsüz Öfke ölümü engeller, Öfkeli Hücum yoldakileri vurur', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Revize', pass: '1234', cls: 'barb', race: 'orc' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.revize); sv.lvl = 30; Object.assign(sv.skills, { axethrow: 3, battlerage: 3, seismic: 3 }); sv.bar = ['cleave', 'axethrow', 'battlerage', 'seismic', 'whirl']; w.saves.revize = JSON.stringify(sv);
+  w.join(1, { name: 'Revize', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999;
+  for (let i = 0; i < z.tiles.length; i++) z.tiles[i] = 1; for (const q of [...z.mons.values()].slice(1)) z.mons.delete(q.id); // engelsiz alan
+  const m = [...z.mons.values()].find(q => !q.def.boss); m.x = p.x + 7; m.y = p.y; m.hp = m.mhp = 1e7; m.dmg = 0; m.stunT = 9; m.dgT = 99; // kaçınmayı kapat (çevik canavar)
+  send({ t: 'cast', s: 1, x: m.x, y: m.y }); for (let i = 0; i < 12; i++) w.sim.tick(.05); assert.ok(Math.hypot(m.x - p.x, m.y - p.y) < 5, 'çekildi');
+  p.lockT = 0; send({ t: 'cast', s: 2, x: p.x, y: p.y }); w.sim._dbg.hurtPlayer(z, p, 1e9, 1, null); assert.ok(!p.dead && p.hp >= 1, 'ölmedi');
+  const h0 = m.hp; m.x = p.x + 3; m.y = p.y; p.lockT = 0; send({ t: 'cast', s: 3, x: p.x + 8, y: p.y }); assert.ok(m.hp < h0, 'hücum vurdu');
+});
