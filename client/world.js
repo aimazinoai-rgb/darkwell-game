@@ -103,7 +103,32 @@ function floorTex(kind) {
   });
 }
 function wallTex() { if (TEX.wall) return TEX.wall; return TEX.wall = canvasTex(256, (g, s) => { g.fillStyle = '#4a4540'; g.fillRect(0, 0, s, s); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 55 + Math.random() * 30; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28); } speckle(g, s, 1500, ['#2a2520', '#6a6560']); }); }
-function lavaTex() { if (TEX.lava) return TEX.lava; return TEX.lava = canvasTex(256, (g, s) => { g.fillStyle = '#1a0500'; g.fillRect(0, 0, s, s); g.shadowBlur = 12; g.shadowColor = '#ff5500'; for (let i = 0; i < 26; i++) { g.strokeStyle = Math.random() < .5 ? '#ff6a10' : '#ffb030'; g.lineWidth = 2 + Math.random() * 5; let x = Math.random() * s, y = Math.random() * s; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - .5) * 90; y += (Math.random() - .5) * 90; g.lineTo(x, y); } g.stroke(); } g.shadowBlur = 0; speckle(g, s, 300, ['#3a0a00', '#ff8a20'], 6); }, 1); }
+/** v10.3 lav: akan, çatlaklı, nefes alan magma (dünya koordinatlı gürültü; karo sınırında desen tekrar etmez) */
+const LAVA_T = { value: 0 };
+function lavaMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0x120604, roughness: .85, metalness: 0 });
+  m.onBeforeCompile = sh => { sh.uniforms.uT = LAVA_T;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLW;').replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 lw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        lw = instanceMatrix * lw;
+      #endif
+      vLW = (modelMatrix * lw).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vLW; uniform float uT;
+      float lh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}
+      float lf(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ln(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec2 p = vLW.xz * .22; vec2 w = vec2(lf(p + vec2(uT * .04, 0.)), lf(p + vec2(5.2, 1.3) - vec2(0., uT * .03)));
+        float n = lf(p * 1.6 + w * 1.8 + vec2(uT * .02)), crust = smoothstep(.42, .58, n), molten = 1. - crust;
+        float vein = 1. - smoothstep(0., .06, abs(n - .5)); float pulse = .85 + .15 * sin(uT * 1.7 + n * 12.);
+        diffuseColor.rgb = mix(vec3(.35, .07, .01), vec3(.05, .03, .025), crust);
+        vec3 hot = mix(vec3(.9, .18, .01), vec3(1., .72, .25), pow(molten, 2.5));
+        totalEmissiveRadiance = hot * (molten * 1.15 + vein * .7) * pulse; }`);
+  };
+  m.customProgramCacheKey = () => 'lava2'; return m;
+}
 
 const THEMES = {
   town:   { fog: 0x2a2620, fogD: .016, amb: 0x7a7266, ambI: .85, sun: 0xd8c0a0, sunI: 1.15, floor: 'dirt', tint: [.95, .92, .86], bg: 0x1c1915 },
@@ -180,7 +205,7 @@ export class World {
       const cliff = new THREE.DodecahedronGeometry(1.6, 0); const cm = new THREE.MeshStandardMaterial({ color: 0x2a221e, roughness: 1, flatShading: true });
       inst(cliff, cm, wallPos, d => { d.position.y = .8 + Math.random() * .6; d.scale.set(1 + Math.random() * .4, 1.4 + Math.random() * 1.2, 1 + Math.random() * .4); d.rotation.set(Math.random(), Math.random() * 6, Math.random()); });
     }
-    if (this.pbr && rockPos.length) { this.phScatter(rockPos, ['ph_namaqualand_boulder_02', 'ph_namaqualand_boulder_03', 'ph_stone_01', 'ph_rock_07', 'ph_rock_09', 'ph_boulder_01', 'ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_04', 'ph_namaqualand_boulder_06', 'ph_coast_rocks_01', 'ph_namaqualand_rocks_01'], 4, [.9, 1.6], .5, true); rockPos.length = 0; }
+    if (this.pbr && rockPos.length) { this.phScatter(rockPos, ['ph_namaqualand_boulder_02', 'ph_namaqualand_boulder_03', 'ph_stone_01', 'ph_rock_07', 'ph_rock_09', 'ph_boulder_01', 'ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_04', 'ph_namaqualand_boulder_06'], 4, [.9, 1.6], .5, true); rockPos.length = 0; }
     if (this.pbr && treePos.length && z.type !== 'town') { const half = treePos.filter((_, i) => (i + seed) % 2 === 0); this.phScatter(half, ['ph_dead_quiver_trunk', 'ph_tree_stump_02', 'ph_dead_tree_trunk', 'ph_dead_tree_trunk_02', 'ph_quiver_tree_01', 'ph_quiver_tree_02', 'ph_root_cluster_02', 'ph_dry_branches_medium_01', 'ph_tree_stump_01'], 4, [1.2, 4.5], .4, true); for (let i = treePos.length - 1; i >= 0; i--) if ((i + seed) % 2 === 0) treePos.splice(i, 1); }
     if (z.type === 'wilds' || z.type === 'town') this.grass(tiles, W, H, seed, z.type === 'town' ? ['#5a6a34', '#6e7a40', '#7a7448'] : ['#7a6440', '#8c7448', '#5e4c30'], (z.type === 'town' ? 3 : 4) * (q === 0 ? 3 : q === 1 ? 2 : 1)); /* düşük kalitede daha seyrek ama yine var */
     if (this.pbr && z.type === 'wilds') { const deco = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y * W + x] === 1 && ((x * 73856093 ^ y * 19349663 ^ seed) >>> 0) % 14 === 0) deco.push([x * TILE + .3 + Math.random() * 1.4, y * TILE + .3 + Math.random() * 1.4]);
@@ -196,7 +221,7 @@ export class World {
     const branches = [new THREE.CylinderGeometry(.1, .22, 3.5, 5).translate(0, 1.75, 0)];
     for (let i = 0; i < 4; i++) { const b = new THREE.CylinderGeometry(.03, .08, 1.6, 4).translate(0, .8, 0); b.rotateZ(.7 + Math.random() * .4); b.rotateY(i * 1.6); b.translate(0, 1.8 + i * .4, 0); branches.push(b); }
     inst(mergeGeometries(branches), new THREE.MeshStandardMaterial({ color: 0x221a14, roughness: 1 }), treePos, d => { d.rotation.y = Math.random() * 6; d.rotation.z = (Math.random() - .5) * .2; d.scale.setScalar(.8 + Math.random() * .5); });
-    if (lavaPos.length) { const lt = lavaTex(); this.lava = lt; inst(new THREE.PlaneGeometry(TILE, TILE).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: lt, emissive: 0xff5500, emissiveMap: lt, emissiveIntensity: 1.1, color: 0x000000 }), lavaPos, d => { d.position.y = .03; }); }
+    if (lavaPos.length) { this.lava = 1; inst(new THREE.PlaneGeometry(TILE, TILE).rotateX(-Math.PI / 2), lavaMat(), lavaPos, d => { d.position.y = .03; }); }
     // objeler
     this.props = {}; this.fires = [];
     const op = new Set(z.op || []); this.urns = []; for (const p of z.props) { if (p.k === 'urn' && op.has(p.i)) continue; this.addProp(p); if (p.k === 'urn') this.urns.push(p); }
@@ -350,7 +375,7 @@ export class World {
     CUT.value.set(px, 0, pz);
     this.sun.position.set(px - 18, 40, pz + 22); this.sun.target.position.set(px, 0, pz);
     this.torch.position.set(px, 3.2, pz); this.torch.intensity = 30 + Math.sin(t * 9) * 2 + Math.sin(t * 23) * 1.5;
-    if (this.lava) this.lava.offset.set(t * .02, t * .015);
+    if (this.lava) LAVA_T.value = t;
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.map(f => [f, (f.x - px) ** 2 + (f.z - pz) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
     (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });

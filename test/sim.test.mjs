@@ -236,6 +236,7 @@ test('zindan küpü kırılır, tekrar kırılamaz; yeni gelen kırık küpü g�
   const snaps = o.filter(m => m.t === 's'); const brk = snaps.some(s => (s.fx || []).some(f => f.k === 'break' && f.i === u.i));
   assert.ok(brk, 'kırılma olayı gönderildi');
   w.sim.open(2); w.sim.message(2, JSON.stringify({ t: 'join', name: 'Gelen', pass: '1234', cls: 'sorc', race: 'elf' }));
+  w.sim.message(1, JSON.stringify({ t: 'pinv', name: 'Gelen' })); w.sim.message(2, JSON.stringify({ t: 'pacc', name: 'Kirici' })); // aynı partide aynı zindan örneği
   w.sim.message(2, JSON.stringify({ t: 'portal', zone: 'd1', tier: 0 })); assert.ok(last(out.get(2), 'zone').op.includes(u.i), 'yeni gelen kırık küpü bilir');
 });
 
@@ -347,4 +348,12 @@ test('çok katlı zindan: 1. katta boss yok, merdivenle 2. kata inilir, son katt
   send({ t: 'dbg_tp', x: st.x, y: st.y + 1.5 }); send({ t: 'use', i: st.i }); zm = last(w.out.get(1), 'zone'); assert.match(zm.name, /Kat 2/);
   const st2 = zm.props.find(p => p.k === 'stairs'); send({ t: 'dbg_tp', x: st2.x, y: st2.y + 1.5 }); send({ t: 'use', i: st2.i });
   zm = last(w.out.get(1), 'zone'); assert.match(zm.name, /Kat 3/); assert.ok(!zm.props.some(p => p.k === 'stairs'));
+});
+
+test('zindan örneği kişiye özel: farklı seviyedeki iki oyuncu aynı zindanda ayrı seviyede canavar görür', () => {
+  const w = world(true), s = (c, o) => w.sim.message(c, JSON.stringify(o));
+  w.join(1, { name: 'Buyuk', pass: '1234', cls: 'barb', race: 'orc' }); w.join(2, { name: 'Kucuk', pass: '1234', cls: 'sorc', race: 'elf' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.buyuk); sv.lvl = 90; w.saves.buyuk = JSON.stringify(sv); w.join(3, { name: 'Buyuk', pass: '1234' });
+  s(3, { t: 'portal', zone: 'd1' }); s(2, { t: 'portal', zone: 'd1' });
+  const zb = last(w.out.get(3), 'zone'), zk = last(w.out.get(2), 'zone'); assert.notEqual(zb.key, zk.key); assert.ok(zb.lvl > zk.lvl + 50);
 });

@@ -58,6 +58,10 @@ function send(p, o) { env.send(p.conn, typeof o === 'string' ? o : JSON.stringif
 // ---------------- Canavarlar ----------------
 /** MU tarzı bölge seviyesi: Ovalar'da kasabadan uzaklaştıkça canavar seviyesi artar (≈1 … 70) */
 function wildsLevel(z, x, y) { const d = Math.hypot(x - z.spawn.x, y - z.spawn.y) / TILE; return Math.max(1, Math.min(40, Math.round(1 + d * .6))); } // v10: kapı ağzı Sv3-5, en uç ~35 (eskiden kapıda Sv11)
+// v10.3: zindan örneği partiye ya da tek oyuncuya özel (eskiden herkes ilk açanın seviyesindeki tek örneğe giriyordu → çocuklar Sv105 zindanda ölüyordu)
+const instOf = p => p.party ? 'p' + p.party : 'u' + p.id;
+// parti arkadaşı aynı zindandaysa onun örneğine gir (katı da onunki); yoksa yeni örnek
+function dungeonKey(p, zid, tier) { const pt = p.party && parties.get(p.party); if (pt) for (const id of pt.members) { const q = players.get(id); if (q && q !== p && q.zone && q.zone.zid === zid && q.zone.tier === tier && !q.zone.def.rift) return q.zone.key; } return `${zid}:${tier}:0:${instOf(p)}`; }
 function zoneLevel(z) {
   let mx = 1; for (const p of z.players) mx = Math.max(mx, p.lvl);
   if (z.def.type === 'dungeon') mx = Math.max(mx, z.def.minLvl) + z.tier * 2;
@@ -970,7 +974,7 @@ function onMessage(p, m) {
     case 'vendor': if (z && z.def.safe) { if (!p.vendor) p.vendor = Array.from({ length: 8 }, () => D.genItem(p.lvl, R() < .25 ? 2 : 1)); sendInv(p); } break;
     case 'portal': {
       const def = Object.hasOwn(ZONES, m.zone) && ZONES[m.zone]; if (!def || def.hidden || def.safe && m.zone !== 'town') return;
-      if (def.type === 'dungeon') { const tier = Math.max(0, m.tier | 0); const max = (p.tiers[m.zone] ?? -1) + 1; if (tier > max) return; if (p.lvl < def.req) { send(p, { t: 'msg', text: `Seviye ${def.req} gerekli`, c: '#ff6060' }); return; } enterZone(p, `${m.zone}:${tier}`); }
+      if (def.type === 'dungeon') { const tier = Math.max(0, m.tier | 0); const max = (p.tiers[m.zone] ?? -1) + 1; if (tier > max) return; if (p.lvl < def.req) { send(p, { t: 'msg', text: `Seviye ${def.req} gerekli`, c: '#ff6060' }); return; } enterZone(p, dungeonKey(p, m.zone, tier)); }
       else enterZone(p, m.zone);
       p.ret = null; break;
     }
@@ -992,7 +996,7 @@ function onMessage(p, m) {
         }
       } else if (pr.k === 'shrine' && !z.opened.has(pr.i) && Object.hasOwn(D.SHRINES, pr.s)) { const S = D.SHRINES[pr.s]; z.opened.add(pr.i); fx(z, { k: 'shrine', i: pr.i, x: pr.x, y: pr.y, c: S.c });
         for (const q of z.players) if (!q.dead && dist(q, pr) < 30) { addBuff(q, { id: 'shrine', dur: 60, ...S.b }); recalc(q); send(q, { t: 'msg', text: `✨ ${S.n}: ${D.bonusText(S.b.moveSpeed ? { msPct: S.b.moveSpeed, asPct: S.b.atkSpd } : S.b)} (60 sn)`, c: S.c, big: 1 }); }
-      } else if (pr.k === 'stairs' && z.def.type === 'dungeon' && z.floor < D.FLOORS - 1) { enterZone(p, `${z.zid}:${z.tier}:${z.floor + 1}`); send(p, { t: 'msg', text: `⬇️ ${z.def.name} — Kat ${z.floor + 2}`, c: '#ffd080', big: 1 });
+      } else if (pr.k === 'stairs' && z.def.type === 'dungeon' && z.floor < D.FLOORS - 1) { enterZone(p, `${z.zid}:${z.tier}:${z.floor + 1}:${z.key.split(':')[3] || instOf(p)}`); send(p, { t: 'msg', text: `⬇️ ${z.def.name} — Kat ${z.floor + 2}`, c: '#ffd080', big: 1 });
       } else if (pr.k === 'portal' || pr.k === 'exitportal') { p.ret = null; enterZone(p, 'town'); }
       else if (pr.k === 'evportal' && DS.state === 'open') { if (p.lvl < 8 && !p.resets) { send(p, { t: 'msg', text: 'Şeytan Meydanı için en az 8. seviye gerekli', c: '#f88' }); return; } enterZone(p, 'ds'); send(p, { t: 'msg', text: `Şeytan Meydanı ${Math.ceil(DS.t)} sn sonra başlıyor!`, c: '#ff6040', big: 1 }); }
       break;
