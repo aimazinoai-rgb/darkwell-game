@@ -10,7 +10,7 @@ w = lambda p: sorted(glob.glob(f'{W}/{p}'.replace('.ogg', '.*'))) # Wesnoth'ta b
 
 # ad: (kaynaklar, hedef LUFS, en uzun süre sn)
 G = {
-  'swing':     (w('sword.ogg') + w('dagger-swish.ogg') + w('hatchet-miss.ogg') + w('staff-miss.ogg') + a('attack/weapon/sword_attack*.ogg')[:6], -18, 1.2),
+  'swing':     (w('dagger-swish.ogg') + w('hatchet-miss.ogg') + w('staff-miss.ogg') + w('club-miss.ogg') + w('mace-miss.ogg') + w('spear-miss.ogg') + w('sword.ogg'), -18, 1.0),
   'whirl':     (w('flail-miss.ogg') + w('club-miss.ogg') + w('mace-miss.ogg') + w('staff-miss.ogg'), -17, 1.5),
   'hit':       (a('attack/weapon/swordhit_1*.ogg')[:10] + a('attack/impact/flesh*.ogg') + w('mace-*.ogg') + w('club.ogg') + w('axe.ogg'), -16, 1.0),
   'hitbone':   (w('skeleton-hit-*.ogg') + w('skeleton-big-hit-*.ogg'), -16, 1.0),
@@ -84,6 +84,12 @@ G = {
   'v_slime_atk':  (w('squishy-strike.ogg') + w('mud-fist.ogg') + w('mud-glob.ogg'), -18, 1.2),
   'v_slime_hurt': (w('squishy-hit.ogg') + w('mud-glob-miss.ogg'), -18, 1.0),
   'v_slime_die':  (w('squishy-hit.ogg') + w('mud-glob.ogg') + w('ink.ogg'), -17, 1.8),
+  'v_bone_atk':   (w('skeleton-hit-*.ogg') + w('skeleton-big-hit-*.ogg')[:1], -18, 1.0),
+  'v_bone_hurt':  (w('skeleton-big-hit-*.ogg') + w('skeleton-hit-*.ogg')[:1], -18, 1.0),
+  'v_bone_die':   (w('skeleton-die-*.ogg') + w('skeleton-big-die.ogg'), -16, 2.0),
+  'v_demon_atk':  (w('hiss-big.ogg') + w('ogre-hit-*.ogg')[:2] + w('drake-hit-*.ogg')[:1], -16, 1.6),
+  'v_demon_hurt': (w('drake-hit-*.ogg') + w('troll-hit-*.ogg')[:2], -17, 1.2),
+  'v_demon_die':  (w('drake-die.ogg') + w('troll-die-*.ogg') + w('ogre-die-*.ogg')[:1], -15, 2.5),
   'v_undead_atk': (w('zombie-attack.ogg') + w('ghoul-hit.ogg'), -17, 1.5),
   'v_undead_hurt':(w('zombie-hit-*.ogg'), -18, 1.2),
   'v_undead_die': (w('skeleton-die-*.ogg') + w('lich-die.ogg') + w('zombie-hit-*.ogg')[:2], -16, 2.0),
