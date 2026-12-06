@@ -370,3 +370,18 @@ test('efsanevi mücevher: toplanır, kopya kademe yükseltir, takılınca hasar 
   const mon = [...p.zone.mons.values()][0]; mon.x = p.x + 1; mon.y = p.y; mon.dmg = 99999; mon.atkT = 0; for (let i = 0; i < 40 && !p.dead && !p.lgShield; i++) w.sim.tick(.05);
   assert.ok(!p.dead && p.lgShield > 0, 'Anka ölümü engelledi');
 });
+
+test('açık dünya olayları: goblin kaçar, kahraman ve ritüel öldürülünce tamamlanır', () => {
+  for (const ty of ['goblin', 'hero', 'ritual']) {
+    const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+    w.join(1, { name: 'Olayci', pass: '1234', cls: 'barb', race: 'orc' }); send({ t: 'portal', zone: 'wilds' });
+    const { players } = w.sim._dbg, p = [...players.values()][0], z = p.zone; send({ t: 'dbg_event', ty }); p.invuln = 1e9;
+    for (let i = 0; i < 10 && z.event.state === 'wait'; i++) w.sim.tick(.05);
+    assert.equal(z.event.state, 'run', ty + ' başladı'); const ids = [...z.event.ids];
+    if (ty === 'goblin') { const g = z.mons.get(ids[0]), x0 = g.x, y0 = g.y; for (let i = 0; i < 20; i++) w.sim.tick(.05); assert.ok(isFinite(g.x) && Math.hypot(g.x - x0, g.y - y0) > .5, 'goblin kaçtı'); }
+    for (const id of ids) { const m = z.mons.get(id); if (m) { m.hp = 1; w.sim._dbg.players; } }
+    for (const id of ids) { const m = z.mons.get(id); if (m) { m.x = p.x + 1; m.y = p.y; } }
+    for (let i = 0; i < 60 && z.event; i++) { for (const id of ids) { const m = z.mons.get(id); if (m) { m.x = p.x + 1; m.y = p.y; m.hp = 1; } } send({ t: 'cast', s: 0, x: p.x + 1, y: p.y }); p.atkT = 0; w.sim.tick(.05); }
+    assert.equal(z.event, null, ty + ' tamamlandı');
+  }
+});

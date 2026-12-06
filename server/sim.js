@@ -177,7 +177,7 @@ function populateDungeon(z, creator) {
     }
   });
 }
-function monName(m) { const pre = m.aff.map(a => D.ELITE_AFFIX[a].name).join(' '); return (m.golden ? 'Altın ' : '') + (pre ? pre + ' ' : '') + m.def.name; }
+function monName(m) { if (m.nm) return m.nm; const pre = m.aff.map(a => D.ELITE_AFFIX[a].name).join(' '); return (m.golden ? 'Altın ' : '') + (pre ? pre + ' ' : '') + m.def.name; }
 
 function computeFlow(z) {
   const f = z.flow; f.fill(65535); const q = [];
@@ -251,6 +251,11 @@ function monsterTick(z, m, dt) {
   m.target = tgt;
   if (tgt && !had) { alertPack(z, m, tgt); if (def.boss) { if (!m.intro) { m.intro = 1; bossLine(z, m, 'intro'); } } else bark(z, m, m.elite ? 'help' : 'aggro', m.elite ? 1 : .22); }
   const spd = m.speed * (m.slowT > 0 ? 1 - m.slowP / 100 : 1) * (m.enrage ? 1.25 : 1);
+  if (m.flee) { // hazine goblini: en yakın oyuncudan kaçar, arada durup alay eder
+    let near = null, nd = 14; for (const p of z.players) if (!p.dead && dist(p, m) < nd) { nd = dist(p, m); near = p; }
+    m.ft = (m.ft || 0) + dt; if (near) { const a = Math.atan2(m.y - near.y, m.x - near.x) + Math.sin(m.ft * 2) * .6, ox = m.x, oy = m.y; moveEnt(z, m, Math.cos(a) * m.speed * dt, Math.sin(a) * m.speed * dt); if (m.x === ox && m.y === oy) moveEnt(z, m, Math.cos(a + 1.6) * m.speed * dt, Math.sin(a + 1.6) * m.speed * dt); m.face = a; }
+    return;
+  }
   if (m.charge) { // boss hücumu
     m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6);
     if (!m.charge.soft) for (const p of z.players) if (!p.dead && !m.charge.hit.has(p) && dist(m, p) < m.size * .6 + .6) { m.charge.hit.add(p); hurtPlayer(z, p, m.dmg * (m.charge.mul || 1.6), m.lvl, m); }
@@ -769,6 +774,26 @@ function explode2(z, pr) {
   for (const m of z.mons.values()) if (m.alive && Math.hypot(m.x - pr.x, m.y - pr.y) <= pr.sk.radius + m.size * .4) hitMon(z, pr.owner, m, pr.mul, pr.sk, { key: pr.key });
 }
 
+// v10.5 açık dünya olayları (Diablo Immortal bölge olayları + Grim Dawn kahramanları)
+const HERO_NAMES = ['Kanlı Pençe Morgath', 'Kül Dişi Vreya', 'Kemik Kıran Thorg', 'Zehir Dili Sallas', 'Kara Kanat Odrin', 'Kör Kasap Hulgar'];
+function evReward(z, ev, pl, xpMul) { const pr = { i: z.props.length, k: 'chest', x: ev.x, y: ev.y, ev: 1, r: 0 }; z.props.push(pr); fx(z, { k: 'prop', p: pr }); for (const p of pl) if (dist(p, ev) < 40) giveXp(p, xpMul * zoneLevel(z)); }
+function wildsEvent(z, ev, dt, pl, near) {
+  const lvl = Math.max(wildsLevel(z, ev.x, ev.y), ...pl.filter(p => dist(p, ev) < 40).map(p => p.lvl - 2), 1);
+  if (ev.state === 'wait') { if (pl.some(p => dist(p, ev) < (ev.type === 'goblin' ? 16 : 10))) { ev.state = 'run'; ev.t = ev.type === 'ritual' ? 60 : ev.type === 'goblin' ? 30 : 180;
+      if (ev.type === 'goblin') { const g = spawnMon(z, 'ghoul', ev.x, ev.y, lvl, 1, [], { flee: 1, golden: true, noRespawn: 1, nm: '💰 Hazine Goblini', dmg: 0 }); g.hp = g.mhp = g.mhp * 2.5; g.speed = 5.6; ev.ids = [g.id]; msgZone(z, '💰 Goblin kaçıyor!', '#ffd040'); }
+      if (ev.type === 'hero') { const nm = D.pick(HERO_NAMES), affs = Object.keys(D.ELITE_AFFIX).sort(() => R() - .5).slice(0, 3), h = spawnMon(z, D.pick(z.def.pool), ev.x, ev.y, lvl + 3, 2, affs, { golden: true, noRespawn: 1, nm: '👑 ' + nm }); h.hp = h.mhp = h.mhp * 2.2; h.aggro = 30; ev.ids = [h.id]; ev.name = nm;
+        for (let i = 0; i < 6; i++) { const a = i, x = ev.x + Math.cos(a) * 3, y = ev.y + Math.sin(a) * 3; if (canStand(z, x, y)) { const m = spawnMon(z, D.pick(z.def.pool), x, y, lvl + 1, 0, [], { noRespawn: 1 }); m.aggro = 30; } } msgZone(z, `👑 ${nm}: "Topraklarıma girmeye cüret mi ettin?"`, '#ff8a1a'); }
+      if (ev.type === 'ritual') { ev.ids = []; for (let i = 0; i < 3; i++) { const a = i * 2.09, x = ev.x + Math.cos(a) * 6, y = ev.y + Math.sin(a) * 6; if (!canStand(z, x, y)) continue; const t = spawnMon(z, 'golem', x, y, lvl, 0, [], { noRespawn: 1, nm: '🕯 Ritüel Totemi', dmg: 0 }); t.speed = 0; t.hp = t.mhp = t.mhp * 1.6; ev.ids.push(t.id); } ev.waveT = 0; msgZone(z, '🕯 Ritüel: 60 sn içinde üç totemi yık!', '#ff6040'); }
+    } else if ((ev.t -= dt) <= 0) z.event = null; return; }
+  ev.t -= dt; const alive = (ev.ids || []).filter(id => z.mons.has(id));
+  if (ev.type === 'ritual') { ev.waveT -= dt; if (ev.waveT <= 0 && alive.length) { ev.waveT = 8; for (let i = 0; i < 4; i++) { const a = R() * 6.28, x = ev.x + Math.cos(a) * 10, y = ev.y + Math.sin(a) * 10; if (canStand(z, x, y)) { const m = spawnMon(z, 'cultist', x, y, lvl, 0, [], { noRespawn: 1 }); m.aggro = 30; } } } }
+  ev.w = (ev.ids || []).length - alive.length;
+  if (!alive.length) { msgZone(z, { goblin: '💰 Goblin düştü! Altın yağmuru!', hero: `👑 ${ev.name} yenildi! Ödül sandığı belirdi.`, ritual: '🕯 Ritüel bozuldu! Ödül sandığı belirdi.' }[ev.type], '#80ff80');
+    if (ev.type !== 'goblin') evReward(z, ev, pl, ev.type === 'hero' ? 400 : 250); else for (const p of pl) if (dist(p, ev) < 60) for (let i = 0; i < 6; i++) addDrop(z, p, { kind: 'gold', amt: Math.round((30 + lvl * 15) * (1 + p.stats.goldFind / 100)), x: ev.x + D.rnd(-3, 3), y: ev.y + D.rnd(-3, 3) });
+    z.event = null; return; }
+  if (ev.type === 'goblin') { const g = z.mons.get(alive[0]); if (g) { ev.x = g.x; ev.y = g.y; } }
+  if (ev.t <= 0) { for (const id of alive) { const m = z.mons.get(id); if (m && ev.type === 'goblin') { z.mons.delete(id); fx(z, { k: 'gone', id }); } } msgZone(z, { goblin: '💨 Goblin bir portaldan kaçtı…', hero: 'Kahraman gölgelere çekildi.', ritual: '🕯 Ritüel tamamlandı… lanet yayılıyor.' }[ev.type], '#999'); z.event = null; }
+}
 function wildsTick(z, dt) {
   z.spawnT -= dt;
   const pl = [...z.players].filter(p => !p.dead);
@@ -785,12 +810,15 @@ function wildsTick(z, dt) {
     if (z.eventT <= 0 && pl.length) {
       const base = D.pick(pl); let pt = null;
       for (let k = 0; k < 40 && !pt; k++) { const a = R() * 6.28, r = 18 + R() * 12, x = base.x + Math.cos(a) * r, y = base.y + Math.sin(a) * r; if (canStand(z, x, y, 1)) pt = { x, y }; }
-      if (pt) { z.eventN++; z.event = { x: pt.x, y: pt.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: z.eventN % 3 === 0 }; msgZone(z, `☠ Lanet Olayı başladı! ${z.event.boss ? '(Savaş Lordu bekliyor)' : ''} Haritadaki kırmızı işarete git.`, '#ff6040'); }
+      if (pt) { z.eventN++; const type = ['curse', 'goblin', 'hero', 'ritual'][z.eventN % 4];
+        z.event = { type, x: pt.x, y: pt.y, state: 'wait', t: type === 'hero' ? 240 : 75, wave: 0, kills: 0, boss: type === 'curse' && z.eventN % 3 === 0 };
+        msgZone(z, { curse: `☠ Lanet Olayı başladı! ${z.event.boss ? '(Savaş Lordu bekliyor) ' : ''}Haritadaki kırmızı işarete git.`, goblin: '💰 Bir Hazine Goblini görüldü! Kaçmadan yakala.', hero: '👑 Bir Kahraman ortaya çıktı! Haritadaki işarette seni bekliyor.', ritual: '🕯 Kültistler bir ritüel başlattı! Totemleri yık.' }[type], '#ff6040'); }
       z.eventT = 110 + R() * 40;
     }
   } else {
     ev.t -= dt;
     const near = pl.some(p => dist(p, ev) < 8);
+    if (ev.type && ev.type !== 'curse') { wildsEvent(z, ev, dt, pl, near); return; }
     if (ev.state === 'wait') { if (near) { ev.state = 'run'; ev.t = 45; ev.waveT = 0; msgZone(z, 'Lanet Olayı: Dalgalara dayan!', '#ff6040'); } else if (ev.t <= 0) z.event = null; }
     else if (ev.state === 'run') {
       ev.waveT -= dt;
@@ -1052,7 +1080,7 @@ function onMessage(p, m) {
     case 'dbg_rift': if (env.debug && z && z.rift) { z.rift.prog = z.rift.need - 1; const mm = [...z.mons.values()].find(x => !x.riftG); if (mm) killMon(z, mm, p); if (m.win) { const g = z.mons.get(z.rift.guard); if (g) killMon(z, g, p); } } break;
     case 'dbg_kill': if (env.debug && z) { let n = m.n || 99; for (const mm of [...z.mons.values()].sort((a, b) => dist(a, p) - dist(b, p))) { if (n-- <= 0) break; killMon(z, mm, p); } } break;
     case 'dbg_tp': if (env.debug && z) { p.x = +m.x; p.y = +m.y; } break;
-    case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
+    case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { type: ['curse', 'goblin', 'hero', 'ritual'].includes(m.ty) ? m.ty : 'curse', x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
     case 'dbg_spawn': if (env.debug && z && !z.def.safe) { const t = m.type; if (t && MONSTERS[t]) spawnMon(z, t, p.x + (m.dx ?? 4), p.y + (m.dy ?? 2), p.lvl, m.elite | 0, m.elite ? ['fast'] : []); else spawnPack(z, p.x + 5, p.y + 3, zoneLevel(z)); } break;
     case 'tr_req': {
       const q = [...players.values()].find(q => q.name.toLowerCase() === String(m.name || '').toLowerCase());
@@ -1179,7 +1207,7 @@ function tick(dt) {
     for (const p of z.players) e.push([p.id, 'p', +p.x.toFixed(2), +p.y.toFixed(2), +p.face.toFixed(2), Math.round(p.hp / p.stats.maxHp * 1000), (p.dead ? 1 : 0) | (p.buffs.length ? 32 : 0), p.cls, p.race, p.name, p.lvl, D.lookStr(p.eq, p.look)]);
     for (const m of z.mons.values()) me.push([m.x, m.y, m.elite === 3, [m.id, 'm', +m.x.toFixed(2), +m.y.toFixed(2), +m.face.toFixed(2), Math.round(m.hp / m.mhp * 1000), (m.stunT > 0 ? 2 : 0) | (m.slowT > 0 ? 4 : 0) | (m.shieldT > 0 ? 8 : 0) | (m.dots.length ? 16 : 0), m.type, m.lvl, m.elite, m.elite ? monName(m) : 0, +m.size.toFixed(2)]]);
     const pStr = JSON.stringify(e).slice(1, -1);
-    const tail = ',"fx":' + JSON.stringify(z.fx) + ',"ev":' + JSON.stringify(z.event ? { x: z.event.x | 0, y: z.event.y | 0, s: z.event.state, w: z.event.wave } : 0) + (z.rift ? ',"rf":' + JSON.stringify({ L: z.rift.L, p: Math.round(z.rift.prog / z.rift.need * 100), t: Math.ceil(z.rift.t), s: z.rift.state }) : '') + ',"me":';
+    const tail = ',"fx":' + JSON.stringify(z.fx) + ',"ev":' + JSON.stringify(z.event ? { x: z.event.x | 0, y: z.event.y | 0, s: z.event.state, w: z.event.type && z.event.type !== 'curse' ? z.event.w || 0 : z.event.wave, ty: z.event.type || 'curse', t: Math.max(0, z.event.t | 0), n: z.event.name } : 0) + (z.rift ? ',"rf":' + JSON.stringify({ L: z.rift.L, p: Math.round(z.rift.prog / z.rift.need * 100), t: Math.ceil(z.rift.t), s: z.rift.state }) : '') + ',"me":';
     z.fx = [];
     for (const p of z.players) {
       const vis = []; for (const q of me) if (q[2] || Math.abs(q[0] - p.x) < 36 && Math.abs(q[1] - p.y) < 36) vis.push(q[3]);
