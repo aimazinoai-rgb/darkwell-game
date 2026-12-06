@@ -133,6 +133,7 @@ function riftOpen(p, L) {
 const today = () => { const d = new Date(Date.now() + 3 * 3600e3); return d.toISOString().slice(0, 10); }; // Türkiye günü
 function qInit(p) {
   p.q ||= { i: 0, p: 0, ready: 0 }; const day = today();
+  if (p.q.t == null) p.q.t = D.OLD_QUESTS[p.q.i] ?? null; { const qi = D.QUESTS.findIndex(q => q.t === p.q.t); if (qi >= 0) p.q.i = qi; } // v10.6 göç: görev sırası ada göre
   if (!p.qb || p.qb.day !== day) { let h = 7; for (const ch of p.name + day) h = (h * 31 + ch.charCodeAt(0)) >>> 0; p.qb = { day, list: D.genBounties(p.lvl, h) }; }
   qStatic(p);
 }
@@ -148,7 +149,7 @@ function qProg(p, ev) {
   if (q && !p.q.ready && p.lvl >= q.lvl) {
     let add = 0;
     if (ev.k === 'kill') { if (q.k === 'kill' && ev.zone === q.zone || q.k === 'type' && q.mons.includes(ev.type) || q.k === 'boss' && ev.type === q.mon || q.k === 'kabus' && ev.boss && ev.tier >= q.tier) add = 1; }
-    else if (ev.k === q.k) { if (q.k === 'ds' || q.k === 'set') add = 1; if (q.k === 'rift' && ev.L >= q.n || q.k === 'up' && ev.up >= q.n) add = q.n; }
+    else if (ev.k === q.k) { if (q.k === 'ds' || q.k === 'set' || q.k === 'event' || q.k === 'lgem') add = 1; if (q.k === 'rift' && ev.L >= q.n || q.k === 'up' && ev.up >= q.n) add = q.n; }
     if (add) { p.q.p = Math.min(q.n, p.q.p + add); ch = true; if (p.q.p >= q.n) qDone(p, q.n); }
   }
   if (ev.k === 'kill' && p.qb) for (const b of p.qb.list) if (!b.done && b.zone === ev.zone) { b.p++; ch = true; if (b.p >= b.n) { b.done = 1; send(p, { t: 'msg', text: `🎯 Av görevi tamam: ${ZONES[b.zone].name} (${b.n}). Ödül için ${D.QUEST_GIVER}'a dön.`, c: '#ffd040' }); } }
@@ -715,7 +716,7 @@ function zoneTick(z, dt) {
       if (Math.hypot(d.x - p.x, d.y - p.y) < 1.8) {
         if (d.kind === 'gold') { p.gold += d.amt; send(p, { t: 'gold', v: d.amt }); }
         else if (d.kind === 'orb') { healP(p, s.maxHp * .3); send(p, { t: 'sfx', n: 'orb' }); }
-        else if (d.kind === 'lgem') { const n = (p.lg[d.g] || 0) + 1, r0 = D.lgRank(n - 1); p.lg[d.g] = n; const r = D.lgRank(n); send(p, { t: 'msg', text: `💠 ${D.LGEMS[d.g].n} ${r > r0 ? '★' + r + (r0 ? ' (kademe atladı!)' : '') : '(' + n + '/' + D.LG_RANK[Math.min(5, r + 1)] + ')'}`, c: D.LGEMS[d.g].c, big: r > r0 ? 1 : 0 }); send(p, { t: 'sfx', n: 'legend' }); if (p.lgs.length < D.LG_SLOTS && !p.lgs.includes(d.g)) p.lgs.push(d.g); env.log(`MÜCEVHER ${p.name}: ${D.LGEMS[d.g].n} ★${r}`); afterGear(p); }
+        else if (d.kind === 'lgem') { const n = (p.lg[d.g] || 0) + 1, r0 = D.lgRank(n - 1); p.lg[d.g] = n; const r = D.lgRank(n); send(p, { t: 'msg', text: `💠 ${D.LGEMS[d.g].n} ${r > r0 ? '★' + r + (r0 ? ' (kademe atladı!)' : '') : '(' + n + '/' + D.LG_RANK[Math.min(5, r + 1)] + ')'}`, c: D.LGEMS[d.g].c, big: r > r0 ? 1 : 0 }); send(p, { t: 'sfx', n: 'legend' }); if (p.lgs.length < D.LG_SLOTS && !p.lgs.includes(d.g)) p.lgs.push(d.g); env.log(`MÜCEVHER ${p.name}: ${D.LGEMS[d.g].n} ★${r}`); qProg(p, { k: 'lgem' }); afterGear(p); }
         else if (d.kind === 'comp') { p.cp[d.c] = (p.cp[d.c] || 0) + 1; send(p, { t: 'msg', text: '🧩 ' + D.COMPS[d.c].n, c: D.COMPS[d.c].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
         else if (d.kind === 'jewel') { p.jw[d.j] = (p.jw[d.j] || 0) + 1; send(p, { t: 'msg', text: '💎 ' + D.JEWELS[d.j].n, c: D.JEWELS[d.j].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
         else if (d.kind === 'pot') { if (p.pot >= p.mpot) continue; p.pot++; send(p, { t: 'sfx', n: 'potpick' }); }
@@ -789,6 +790,7 @@ function wildsEvent(z, ev, dt, pl, near) {
   if (ev.type === 'ritual') { ev.waveT -= dt; if (ev.waveT <= 0 && alive.length) { ev.waveT = 8; for (let i = 0; i < 4; i++) { const a = R() * 6.28, x = ev.x + Math.cos(a) * 10, y = ev.y + Math.sin(a) * 10; if (canStand(z, x, y)) { const m = spawnMon(z, 'cultist', x, y, lvl, 0, [], { noRespawn: 1 }); m.aggro = 30; } } } }
   ev.w = (ev.ids || []).length - alive.length;
   if (!alive.length) { msgZone(z, { goblin: '💰 Goblin düştü! Altın yağmuru!', hero: `👑 ${ev.name} yenildi! Ödül sandığı belirdi.`, ritual: '🕯 Ritüel bozuldu! Ödül sandığı belirdi.' }[ev.type], '#80ff80');
+    for (const p of pl) if (dist(p, ev) < 60) qProg(p, { k: 'event' });
     if (ev.type !== 'goblin') evReward(z, ev, pl, ev.type === 'hero' ? 400 : 250); else for (const p of pl) if (dist(p, ev) < 60) for (let i = 0; i < 6; i++) addDrop(z, p, { kind: 'gold', amt: Math.round((30 + lvl * 15) * (1 + p.stats.goldFind / 100)), x: ev.x + D.rnd(-3, 3), y: ev.y + D.rnd(-3, 3) });
     z.event = null; return; }
   if (ev.type === 'goblin') { const g = z.mons.get(alive[0]); if (g) { ev.x = g.x; ev.y = g.y; } }
@@ -829,7 +831,7 @@ function wildsTick(z, dt) {
       }
       const alive = [...z.mons.values()].some(m => dist(m, ev) < 16 && m.aggro >= 30);
       if (ev.wave >= 4 && !alive) {
-        msgZone(z, '✔ Lanet Olayı tamamlandı! Ödül sandığı belirdi.', '#80ff80');
+        msgZone(z, '✔ Lanet Olayı tamamlandı! Ödül sandığı belirdi.', '#80ff80'); for (const p of pl) if (dist(p, ev) < 40) qProg(p, { k: 'event' });
         const pr = { i: z.props.length, k: 'chest', x: ev.x, y: ev.y, ev: 1, r: 0 }; z.props.push(pr); fx(z, { k: 'prop', p: pr });
         for (const p of pl) if (dist(p, ev) < 40) giveXp(p, 200 * zoneLevel(z));
         z.event = null;
@@ -924,7 +926,7 @@ function onMessage(p, m) {
     case 'unequip': { if (!okSlot(m.s)) return; const it = p.eq[m.s]; if (!it || p.inv.length >= D.BAG) return; delete p.eq[m.s]; p.inv.push(it); afterGear(p); break; }
     case 'sell': { if (!z || !z.def.safe) return; const it = at(p.inv, m.i); if (!it) return; p.inv.splice(m.i, 1); p.gold += D.itemValue(it); send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break; }
     case 'qclaim': { if (!z || !z.def.safe) return send(p, { t: 'msg', text: `Ödül için kampta ${D.QUEST_GIVER}'a git`, c: '#f88' });
-      if (m.b == null) { const q = D.QUESTS[p.q.i]; if (!q || !p.q.ready) return; giveReward(p, D.questReward(q, p.lvl), 'Görev ödülü'); env.log(`GÖREV ÖDÜL ${p.name}: ${q.t}`); p.q = { i: p.q.i + 1, p: 0, ready: 0 }; qStatic(p); }
+      if (m.b == null) { const q = D.QUESTS[p.q.i]; if (!q || !p.q.ready) return; giveReward(p, D.questReward(q, p.lvl), 'Görev ödülü'); env.log(`GÖREV ÖDÜL ${p.name}: ${q.t}`); const en = D.STORY[q.t]; if (en) send(p, { t: 'story', who: en.who, text: en.en, act: en.act }); p.q = { i: p.q.i + 1, p: 0, ready: 0, t: D.QUESTS[p.q.i + 1] ? D.QUESTS[p.q.i + 1].t : null }; qStatic(p); }
       else { const b = p.qb.list[m.b | 0]; if (!b || !b.done || b.got) return; b.got = 1; giveReward(p, D.bountyReward(b, p.lvl), 'Av ödülü'); }
       sendInv(p); break; }
     case 'rift': riftOpen(p, m.L); break;

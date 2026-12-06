@@ -179,11 +179,14 @@ export class UI {
   rewardText(r) { return `+${r.xp.toLocaleString('tr-TR')} XP • ${r.gold.toLocaleString('tr-TR')} 💰 • ${Object.entries(r.jw).map(([j, n]) => n + ' ' + D.JEWELS[j].n).join(', ')}${r.set ? ' • ◆ Antik set parçası' : ''}`; }
   htmlQuest() {
     const inv = this.inv, st = inv.q || { i: 0, p: 0 }, q = D.QUESTS[st.i], town = this.g.zone && this.g.zone.type === 'town'; let h = '';
-    h += `<p style="color:#c8b890;font-size:13px">“Kervan bu küllü topraklarda ancak senin gibi kahramanlarla ayakta kalır. İşte yapılması gerekenler.”</p>`;
+    const S = q && D.STORY[q.t];
+    h += S ? `<div class="story"><div style="color:#e0b060;letter-spacing:2px">${S.act}. PERDE — ${D.ACTS[S.act].toUpperCase()}</div><p style="color:#c8b890;font-size:14px;font-style:italic;margin:6px 0">“${esc(S.st)}”</p><small style="color:#998">— ${esc(S.who)}</small></div>` : '';
+    h += `<p style="color:#887;font-size:12px">Hikâyeyi izlemek isteğe bağlı: istersen doğrudan zindanlara ya da ovaya git. Görevler ödül verir ve masalın devamını açar.</p>`;
     if (q) { const lock = inv.lvl < q.lvl; h += `<div class="qcard ${st.ready ? 'ready' : ''}"><h4>📜 ${st.i + 1}. ${esc(q.t)}</h4><div>${esc(q.d)}</div>
       <div style="margin-top:6px">${lock ? `<span style="color:#f88">Seviye ${q.lvl} gerekli</span>` : st.ready ? '<b style="color:#8f8">✔ Tamamlandı</b>' : `İlerleme: <b>${q.k === 'rift' || q.k === 'up' ? 'hedef ' + q.n : st.p + ' / ' + q.n}</b>`}</div>
       <div class="rw">Ödül: ${this.rewardText(D.questReward(q, inv.lvl))}</div>${st.ready ? `<button data-act="qclaim" ${town ? '' : 'disabled'}>Ödülü al</button>` : ''}</div>`; }
     else h += '<div class="qcard ready"><h4>🏆 Tüm hikâye görevleri bitti!</h4><div>Kervan seni efsane olarak anıyor. Günlük av görevleri her gün yenilenir.</div></div>';
+    const done = D.QUESTS.slice(0, st.i).filter(x => D.STORY[x.t]); if (done.length) h += `<details style="margin-top:10px"><summary style="color:#e0b060;cursor:pointer">📖 Masal Kitabı (${done.length} bölüm)</summary>${done.map(x => `<p style="font-size:13px;color:#b8a888"><b>${esc(x.t)}</b> — ${esc(D.STORY[x.t].en)}</p>`).join('')}</details>`;
     h += `<h3 style="margin-top:14px">🎯 Günlük av görevleri <small style="color:#998">(her gün yenilenir)</small></h3>`;
     (inv.qb || []).forEach((b, i) => { h += `<div class="qcard ${b.done && !b.got ? 'ready' : ''}" style="padding:7px"><b>${esc(D.ZONES[b.zone].name)}</b>: ${b.n} canavar — ${b.got ? '<span style="color:#888">ödül alındı</span>' : b.done ? '<b style="color:#8f8">✔ Tamam</b>' : b.p + '/' + b.n}
       <div class="rw">Ödül: ${this.rewardText(D.bountyReward(b, inv.lvl))}</div>${b.done && !b.got ? `<button data-act="qclaim" data-b="${i}" ${town ? '' : 'disabled'}>Ödülü al</button>` : ''}</div>`; });

@@ -120,6 +120,7 @@ class Game {
       case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); this.ui.buildSkillbar(); this.buildMobile(); break;
       case 'zone': if (this.auto) this.toggleAuto(false); this.enterZone(m); break;
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); break;
+      case 'story': this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
       case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); if (m.big) this.sound.play('levelup'); break;
       case 'chat': this.log('SOHBET', `[${{ p: 'parti', w: 'fısıltı' }[m.ch] || 'genel'}] ${m.from}: ${m.text}`); this.ui.chat(m.from, m.text, m.ch); this.sound.play('ui'); break;
       case 'party': this.party = m.list; this.ui.partyHud(m.list, this.myId); if (this.ui.panel === 'party') this.ui.render(); break;

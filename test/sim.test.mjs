@@ -385,3 +385,11 @@ test('açık dünya olayları: goblin kaçar, kahraman ve ritüel öldürülünc
     assert.equal(z.event, null, ty + ' tamamlandı');
   }
 });
+
+test('hikâye: eski kayıttaki görev sırası ada göre taşınır, ödülde bitiş metni gelir', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Masalci', pass: '1234', cls: 'barb', race: 'orc' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.masalci); sv.lvl = 30; sv.q = { i: 5, p: 0, ready: 1 }; w.saves.masalci = JSON.stringify(sv); // eski 5 = Kemik Avcısı
+  w.join(1, { name: 'Masalci', pass: '1234' }); const q = last(w.out.get(1), 'inv').q; assert.equal(q.t, 'Kemik Avcısı'); assert.equal(q.i, 6);
+  send({ t: 'qclaim' }); assert.equal(last(w.out.get(1), 'story').who, 'Kasaba Ozanı'); assert.equal(last(w.out.get(1), 'inv').q.t, 'Kemik Kraliçe');
+});
