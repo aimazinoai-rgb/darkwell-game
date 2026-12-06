@@ -145,7 +145,7 @@ export class FX {
     this.swGeo ||= new THREE.CylinderGeometry(1, 1, 1, 48, 1, true).translate(0, .5, 0);
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color) }, o: { value: 1 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform vec3 c; uniform float o; varying vec2 vUv; void main(){ float a = pow(1. - vUv.y, 2.2) * o; float n = .75 + .25 * sin(vUv.x * 80.); gl_FragColor = vec4(mix(c, vec3(1.), .35 * (1. - vUv.y)) * n, a); }' });
+      fragmentShader: 'uniform vec3 c; uniform float o; varying vec2 vUv; void main(){ float y = clamp(1. - vUv.y, 0., 1.); float a = clamp(pow(y, 2.2) * o, 0., 1.); float n = .75 + .25 * sin(vUv.x * 80.); gl_FragColor = vec4(max(mix(c, vec3(1.), .35 * y) * n, 0.), a); }' /* v11.2: clamp — mobil GPU'da pow(negatif) NaN veriyor, bloom tüm ekranı karartıyordu */ });
     const m = new THREE.Mesh(this.swGeo, mat); m.position.set(x, .02, z); this.scene.add(m);
     this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { const e = 1 - Math.pow(1 - k, 3), rr = .3 + r * e; m.scale.set(rr, h * (1 - k * .6), rr); mat.uniforms.o.value = Math.pow(1 - k, 1.4) * 1.4; } });
   }

@@ -232,7 +232,7 @@ class Game {
       if (!e) {
         let mesh, info;
         if (a[1] === 'p') { info = { name: a[9], cls: a[7], race: a[8], lvl: a[10] }; mesh = this.mkPlayer(a[7], a[8], a[11]); }
-        else { const def = D.MONSTERS[a[7]]; info = { type: a[7], def, lvl: a[8], elite: a[9], name: a[10] || def.name, size: a[11] }; mesh = this.mkMonster(a[7], def, a[9]); mesh.scale.setScalar(a[11]); if (/^Altın /.test(info.name)) this.goldify(mesh); }
+        else { const def = D.MONSTERS[a[7]]; info = { type: a[7], def, lvl: a[8], elite: a[9], name: a[10] || def.name, size: a[11] }; mesh = this.mkMonster(a[7], def, a[9]); mesh.scale.setScalar(a[11]); if (/^Altın /.test(info.name)) this.goldify(mesh); if (a[1] === 'a') mesh.traverse(o => { if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.setHex(0x3a8a10); o.material.emissiveIntensity = .6; } }); } // v12 dost iskelet: yeşil parıltı
         mesh.position.set(a[2], 0, a[3]); this.scene.add(mesh); this.warmMesh(mesh);
         e = { id, k: a[1], mesh, info, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, buf: [], x: a[2], y: a[3], f: a[4], hp: a[5], wr: a[11] };
         this.ents.set(id, e);
@@ -406,6 +406,7 @@ class Game {
       const k = e.key.toLowerCase(); this.keys[k] = true; this.sound.init();
       if (k >= '1' && k <= '7') this.cast(+k);
       else if (k === 'q') this.send({ t: 'pot' });
+      else if (k === 'r') this.send({ t: 'ult' });
       else if (k === 't') this.send({ t: 'tp' });
       else if (k === 'z') this.toggleAuto();
       else if (k === 'i' || k === 'b') this.ui.toggle('inv');

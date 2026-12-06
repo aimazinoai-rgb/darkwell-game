@@ -164,3 +164,11 @@ h1{font-size:clamp(34px,7vw,80px)}
 #races .card,#classes .card{width:auto;min-width:0}
 @media (max-height:520px),(max-width:700px){#races .card,#classes .card{padding:6px 8px}.card b{font-size:15px}.card small{font-size:11px;line-height:1.25}.card .ic .ski,#classes .ic .ski{width:26px;height:26px}.lbl{margin:8px 0 4px}}
 @media (max-width:520px){#races,#classes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v12 Ultimate Saldırı göstergesi */
+#ultbtn{position:absolute;left:50%;bottom:calc(var(--sb,74px) + 8px);transform:translateX(-50%);width:54px;height:54px;border-radius:50%;border:2px solid #6a4a2a;background:rgba(20,10,6,.85);overflow:hidden;pointer-events:auto;cursor:pointer;z-index:5}
+#ultbtn .uf{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#ff5a10,#ffd040);opacity:.55}
+#ultbtn span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 15px Georgia;color:#fff;text-shadow:0 0 4px #000}
+#ultbtn.full{border-color:#ffd040;box-shadow:0 0 18px #ffb020;animation:ultp 1s infinite alternate}#ultbtn.full .uf{opacity:.9}
+#ultbtn.on{border-color:#fff;box-shadow:0 0 24px #ff6010}
+@keyframes ultp{to{box-shadow:0 0 30px #ffd040}}
+body.touch #ultbtn{left:auto;right:calc(var(--mbw,220px) + 16px);bottom:max(14px,env(safe-area-inset-bottom));transform:none;width:58px;height:58px}

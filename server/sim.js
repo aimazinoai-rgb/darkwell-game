@@ -499,6 +499,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1 }; }
   const s = p.stats;
+  if (!opts.noProc && sk.basic && !(p.ultT > 0)) p.ug = Math.min(100, (p.ug || 0) + 2.2);
   if (!opts.noProc && p.lgs && p.lgs.length) lgOnHit(z, p, m, sk, opts);
   if (!opts.noProc) {
     if (s.lifeOnHit) healP(p, s.lifeOnHit);
@@ -537,6 +538,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 
 function killMon(z, m, killer) {
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
+  if (killer && killer.stats && !(killer.ultT > 0)) killer.ug = Math.min(100, (killer.ug || 0) + (m.def.boss ? 30 : m.elite ? 10 : 3));
   if (killer && killer.lgs && killer.lgs.length && killer.stats) lgOnKill(z, killer, m);
   // MU tarzı yeniden doğma: canavar kendi yerinde tekrar doğar → sabit noktada kasılabilir
   if (!m.def.boss && !m.noRespawn && !m.golden && !z.def.safe) { const home = m.home, t = m.type, lv = m.lvl; later(z.def.type === 'wilds' ? 8 + R() * 5 : 20 + R() * 8, () => { if (zones.get(z.key) !== z || z.mons.size >= 260 || !canStand(z, home.x, home.y)) return; const n = spawnMon(z, t, home.x, home.y, z.def.type === 'wilds' ? wildsLevel(z, home.x, home.y) : lv, R() < .04 ? 1 : 0); if (n) fx(z, { k: 'spawnfx', x: home.x, y: home.y }); }); }
@@ -623,14 +625,16 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
   const key = D.barOf(p, p.cls)[slot]; let sk = SKILLS[key]; if (!sk || sk.type === 'passive' || !(p.skills[key] > 0)) return;
   { const mi = p.mods && p.mods[key], md = mi != null && p.skills[key] >= D.MOD_RANK && D.skillMods(key)[mi]; if (md) sk = D.modSkill(sk, md.fx); }
   const s = p.stats; let rep = null;
+  if (slot === 0 && p.ultT > 0 && D.ULT[p.cls]) { const U = D.ULT[p.cls]; if (U.fx) sk = D.modSkill(sk, U.fx); if (U.set) sk = { ...sk, ...U.set, dmg: sk.dmg * (U.set.type === 'nova' ? 1 : 1) }; if (U.heal) healP(p, s.maxHp * U.heal); }
   for (const lk in s.legs) { const LG = D.LEGENDS[lk]; if (LG && LG.sk === key) { if (LG.fx) sk = D.modSkill(sk, LG.fx); if (LG.rep && !echo) rep = LG.rep; } }
   if (echo) { /* yankı: bedel/bekleme yok */ } else {
   if (slot === 0) { if (p.atkT > 0) return; p.atkT = 1 / (s.atkSpd * (1 + buffSum(p, 'atkSpd') / 100)); }
+  else if (sk.ch) { const c = p.chg[key] ?? sk.ch; if (c <= 0 || p.lockT > 0) return; p.chg[key] = c - 1; } // v12 yük (Diablo Immortal): art arda kullanılabilir
   else { if ((p.cds[key] || 0) > 0 || p.lockT > 0) return; }
   const free = s.legs.echo && R() < .2;
   if (sk.cost && !free) { if (p.res < sk.cost) { send(p, { t: 'nores' }); return; } p.res -= sk.cost; }
   if (sk.gen) p.res = Math.min(s.maxRes, p.res + sk.gen);
-  if (sk.cd) p.cds[key] = sk.cd * (1 - s.cdr / 100);
+  if (sk.cd && !sk.ch) p.cds[key] = sk.cd * (1 - s.cdr / 100);
   if (slot) p.lockT = .25;
   }
   if (rep) for (let i = 1; i <= rep.n; i++) later(rep.delay * i, () => { if (p.zone === z && !p.dead) castSkill(p, slot, tx + D.rnd(-(rep.spread || 0), rep.spread || 0), ty + D.rnd(-(rep.spread || 0), rep.spread || 0), rep.mul); });
@@ -685,6 +689,11 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
         if (sk.burn) z.areas.push({ kind: 'cloud', x: gx, y: gy, r: sk.radius * .8, t: 3, tick: .5, acc: 0, owner: p, sk: { ...sk, burn: null, dmg: .35 }, key });
       } });
       break;
+    case 'summon': { // v12 Grim Dawn tarzı çağrılan yardımcılar: süreli, sahibini izler, en yakın canavara saldırır
+      z.allies = (z.allies || []).filter(al => { if (al.owner !== p) return true; fx(z, { k: 'gone', id: al.id }); return false; });
+      for (let i = 0; i < (sk.count || 3); i++) { const aa = a + (i - ((sk.count || 3) - 1) / 2) * .9, x = p.x + Math.cos(aa) * 1.8, y = p.y + Math.sin(aa) * 1.8, ok = canStand(z, x, y); z.allies.push({ id: EID++, owner: p, type: 'skeleton', x: ok ? x : p.x, y: ok ? y : p.y, face: a, t: sk.dur || 20, atkT: R(), mul, sk }); fx(z, { k: 'boom', x, y, r: 1, c: 0x9adf60 }); }
+      break;
+    }
     case 'cloud':
       z.areas.push({ kind: 'cloud', x: gx, y: gy, r: sk.radius, t: sk.dur, tick: sk.tick, acc: 0, owner: p, sk, key });
       fx(z, { k: 'cloud', x: gx, y: gy, r: sk.radius, t: sk.dur, c: sk.color, s: key });
@@ -700,7 +709,15 @@ function landSpot(z, p, gx, gy) {
 // ---------------- Kombinasyon: tick ----------------
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
 
+function allyTick(z, dt) {
+  for (let i = z.allies.length - 1; i >= 0; i--) { const al = z.allies[i], o = al.owner; al.t -= dt; al.atkT -= dt;
+    if (al.t <= 0 || o.zone !== z || o.dead) { z.allies.splice(i, 1); fx(z, { k: 'gone', id: al.id }); continue; }
+    let tg = null, bd = 10; for (const m of z.mons.values()) { if (!m.alive) continue; const d = dist(m, al); if (d < bd && dist(m, o) < 16) { bd = d; tg = m; } }
+    const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: 0xd8f0c0, type: 'melee' }, { noProc: 1, key: 'skeletons' }); } }
+    else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
+}
 function zoneTick(z, dt) {
+  if (z.allies && z.allies.length) allyTick(z, dt);
   if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 4.5; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => hurtPlayersIn(z, tr.x, tr.y, 1.6, 6 * D.monsterLevelScale(lv).dmg, lv), 0xff7a20); } } // zemin tuzağı (uyarılı)
   if (z.rooms) for (const r of z.rooms) if (r.ambush) for (const p of z.players) if (!p.dead && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) {
     r.ambush = 0; const lv = zoneLevel(z); for (let k = 0; k < 2 + (z.tier >= 3 ? 1 : 0); k++) { const a = k * 3.1 + R(), x = r.cx + Math.cos(a) * r.w * .35, y = r.cy + Math.sin(a) * r.h * .35; if (canStand(z, x, y)) spawnPack(z, x, y, lv, k === 0 && z.tier >= 2 ? 1 : 0); } // v11: daha hafif pusu
@@ -711,7 +728,8 @@ function zoneTick(z, dt) {
     const s = p.stats;
     p.atkT -= dt; p.lockT -= dt; if (p.comboT > 0) p.comboT -= dt; if (p.rootT > 0) { p.rootT -= dt; if (p.caged) for (const q of z.players) if (q !== p && !q.dead && dist(q, p) < 2.2) { p.caged = 0; p.rootT = 0; fx(z, { k: 'boom', x: p.x, y: p.y, r: 1.6, c: 0xddeeff }); fx(z, { k: 'say', id: q.id, s: 'Kafesi kırdım!' }); break; } } p.invuln -= dt; if (p.slowT > 0) p.slowT -= dt;
     for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt;
-    for (const k in p.lgT) if (p.lgT[k] > 0) p.lgT[k] -= dt; if (p.lgShield > 0) p.lgShield -= dt;
+    for (const k in p.lgT) if (p.lgT[k] > 0) p.lgT[k] -= dt; if (p.lgShield > 0) p.lgShield -= dt; if (p.ultT > 0) p.ultT -= dt;
+    for (const k in p.chg) { const S = SKILLS[k]; if (!S || p.chg[k] >= S.ch) { p.cds[k] = 0; continue; } const cd = S.cd * (1 - s.cdr / 100); p.chgT[k] = (p.chgT[k] || 0) + dt; if (p.chgT[k] >= cd) { p.chgT[k] = 0; p.chg[k]++; } p.cds[k] = p.chg[k] > 0 ? 0 : cd - p.chgT[k]; }
     let ch = false; for (let i = p.buffs.length - 1; i >= 0; i--) { p.buffs[i].t -= dt; if (p.buffs[i].t <= 0) { p.buffs.splice(i, 1); ch = true; } } if (ch) recalcMove(p);
     p.hp = Math.min(s.maxHp, p.hp + s.hpRegen * dt * (z.def.safe ? 15 : 1));
     const rr = CLASSES[p.cls].resRegen; p.res = Math.max(0, Math.min(s.maxRes, p.res + (rr < 0 ? (p.combatT > 0 ? 0 : rr) : rr + s.resRegen) * dt + (rr < 0 ? s.resRegen * dt * .5 : 0)));
@@ -972,6 +990,7 @@ function onMessage(p, m) {
     }
     case 'stash_put': { if (!z || !z.def.safe || p.trade) return; const it = at(p.inv, m.i); if (!it || p.stash.length >= D.STASH) return; p.inv.splice(m.i, 1); p.stash.push(it); afterGear(p); break; }
     case 'stash_take': { if (!z || !z.def.safe || p.trade) return; const it = at(p.stash, m.i); if (!it || p.inv.length >= D.BAG) return; p.stash.splice(m.i, 1); p.inv.push(it); afterGear(p); break; }
+    case 'ult': { if (p.dead || !z || z.def.safe || (p.ug || 0) < 100 || p.ultT > 0) return; p.ug = 0; p.ultT = D.ULT_TIME; p.lgShield = Math.max(p.lgShield || 0, 3); const U = D.ULT[p.cls]; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: U.set && U.set.color || 0xff5030 }); fx(z, { k: 'buff', id: p.id, c: 0xffd040 }); send(p, { t: 'msg', text: `⚡ ${U.n}! (${D.ULT_TIME} sn)`, c: '#ffd040', big: 1 }); send(p, { t: 'sfx', n: 'warcry' }); break; }
     case 'lgsock': { const k = m.k; if (!Object.hasOwn(D.LGEMS, k) || !(p.lg[k] > 0)) return; const i = p.lgs.indexOf(k); if (i >= 0) p.lgs.splice(i, 1); else if (p.lgs.length < D.LG_SLOTS) p.lgs.push(k); else return send(p, { t: 'msg', text: `En fazla ${D.LG_SLOTS} mücevher takılır`, c: '#f88' }); afterGear(p); break; }
     case 'devreset': { if (!z || !z.def.safe) return; const cost = 5000 + p.lvl * 500; if (p.gold < cost) return send(p, { t: 'msg', text: `${cost.toLocaleString('tr-TR')} altın gerekli`, c: '#f88' }); p.gold -= cost; p.dev = {}; recalc(p); sendInv(p); break; }
     case 'smithup': { // Demirci: altınla geliştirme (kasabada)
@@ -1155,7 +1174,7 @@ function message(conn, raw) {
     data.pass = h; data.pw = pass; data.logins = (data.logins || 0) + 1;
     let kicked = 0; for (const q of players.values()) if (q.name.toLowerCase() === name.toLowerCase()) { send(q, { t: 'kick', text: 'Bu hesapla başka bir cihazdan girildi' }); const c = q.conn; close(c); env.close(c); kicked = 1; }
     if (kicked) { const fresh = loadPlayer(name); if (fresh) data = { ...fresh, pass: h, pw: pass, logins: data.logins }; } // eski oturum kaydedildi: en güncel hâli yükle (eşya çoğaltma olmasın)
-    p = { ...data, id: EID++, conn, admin: isAdmin, x: 0, y: 0, face: 0, hp: 1, res: 0, cds: {}, buffs: [], atkT: 0, lockT: 0, invuln: 0, combatT: 0, slowT: 0, pot: data.mpot, lgT: {}, lgShield: 0, dead: false, moveMul: 1, tiers: data.tiers || {} };
+    p = { ...data, id: EID++, conn, admin: isAdmin, x: 0, y: 0, face: 0, hp: 1, res: 0, cds: {}, buffs: [], atkT: 0, lockT: 0, invuln: 0, combatT: 0, slowT: 0, pot: data.mpot, lgT: {}, lgShield: 0, ug: 0, ultT: 0, chg: {}, chgT: {}, dead: false, moveMul: 1, tiers: data.tiers || {} };
     // v4 göç: MU istatistikleri, mücevher cüzdanı, sıfırlama sayısı
     if (!p.st) { p.st = { ...CLASSES[p.cls].st }; p.spts = (p.lvl - 1) * D.STAT_PER_LVL; }
     p.jw = Object.assign({ bless: 0, soul: 0, chaos: 0, life: 0, creation: 0, rift: 1 }, p.jw || {}); p.cp = p.cp || {}; p.dev = p.dev || {}; p.stash = Array.isArray(p.stash) ? p.stash : []; p.lg = p.lg || {}; p.lgs = Array.isArray(p.lgs) ? p.lgs.filter(k => Object.hasOwn(D.LGEMS, k)).slice(0, D.LG_SLOTS) : []; p.resets = p.resets || 0; if (p.spts == null) p.spts = 0;
@@ -1216,6 +1235,7 @@ function tick(dt) {
     // snapshot
     const e = [], me = [];
     for (const p of z.players) e.push([p.id, 'p', +p.x.toFixed(2), +p.y.toFixed(2), +p.face.toFixed(2), Math.round(p.hp / p.stats.maxHp * 1000), (p.dead ? 1 : 0) | (p.buffs.length ? 32 : 0), p.cls, p.race, p.name, p.lvl, D.lookStr(p.eq, p.look)]);
+    for (const al of z.allies || []) me.push([al.x, al.y, false, [al.id, 'a', +al.x.toFixed(2), +al.y.toFixed(2), +al.face.toFixed(2), 1000, 0, al.type, al.owner.lvl, 0, 'İskelet (' + al.owner.name + ')', 1]]);
     for (const m of z.mons.values()) me.push([m.x, m.y, m.elite === 3, [m.id, 'm', +m.x.toFixed(2), +m.y.toFixed(2), +m.face.toFixed(2), Math.round(m.hp / m.mhp * 1000), (m.stunT > 0 ? 2 : 0) | (m.slowT > 0 ? 4 : 0) | (m.shieldT > 0 ? 8 : 0) | (m.dots.length ? 16 : 0), m.type, m.lvl, m.elite, m.elite ? monName(m) : 0, +m.size.toFixed(2)]]);
     const pStr = JSON.stringify(e).slice(1, -1);
     const tail = ',"fx":' + JSON.stringify(z.fx) + ',"ev":' + JSON.stringify(z.event ? { x: z.event.x | 0, y: z.event.y | 0, s: z.event.state, w: z.event.type && z.event.type !== 'curse' ? z.event.w || 0 : z.event.wave, ty: z.event.type || 'curse', t: Math.max(0, z.event.t | 0), n: z.event.name } : 0) + (z.rift ? ',"rf":' + JSON.stringify({ L: z.rift.L, p: Math.round(z.rift.prog / z.rift.need * 100), t: Math.ceil(z.rift.t), s: z.rift.state }) : '') + ',"me":';
@@ -1224,7 +1244,7 @@ function tick(dt) {
       const vis = []; for (const q of me) if (q[2] || Math.abs(q[0] - p.x) < 36 && Math.abs(q[1] - p.y) < 36) vis.push(q[3]);
       const vStr = JSON.stringify(vis).slice(1, -1), head = '{"t":"s","e":[' + pStr + (pStr && vStr ? ',' : '') + vStr + ']' + tail;
       const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = +p.cds[k].toFixed(2);
-      send(p, head + JSON.stringify({ hp: Math.round(p.hp), mhp: p.stats.maxHp, res: Math.round(p.res), mres: p.stats.maxRes, xp: p.xp, xpn: D.xpFor(p.lvl), lvl: p.lvl, gold: p.gold, pot: p.pot, mpot: p.mpot, cds, at: p.atkT > 0 ? +p.atkT.toFixed(2) : 0, buffs: p.buffs.map(b => [b.id, +b.t.toFixed(1)]), dead: p.dead ? +p.deathT.toFixed(1) : 0, ms: +(p.stats.moveSpeed * p.moveMul * (p.slowT > 0 ? 1 - p.slowP / 100 : 1)).toFixed(2) }) + '}');
+      send(p, head + JSON.stringify({ hp: Math.round(p.hp), mhp: p.stats.maxHp, res: Math.round(p.res), mres: p.stats.maxRes, xp: p.xp, xpn: D.xpFor(p.lvl), lvl: p.lvl, gold: p.gold, pot: p.pot, mpot: p.mpot, cds, at: p.atkT > 0 ? +p.atkT.toFixed(2) : 0, buffs: p.buffs.map(b => [b.id, +b.t.toFixed(1)]), dead: p.dead ? +p.deathT.toFixed(1) : 0, ug: Math.round(p.ug || 0), ut: p.ultT > 0 ? +p.ultT.toFixed(1) : 0, chg: p.chg, ms: +(p.stats.moveSpeed * p.moveMul * (p.slowT > 0 ? 1 - p.slowP / 100 : 1)).toFixed(2) }) + '}');
     }
   }
   dsTick(dt);

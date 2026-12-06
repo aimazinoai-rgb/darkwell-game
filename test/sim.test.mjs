@@ -415,3 +415,29 @@ test('ova seviye eşitleme: Sv1 oyuncunun yakınındaki canavarlar en fazla Sv2'
   const near = [...z.mons.values()].filter(m => !m.def.boss && !m.noRespawn && Math.hypot(m.x - p.x, m.y - p.y) < 60);
   assert.ok(near.length > 5); assert.ok(near.every(m => m.lvl <= 2), 'en yüksek: ' + Math.max(...near.map(m => m.lvl)));
 });
+
+test('v12 ultimate: gösterge dolmadan açılmaz; dolunca 12 sn güçlenir, Ok Sağanağı 5 ok atar; Takla 3 yükle art arda', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Ultci', pass: '1234', cls: 'hunter', race: 'elf' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.ultci); sv.lvl = 20; sv.skills.vault = 3; sv.bar = ['arrow', 'vault', 'multishot', 'trap', 'rain']; w.saves.ultci = JSON.stringify(sv);
+  w.join(1, { name: 'Ultci', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  const p = [...w.sim._dbg.players.values()][0]; send({ t: 'ult' }); assert.ok(!(p.ultT > 0));
+  p.ug = 100; send({ t: 'ult' }); assert.ok(p.ultT > 11 && p.ug === 0);
+  const o = w.out.get(1); o.length = 0; p.atkT = 0; send({ t: 'cast', s: 0, x: p.x + 5, y: p.y }); w.sim.tick(.05);
+  assert.equal(o.filter(m => m.t === 's').flatMap(m => m.fx || []).filter(f => f.k === 'proj').length, 5);
+  p.res = 999; let n = 0; for (let i = 0; i < 5; i++) { const c0 = p.chg.vault ?? 3; p.lockT = 0; send({ t: 'cast', s: 1, x: p.x + 3, y: p.y }); if ((p.chg.vault ?? 3) < c0) n++; }
+  assert.equal(n, 3);
+});
+
+test('v12 İskelet Ordusu: 3 iskelet çağrılır, canavara saldırır, süre bitince kaybolur; Lejyon +2', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Nekro', pass: '1234', cls: 'plague', race: 'orc' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.nekro); sv.lvl = 20; sv.skills.skeletons = 3; sv.bar = ['rotblade', 'skeletons', 'cloud', 'shieldbash', 'shroud']; w.saves.nekro = JSON.stringify(sv);
+  w.join(1, { name: 'Nekro', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999; p.invuln = 1e9;
+  send({ t: 'cast', s: 1, x: p.x + 2, y: p.y }); assert.equal(z.allies.length, 3);
+  const m = [...z.mons.values()][0]; m.x = p.x + 3; m.y = p.y; m.dmg = 0; const h0 = m.hp; for (let i = 0; i < 60; i++) { m.x = p.x + 3; m.y = p.y; w.sim.tick(.05); }
+  assert.ok(m.hp < h0, 'iskeletler vurdu');
+  for (let i = 0; i < 420; i++) w.sim.tick(.05); assert.equal(z.allies.length, 0);
+  send({ t: 'skmod', k: 'skeletons', i: 0 }); p.cds = {}; p.lockT = 0; send({ t: 'cast', s: 1, x: p.x + 2, y: p.y }); assert.equal(z.allies.length, 5);
+});

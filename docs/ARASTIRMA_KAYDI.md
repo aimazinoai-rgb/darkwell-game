@@ -96,3 +96,9 @@
 - 0ad/0ad `binaries/data/mods/public/audio` — CC-BY-SA 3.0: kılıç/kalkan/ok/ateş/yıkım/insan ölümü/hayvan/maden.
 - wesnoth/wesnoth `data/core/sounds` — GPL-2: büyü, iskelet, lich/hayalet, trol, ogre, kurt, böcek, fanfar (bir kısmı .wav).
 - Eski Kenney/OGA çizgi film sesleri (Emre Bey: "komik") tamamen değişti. Araç: tools/gt/sfx_v11.py (LUFS eşitleme).
+
+## v12 (2026-12-06) — Emre Bey'in linkleri
+- OKUNDU: game8.co/games/Diablo-Immortal/archives/377352 (tüm skiller): her sınıfta 2 temel saldırı + Ultimate (12 sn güçlenme + %20 can kalkanı), yük (Cleave 3 yük), şarjlı/kanallı beceriler, 4 beceri yuvası. Uygulanan: ULT (R tuşu, gösterge temel vuruşla dolar), yük (vault 3, leap/teleport/shieldbash 2).
+- ENGELLİ (bot koruması 403): grimdawn.miraheze.org (Template:Skill_tree/Necromancer), diablo.fandom.com (Category:Diablo_Immortal_Classes). İzinli host olsa da JS doğrulaması istiyor; dolanılmadı.
+- Grim Dawn Nekromant (bilgiyle): çağrılan iskeletler + birbirini dışlayan dönüştürücüler → İskelet Ordusu (Lejyon / Ölüm Ustası).
+- Ekran kararması: şok dalgası gölgelendiricisinde pow(negatif) → NaN → bloom tüm ekranı kararttı (mobil GPU). Sunucu logu istemci çizim hatasını göremez.

@@ -22,10 +22,18 @@ export const LGEMS = {
 };
 export const LG_RANK = [0, 1, 3, 5, 8, 12]; export const LG_SLOTS = 6;
 export const lgRank = n => { let r = 0; for (let i = 1; i <= 5; i++) if (n >= LG_RANK[i]) r = i; return r; };
+// v12 Ultimate Saldırı (Diablo Immortal): temel saldırı vuruşları göstergeyi doldurur; dolunca R ile 12 sn güçlenmiş temel saldırı + 3 sn kalkan
+export const ULT = {
+  barb:   { n: 'Kan ve Öfke', d: 'Yarma %70 güçlü, daha geniş; her vuruş canının %3\'ünü yeniler.', fx: { dmg: 1.7, range: 1.3, arc: 1.5 }, heal: .03 },
+  sorc:   { n: 'Buz Füzesi Seli', d: 'Ateş Oku yerine 3 buz füzesi: yavaşlatır.', fx: { count: 2, dmg: .85 }, set: { color: 0x9ad8ff, slow: { pct: 40, dur: 1.5 } } },
+  hunter: { n: 'Ok Sağanağı', d: 'Her atışta 5 delici ok.', fx: { count: 4, dmg: .62 }, set: { spread: .7, pierce: 3 } },
+  plague: { n: 'Korku Tırpanı', d: 'Çürük Kılıç yerine çevreni biçen dev tırpan: itip zehirler.', set: { type: 'nova', radius: 4.6, color: 0x9aff40 }, fx: { dmg: 1.9 } },
+};
+export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '11.1.0';
+export const VERSION = '12.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -68,14 +76,14 @@ export const CLASSES = {
   barb:   { tree: ['cleave', 'bash', 'whirl', 'axethrow', 'rend', 'hota', 'p_ruthless', 'p_weapon', 'leap', 'warcry', 'bloodnova', 'p_ironskin', 'quake', 'seismic', 'battlerage', 'p_bloodthirst', 'p_unstop', 'wrath', 'k_bloodrage', 'k_juggernaut'], st: { str: 28, agi: 20, vit: 25, ene: 10 }, prim: 'str',  name: 'Barbar', res: 'Öfke', resColor: '#b3241b', resMax: 100, resRegen: -3, hp: 150, hpLvl: 15, armor: 25, atkSpd: 1.15, speed: 5.4, color: 0x6b4226, accent: 0x9a9a9a, weapon: 'axe', desc: 'Yakın dövüş ustası. Vurdukça öfke biriktirir. %20 daha az hasar alır.', skills: ['cleave', 'leap', 'whirl', 'warcry', 'quake'] },
   sorc:   { tree: ['firebolt', 'iceshard', 'fireball', 'arcorb', 'chainlight', 'p_power', 'p_mind', 'frostnova', 'teleport', 'manashield', 'icearmor', 'p_flow', 'p_ward', 'meteor', 'lightning', 'blizzard', 'p_haste', 'firestorm', 'k_glass', 'k_arcane'], st: { str: 18, agi: 18, vit: 15, ene: 30 }, prim: 'ene',  name: 'Büyücü', res: 'Mana', resColor: '#2a5bd7', resMax: 130, resRegen: 9, hp: 95, hpLvl: 9, armor: 6, atkSpd: 1.2, speed: 5.2, color: 0x2a2450, accent: 0xd0a040, weapon: 'staff', desc: 'Ateş ve buz ile kalabalıkları siler.', skills: ['firebolt', 'fireball', 'frostnova', 'teleport', 'meteor'] },
   hunter: { tree: ['arrow', 'quickshot', 'multishot', 'explarrow', 'poisonarrow', 'p_sharp', 'p_marks', 'vault', 'smokescreen', 'shadowstep', 'p_agile', 'trap', 'rain', 'fanknives', 'strafe', 'p_slayer', 'p_lethal', 'arrowstorm', 'k_sniper', 'k_swift'], st: { str: 22, agi: 28, vit: 20, ene: 15 }, prim: 'agi',  name: 'İblis Avcısı', res: 'Odak', resColor: '#c98a1b', resMax: 100, resRegen: 6, hp: 105, hpLvl: 10, armor: 12, atkSpd: 1.45, speed: 5.8, color: 0x2b2b2b, accent: 0x8a1b1b, weapon: 'bow', desc: 'Uzaktan ölüm yağdırır, çevik ve tuzakçı.', skills: ['arrow', 'multishot', 'vault', 'trap', 'rain'] },
-  plague: { tree: ['rotblade', 'plaguestrike', 'cloud', 'bonespear', 'corpse', 'p_rot', 'p_leech', 'shieldbash', 'shroud', 'souldrain', 'p_carapace', 'p_vigor', 'pestilence', 'miasma', 'graspgrave', 'rotaura', 'p_toxic', 'blackplague', 'k_undying', 'k_contagion'], st: { str: 26, agi: 18, vit: 28, ene: 12 }, prim: 'str',  name: 'Veba Şövalyesi', res: 'Veba', resColor: '#4f9a2a', resMax: 100, resRegen: 8, hp: 135, hpLvl: 14, armor: 30, atkSpd: 1.0, speed: 5.0, color: 0x3b4a2a, accent: 0x7aff3a, weapon: 'mace', desc: 'Zehir ve kalkanla çürüten dayanıklı şövalye. %15 daha az hasar alır.', skills: ['rotblade', 'cloud', 'shieldbash', 'shroud', 'pestilence'] },
+  plague: { tree: ['rotblade', 'plaguestrike', 'cloud', 'bonespear', 'corpse', 'p_rot', 'p_leech', 'skeletons', 'shieldbash', 'shroud', 'souldrain', 'p_carapace', 'p_vigor', 'pestilence', 'miasma', 'graspgrave', 'rotaura', 'p_toxic', 'blackplague', 'k_undying', 'k_contagion'], st: { str: 26, agi: 18, vit: 28, ene: 12 }, prim: 'str',  name: 'Veba Şövalyesi', res: 'Veba', resColor: '#4f9a2a', resMax: 100, resRegen: 8, hp: 135, hpLvl: 14, armor: 30, atkSpd: 1.0, speed: 5.0, color: 0x3b4a2a, accent: 0x7aff3a, weapon: 'mace', desc: 'Zehir ve kalkanla çürüten dayanıklı şövalye. %15 daha az hasar alır.', skills: ['rotblade', 'cloud', 'shieldbash', 'shroud', 'pestilence'] },
 };
 
 // type: melee | proj | nova | ground | leap | blink | dash | buff | trap | cloud
 export const SKILLS = {
   // Barbar
   cleave:     { basic: 1, name: 'Yarma', icon: '🪓', type: 'melee', range: 2.8, arc: 2.2, dmg: 1.38, gen: 9, unlock: 1, color: 0xff7744, snd: 'swing', desc: 'Önündeki düşmanları yarar. Öfke üretir.' },
-  leap:       { name: 'Sıçrayış', icon: '🦘', type: 'leap', range: 10, radius: 3.2, dmg: 3.13, cd: 7, gen: 15, unlock: 8, color: 0xffaa55, snd: 'slam', stun: .6, desc: 'Hedefe sıçrar, iner ve sersemletir.' },
+  leap:       { ch: 2, name: 'Sıçrayış', icon: '🦘', type: 'leap', range: 10, radius: 3.2, dmg: 3.13, cd: 7, gen: 15, unlock: 8, color: 0xffaa55, snd: 'slam', stun: .6, desc: 'Hedefe sıçrar, iner ve sersemletir.' },
   whirl:      { name: 'Girdap', icon: '🌀', type: 'nova', radius: 4.2, dmg: 2.6, cost: 30, cd: 1.5, unlock: 3, color: 0xdddddd, snd: 'whirl', desc: 'Etrafındaki herkese dönerek vurur.' },
   warcry:     { name: 'Savaş Narası', icon: '📯', type: 'buff', cd: 18, gen: 40, unlock: 8, color: 0xff3300, snd: 'warcry', buff: { dur: 8, dmgPct: 35, armorPct: 30 }, desc: '8 sn +%35 hasar, +%30 zırh, 40 öfke.' },
   quake:      { name: 'Deprem', icon: '🌋', type: 'nova', radius: 8, dmg: 9, cost: 50, cd: 25, unlock: 15, color: 0xff5500, snd: 'quake', stun: 1.2, desc: 'Yeri yarar: devasa alan hasarı ve sersemletme.' },
@@ -83,18 +91,18 @@ export const SKILLS = {
   firebolt:   { basic: 1, name: 'Ateş Oku', icon: '🔥', type: 'proj', speed: 22, dmg: 1.32, gen: 3, unlock: 1, color: 0xff6a1a, snd: 'firebolt', size: .35, desc: 'Hızlı ateş mermisi. Mana yeniler.' },
   fireball:   { name: 'Ateş Topu', icon: '☄️', type: 'proj', speed: 16, dmg: 0.97, radius: 3, cost: 16, unlock: 3, color: 0xff4400, snd: 'fireball', size: .7, desc: 'Çarpınca patlayan ateş topu.' },
   frostnova:  { name: 'Buz Novası', icon: '❄️', type: 'nova', radius: 5.5, dmg: 3, cost: 25, cd: 6, unlock: 8, color: 0x88ccff, snd: 'frost', slow: { pct: 55, dur: 3 }, desc: 'Etrafı dondurur ve yavaşlatır.' },
-  teleport:   { name: 'Işınlanma', icon: '✨', type: 'blink', range: 11, cost: 12, cd: 4, unlock: 8, color: 0xaa88ff, snd: 'blink', desc: 'Anında hedef noktaya ışınlan.' },
+  teleport:   { ch: 2, name: 'Işınlanma', icon: '✨', type: 'blink', range: 11, cost: 12, cd: 4, unlock: 8, color: 0xaa88ff, snd: 'blink', desc: 'Anında hedef noktaya ışınlan.' },
   meteor:     { name: 'Meteor', icon: '🌠', type: 'ground', range: 16, radius: 4.5, dmg: 3.2, delay: 1.0, cost: 45, cd: 12, unlock: 15, color: 0xff3300, snd: 'meteor', burn: { dur: 3, pct: .4 }, desc: 'Gökten meteor indirir, yere ateş bırakır.' },
   // İblis Avcısı
   arrow:      { basic: 1, name: 'Delici Ok', icon: '🏹', type: 'proj', speed: 30, dmg: 1.0, gen: 6, pierce: 2, unlock: 1, color: 0xffe0a0, snd: 'arrow', size: .25, desc: 'Bir düşmanı delip geçen ok. Odak üretir.' },
   multishot:  { name: 'Çoklu Atış', icon: '🎯', type: 'proj', speed: 28, dmg: 0.42, pierce: 1, count: 5, spread: .55, cost: 12, unlock: 3, color: 0xffd080, snd: 'multishot', size: .25, desc: 'Yelpaze şeklinde 5 ok.' },
-  vault:      { name: 'Takla', icon: '💨', type: 'dash', range: 7, cost: 8, cd: 3, unlock: 8, color: 0xcccccc, snd: 'dash', desc: 'Hızla yuvarlanıp kaç.' },
+  vault:      { ch: 3, name: 'Takla', icon: '💨', type: 'dash', range: 7, cost: 8, cd: 3, unlock: 8, color: 0xcccccc, snd: 'dash', desc: 'Hızla yuvarlanıp kaç.' },
   trap:       { name: 'Bomba Tuzağı', icon: '💣', type: 'trap', range: 12, radius: 3.4, dmg: 3, delay: .8, cost: 22, cd: 2.5, unlock: 15, color: 0xff8822, snd: 'trap', desc: 'Kurulup patlayan tuzak.' },
   rain:       { name: 'Ok Yağmuru', icon: '🌧️', type: 'cloud', range: 16, radius: 5, dmg: 1.41, dur: 4, tick: .5, cost: 40, cd: 15, unlock: 15, color: 0xffd9a0, snd: 'rain', desc: 'Bölgeye 4 sn ok yağdırır.' },
   // Veba Şövalyesi
   rotblade:   { basic: 1, name: 'Çürük Kılıç', icon: '🗡️', type: 'melee', range: 2.7, arc: 2.0, dmg: 1.15, gen: 8, unlock: 1, color: 0x88ff44, snd: 'swing', poison: { dur: 3, pct: .3 }, desc: 'Vurur ve zehirler.' },
   cloud:      { name: 'Veba Bulutu', icon: '☣️', type: 'cloud', range: 13, radius: 3.8, dmg: 0.55, dur: 6, tick: .5, cost: 22, cd: 3, unlock: 3, color: 0x77dd33, snd: 'poison', slow: { pct: 25, dur: 1 }, desc: 'Zehirli bulut: sürekli hasar ve yavaşlatma.' },
-  shieldbash: { name: 'Kalkan Darbesi', icon: '🛡️', type: 'melee', range: 3.2, arc: 1.4, dmg: 7.8, cost: 15, cd: 4, unlock: 8, color: 0xccff88, snd: 'bash', stun: 1.2, desc: 'Ağır darbe, uzun sersemletme.' },
+  shieldbash: { ch: 2, name: 'Kalkan Darbesi', icon: '🛡️', type: 'melee', range: 3.2, arc: 1.4, dmg: 7.8, cost: 15, cd: 4, unlock: 8, color: 0xccff88, snd: 'bash', stun: 1.2, desc: 'Ağır darbe, uzun sersemletme.' },
   shroud:     { name: 'Ölüm Örtüsü', icon: '💀', type: 'buff', cd: 20, unlock: 8, color: 0x55ff33, snd: 'shroud', buff: { dur: 8, armorPct: 50, lifeSteal: 8 }, desc: '8 sn +%50 zırh, +%8 can çalma.' },
   pestilence: { name: 'Salgın', icon: '🦠', type: 'nova', radius: 8, dmg: 4.2, cost: 45, cd: 22, unlock: 15, color: 0x66ff22, snd: 'pestilence', poison: { dur: 5, pct: 1.2 }, desc: 'Dev zehir dalgası, ağır zehir bırakır.' },
   // ---- v4: genişletilmiş beceri ağacı (her sınıfa +5 aktif, +5 pasif) ----
@@ -130,6 +138,7 @@ export const SKILLS = {
   k_sniper:    { name: 'Keskin Göz', icon: '🎯', type: 'passive', key: 1, unlock: 35, pas: { critDmg: 40, crit: 6, msPct: -5 }, desc: 'ANAHTAR: +%40 kritik hasarı, +%6 kritik, -%5 hız.' },
   k_swift:     { name: 'Rüzgâr Ayak', icon: '💨', type: 'passive', key: 1, unlock: 35, pas: { msPct: 15, asPct: 20 }, desc: 'ANAHTAR: +%15 hız, +%20 saldırı hızı.' },
   souldrain:   { name: 'Ruh Emme', icon: '👻', type: 'nova', radius: 4, dmg: 1.6, cd: 7, cost: 15, heal: .1, unlock: 8, color: 0x99ff66, snd: 'poison', desc: 'Etraftan ruh emer, canının %10\'u.' },
+  skeletons:   { name: 'İskelet Ordusu', icon: '💀', type: 'summon', count: 3, dur: 20, dmg: 1.4, cost: 30, cd: 14, unlock: 8, color: 0xd8f0c0, snd: 'summon', desc: 'Yanında savaşan 3 iskelet çağırır (20 sn). Grim Dawn Nekromant\'ından.' },
   corpse:      { name: 'Ceset Patlaması', icon: '💥', type: 'ground', vis: 'burst', range: 12, radius: 3.5, dmg: 2.4, delay: .35, cost: 20, cd: 3, unlock: 3, color: 0x88aa22, snd: 'smallboom', desc: 'Hedef noktada çürük et patlatır.' },
   blackplague: { name: 'Kara Veba', icon: '☠️', type: 'cloud', range: 14, radius: 6.5, dmg: 1.4, dur: 8, tick: .5, cost: 40, cd: 45, unlock: 25, ult: 1, color: 0x4a7a1a, snd: 'poison', slow: { pct: 30, dur: 1 }, desc: 'NİHAİ: 8 sn dev veba bulutu, yavaşlatır.' },
   k_undying:   { name: 'Ölümsüz', icon: '💚', type: 'passive', key: 1, unlock: 35, pas: { hpPct: 25, lifeSteal: 2 }, desc: 'ANAHTAR: +%25 can, +%2 can çalma.' },
@@ -629,6 +638,7 @@ export function skillMods(k) {
     case 'nova': return [{ n: 'Genişleme', d: '+%40 alan', fx: { radius: 1.4 } }, { n: 'Yoğunlaşma', d: '+%50 hasar, -%20 alan', fx: { dmg: 1.5, radius: .8 } }];
     case 'ground': case 'trap': return [{ n: 'Geniş Etki', d: '+%40 alan', fx: { radius: 1.4 } }, { n: 'Yıkım', d: '+%50 hasar, +%25 bekleme', fx: { dmg: 1.5, cd: 1.25 } }];
     case 'cloud': return [{ n: 'Kalıcı', d: '+%50 süre', fx: { dur: 1.5 } }, { n: 'Yayılma', d: '+%35 alan', fx: { radius: 1.35 } }];
+    case 'summon': return [{ n: 'Lejyon', d: '+2 iskelet', fx: { count: 2 } }, { n: 'Ölüm Ustası', d: '+%50 hasar ve süre', fx: { dmg: 1.5, dur: 1.5 } }];
     case 'buff': return [{ n: 'Uzun Soluk', d: '+%50 süre', fx: { bdur: 1.5 } }, { n: 'Çabuk Dönüş', d: '-%35 bekleme', fx: { cd: .65 } }];
     default: return [{ n: 'Çevik', d: '-%35 bekleme', fx: { cd: .65 } }, { n: 'Atılım', d: 'Sonrasında 3 sn +%35 hız ve +%20 hasar', fx: { addBuff: { dur: 3, moveSpeed: 35, dmgPct: 20 } } }];
   }

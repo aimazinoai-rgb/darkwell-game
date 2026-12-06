@@ -25,6 +25,9 @@ export class UI {
   }
   hud(me) {
     if (!me) return;
+    { let u = document.getElementById('ultbtn'); if (!u) { u = document.createElement('div'); u.id = 'ultbtn'; u.title = 'Ultimate Saldırı (R)'; u.innerHTML = '<div class="uf"></div><span></span>'; document.getElementById('hud').appendChild(u); const go = e => { e.preventDefault(); e.stopPropagation(); this.g.send({ t: 'ult' }); }; u.addEventListener('click', go); u.addEventListener('touchstart', go, { passive: false }); }
+      const U = D.ULT[this.g.cls], full = me.ug >= 100; u.querySelector('.uf').style.height = (me.ut ? me.ut / D.ULT_TIME * 100 : me.ug) + '%'; u.classList.toggle('full', full && !me.ut); u.classList.toggle('on', !!me.ut);
+      u.querySelector('span').textContent = me.ut ? Math.ceil(me.ut) : full ? 'R' : me.ug + '%'; u.title = U ? `${U.n} — ${U.d} (R)` : ''; }
     const hp = $('.globe.hp'), rs = $('.globe.res');
     hp.querySelector('.fill').style.height = (me.hp / me.mhp * 100) + '%'; hp.querySelector('span').textContent = `${me.hp}/${me.mhp}`;
     rs.querySelector('.fill').style.height = (me.res / me.mres * 100) + '%'; rs.querySelector('span').textContent = `${me.res}`;
@@ -37,7 +40,7 @@ export class UI {
       el.classList.toggle('lock', !rank); el.classList.toggle('nores', !!sk.cost && me.res < sk.cost);
       const cd = me.cds[k] || 0, max = sk.cd ? sk.cd * (1 - (this.inv?.stats.cdr || 0) / 100) : 1;
       el.querySelector('.cd').style.height = cd ? (cd / max * 100) + '%' : '0'; el.querySelector('.cdt').textContent = cd ? cd.toFixed(cd < 1 ? 1 : 0) : '';
-      el.querySelector('.rk').textContent = rank ? rank : '';
+      el.querySelector('.rk').textContent = rank ? (sk.ch ? '×' + ((me.chg || {})[k] ?? sk.ch) : rank) : '';
     });
     this.g.mobileHud?.(me);
   }

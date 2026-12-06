@@ -124,8 +124,8 @@ function lavaMat() {
         float n = lf(p * 1.6 + w * 1.8 + vec2(uT * .02)), crust = smoothstep(.42, .58, n), molten = 1. - crust;
         float vein = 1. - smoothstep(0., .06, abs(n - .5)); float pulse = .85 + .15 * sin(uT * 1.7 + n * 12.);
         diffuseColor.rgb = mix(vec3(.35, .07, .01), vec3(.05, .03, .025), crust);
-        vec3 hot = mix(vec3(.9, .18, .01), vec3(1., .72, .25), pow(molten, 2.5));
-        totalEmissiveRadiance = hot * (molten * 1.15 + vein * .7) * pulse; }`);
+        vec3 hot = mix(vec3(.9, .18, .01), vec3(1., .72, .25), pow(clamp(molten, 0., 1.), 2.5));
+        totalEmissiveRadiance = max(hot * (molten * 1.15 + vein * .7) * pulse, vec3(0.)); }`);
   };
   m.customProgramCacheKey = () => 'lava2'; return m;
 }
