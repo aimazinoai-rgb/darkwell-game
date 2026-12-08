@@ -39,7 +39,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '14.1.0';
+export const VERSION = '15.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -332,6 +332,7 @@ export const MONSTERS = {
   frostking:  { name: 'Buz Kralı Hrimvald', boss: true, hp: 2000, dmg: 24, speed: 3.0, range: 3.0, cd: 1.5, xp: 1000, model: 'brute', color: 0xbfe0ff, size: 2.8, abil: ['nova', 'slam', 'summon', 'charge'] },
   mushking:   { name: 'Çürük Mantar Kral', boss: true, hp: 1700, dmg: 20, speed: 2.6, range: 3.0, cd: 1.4, xp: 850, model: 'brute', color: 0x9a4a6a, size: 2.6, proj: { speed: 11, color: 0x88ff44, size: .55, aoe: 2 }, abil: ['volley', 'summon', 'slam'] },
   ashdragon:  { name: 'Kül Behemotu Vorthax', boss: true, hp: 3400, dmg: 32, speed: 3.6, range: 3.4, cd: 1.4, xp: 1900, model: 'lord', color: 0x5a1a10, size: 3.4, proj: { speed: 16, color: 0xff5511, size: .7, aoe: 2.2 }, abil: ['meteor', 'firenova', 'charge', 'volley', 'summon'] },
+  raidboss:   { name: 'Ruh Yiyici Malgor', boss: true, hp: 7000, dmg: 38, speed: 3.4, range: 3.8, cd: 1.3, xp: 6000, model: 'lord', color: 0x6a2050, size: 4, proj: { speed: 15, color: 0xff2060, size: .8, aoe: 2.4 }, abil: ['meteor', 'firenova', 'summon', 'charge', 'volley'] },
   ashking:    { name: 'Kül Kralı Moragh', boss: true, hp: 5200, dmg: 36, speed: 3.6, range: 3.6, cd: 1.3, xp: 4000, model: 'lord', color: 0x2a0a06, size: 3.8, proj: { speed: 15, color: 0xff3a10, size: .8, aoe: 2.4 }, abil: ['meteor', 'firenova', 'summon', 'charge', 'volley'] },
   warlord:    { name: 'Kül Savaş Lordu', boss: true, hp: 900, dmg: 20, speed: 4, range: 2.8, cd: 1.3, xp: 300, model: 'demon', color: 0x3a3a3a, size: 2, abil: ['charge', 'firenova'] },
 };
@@ -347,7 +348,15 @@ export const BARKS = {
   dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['*tıkırtı*'] }, spikyblob: { aggro: ['*cıyaklama*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
   demon: { aggro: ['Cehennem seni çağırıyor!', 'Ruhun yanacak!'] }, bluedemon: { aggro: ['Mavi alev seni yakacak!'] }, imp: { aggro: ['Hihihi!', 'Yan bakalım!'] },
 };
+// v15 haftalık parti bossu (Diablo Immortal Helliquary): haftada bir büyük ödül, 4 kişiye kadar ölçeklenir
+export const RAID_WEEK = () => Math.floor((Date.now() / 86400000 + 3) / 7); // pazartesi sıfırlanır
+// v15 canavar ailesine özel elit özellikleri (Diablo IV tartışması: her elit aynı hissettirmesin)
+export const FAM_AFFIX = { undead: ['frozen', 'vampire', 'shield'], demon: ['burning', 'giant', 'fast'], beast: ['fast', 'giant', 'vampire'], human: ['shield', 'burning', 'fast'], spirit: ['frozen', 'fast', 'shield'] };
+export const MON_FAM = { zombie: 'undead', ghoul: 'undead', skeleton: 'undead', skelarcher: 'undead', bonepriest: 'undead', ghost: 'spirit', ghostskull: 'spirit', whirl: 'spirit', squidle: 'spirit',
+  demon: 'demon', imp: 'demon', bluedemon: 'demon', dragonling: 'demon', orcskull: 'demon', golem: 'demon', hound: 'beast', monkroose: 'beast', yeti: 'beast', dino: 'beast', bee: 'beast', spikyblob: 'beast',
+  cultist: 'human', orc: 'human', ninja: 'human', tribal: 'human', blobwizard: 'spirit' };
 export const BOSS_LINES = {
+  raidboss: { intro: 'RUHLARINIZ… KUYUMU DOLDURACAK.', p70: 'Daha derine!', p40: 'KUYU AÇ!', kill: 'Bir ruh daha.', die: 'Kuyu… kurudu…', summon: 'Kuyunun çocukları, yükselin!' },
   butcher: { intro: 'Taze et! Kasap Gorvan aç!', p70: 'Kancam seni bulacak!', p40: 'KAN! DAHA FAZLA KAN!', kill: 'Bir parça daha!', die: 'Bıçağım… kırıldı…', summon: 'Kalkın leşler!' },
   bonequeen: { intro: 'Mezarlığıma kim izinsiz girdi?', p70: 'Kemikler, uyanın!', p40: 'Sonsuz kış sizi alsın!', kill: 'Bir kemik daha tahtıma…', die: 'Bu… son değil…', summon: 'Kalkın askerlerim!' },
   azgarath: { intro: 'Ölümlüler… Cehennem Kapısı\'na hoş geldiniz.', p70: 'Ateşimi hissedin!', p40: 'GERÇEK GÜCÜMÜ GÖRÜN!', kill: 'Ruhun artık benim.', die: 'Ben… geri… döneceğim…', summon: 'Lejyonum, gel!' },
@@ -368,6 +377,7 @@ export const ELITE_AFFIX = {
 };
 
 export const ZONES = {
+  raid:  { name: 'Kanlı Kuyu', type: 'dungeon', arena: 1, raid: 1, w: 32, h: 32, pool: ['demon', 'imp', 'dragonling', 'dino'], boss: 'raidboss', minLvl: 20, req: 20, music: 'hell', theme: 2, hidden: 1 },
   ds:    { name: 'Şeytan Meydanı', type: 'dungeon', arena: 1, w: 34, h: 34, pool: ['demon', 'imp', 'bluedemon', 'orcskull', 'cultist', 'hound', 'ninja'], boss: 'warlord', minLvl: 8, req: 8, music: 'hell', theme: 2, hidden: 1 },
   town:  { name: 'Son Kervan', type: 'town', w: 26, h: 26, safe: true, music: 'town' },
   wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal'], minLvl: 1, music: 'wild' },
@@ -498,7 +508,10 @@ export const CLS_EL = { barb: ['fire', 'blood', 'lightning'], sorc: ['lightning'
   crusader: ['fire', 'lightning', 'blood'], monk: ['lightning', 'cold', 'fire'], bloodknight: ['blood', 'death', 'fire'], tempest: ['lightning', 'cold', 'phys'], druid: ['poison', 'fire', 'cold'] };
 export const EL_COL = { fire: 0xff6a20, cold: 0x9ad8ff, poison: 0x8adf3a, lightning: 0xc0e0ff, blood: 0xc01020, death: 0x6aff9a, phys: 0xe8e0d0 };
 export const comboOf = (a, b) => a && b && a !== b ? COMBOS[[a, b].sort().join('+')] : null;
-export function barOf(inv, cls) { const b = inv && inv.bar; return b && b.length === BAR_N ? b : padBar(b && b.length === 5 ? b : CLASSES[cls].skills, cls); }
+function barOf0(inv, cls) { const b = inv && inv.bar; return b && b.length === BAR_N ? b : padBar(b && b.length === 5 ? b : CLASSES[cls].skills, cls); }
+// v15: öğrenilmemiş beceri yuvada ölü durmasın (6. yuva basınca çalışmıyordu) → yerine öğrenilmiş ama çubukta olmayan beceri gelir
+export function barOf(inv, cls) { const b = barOf0(inv, cls), S = inv && inv.skills; if (!S) return b; const used = new Set(b);
+  return b.map((k, i) => { if (!i || (S[k] || 0) > 0) return k; const alt = CLASSES[cls].tree.find(q => !used.has(q) && (S[q] || 0) > 0 && SKILLS[q].type !== 'passive' && !(SKILLS[q].basic && !SKILLS[q].cd && !SKILLS[q].cost)); if (alt) { used.add(alt); return alt; } return k; }); }
 
 let _iid = 1;
 export function itemId() { return (Date.now() % 1e9) * 100 + (_iid++ % 100); }
@@ -604,7 +617,12 @@ export function reqOk(it, st) { const r = itemReq(it); if (!r || !st) return tru
 export function itemTitle(it) { return (it.name || it.base) + (it.up ? ' +' + it.up : ''); }
 
 // rarity: 0-4
-export function genItem(ilvl, rarity, slot) {
+// v15 akıllı ganimet (Diablo 3 Loot 2.0): cls verilirse %75 sınıfın giyebileceği taban, nadir+ eşyada güçlü özellikler önde
+const GOOD_AFF = ['dmgPct', 'crit', 'critDmg', 'atkSpd', 'hp', 'armor', 'allSkills', 'eliteDmg', 'cdr', 'lifeSteal'];
+const CLS_WB = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz', sword: 'Kılıç', dagger: 'Hançer', scythe: 'Tırpan' };
+function smartBase(slot, cls) { const C = CLASSES[cls]; if (!C || Math.random() >= .75) return null; if (slot === 'weapon') return CLS_WB[C.weapon] || null;
+  const R = { str: REQ_STR, agi: REQ_AGI, ene: REQ_ENE }[C.prim] || [], ok = (BASES[slot] || []).filter(b => R.includes(b) || !(REQ_STR.includes(b) || REQ_AGI.includes(b) || REQ_ENE.includes(b))); return ok.length ? pick(ok) : null; }
+export function genItem(ilvl, rarity, slot, cls) {
   slot = slot || pick(['weapon', 'weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring']);
   const it = { id: itemId(), slot, ilvl, rarity, up: 0, aff: [] };
   if (rarity === 4) {
@@ -612,11 +630,11 @@ export function genItem(ilvl, rarity, slot) {
     it.slot = u.slot; it.name = u.name; it.base = u.base || pick(BASES[u.slot]); it.leg = u.leg;
     for (const k in u.aff) it.aff.push({ k, v: rollAffix(k, ilvl, 1.3) });
   } else {
-    it.base = pick(BASES[slot]);
+    it.base = (cls && smartBase(slot, cls)) || pick(BASES[slot]);
     const n = [0, 1 + (Math.random() < .5 ? 1 : 0), 3 + (Math.random() < .4 ? 1 : 0), 4][rarity];
-    const pool = affixPoolFor(slot).sort(() => Math.random() - .5);
+    let pool = affixPoolFor(slot).sort(() => Math.random() - .5); if (cls && rarity >= 2) pool = [...pool.filter(k => GOOD_AFF.includes(k) && Math.random() < .8), ...pool.filter(k => !GOOD_AFF.includes(k)), ...pool.filter(k => GOOD_AFF.includes(k))].filter((k, i, a) => a.indexOf(k) === i);
     for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1) });
-    if (rarity === 3) it.leg = pick(Object.keys(LEGENDS));
+    if (rarity === 3) { const mine = cls ? Object.keys(LEGENDS).filter(k => !LEGENDS[k].cls || LEGENDS[k].cls === cls) : []; it.leg = mine.length && Math.random() < .8 ? pick(mine) : pick(Object.keys(LEGENDS)); } // v15: efsanevi güç çoğunlukla sınıfına uygun
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
     else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);
@@ -637,7 +655,7 @@ export function gambleCost(lvl) { return 250 + lvl * 70; }
 export function affixText(a) { const s = AFFIXES[a.k].n; return s.replace('{v}', a.v); }
 
 export function rollRarity(mf, tier = 0, boss = false) {
-  const m = 1 + Math.min(mf, 200) / 100 * .5 + Math.min(tier, 12) * .05; // v10.3: tavanlı (eskiden MF+kabus ile boss %60 efsanevi düşürüyordu)
+  const m = 1 + Math.min(mf, 200) / 100 * .5 + Math.min(tier, 12) * .08; // v10.3: tavanlı (eskiden MF+kabus ile boss %60 efsanevi düşürüyordu)
   const r = Math.random();
   if (r < .004 * m * (boss ? 6 : 1)) return 4;
   if (r < .02 * m * (boss ? 6 : 1)) return 3;

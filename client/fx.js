@@ -375,7 +375,7 @@ export class FX {
       if (p.life < -.3) { this.scene.remove(p.mesh); this.projs.delete(id); }
     }
     for (const o of this.lights) { if (o.t > 0) { o.t -= dt; o.l.intensity = Math.max(0, o.t / o.d) * o.base * 4; } else o.l.intensity = 0; }
-    this.shake = Math.max(0, this.shake - dt * 2.5);
+    this.shake = Math.max(0, this.shake - dt * 3.2);
   }
   clear() { for (const o of this.objs) this.scene.remove(o.m); this.objs = []; this.decals = []; for (const p of this.projs.values()) this.scene.remove(p.mesh); this.projs.clear(); this.add.p.length = 0; this.alpha.p.length = 0; }
 }

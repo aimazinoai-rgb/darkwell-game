@@ -545,3 +545,19 @@ test('v14 açık dünya: bölgeler, kamp → itibar + yan görev seçimi, lore n
   send({ t: 'rgate', r: q.r }); const g = zm.props.find(o => o.rg === q.r); assert.ok(Math.hypot(p.x - g.x, p.y - g.y) < 3, 'kapıya ışınlandı');
   w.sim.close(1); assert.ok(JSON.parse(w.saves.gezgin).wx.notes.length >= 1, 'kaydedildi');
 });
+
+test('v15: yönetici altını sonsuz/aşırı değerle kaydı bozmaz; boss en az bir efsanevi düşürür; Kanlı Kuyu ödülü haftada bir', () => {
+  const saves = {}, out = new Map();
+  const sim = createSim({ debug: true, send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {}, admin: () => ({ name: 'Baba', hash: passHash('Baba', 'adm1') }) });
+  const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); };
+  join(1, { name: 'Ali', pass: '1234', cls: 'sorc', race: 'elf' }); join(5, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc' });
+  sim.message(5, JSON.stringify({ t: 'adm_gold', name: 'Ali', amt: '1e309' })); const p = [...sim._dbg.players.values()].find(q => q.name === 'Ali');
+  assert.ok(Number.isFinite(p.gold) && p.gold <= 1e12 + 100, 'altın sonlu: ' + p.gold);
+  // Kanlı Kuyu: Sv20 gerekli; boss ölünce haftalık ödül bir kez
+  p.lvl = 30; sim._dbg.recalc(p); p.invuln = 1e9; sim.message(1, JSON.stringify({ t: 'portal', zone: 'raid' })); const z = p.zone; assert.equal(z.zid, 'raid');
+  const boss = [...z.mons.values()].find(m => m.def.boss); assert.ok(boss, 'boss var');
+  const kill = () => { const b = [...z.mons.values()].find(m => m.def.boss) || sim._dbg.spawnMon(z, 'raidboss', p.x + 2, p.y, 30); for (const o of [...z.mons.values()]) if (o !== b) z.mons.delete(o.id); b.x = p.x + 1; b.y = p.y; sim.message(1, JSON.stringify({ t: 'dbg_kill', n: 1 })); return b; };
+  const n0 = out.get(1).length; const kb = kill(); const got = out.get(1).slice(n0); assert.ok(!kb.alive, 'boss öldü (hp ' + kb.hp + ')');
+  assert.ok(got.some(m => m.t === 'drop' && m.d.kind === 'item' && m.d.item.rarity >= 3), 'boss efsanevi garanti'); assert.ok(got.some(m => m.t === 'drop' && m.d.kind === 'lgem'), 'haftalık efsanevi mücevher');
+  const wk = p.wkRaid; assert.ok(wk > 0); const n1 = out.get(1).length; kill(); assert.ok(!out.get(1).slice(n1).some(m => m.t === 'msg' && /Haftalık Kanlı Kuyu ödülü/.test(m.text)), 'ikinci kez haftalık ödül yok');
+});

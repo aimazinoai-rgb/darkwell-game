@@ -27,6 +27,9 @@ const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .6 },
 const $ = s => document.querySelector(s);
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const MELEE = { barb: 1, plague: 1, crusader: 1, monk: 1, bloodknight: 1, tempest: 1 };
+// v15 ganimet önbelleği: her düşüşte yeni geometri/malzeme/silah üretmek takılma yapıyordu → paylaşılır (freeDrop dokunmaz)
+const DC = new Map(), dc = (k, make) => { let v = DC.get(k); if (!v) { v = make(); DC.set(k, v); } return v; };
+const keep = o => { o.traverse(c => { c.userData.forged = 1; c.userData.shared = 1; }); return o; };
 const RCOL = [0xcccccc, 0x6b8cff, 0xffe14a, 0xff8a1a, 0xd8b77a];
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
@@ -269,13 +272,13 @@ class Game {
       case 'dmg': {
         if (!this.settings.nums && !f.p) break;
         if (f.p) { if (f.p === this.myId) { this.addNum(f.x, f.y, f.v, '#ff4040', 16); if (performance.now() - (this._hu || 0) > 400) { this._hu = performance.now(); S.play('hurt', f.x, f.y, .7); if (TOUCH && this.settings.vib && navigator.vibrate) navigator.vibrate(40); } const me = this.ents.get(this.myId); if (me) me.s.flash = .1; } break; }
-        const mine = f.o === this.myId; if (mine && f.c) { this.hitStop(.045); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .18); if (performance.now() - (this._crS || 0) > 120) { this._crS = performance.now(); S.play('crit', f.x, f.y, .55); if (TOUCH && this.settings.vib && navigator.vibrate) navigator.vibrate(12); } } if (!mine && Math.random() < .5) break;
+        const mine = f.o === this.myId; if (mine && f.c) { const nw = performance.now(); if (nw - (this._hsT || 0) > 450) { this._hsT = nw; this.hitStop(.03); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .07); } /* v15: her kritikte durma+sarsıntı sürekli titreme/takılma yapıyordu */ if (performance.now() - (this._crS || 0) > 120) { this._crS = performance.now(); S.play('crit', f.x, f.y, .55); if (TOUCH && this.settings.vib && navigator.vibrate) navigator.vibrate(12); } } if (!mine && Math.random() < .5) break;
         this.addNum(f.x, f.y, f.bl ? 'BLOK' : f.im ? 'BAĞIŞIK' : f.v, f.bl ? '#cfd8e0' : f.im ? '#8af' : f.d ? '#7f5' : f.c ? '#ffcc22' : mine ? '#fff' : '#999', f.c ? 24 : mine ? 16 : 12, f.c);
         break;
       }
       case 'cx': fx.emit(f.x, .6, f.y, { n: 14, f: 6, c: 0xf0ead8, c2: 0x6aff9a, sp: 5, up: 4, life: .6, s: .22, grav: -10 }); fx.emit(f.x, .4, f.y, { n: 8, f: 2, blend: 'alpha', c: 0x203a24, sp: 1.5, up: 1.5, life: 1, s: .7, a: .5 }); break;
       case 'combo': { fx.boom(f.x, f.y, f.r, f.c, false); fx.shockwave(f.x, f.y, f.r * 1.2, f.c, .45, 2); fx.light(f.x, f.y, f.c, 8, 12, .4); S.play('boom', f.x, f.y, .75);
-        if (f.o === this.myId) { this.addNum(f.x, f.y + .5, '⚡ ' + f.n + '!', '#' + f.c.toString(16).padStart(6, '0'), 20, true); this.hitStop(.06); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .3); } break; }
+        if (f.o === this.myId) { this.addNum(f.x, f.y + .5, '⚡ ' + f.n + '!', '#' + f.c.toString(16).padStart(6, '0'), 20, true); { const nw = performance.now(); if (nw - (this._hsT || 0) > 450) { this._hsT = nw; this.hitStop(.05); } } if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .14); } break; }
       case 'boom': fx.boom(f.x, f.y, f.r, f.c, f.meteor || f.r >= 5); S.play(f.r >= 4 || f.meteor ? 'boom' : 'smallboom', f.x, f.y, .8); if (f.shake && this.settings.shake && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 16) fx.shake = Math.max(fx.shake, f.r >= 5 ? .6 : .35); break;
       case 'nova': fx.ring(f.x, f.y, f.r, f.c, .45); fx.ring(f.x, f.y, f.r * .8, f.c, .3, true); for (let i = 0; i < 28 * fx.mul; i++) { const a = Math.random() * 6.28; fx.emit(f.x + Math.cos(a) * .5, .6, f.y + Math.sin(a) * .5, { n: 1, f: 0, c: 0xffffff, c2: f.c, vx: Math.cos(a) * f.r * 2.4, vz: Math.sin(a) * f.r * 2.4, sp: 0, up: 1, life: .45, s: .45, drag: 2 }); } fx.light(f.x, f.y, f.c, 6, f.r * 2.5, .35); if (f.r >= 7 && this.settings.shake) fx.shake = .7; break;
       case 'warn': fx.warn(f.x, f.y, f.r, f.t, f.c); break;
@@ -353,7 +356,7 @@ class Game {
       if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }); break; } }
   }
   // ses ailesi (Grim Dawn gibi her canavar türünün kendi sesi)
-  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; if (['bee', 'spikyblob'].includes(t)) return 'bug'; if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
+  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; if (['bee', 'spikyblob'].includes(t)) return 'bug'; if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking', 'raidboss', 'dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
   voice(E, kind, vol, fb) { const k = 'v_' + this.voiceFam(E) + '_' + kind; this.sound.play(this.sound.samples && this.sound.samples[k] ? k : fb, E.x, E.y, vol * (E.info.def?.boss ? 1.4 : 1)); }
   matKind(E) { const t = E.info.type, m = E.info.def?.model; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (m === 'skeleton' || m === 'queen' || t === 'golem') return 'bone'; if (['imp', 'dragonling', 'ashdragon'].includes(t)) return 'fire'; return 'flesh'; }
   /** Konuşma balonu: ent (canavar) ya da {x,z} konumlu NPC üzerinde */
@@ -378,6 +381,7 @@ class Game {
   addNum(x, y, v, c, size, crit) {
     // v14: aynı hedefe kısa sürede gelen vuruşlar tek sayıda toplanır (56K); ekran sayı yığınına dönmesin
     const fm = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(Math.round(n));
+    if (typeof v === 'string' && this.nums.some(n => n.v === v && n.t < .45 && Math.abs(n.x - x) < 2.5 && Math.abs(n.y - y) < 2.5)) return; // v15: BLOK/BAĞIŞIK yığılmasın
     if (typeof v === 'number') { const o = this.nums.find(n => n.raw != null && n.c === c && n.t < .3 && Math.abs(n.x - x) < 1.4 && Math.abs(n.y - y) < 1.4); if (o) { o.raw += v; o.v = fm(o.raw); o.t = Math.min(o.t, .08); o.crit ||= crit; o.size = Math.max(o.size, size); return; } }
     this.nums.push({ x: x + (Math.random() - .5) * .8, y, z: 2.2, raw: typeof v === 'number' ? v : null, v: typeof v === 'number' ? fm(v) : String(v), c, size, t: 0, crit }); if (this.nums.length > (TOUCH ? 30 : 60)) this.nums.shift(); }
   // ---------- ganimet ----------
@@ -385,16 +389,16 @@ class Game {
     const g = new THREE.Group(); g.position.set(d.x, 0, d.y);
     if (d.kind === 'item') {
       const c = d.item.set ? 0x3cdc8c : d.item.exc ? 0x3cff6a : RCOL[d.item.rarity], vn = A.ok && (d.item.slot === 'weapon' ? WEAPON_VIS[d.item.base] : d.item.slot === 'helm' ? HELM_VIS[d.item.base] : null), src = vn && srcNode(vn);
-      if (A.ok && d.item.slot === 'weapon') { const m = new THREE.Group(), w = forgeWeapon(d.item.base, D.itemVar(d.item), d.item.rarity); w.rotation.z = Math.PI / 2; w.position.x = -(w.userData.len || 1) * .35; m.add(w); m.position.y = .12; g.add(m); g.userData.gem = m; }
+      if (A.ok && d.item.slot === 'weapon') { const m = new THREE.Group(), w = keep(dc('fw' + d.item.base + ':' + D.itemVar(d.item) + ':' + d.item.rarity, () => keep(forgeWeapon(d.item.base, D.itemVar(d.item), d.item.rarity))).clone(true)); w.rotation.z = Math.PI / 2; w.position.x = -(w.userData.len || 1) * .35; m.add(w); m.position.y = .12; g.add(m); g.userData.gem = m; }
       else if (src) { const m = new THREE.Group(), cl = src.clone(true); cl.position.set(0, 0, 0); cl.quaternion.identity(); cl.traverse(o => { o.visible = true; o.userData.shared = 1; if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(c); o.material.emissiveIntensity = .25; o.castShadow = true; } }); if (d.item.slot === 'weapon') cl.rotation.z = Math.PI / 2; m.add(cl); m.scale.setScalar(.9); m.position.y = .35; g.add(m); g.userData.gem = m; }
-      else { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.22), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .8, metalness: .6, roughness: .3 })); m.position.y = .3; g.add(m); g.userData.gem = m; }
-      if (d.item.rarity >= 2 || d.item.exc) { const h = d.item.rarity >= 3 || d.item.exc ? 9 : 3; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12, .3, h, 8, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: d.item.rarity >= 3 || d.item.exc ? .45 : .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = h / 2; g.add(beam); }
+      else { const m = keep(new THREE.Mesh(dc('oct', () => new THREE.OctahedronGeometry(.22)), dc('octm' + c, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .8, metalness: .6, roughness: .3 })))); m.position.y = .3; g.add(m); g.userData.gem = m; }
+      if (d.item.rarity >= 2 || d.item.exc) { const h = d.item.rarity >= 3 || d.item.exc ? 9 : 3; const hi = d.item.rarity >= 3 || d.item.exc, beam = keep(new THREE.Mesh(dc('bm' + h, () => new THREE.CylinderGeometry(.12, .3, h, 8, 1, true)), dc('bmm' + c + hi, () => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: hi ? .45 : .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })))); beam.position.y = h / 2; g.add(beam); }
       { const sl = d.item.slot, k = sl === 'weapon' ? 'drop_weapon' : ['amulet', 'ring'].includes(sl) ? 'drop_jewel' : ['helm', 'chest', 'gloves', 'boots'].includes(sl) ? 'drop_armor' : 'drop'; this.sound.play(this.sound.samples?.[k] ? k : 'drop', d.x, d.y, .8); if (d.item.rarity >= 3) this.sound.play('legend', d.x, d.y); else if (d.item.rarity === 2) this.sound.play('rare', d.x, d.y, .7); }
       if (d.item.rarity >= 2) this.log('GANİMET', `${D.RARITY[d.item.rarity].name}: ${d.item.name}`);
       if (d.item.set) { this.ui.msg(`◆ Antik set eşyası düştü: ${d.item.name}`, D.SET_COLOR); this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.log('GANİMET', 'Antik: ' + d.item.name); }
       if (d.item.exc) { this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.ui.msg(`Mükemmel eşya düştü: ${D.itemTitle(d.item)}`, D.EXC_COLOR); this.sound.play('legend', d.x, d.y); }
       else if (d.item.rarity >= 3) { this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.ui.msg(`${D.RARITY[d.item.rarity].name} eşya düştü!`, D.RARITY[d.item.rarity].color); }
-    } else if (d.kind === 'gold') { const gm = new THREE.MeshStandardMaterial({ color: 0xffc830, metalness: .9, roughness: .3, emissive: 0x442200 }); for (let i = 0; i < 3 + Math.min(4, d.amt / 50 | 0); i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .04, 10), gm); c.position.set((Math.random() - .5) * .4, .03 + i * .03, (Math.random() - .5) * .4); g.add(c); } }
+    } else if (d.kind === 'gold') { const gm = dc('goldm', () => new THREE.MeshStandardMaterial({ color: 0xffc830, metalness: .9, roughness: .3, emissive: 0x442200 })), gg = dc('goldg', () => new THREE.CylinderGeometry(.11, .11, .04, 10)); for (let i = 0; i < 3 + Math.min(4, d.amt / 50 | 0); i++) { const c = keep(new THREE.Mesh(gg, gm)); c.position.set((Math.random() - .5) * .4, .03 + i * .03, (Math.random() - .5) * .4); g.add(c); } }
     else if (d.kind === 'jewel') { const J = D.JEWELS[d.j], m = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), new THREE.MeshStandardMaterial({ color: J.hex, emissive: J.hex, emissiveIntensity: 1.6, metalness: .3, roughness: .15 })); m.scale.y = 1.4; m.position.y = .4; g.add(m); g.userData.gem = m;
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .25, 4, 8, 1, true), new THREE.MeshBasicMaterial({ color: J.hex, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 2; g.add(beam); this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, J.hex, 4, 8, .8); }
     else if (d.kind === 'lgem') { const hx = parseInt(D.LGEMS[d.g].c.slice(1), 16), m = new THREE.Mesh(new THREE.IcosahedronGeometry(.22, 0), new THREE.MeshStandardMaterial({ color: hx, emissive: hx, emissiveIntensity: 2.2, metalness: .4, roughness: .1 })); m.position.y = .45; g.add(m); g.userData.gem = m; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.1, .3, 6, 8, 1, true), new THREE.MeshBasicMaterial({ color: hx, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 3; g.add(beam); this.sound.play('legend', d.x, d.y); this.fx.light(d.x, d.y, hx, 6, 10, 1.2); this.ui.msg('💠 Efsanevi Mücevher düştü!', D.LGEMS[d.g].c); }
@@ -513,7 +517,7 @@ class Game {
     const BAR = D.barOf(this.inv, this.cls); this._mbBar = BAR.join(); mb.innerHTML = BAR.map((k, i) => `<div class="mb ${i ? '' : 'atk'}" data-i="${i}">${D.skIcon(k)}${i ? '<div class="cd hidden"></div>' : ''}</div>`).join('');
     mb.querySelectorAll('.mb').forEach(el => {
       const i = +el.dataset.i;
-      el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); this.sound.init(); this.held[i] = true; if (i) this.cast(i); }, { passive: false });
+      el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); this.sound.init(); if (i && !(this.inv?.skills[D.barOf(this.inv, this.cls)[i]] > 0)) { this.ui.open('skills'); return; } /* öğrenilmemiş yuva: becerilere git */ this.held[i] = true; if (i) this.cast(i); }, { passive: false });
       el.addEventListener('touchend', e => { e.preventDefault(); this.held[i] = false; }, { passive: false });
       el.addEventListener('touchcancel', () => { this.held[i] = false; });
     });
@@ -584,7 +588,7 @@ class Game {
     const want = target.clone().add(new THREE.Vector3(0, 13 * z, 13.5 * z));
     if (this.snapCam) { this.camPos.copy(want); this.snapCam = false; } else this.camPos.lerp(want, 1 - Math.exp(-dt * 8));
     this.camera.position.copy(this.camPos);
-    if (this.fx.shake > 0) this.camera.position.add(new THREE.Vector3((Math.random() - .5) * this.fx.shake, (Math.random() - .5) * this.fx.shake, (Math.random() - .5) * this.fx.shake));
+    if (this.fx.shake > 0) { const t = performance.now() / 1000, k = Math.min(.5, this.fx.shake) * .55; this.camera.position.x += Math.sin(t * 47) * k; this.camera.position.y += Math.sin(t * 39 + 1.3) * k * .5; this.camera.position.z += Math.cos(t * 43) * k; } // v15: düzgün (rastgele değil) sarsıntı — dokular titreşip kaymasın
     this.camera.lookAt(this.camPos.x, 1, this.camPos.z - 13.5 * z + .3);
     this.sound.lx = this.pos.x; this.sound.ly = this.pos.y;
     // savaş yoğunluğu (müzik)

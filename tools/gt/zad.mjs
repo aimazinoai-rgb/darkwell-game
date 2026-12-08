@@ -11,14 +11,8 @@ import sharp from 'sharp';
 const ART = process.argv[2], TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'zad-'));
 const Q = 'animation/quadraped/', S = 'meshes/skeletal/', T = 'textures/skins/skeletal/';
 const LIST = {
-  mastiff: { mesh: 'mastiff.dae', tex: 'brit/mastiff_a_01.png', an: { Idle: 'mastiff_idle', Walk: 'mastiff_run', Run: 'mastiff_run', Attack: 'mastiff_attack', Death: 'mastiff_death' } },
   wolf: { mesh: 'wolf.dae', tex: 'animal_wolf_grey.png', an: { Idle: 'wolf_idle_01', Walk: 'wolf_walk', Run: 'wolf_run', Attack: 'wolf_attack_01', Death: 'wolf_death_01' } },
-  // Croc.dae assimp'i çökertiyor (segfault)
-  // croc: { mesh: 'Croc.dae', tex: 'animal_crocodile.png', an: { Idle: 'Croc_idle1', Walk: 'Croc_walk', Run: 'Croc_run', Attack: 'Croc_attack', Death: 'Croc_death' } },
-  boar: { mesh: 'animal_boar.dae', tex: 'animal_boar_01.png', an: { Idle: 'animal_boar_idle_01', Walk: 'animal_boar_run_01', Run: 'animal_boar_run_01', Attack: 'animal_boar_attack_01', Death: 'animal_boar_death_01' } },
-  bear: { mesh: 'bear.dae', tex: 'animal_bear_brown.png', an: { Idle: 'bear_idle_01', Walk: 'bear_walk', Run: 'bear_run', Attack: 'bear_attack_01', } }, // bear_death_01 assimp'i çökertiyor: istemci devirerek öldürür
   polarbear: { mesh: 'bear_polar.dae', tex: 'animal_bear_white.png', an: { Idle: 'bear_idle_01', Walk: 'bear_walk', Run: 'bear_run', Attack: 'bear_attack_02', } }, // bear_death_01 assimp'i çökertiyor: istemci devirerek öldürür
-  tiger: { mesh: 'tiger.dae', tex: 'animal_tiger.png', an: { Idle: 'feline_idle_01', Walk: 'feline_walk', Run: 'feline_run', Attack: 'feline_attack', Death: 'feline_death' } },
 };
 
 await MeshoptEncoder.ready;

@@ -64,3 +64,9 @@ Kaynaklar sonda. Her beklenti için: kaynak ne diyor → oyunda durum (✅ var, 
 - Ortak oyun: https://pcgamer.com/games/rpg/path-of-exile-2-multiplayer-couch-co-op , https://www.poe2wiki.net/wiki/Party
 - MU Online: https://strategywiki.org/wiki/Mu_Online/Chaos_Machine , https://sites.google.com/view/mu-guides/events/devils-square
 - D4 açık dünya: https://pcgamer.com/diablo-4-dev-says-players-want-open-world-and-free-choice-but-they-also-want-to-be-told-where-to-go
+
+## V15 ekleri (2026-12-09) — ganimet ve boss ödülü araştırması
+- Diablo IV boss ganimeti (Icy Veins, PC Gamer, Mobalytics): bossun ilk benzersizi kendi tablosundan garanti; Uber bosslar neredeyse garanti benzersiz; yüksek zorlukta ek garanti. → V15: her boss en az bir efsanevi (%20 eşsiz, kabusla artar), %25 "Kadim" (+%25 özellik), boss seviyesi +2.
+- Diablo III Loot 2.0 (Diablo Wiki, Engadget, PC Gamer): "daha az ama daha iyi" — aynı örneklemde efsanevi 1→6, beyaz 253→75; akıllı ganimet sınıfa ve özelliğe göre düşer. → V15: düşen eşyaların %75'i sınıfın giyebileceği taban (büyücüde giyilebilir oran %39 → %75), nadir+ eşyada güçlü özellikler önde, efsanevi güç %94 sınıfa uygun, sıradan canavardan beyaz eşya %60 daha az.
+- Diablo Immortal (Den of Geek, Game8, Icy Veins): efsanevi asıl kaynak rift bekçisi; zorluk arttıkça şans belirgin artar; haftalık Helliquary bossu büyük ödül. → V15: kabus kademesi efsanevi çarpanı ×0,05 → ×0,08; Kanlı Kuyu haftalık bossu (efsanevi mücevher + antik set + mükemmel eşya, pazartesi yenilenir).
+- Kaynaklar: https://www.icy-veins.com/d4/news/diablo-iv-bosses-loot-tables-how-does-it-work , https://www.pcgamer.com/diablo-4-boss-loot-tables-uniques , https://mobalytics.gg/diablo-4/guides/diablo-4-boss-loot-tables , https://diablo.fandom.com/wiki/Loot_2.0 , https://www.engadget.com/2014-02-26-diablo-iiis-loot-2-0-patch-tweaks-difficulty-drops-and-more.html , https://www.denofgeek.com/?p=766131 , https://icy-veins.com/diablo-immortal/elder-rifts

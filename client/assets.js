@@ -105,7 +105,8 @@ const MON_DEF = {
   dino: { um: 'unv_marauder', h: 1.2 }, monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'zad_polarbear', h: 1.1, tint: 0xe0ecff }, bluedemon: { um: 'big_bluedemon', atk: 'Weapon' },
   ghost: { um: 'pbr_skeleton', wraith: 0x5080c0, tint: 0x8090b0 }, ghostskull: { um: 'pbr_lich', wraith: 0x40c0a0, tint: 0x70a090 }, dragonling: { um: 'unv_dragoon', h: 1.1, tint: 0xffa070, eyes: 0xff6010 }, golem: { um: 'flying_goleling_evolved' },
   squidle: { um: 'pbr_skeleton', wraith: 0x9040c0, tint: 0x9070a0 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, spikyblob: { um: 'unv_dretch', h: .8 }, blobwizard: { um: 'pbr_lich', tint: 0x80a060 }, whirl: { um: 'pbr_skeleton', wraith: 0xc0c0d0, tint: 0xa0a0b0 },
-  imp: { um: 'flying_demon' }, frostking: { um: 'big_yeti', tint: 0xb8d8ff }, mushking: { um: 'big_mushroomking', atk: 'Weapon' }, ashdragon: { um: 'unv_tyrant', h: 3, tint: 0x8a6050, eyes: 0xff4010 },
+  imp: { um: 'flying_demon' }, frostking: { um: 'big_yeti', tint: 0xb8d8ff }, mushking: { um: 'big_mushroomking', atk: 'Weapon' }, ashdragon: { um: 'unv_tyrant', h: 1.4, tint: 0x8a6050, eyes: 0xff4010 },
+  raidboss: { um: 'unv_tyrant', h: 1.5, tint: 0x8a3050, eyes: 0xff2060 },
   warlord: { model: 'Skeleton_Warrior', tint: 0x9a9a9a, weapon: 'Skeleton_Axe', shield: 'Skeleton_Shield_Small_A', atk: '1H_Melee_Attack_Chop' },
 };
 const NPC_DEF = {
@@ -264,7 +265,7 @@ const CLASS_SIG = {
   barb: { cloth: 0x6a4a30, cape: 0x6a1a10, sc: [1.1, 1.03] }, sorc: { cloth: 0x3a2a6a, cape: 0x2a1850, orb: { n: 3, c: 0xa070ff, k: 'orb', r: .7, y: 1.5 } },
   hunter: { cloth: 0x2a2624, cape: 0x6a1010, hood: 1, sc: [.96, 1.02], eyes: 0xff5040 }, plague: { cloth: 0x3a4a2a, cape: 0x2a3a18, orb: { n: 2, c: 0x8aff40, k: 'orb', r: .65, y: 1.1 } },
   necro: { cloth: 0x161c18, cape: 0x0a120c, hood: 1, eyes: 0x60ff90, sc: [.93, 1.04], orb: { n: 4, c: 0xf0ead8, k: 'bone', r: .75, y: 1.6, glow: 0x60ff90 } },
-  crusader: { cloth: 0xe0d8c8, cape: 0xd0a030, halo: 0xffd870, sc: [1.08, 1.04] }, monk: { cloth: 0xe08a20, cape: 0xc06010, noCape: 1, orb: { n: 8, c: 0xffd060, k: 'bead', r: .45, y: 1.05 } },
+  crusader: { cloth: 0xe0d8c8, cape: 0xd0a030, halo: 0xffd870, sc: [1.08, 1.04] }, monk: { cloth: 0xe08a20, cape: 0xc06010, orb: { n: 8, c: 0xffd060, k: 'bead', r: .45, y: 1.05 } },
   bloodknight: { cloth: 0x4a0a10, cape: 0x8a0a14, eyes: 0xff2020, sc: [1.05, 1.03], orb: { n: 4, c: 0xc01010, k: 'drop', r: .7, y: 1.3 } },
   tempest: { cloth: 0x1a4a6a, cape: 0x2a8aa0, orb: { n: 3, c: 0x80d8ff, k: 'orb', r: .8, y: 1.2 } }, druid: { cloth: 0x4a5a2a, cape: 0x5a4020, sc: [1.04, 1], orb: { n: 6, c: 0x8ad050, k: 'leaf', r: .8, y: 1.4 } },
 };

@@ -117,3 +117,6 @@
 
 ## v14.1 (2026-12-08)
 - Kapsamlı beklenti araştırması: docs/ARASTIRMA_V14.md (12 web araması, 40+ kaynak; savaş hissi, build çeşitliliği, ganimet filtresi, açık dünya yönlendirmesi, hikâye, düşman çeşitliliği, oyun sonu, ortak oyun, mobil kullanım, performans).
+
+## v15 (2026-12-09)
+- Ganimet/boss ödülü araştırması → docs/ARASTIRMA_V14.md "V15 ekleri" (Icy Veins, PC Gamer, Mobalytics, Diablo Wiki Loot 2.0, Engadget, Den of Geek).
