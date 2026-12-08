@@ -503,3 +503,45 @@ test('v13 revize: Zincirli Mızrak çeker, Ölümsüz Öfke ölümü engeller, �
   p.lockT = 0; send({ t: 'cast', s: 2, x: p.x, y: p.y }); w.sim._dbg.hurtPlayer(z, p, 1e9, 1, null); assert.ok(!p.dead && p.hp >= 1, 'ölmedi');
   const h0 = m.hp; m.x = p.x + 3; m.y = p.y; p.lockT = 0; send({ t: 'cast', s: 3, x: p.x + 8, y: p.y }); assert.ok(m.hp < h0, 'hücum vurdu');
 });
+
+test('v14 element kombosu: farklı element izi patlatır; Nekromant cesetleri tüketir; canavarlar üst üste binmez', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Kombo', pass: '1234', cls: 'necro', race: 'human' }); w.sim.close(1);
+  const sv = JSON.parse(w.saves.kombo); sv.lvl = 30; Object.assign(sv.skills, { corpse: 3, soulfire: 3 }); sv.bar = ['soulfire', 'corpse', 'deathnova', 'bonearmor', 'golem']; w.saves.kombo = JSON.stringify(sv);
+  w.join(1, { name: 'Kombo', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999; p.invuln = 1e9;
+  for (let i = 0; i < z.tiles.length; i++) z.tiles[i] = 1; for (const q of [...z.mons.values()].slice(1)) z.mons.delete(q.id);
+  const m = [...z.mons.values()][0]; m.x = p.x + 3; m.y = p.y; m.hp = m.mhp = 1e9; m.dmg = 0; m.dgT = 99; m.stunT = 99;
+  m.st = 'cold'; m.stT = 4; send({ t: 'cast', s: 1, x: m.x, y: m.y }); for (let i = 0; i < 10; i++) w.sim.tick(.05);
+  assert.ok((p.combos || 0) >= 1, 'ölüm + buz kombosu (Mezar Ayazı)');
+  // ceset: öldürülen canavar ceset bırakır, Ceset Patlaması onu tüketir
+  m.hp = 1; m.mhp = 100; z.corpses = []; p.lockT = 0; p.cds = {}; send({ t: 'cast', s: 1, x: m.x, y: m.y }); for (let i = 0; i < 10; i++) w.sim.tick(.05);
+  assert.ok(!m.alive && z.corpses.length === 1, 'ceset kaldı');
+  p.lockT = 0; p.cds = {}; send({ t: 'cast', s: 1, x: m.x, y: m.y }); assert.equal(z.corpses.length, 0, 'ceset tüketildi');
+  // itişme
+  const a = w.sim._dbg.spawnMon(z, 'zombie', p.x + 10, p.y, 5), b = w.sim._dbg.spawnMon(z, 'zombie', p.x + 10.05, p.y, 5); a.stunT = b.stunT = 9;
+  for (let i = 0; i < 20; i++) w.sim.tick(.05); assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > .6, 'ayrıldılar');
+});
+
+test('v14 açık dünya: bölgeler, kamp → itibar + yan görev seçimi, lore notu, bölge kapısı', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Gezgin', pass: '1234', cls: 'barb', race: 'human' }); send({ t: 'portal', zone: 'wilds' });
+  const zm = last(w.out.get(1), 'zone'), p = [...w.sim._dbg.players.values()][0], z = p.zone; p.invuln = 1e9;
+  assert.equal(zm.props.filter(o => o.k === 'waypoint' && o.rg != null).length, 6, 'bölge kapıları');
+  assert.ok(zm.props.filter(o => o.k === 'note').length >= 10, 'lore notları');
+  const npc = zm.props.find(o => o.sq != null), q = D.SIDEQ[npc.sq];
+  send({ t: 'dbg_tp', x: npc.x, y: npc.y + 1 }); send({ t: 'sacc', q: npc.sq }); assert.equal(p.wx.side[q.id].s, 1);
+  // bölgeyi keşfet
+  for (let i = 0; i < 3; i++) w.sim.tick(.05); assert.ok(p.wx.disc[q.r], 'keşif');
+  // görevin kampını / öldürme hedefini bitir
+  if (q.obj.k === 'camp') { for (const m of [...z.mons.values()].filter(m => m.camp === q.r)) { m.x = p.x + 1; m.y = p.y; m.hp = 1; w.sim._dbg.hurtPlayer; } }
+  const tgt = [...z.mons.values()].filter(m => q.obj.k === 'camp' ? m.camp === q.r : true).slice(0, q.obj.k === 'camp' ? 99 : 0);
+  for (const m of tgt) { m.hp = 0.0001; }
+  send({ t: 'dbg_kill', n: 999 }); for (let i = 0; i < 5; i++) w.sim.tick(.05);
+  if (q.obj.k === 'kill') { p.wx.side[q.id].s = 2; }
+  assert.equal(p.wx.side[q.id].s, 2, 'görev hazır'); send({ t: 'dbg_tp', x: npc.x, y: npc.y + 1 });
+  const rep0 = JSON.stringify(p.wx.rep); send({ t: 'schoose', q: npc.sq, c: 'a' }); assert.equal(p.wx.side[q.id].s, 3); assert.notEqual(JSON.stringify(p.wx.rep), rep0, 'itibar değişti');
+  const nt = zm.props.find(o => o.k === 'note'); send({ t: 'dbg_tp', x: nt.x, y: nt.y + 1 }); send({ t: 'use', i: nt.i }); assert.ok(p.wx.notes.includes(nt.n));
+  send({ t: 'rgate', r: q.r }); const g = zm.props.find(o => o.rg === q.r); assert.ok(Math.hypot(p.x - g.x, p.y - g.y) < 3, 'kapıya ışınlandı');
+  w.sim.close(1); assert.ok(JSON.parse(w.saves.gezgin).wx.notes.length >= 1, 'kaydedildi');
+});

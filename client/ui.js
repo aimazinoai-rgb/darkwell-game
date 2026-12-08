@@ -57,6 +57,7 @@ export class UI {
   boss(b) { const el = $('#boss'); if (!b) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); el.querySelector('.bn').textContent = b.name; el.querySelector('.bf').style.width = (b.hp / 10) + '%'; }
   // ---------- paneller ----------
   toggle(p, arg) { if (this.panel === p) this.close(); else this.open(p, arg); }
+  popup(title, html) { this.popT = title; this.popH = html; this.open('pop'); }
   open(p, arg) {
     this.panel = p; this.parg = arg; this.sel = null; $('#panel').classList.remove('hidden'); this.g.sound.play('ui');
     if (p === 'vendor') this.g.send({ t: 'vendor' });
@@ -69,6 +70,7 @@ export class UI {
   render() {
     const p = this.panel, inv = this.inv; if (!p || !inv) return;
     const T = { quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏️ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙️ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
+    if (p === 'pop') T.pop = this.popT; if (p === 'side') T.side = '📜 ' + (D.SIDEQ[this.parg]?.wn || 'Yan görev');
     $('#ptitle').textContent = T[p] || ''; const B = $('#pbody');
     if (p === 'inv' || p === 'vendor' || p === 'smith' || p === 'chaos') B.innerHTML = this.htmlInv(p);
     else if (p === 'char') B.innerHTML = this.htmlChar();
@@ -77,6 +79,8 @@ export class UI {
     else if (p === 'gamble') B.innerHTML = this.htmlGamble();
     else if (p === 'healer') B.innerHTML = this.htmlHealer();
     else if (p === 'waypoint') B.innerHTML = this.htmlWaypoint();
+    else if (p === 'side') B.innerHTML = this.htmlSide();
+    else if (p === 'pop') B.innerHTML = this.popH;
     else if (p === 'quest') B.innerHTML = this.htmlQuest();
     else if (p === 'lore') B.innerHTML = this.htmlLore();
     else if (p === 'admin') B.innerHTML = this.htmlAdmin();
@@ -188,11 +192,12 @@ export class UI {
     const S = q && D.STORY[q.t];
     h += S ? `<div class="story"><div style="color:#e0b060;letter-spacing:2px">${S.act}. PERDE — ${D.ACTS[S.act].toUpperCase()}</div><p style="color:#c8b890;font-size:14px;font-style:italic;margin:6px 0">“${esc(S.st)}”</p><small style="color:#998">— ${esc(S.who)}</small></div>` : '';
     h += `<p style="color:#887;font-size:12px">Hikâyeyi izlemek isteğe bağlı: istersen doğrudan zindanlara ya da ovaya git. Görevler ödül verir ve masalın devamını açar.</p>`;
-    if (q) { const lock = inv.lvl < q.lvl; h += `<div class="qcard ${st.ready ? 'ready' : ''}"><h4>📜 ${st.i + 1}. ${esc(q.t)}</h4><div>${esc(q.d)}</div>
+    if (q) { const lock = false; h += `<div class="qcard ${st.ready ? 'ready' : ''}"><h4>📜 ${st.i + 1}. ${esc(q.t)}</h4><div>${esc(q.d)}</div>
       <div style="margin-top:6px">${lock ? `<span style="color:#f88">Seviye ${q.lvl} gerekli</span>` : st.ready ? '<b style="color:#8f8">✔ Tamamlandı</b>' : `İlerleme: <b>${q.k === 'rift' || q.k === 'up' ? 'hedef ' + q.n : st.p + ' / ' + q.n}</b>`}</div>
       <div class="rw">Ödül: ${this.rewardText(D.questReward(q, inv.lvl))}</div>${st.ready ? `<button data-act="qclaim" ${town ? '' : 'disabled'}>Ödülü al</button>` : ''}</div>`; }
     else h += '<div class="qcard ready"><h4>🏆 Tüm hikâye görevleri bitti!</h4><div>Kervan seni efsane olarak anıyor. Günlük av görevleri her gün yenilenir.</div></div>';
     const done = D.QUESTS.slice(0, st.i).filter(x => D.STORY[x.t]); if (done.length) h += `<details style="margin-top:10px"><summary style="color:#e0b060;cursor:pointer">📖 Masal Kitabı (${done.length} bölüm)</summary>${done.map(x => `<p style="font-size:13px;color:#b8a888"><b>${esc(x.t)}</b> — ${esc(D.STORY[x.t].en)}</p>`).join('')}</details>`;
+    h += this.htmlWorld();
     h += `<h3 style="margin-top:14px">🎯 Günlük av görevleri <small style="color:#998">(her gün yenilenir)</small></h3>`;
     (inv.qb || []).forEach((b, i) => { h += `<div class="qcard ${b.done && !b.got ? 'ready' : ''}" style="padding:7px"><b>${esc(D.ZONES[b.zone].name)}</b>: ${b.n} canavar — ${b.got ? '<span style="color:#888">ödül alındı</span>' : b.done ? '<b style="color:#8f8">✔ Tamam</b>' : b.p + '/' + b.n}
       <div class="rw">Ödül: ${this.rewardText(D.bountyReward(b, inv.lvl))}</div>${b.done && !b.got ? `<button data-act="qclaim" data-b="${i}" ${town ? '' : 'disabled'}>Ödülü al</button>` : ''}</div>`; });
@@ -209,14 +214,35 @@ export class UI {
     if (b) h += `<div style="margin-top:4px">🎯 ${esc(D.ZONES[b.zone].name)} <small>${b.done ? '<span style="color:#8f8">✔</span>' : b.p + '/' + b.n}</small></div>`;
     el.innerHTML = h; el.onclick = () => this.open('quest');
   }
+  // v14 Grim Dawn tarzı yan görev: kabul → hedef → iki seçenekten biri (fraksiyon itibarı + ödül türü)
+  htmlSide() {
+    const q = D.SIDEQ[this.parg], w = this.inv.wx || {}, st = q && (w.side || {})[q.id]; if (!q) return '';
+    const rp = r => Object.entries(r).map(([f, v]) => `<span style="color:${D.FACTIONS[f].c}">${D.FACTIONS[f].n} ${v > 0 ? '+' : ''}${v}</span>`).join(' • '), rw = { gold: '💰 altın', item: '◆ efsanevi eşya', lgem: '💠 efsanevi mücevher', comp: '🔩 bileşen' };
+    let h = `<div class="story"><b style="color:#e0b060">${esc(q.wn)}</b><p style="color:#c8b890;font-style:italic;line-height:1.5">“${esc(q.st)}”</p></div><div class="qcard ${st && st.s === 2 ? 'ready' : ''}"><h4>📜 ${esc(q.t)}</h4>`;
+    h += `<div>Hedef: ${q.obj.k === 'camp' ? `${esc(D.REGIONS[q.r].n)} kampını dağıt (⚑ ${esc(D.REGIONS[q.r].cn)})` : `${esc(D.REGIONS[q.r].n)} bölgesinde ${q.obj.n} canavar`}${st && st.s === 1 && q.obj.k === 'kill' ? ` — <b>${st.p || 0}/${q.obj.n}</b>` : ''}</div>`;
+    if (!st) h += `<button data-act="sacc" style="margin-top:8px">Kabul et</button>`;
+    else if (st.s === 2) for (const c of ['a', 'b']) h += `<div style="margin-top:8px;padding:6px;border:1px solid #5a4630;border-radius:6px"><button data-act="schoose" data-c="${c}">${esc(q[c].t)}</button><br><small>${rp(q[c].rep)} • ödül: ${rw[q[c].rw]}</small></div>`;
+    else if (st.s === 3) h += `<p style="color:#8f8">✔ Seçimin: ${esc(q[st.c].t)}</p><p style="font-style:italic;color:#bba">${esc(q[st.c].en)}</p>`;
+    else h += `<p style="color:#cdb">Devam ediyor…</p>`;
+    return h + '</div>';
+  }
+  htmlWorld() { // günlük: fraksiyonlar, bölgeler, lore notları
+    const w = this.inv.wx || { disc: [], notes: [], rep: {}, side: {} }; let h = `<h3 style="margin-top:14px">⚖ Fraksiyonlar</h3>`;
+    for (const [f, F] of Object.entries(D.FACTIONS)) { const v = (w.rep || {})[f] || 0, r = D.repRank(v); h += `<div class="qcard" style="padding:6px"><b style="color:${F.c}">${F.n}</b> — ${D.REP_RANKS[r][1]} <small>(${v})</small><br><small style="color:#998">${F.d}</small></div>`; }
+    h += `<h3>🗺 Küllü Ovalar bölgeleri</h3><div>${D.REGIONS.map((R, i) => `<span style="display:inline-block;margin:2px 6px;color:${(w.disc || [])[i] ? '#e0c080' : '#555'}">${(w.disc || [])[i] ? '✔' : '?'} ${(w.disc || [])[i] ? esc(R.n) : 'Keşfedilmedi'}${(w.camps || [])[i] ? ' ⚑' : ''}</span>`).join('')}</div>`;
+    const sd = D.SIDEQ.filter(q => (w.side || {})[q.id]); if (sd.length) h += `<h3>📜 Yan görevler</h3>` + sd.map(q => { const st = w.side[q.id]; return `<div style="font-size:13px">${st.s === 3 ? '✔' : st.s === 2 ? '❗' : '…'} ${esc(q.t)} <small style="color:#998">(${esc(q.wn)}, ${esc(D.REGIONS[q.r].n)})</small></div>`; }).join('');
+    h += `<details style="margin-top:8px"><summary style="color:#e0b060;cursor:pointer">📜 Lore notları (${(w.notes || []).length}/${D.LORE.length})</summary>${(w.notes || []).map(n => `<p style="font-size:13px"><b>${esc(D.LORE[n].t)}</b><br><i style="color:#bba">“${esc(D.LORE[n].x)}”</i></p>`).join('')}</details>`;
+    return h;
+  }
   htmlWaypoint() {
     const inv = this.inv, here = this.g.zone?.zid;
     let h = '';
+    if (here === 'wilds') { const w = inv.wx || {}; h += `<h3>🌀 Bölge kapıları</h3>` + D.REGIONS.map((R, i) => `<div class="zl"><div><b>${(w.disc || [])[i] ? esc(R.n) : '???'}</b><br><small>${(w.disc || [])[i] ? (w.camps || [])[i] ? 'Kamp dağıtıldı ⚑' : 'Kamp: ' + esc(R.cn) : 'Keşfedince açılır'}</small></div><button data-rg="${i}" ${(w.disc || [])[i] ? '' : 'disabled'}>Git</button></div>`).join(''); }
     if (here !== 'town') h += `<div class="zl"><div><b>Son Kervan</b><br><small>Güvenli kamp</small></div><button data-wp="town">Git</button></div>`;
     if (here !== 'wilds') h += `<div class="zl"><div><b>Küllü Ovalar</b><br><small>Açık dünya • Canavarlar seviyene göre • Lanet Olayları</small></div><button data-wp="wilds">Git</button></div>`;
     for (const z of Object.keys(D.ZONES).filter(k => D.ZONES[k].type === 'dungeon' && !D.ZONES[k].hidden)) {
-      const d = D.ZONES[z], max = (inv.tiers[z] ?? -1) + 1, lock = inv.lvl < d.req;
-      h += `<div class="zl"><div><b>${d.name}</b><br><small>Gereken Sv ${d.req} • Boss: ${D.MONSTERS[d.boss].name}</small><br><small>Kabus: <select data-tier="${z}" ${lock ? 'disabled' : ''}>${Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === max ? 'selected' : ''}>${i ? 'Kabus ' + i : 'Normal'} (canavar Sv ${Math.max(d.minLvl, inv.lvl) + i * 2})</option>`).join('')}</select></small></div><button data-wp="${z}" ${lock ? 'disabled' : ''}>Gir</button></div>`;
+      const d = D.ZONES[z], max = (inv.tiers[z] ?? -1) + 1, lock = false; /* v14: Normal herkese açık; kabus kademesi seviye ister */
+      h += `<div class="zl"><div><b>${d.name}</b><br><small>Önerilen Sv ${d.req}${inv.lvl < d.req ? ' (canavarlar sana göre ayarlanır)' : ''} • Boss: ${D.MONSTERS[d.boss].name}</small><br><small>Kabus: <select data-tier="${z}" ${lock ? 'disabled' : ''}>${Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === max ? 'selected' : ''}>${i ? 'Kabus ' + i : 'Normal'} (canavar Sv ${(i ? Math.max(d.minLvl, inv.lvl) : Math.max(inv.lvl, Math.min(d.minLvl, inv.lvl + 2))) + i * 2})</option>`).join('')}</select></small></div><button data-wp="${z}" ${lock ? 'disabled' : ''}>Gir</button></div>`;
     }
     if (here === 'town') { const rm = inv.riftMax || 0, st = (inv.jw || {}).rift || 0, cost = D.riftStoneCost(inv.lvl), lock = inv.lvl < 10;
       h += `<div class="zl" style="border-color:#a040e0;background:linear-gradient(90deg,#2a0f38,#140a10)"><div><b style="color:#e080ff">🌀 Kırık Diyar</b> <small>(sonsuz seviye • 10 dk • Diyar Bekçisi)</small><br><small>Diyar Taşı: <b style="color:#d040ff">${st}</b> • En yüksek: ${rm} • Canavar gücü seviyeyle sınırsız artar, ganimet ve XP de</small><br><small>Seviye: <select data-rift ${lock ? 'disabled' : ''}>${Array.from({ length: rm + 1 }, (_, i) => `<option value="${i + 1}" ${i === rm ? 'selected' : ''}>${i + 1}</option>`).join('')}</select> <button data-act="buyrift" ${inv.gold < cost ? 'disabled' : ''} style="font-size:12px">Taş al (${cost.toLocaleString('tr-TR')} 💰)</button>${inv.prift ? ' <button data-act="riftjoin" style="font-size:12px;border-color:#a040e0">Partinin diyarına katıl</button>' : ''}</small></div><button data-act="rift" ${lock || st < 1 ? 'disabled' : ''}>${lock ? 'Sv 10' : 'Aç'}</button></div>`; }
@@ -289,6 +315,7 @@ export class UI {
       const a = el.dataset.act, s = this.sel, k = s && s.slice(1);
       if (a === 'equip') g.send({ t: 'equip', i: +k }); else if (a === 'unequip') g.send({ t: 'unequip', s: k }); else if (a === 'sell') g.send({ t: 'sell', i: +k });
       else if (a === 'buy') g.send({ t: 'buy', i: +k }); else if (a === 'upgrade') g.send(s[0] === 'e' ? { t: 'upgrade', eq: k } : { t: 'upgrade', i: +k }); else if (a === 'smithup') g.send({ t: 'smithup', prot: !!el.dataset.prot, ...(s[0] === 'e' ? { eq: k } : { i: +k }) });
+      else if (a === 'sacc') g.send({ t: 'sacc', q: this.parg }); else if (a === 'schoose') g.send({ t: 'schoose', q: this.parg, c: el.dataset.c });
       else if (a === 'sellall') { const r = +el.dataset.r; if (r === 9 && !confirm(`Çantadaki ${this.inv.inv.filter(it => it.slot !== 'pet' && it.slot !== 'wings').length} eşyanın HEPSİ (Mükemmel/Eşsiz/Antik dahil) satılsın mı? Kanat ve yoldaşlar satılmaz.`)) return; g.send({ t: 'sellall', r }); } else if (a === 'sortinv') g.send({ t: 'sortinv' }); else if (a === 'qclaim') g.send({ t: 'qclaim', b: el.dataset.b != null ? +el.dataset.b : null }); else if (a === 'rift') { g.send({ t: 'rift', L: +(B.querySelector('[data-rift]')?.value || 1) }); this.close(); } else if (a === 'buyrift') g.send({ t: 'buyrift' }); else if (a === 'riftjoin') { g.send({ t: 'riftjoin' }); this.close(); } else if (a === 'skillup') g.send({ t: 'skillup', k: el.dataset.k }); else if (a === 'respec') g.send({ t: 'respec' });
       else if (a === 'comp') g.send(s[0] === 'e' ? { t: 'comp', c: el.dataset.c, eq: k } : { t: 'comp', c: el.dataset.c, i: +k });
       else if (a === 'life') g.send(s[0] === 'e' ? { t: 'life', eq: k } : { t: 'life', i: +k });
@@ -347,6 +374,7 @@ export class UI {
       g.send({ t: 'adm_' + a, name: n }); if (a === 'tp') this.close();
     });
     B.querySelectorAll('[data-gamble]').forEach(el => el.onclick = () => g.send({ t: 'gamble', slot: el.dataset.gamble }));
+    B.querySelectorAll('[data-rg]').forEach(el => el.onclick = () => { g.send({ t: 'rgate', r: +el.dataset.rg }); this.close(); });
     B.querySelectorAll('[data-wp]').forEach(el => el.onclick = () => { const z = el.dataset.wp, sel = B.querySelector(`[data-tier="${z}"]`); g.send({ t: 'portal', zone: z, tier: sel ? +sel.value : 0 }); this.close(); });
     B.querySelectorAll('[data-acc]').forEach(el => el.onclick = () => {
       if (el.dataset.acc === 'show') { const b = B.querySelector('#pwshow'); b.textContent = b.textContent === '••••••' ? (b.dataset.pw || '-') : '••••••'; return; }

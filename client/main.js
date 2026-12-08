@@ -131,6 +131,8 @@ class Game {
       case 'adm_log': this.ui.admLog = m.text; if (this.ui.panel === 'admin') this.ui.render(); break;
       case 'drop': this.addDrop(m.d); break;
       case 'undrop': this.removeDrop(m.id); break;
+      case 'lore': { const L = D.LORE[m.n]; if (L) this.ui.popup(`📜 ${L.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">“${L.x}”</p><small style="color:#998">Toplanan notlar: ${m.have} / ${D.LORE.length}</small>`); this.sound.play('pickup', this.pos.x, this.pos.y, .6); break; }
+      case 'sdone': { const q = D.SIDEQ[m.q]; if (q) this.ui.popup(`📜 ${q.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">${m.en}</p>`); break; }
       case 'tele': {
         if (m.leap || m.dash) this.jump = { fx: this.pos.x, fy: this.pos.y, tx: m.x, ty: m.y, t: 0, d: m.leap || m.dash, h: m.leap ? 3 : 0 };
         else { this.pos.x = m.x; this.pos.y = m.y; this.fx.emit(m.x, 1, m.y, { n: 20, c: 0xaa88ff, sp: 2, up: 3, life: .5, s: .3 }); }
@@ -271,6 +273,9 @@ class Game {
         this.addNum(f.x, f.y, f.bl ? 'BLOK' : f.im ? 'BAĞIŞIK' : f.v, f.bl ? '#cfd8e0' : f.im ? '#8af' : f.d ? '#7f5' : f.c ? '#ffcc22' : mine ? '#fff' : '#999', f.c ? 24 : mine ? 16 : 12, f.c);
         break;
       }
+      case 'cx': fx.emit(f.x, .6, f.y, { n: 14, f: 6, c: 0xf0ead8, c2: 0x6aff9a, sp: 5, up: 4, life: .6, s: .22, grav: -10 }); fx.emit(f.x, .4, f.y, { n: 8, f: 2, blend: 'alpha', c: 0x203a24, sp: 1.5, up: 1.5, life: 1, s: .7, a: .5 }); break;
+      case 'combo': { fx.boom(f.x, f.y, f.r, f.c, false); fx.shockwave(f.x, f.y, f.r * 1.2, f.c, .45, 2); fx.light(f.x, f.y, f.c, 8, 12, .4); S.play('boom', f.x, f.y, .75);
+        if (f.o === this.myId) { this.addNum(f.x, f.y + .5, '⚡ ' + f.n + '!', '#' + f.c.toString(16).padStart(6, '0'), 20, true); this.hitStop(.06); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .3); } break; }
       case 'boom': fx.boom(f.x, f.y, f.r, f.c, f.meteor || f.r >= 5); S.play(f.r >= 4 || f.meteor ? 'boom' : 'smallboom', f.x, f.y, .8); if (f.shake && this.settings.shake && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 16) fx.shake = Math.max(fx.shake, f.r >= 5 ? .6 : .35); break;
       case 'nova': fx.ring(f.x, f.y, f.r, f.c, .45); fx.ring(f.x, f.y, f.r * .8, f.c, .3, true); for (let i = 0; i < 28 * fx.mul; i++) { const a = Math.random() * 6.28; fx.emit(f.x + Math.cos(a) * .5, .6, f.y + Math.sin(a) * .5, { n: 1, f: 0, c: 0xffffff, c2: f.c, vx: Math.cos(a) * f.r * 2.4, vz: Math.sin(a) * f.r * 2.4, sp: 0, up: 1, life: .45, s: .45, drag: 2 }); } fx.light(f.x, f.y, f.c, 6, f.r * 2.5, .35); if (f.r >= 7 && this.settings.shake) fx.shake = .7; break;
       case 'warn': fx.warn(f.x, f.y, f.r, f.t, f.c); break;
@@ -282,7 +287,7 @@ class Game {
         else { fx.meteor(f.x, f.y, f.t, f.r); fx.warn(f.x, f.y, f.r, f.t, 0xff7700); } break;
       case 'trap': fx.warn(f.x, f.y, f.r, f.t, 0xffaa00); fx.emit(f.x, .3, f.y, { n: 10, c: 0xffaa00, sp: 1, up: 1, life: .5, s: .2 }); break;
       case 'cloud': fx.cloud(f.x, f.y, f.r, f.t, f.c, f.s === 'rain' || f.s === 'arrowstorm' ? 'rain' : f.s === 'firestorm' ? 'fire' : 'poison'); break;
-      case 'die': if (E) { if (f.b === 3) { this.hitStop(.9, .22); this.fx.shake = Math.max(this.fx.shake, .9); this.fx.light(f.x, f.y, 0xffaa55, 14, 24, 1.2); } else if (f.b && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) this.hitStop(.08); E.dying = true; E.s.dead = true; E.dieT = 0; E.x = f.x; E.y = f.y; const mk = this.matKind(E), bone = mk === 'bone'; if (bone) S.play('bonedie', f.x, f.y, .8); else { this.voice(E, 'die', .85, 'mdie'); if (f.b === 3) S.play('roar', f.x, f.y, .8); } fx.deathFx(f.x, f.y, mk, f.b); E.slideA = f.a; if (!f.b && !f.g && f.a != null && Math.random() < (f.cr ? .95 : .6)) { const sp = (f.cr ? 7 : 4) + Math.random() * 5; const sp_ = sp / Math.sqrt(E.info.size || 1); E.fl = { vx: Math.cos(f.a) * sp_, vz: Math.sin(f.a) * sp_, vy: 3.5 + Math.random() * 3, sp: (Math.random() - .5) * 9, tilt: 0 }; E.slideA = null; } /* Grim Dawn: ceset savrulur */ if (f.g) { E.gib = true; fx.gibs(f.x, f.y, mk, f.a, E.info.size || 1); S.play('bash', f.x, f.y, .7); } } break;
+      case 'die': if (E) { if (f.b === 3) { this.hitStop(.9, .22); this.fx.shake = Math.max(this.fx.shake, .9); this.fx.light(f.x, f.y, 0xffaa55, 14, 24, 1.2); } else if (f.b && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) this.hitStop(.08); if (this.cls === 'necro' && !f.g && !f.b) fx.decal(f.x, f.y, .9, 8, { dur: 25, color: 0x3aaa5a, add: true, opacity: .45 }); /* v14 ceset işareti */ E.dying = true; E.s.dead = true; E.dieT = 0; E.x = f.x; E.y = f.y; const mk = this.matKind(E), bone = mk === 'bone'; if (bone) S.play('bonedie', f.x, f.y, .8); else { this.voice(E, 'die', .85, 'mdie'); if (f.b === 3) S.play('roar', f.x, f.y, .8); } fx.deathFx(f.x, f.y, mk, f.b); E.slideA = f.a; if (!f.b && !f.g && f.a != null && Math.random() < (f.cr ? .95 : .6)) { const sp = (f.cr ? 7 : 4) + Math.random() * 5; const sp_ = sp / Math.sqrt(E.info.size || 1); E.fl = { vx: Math.cos(f.a) * sp_, vz: Math.sin(f.a) * sp_, vy: 3.5 + Math.random() * 3, sp: (Math.random() - .5) * 9, tilt: 0 }; E.slideA = null; } /* Grim Dawn: ceset savrulur */ if (f.g) { E.gib = true; fx.gibs(f.x, f.y, mk, f.a, E.info.size || 1); S.play('bash', f.x, f.y, .7); } } break;
       case 'pdie': if (E) E.s.dead = true; break;
       case 'lvl': if (E) { fx.pillar(E.mesh.position.x, E.mesh.position.z, 1.1, 7, 0xffd84a, 1.4); for (let i = 0; i < 3; i++) setTimeout(() => this.fx.emit(E.mesh.position.x, .2, E.mesh.position.z, { n: 30, f: 5, c: 0xffffff, c2: 0xffc030, sp: 1.2, up: 7, life: 1.2, s: .16, drag: .8, spread: 1 }), i * 150); fx.ring(E.mesh.position.x, E.mesh.position.z, 3, 0xffd84a, .8); fx.light(E.mesh.position.x, E.mesh.position.z, 0xffdd66, 8, 12, 1); if (f.id !== this.myId) S.play('levelup', E.x, E.y, .5); } break;
       case 'spawnfx': fx.emit(f.x, .3, f.y, { n: 10, f: 2, blend: 'alpha', c: 0x2a1a20, c2: 0x0a0505, sp: 1.2, up: 2, life: 1, s: .7, a: .6 }); fx.ring(f.x, f.y, 1.4, 0xaa2020, .5); break;
@@ -348,7 +353,7 @@ class Game {
       if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }); break; } }
   }
   // ses ailesi (Grim Dawn gibi her canavar türünün kendi sesi)
-  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; if (['dino', 'dragonling'].includes(t)) return 'cat'; if (t === 'spikyblob') return 'boar'; if (t === 'imp') return 'imp'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'bee', 'monkroose', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
+  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; if (['bee', 'spikyblob'].includes(t)) return 'bug'; if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
   voice(E, kind, vol, fb) { const k = 'v_' + this.voiceFam(E) + '_' + kind; this.sound.play(this.sound.samples && this.sound.samples[k] ? k : fb, E.x, E.y, vol * (E.info.def?.boss ? 1.4 : 1)); }
   matKind(E) { const t = E.info.type, m = E.info.def?.model; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (m === 'skeleton' || m === 'queen' || t === 'golem') return 'bone'; if (['imp', 'dragonling', 'ashdragon'].includes(t)) return 'fire'; return 'flesh'; }
   /** Konuşma balonu: ent (canavar) ya da {x,z} konumlu NPC üzerinde */
@@ -370,7 +375,11 @@ class Game {
   }
   corpses() { const now = performance.now(); if (now - (this._cT || 0) > 250) { this._cT = now; let n = 0; for (const e of this.ents.values()) if (e.dying) n++; this._cN = n; } return this._cN || 0; }
   hitStop(sec, k = .08) { if (sec > (this.hs || 0)) { this.hs = sec; this.hsK = k; } }
-  addNum(x, y, v, c, size, crit) { this.nums.push({ x: x + (Math.random() - .5) * .8, y, z: 2.2, v: String(v), c, size, t: 0, crit }); if (this.nums.length > 80) this.nums.shift(); }
+  addNum(x, y, v, c, size, crit) {
+    // v14: aynı hedefe kısa sürede gelen vuruşlar tek sayıda toplanır (56K); ekran sayı yığınına dönmesin
+    const fm = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(Math.round(n));
+    if (typeof v === 'number') { const o = this.nums.find(n => n.raw != null && n.c === c && n.t < .3 && Math.abs(n.x - x) < 1.4 && Math.abs(n.y - y) < 1.4); if (o) { o.raw += v; o.v = fm(o.raw); o.t = Math.min(o.t, .08); o.crit ||= crit; o.size = Math.max(o.size, size); return; } }
+    this.nums.push({ x: x + (Math.random() - .5) * .8, y, z: 2.2, raw: typeof v === 'number' ? v : null, v: typeof v === 'number' ? fm(v) : String(v), c, size, t: 0, crit }); if (this.nums.length > (TOUCH ? 30 : 60)) this.nums.shift(); }
   // ---------- ganimet ----------
   addDrop(d) {
     const g = new THREE.Group(); g.position.set(d.x, 0, d.y);
@@ -463,6 +472,7 @@ class Game {
     if (!p) return;
     if (p.k === 'evportal') { this.send({ t: 'use', i: p.i }); return; }
     const map = { npc_quest: 'quest', npc_bard: 'lore', npc_vendor: 'vendor', npc_smith: 'smith', npc_gamble: 'gamble', npc_healer: 'healer', npc_goblin: 'chaos', chaosmachine: 'chaos', waypoint: 'waypoint' };
+    if (p.k.startsWith('npc_side') && p.sq != null) { this.ui.open('side', p.sq); return; }
     if (map[p.k]) { this.ui._gres = null; this.ui.open(map[p.k]); } else this.send({ t: 'use', i: p.i });
   }
   interactNearest() {
@@ -535,9 +545,11 @@ class Game {
   /** Dinamik çözünürlük: FPS hedefin altına düşünce çizim çözünürlüğünü kısar, toparlanınca geri açar. Her dakika günlüğe FPS özeti yazar. */
   perfTick(f) {
     const P = this.perf, target = 45; P.n++; P.sum += f; P.min = Math.min(P.min, f); P.t += .5;
+    // v14 dinamik çözünürlük: FPS düşünce yalnız çizim çözünürlüğü kısılır (görünüm aynı kalır), toparlanınca geri açılır
+    P.dt = (P.dt || 0) + .5; if (P.dt >= 2) { const old = this.dyn || 1; if (f < target - 5) this.dyn = Math.max(.55, old - .1); else if (f > 57) this.dyn = Math.min(1, old + .05); if (this.dyn !== old) { P.dt = 0; this.applyRes(); } }
     if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${this.renderer.getPixelRatio().toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
-  applyRes() { const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr); this.resize(); }
+  applyRes() { const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
   // ---------- döngü ----------
   loop(t) {
     requestAnimationFrame(t2 => this.loop(t2));
@@ -610,7 +622,7 @@ class Game {
         this.face = Math.atan2(vy, vx); this.sound.step(this.pos.x, this.pos.y);
       }
     }
-    e.x = this.pos.x; e.y = this.pos.y; e.f = this.face; e.s.mv += ((vx || vy ? 1 : 0) - e.s.mv) * Math.min(1, dt * 12);
+    e.x = this.pos.x; e.y = this.pos.y; e.f = this.face; e.s.mv += ((vx || vy ? 1 : 0) - e.s.mv) * Math.min(1, dt * 12); e.s.vel = (this.me?.ms || 5) * e.s.mv;
     e.mesh.position.x = this.pos.x; e.mesh.position.z = this.pos.y; e.mesh.rotation.y = Math.PI / 2 - this.face;
     if (performance.now() - this.lastSend > 50) { this.lastSend = performance.now(); this.send({ t: 'pos', x: +this.pos.x.toFixed(2), y: +this.pos.y.toFixed(2), f: +this.face.toFixed(2), mv: !!(vx || vy) }); }
     // dokunmatik etkileşim butonu
@@ -644,7 +656,7 @@ class Game {
       e.s.lod = e.id === this.myId || dd < 14 ? 1 : dd < 24 ? 2 : 3; // uzaktakilerin iskelet animasyonu seyrek güncellenir
       const sh = dd < (this.settings.q >= 3 ? 22 : 13); if (e.shOn !== sh && e.mesh.userData.gltf) { e.shOn = sh; e.mesh.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
       const mv = Math.hypot(x - e.x, y - e.y) / Math.max(dt, .001);
-      e.s.mv += (Math.min(1, mv / 4) - e.s.mv) * Math.min(1, dt * 10);
+      e.s.mv += (Math.min(1, mv / 4) - e.s.mv) * Math.min(1, dt * 10); e.s.vel = (e.s.vel || 0) + (Math.min(mv, 14) - (e.s.vel || 0)) * Math.min(1, dt * 8);
       e.x = x; e.y = y; if (e.s.atk < 0) e.f = f;
       e.mesh.position.x = x; e.mesh.position.z = y; if (e.kb && e.kb.t > 0) { e.kb.t -= dt; const k = Math.max(0, e.kb.t / .14); e.mesh.position.x += e.kb.x * k; e.mesh.position.z += e.kb.z * k; } e.mesh.rotation.y = Math.PI / 2 - e.f;
       e.s.stun = !!(e.flags & 2);
@@ -684,9 +696,12 @@ class Game {
     for (const l of this.world.labels) { const p = this.proj(l.x, l.y, l.z); if (!p.ok || Math.hypot(l.x - this.pos.x, l.z - this.pos.y) > 22) continue; c.strokeStyle = '#000'; c.lineWidth = 3; c.fillStyle = l.color; c.strokeText(l.text, p.x, p.y); c.fillText(l.text, p.x, p.y); }
     // eşya etiketleri
     this.labelRects = []; c.font = '12px Georgia';
-    const placed = [];
-    for (const o of this.drops.values()) {
-      if (o.d.kind !== 'item' && o.d.kind !== 'jewel' && o.d.kind !== 'comp' && o.d.kind !== 'lgem') continue; const p = this.proj(o.d.x, .8, o.d.y); if (!p.ok || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
+    const placed = [], rk = o => o.d.kind === 'item' ? (o.d.item.set || o.d.item.exc ? 5 : o.d.item.rarity || 0) : 3;
+    // v14: kalabalıkta ekranı kaplamasın — en değerli/en yakın 14 etiket; sıradan/büyülü eşya yalnız yakındaysa
+    const LBL = [...this.drops.values()].filter(o => (o.d.kind === 'item' || o.d.kind === 'jewel' || o.d.kind === 'comp' || o.d.kind === 'lgem') && (rk(o) >= 2 || Math.hypot(o.d.x - this.pos.x, o.d.y - this.pos.y) < 7))
+      .sort((a, b) => rk(b) - rk(a) || Math.hypot(a.d.x - this.pos.x, a.d.y - this.pos.y) - Math.hypot(b.d.x - this.pos.x, b.d.y - this.pos.y)).slice(0, TOUCH ? 10 : 16);
+    for (const o of LBL) {
+      const p = this.proj(o.d.x, .8, o.d.y); if (!p.ok || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
       const isG = o.d.kind === 'lgem', isC = o.d.kind === 'comp', isJ = o.d.kind === 'jewel' || isC || isG, col = isG ? D.LGEMS[o.d.g].c : isC ? D.COMPS[o.d.c].c : isJ ? D.JEWELS[o.d.j].c : o.d.item.set ? D.SET_COLOR : o.d.item.exc ? D.EXC_COLOR : D.RARITY[o.d.item.rarity].color, rar = isJ ? 3 : o.d.item.exc ? 3 : o.d.item.rarity;
       const txt = isG ? '💠 ' + D.LGEMS[o.d.g].n : isC ? D.COMPS[o.d.c].n : isJ ? D.JEWELS[o.d.j].n : D.itemTitle(o.d.item), w = c.measureText(txt).width + 12, h = 18; let y = p.y - 12;
       for (let k = 0; k < 8; k++) { if (placed.some(r => Math.abs(r.x - p.x) < (r.w + w) / 2 && Math.abs(r.y - y) < h)) y -= h + 1; else break; }
@@ -719,7 +734,7 @@ class Game {
     const scale = 3 / D.TILE, cx = this.pos.x * scale, cy = this.pos.y * scale, zoom = 1.6;
     c.save(); c.clearRect(0, 0, S, S); c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.clip(); c.fillStyle = '#000'; c.fillRect(0, 0, S, S);
     c.translate(S / 2, S / 2); c.scale(zoom, zoom); c.translate(-cx, -cy); c.globalAlpha = .9; c.drawImage(w.mini, 0, 0); c.globalAlpha = 1;
-    for (const o of Object.values(w.props || {})) { const p = o.p, col = { waypoint: '#4af', portal: '#4af', exitportal: '#f62', chest: p.open ? null : '#fc4' }[p.k] || (p.k.startsWith('npc_') ? '#fd8' : null); if (!col) continue; c.fillStyle = col; c.fillRect(p.x * scale - 2, p.y * scale - 2, 4, 4); }
+    for (const o of Object.values(w.props || {})) { const p = o.p, col = { waypoint: '#4af', portal: '#4af', exitportal: '#f62', chest: p.open ? null : '#fc4', note: '#ffe0a0', campfire: '#f64' }[p.k] || (p.k.startsWith('npc_') ? '#fd8' : null); if (!col) continue; c.fillStyle = col; c.fillRect(p.x * scale - 2, p.y * scale - 2, 4, 4); }
     for (const e of this.ents.values()) { if (e.dying) continue; c.fillStyle = e.k === 'p' ? (e.id === this.myId ? '#fff' : this.party.some(q => q.id === e.id) ? '#4f8' : '#4cf') : e.info.elite === 3 ? '#f20' : e.info.elite ? '#fc2' : '#c33'; const r = e.k === 'p' ? 2.5 : e.info.elite === 3 ? 4 : 1.6; c.beginPath(); c.arc(e.x * scale, e.y * scale, r, 0, 7); c.fill(); }
     if (this.ev) { c.strokeStyle = '#f33'; c.lineWidth = 1.5; c.beginPath(); c.arc(this.ev.x * scale, this.ev.y * scale, 4 + Math.sin(performance.now() * .006) * 1.5, 0, 7); c.stroke(); }
     c.restore();

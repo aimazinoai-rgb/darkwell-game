@@ -39,7 +39,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '13.1.0';
+export const VERSION = '14.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -152,14 +152,14 @@ export const SKILLS = {
   souldrain:   { name: 'Ruh Emme', icon: '👻', type: 'nova', radius: 4, dmg: 1.6, cd: 7, cost: 15, heal: .1, unlock: 8, color: 0x99ff66, snd: 'poison', desc: 'Etraftan ruh emer, canının %10\'u.' },
   ancients:    { name: 'Atalar\'ın Çağrısı', icon: '🗿', type: 'summon', ally: 'orc', anm: 'Ata', asz: 1.35, count: 2, dur: 15, dmg: 2.6, cost: 40, cd: 24, unlock: 15, color: 0xffcc66, snd: 'warcry', desc: 'İki dev ata savaşçısını yanına çağırır (15 sn).' },
   wolves:      { name: 'Kurt Sürüsü', icon: '🐺', type: 'summon', ally: 'hound', anm: 'Kurt', asz: 1.1, count: 3, dur: 20, dmg: 1.2, cost: 25, cd: 16, unlock: 8, color: 0xd0c0a0, snd: 'summon', desc: 'Senin için avlanan 3 kurt çağırır (20 sn).' },
-  soulfire: { basic: 1, name: 'Ruh Ateşi', icon: '🔥', type: 'proj', speed: 18, dmg: 1.26, radius: 2, gen: 4, unlock: 1, color: 7012250, snd: 'firebolt', size: .45, desc: 'Çarpınca patlayan ruh ateşi topu. Ruh Özü üretir.' },
+  soulfire: { basic: 1, name: 'Ruh Ateşi', icon: '🔥', type: 'proj', speed: 18, dmg: 1.42, radius: 2, gen: 4, unlock: 1, color: 7012250, snd: 'firebolt', size: .45, desc: 'Çarpınca patlayan ruh ateşi topu. Ruh Özü üretir.' },
   bonescythe: { basic: 1, name: 'Kemik Tırpanı', icon: '⚔️', type: 'melee', range: 3.2, arc: 2.6, dmg: 1.26, gen: 4, unlock: 1, color: 14215360, snd: 'swing', desc: 'Önündekileri geniş bir kemik tırpanla biçer.' },
-  deathnova: { name: 'Ölüm Novası', icon: '💀', type: 'nova', radius: 5, dmg: 4.35, cost: 25, cd: 6, unlock: 3, color: 9109344, snd: 'poison', poison: { dur: 3, pct: .5 }, desc: 'Etrafına zehirli ölüm dalgası yayar.' },
+  deathnova: { name: 'Ölüm Novası', icon: '💀', type: 'nova', radius: 5, dmg: 4.9, cost: 25, cd: 6, unlock: 3, color: 9109344, snd: 'poison', poison: { dur: 3, pct: .5 }, desc: 'Etrafına zehirli ölüm dalgası yayar.' },
   bonearmor: { name: 'Kemik Zırh', icon: '🦴', type: 'buff', cost: 20, cd: 14, unlock: 8, color: 15261896, snd: 'summon', buff: { dur: 8, armorPct: 60 }, desc: '8 sn boyunca +%60 zırh.' },
   dreadwalk: { ch: 2, name: 'Dehşet Adımı', icon: '👻', type: 'blink', range: 9, cd: 6, unlock: 8, color: 7012250, snd: 'teleport', desc: 'Gölgelerden geçerek ışınlanır.' },
-  golem: { name: 'Kemik Golemi', icon: '🗿', type: 'summon', ally: 'golem', anm: 'Kemik Golemi', asz: 1.4, count: 1, dur: 25, dmg: 6.09, cost: 35, cd: 28, unlock: 15, color: 15261896, snd: 'summon', desc: 'Dev bir kemik golemi çağırır (25 sn).' },
+  golem: { name: 'Kemik Golemi', icon: '🗿', type: 'summon', ally: 'golem', anm: 'Kemik Golemi', asz: 1.4, count: 1, dur: 25, dmg: 6.09, cost: 35, cd: 28, unlock: 15, color: 15261896, snd: 'summon', desc: 'Dev bir kemik golemi çağırır (25 sn); yakındaki her ceset golemi %25 güçlendirir.' },
   cursedland: { name: 'Lanetli Toprak', icon: '🕸️', type: 'cloud', range: 12, radius: 4.5, dmg: .87, dur: 6, tick: .5, cost: 25, cd: 8, unlock: 15, color: 5933626, snd: 'poison', slow: { pct: 40, dur: 1 }, desc: 'Toprağı lanetler: hasar ve yavaşlatma.' },
-  soulharvest: { name: 'Ruh Hasadı', icon: '🌀', type: 'nova', radius: 4.5, dmg: 3.77, heal: .08, cost: 20, cd: 7, unlock: 15, color: 10157946, snd: 'shroud', desc: 'Ruhları biçer, her kullanımda canını yeniler.' },
+  soulharvest: { name: 'Ruh Hasadı', icon: '🌀', type: 'nova', radius: 4.5, dmg: 3.77, heal: .08, cost: 20, cd: 7, unlock: 15, color: 10157946, snd: 'shroud', desc: 'Ruhları biçer, canını yeniler; yakındaki her ceset +%15 hasar ve ek can verir.' },
   armyofdead: { name: 'Ölüler Ordusu', icon: '☠️', type: 'cloud', range: 14, radius: 7, dmg: 2.32, dur: 6, tick: .5, cost: 40, cd: 45, unlock: 25, ult: 1, color: 8060762, snd: 'summon', desc: 'NİHAİ: ölüler topraktan fışkırıp alanı yutar.' },
   p_n1: { name: 'Ruh Ustası', icon: '📕', type: 'passive', unlock: 3, pas: { dmgPct: 5 }, desc: 'Sıra başına +%5 hasar.' },
   p_n2: { name: 'Kemik Beden', icon: '🦴', type: 'passive', unlock: 3, pas: { hpPct: 3 }, desc: 'Sıra başına +%3 can.' },
@@ -264,8 +264,8 @@ export const SKILLS = {
   p_d6: { name: 'Çiçek Açan', icon: '🌸', type: 'passive', unlock: 15, pas: { hpRegen: 2 }, desc: 'Sıra başına +2 can/sn.' },
   k_d1: { name: 'Kadim Orman', icon: '🌲', type: 'passive', key: 1, unlock: 35, pas: { hpPct: 25, armorPct: 15 }, desc: 'ANAHTAR: +%25 can, +%15 zırh.' },
   k_d2: { name: 'Fırtına Druidi', icon: '⛈️', type: 'passive', key: 1, unlock: 35, pas: { dmgPct: 32, hpPct: -12 }, desc: 'ANAHTAR: +%32 hasar, -%12 can.' },
-  skeletons:   { name: 'İskelet Ordusu', icon: '💀', type: 'summon', count: 3, dur: 20, dmg: 1.4, cost: 30, cd: 14, unlock: 8, color: 0xd8f0c0, snd: 'summon', desc: 'Yanında savaşan 3 iskelet çağırır (20 sn). Grim Dawn Nekromant\'ından.' },
-  corpse:      { name: 'Ceset Patlaması', icon: '💥', type: 'ground', vis: 'burst', range: 12, radius: 3.5, dmg: 2.4, delay: .35, cost: 20, cd: 3, unlock: 3, color: 0x88aa22, snd: 'smallboom', desc: 'Hedef noktada çürük et patlatır.' },
+  skeletons:   { name: 'İskelet Ordusu', icon: '💀', type: 'summon', count: 3, dur: 20, dmg: 1.4, cost: 30, cd: 14, unlock: 8, color: 0xd8f0c0, snd: 'summon', desc: 'Yanında savaşan 3 iskelet çağırır (20 sn); yakındaki her ceset +1 iskelet ve daha uzun süre. Grim Dawn Nekromant\'ından.' },
+  corpse:      { name: 'Ceset Patlaması', icon: '💥', type: 'ground', vis: 'burst', range: 12, radius: 3.5, dmg: 2.4, delay: .35, cost: 20, cd: 3, unlock: 3, color: 0x88aa22, snd: 'smallboom', desc: 'Hedefe yakın 5 cesedi patlatır (her biri tam hasar). Ceset yoksa zayıf bir çürük et patlaması.' },
   blackplague: { name: 'Kara Veba', icon: '☠️', type: 'cloud', range: 14, radius: 6.5, dmg: 1.4, dur: 8, tick: .5, cost: 40, cd: 45, unlock: 25, ult: 1, color: 0x4a7a1a, snd: 'poison', slow: { pct: 30, dur: 1 }, desc: 'NİHAİ: 8 sn dev veba bulutu, yavaşlatır.' },
   k_undying:   { name: 'Ölümsüz', icon: '💚', type: 'passive', key: 1, unlock: 35, pas: { hpPct: 25, lifeSteal: 2 }, desc: 'ANAHTAR: +%25 can, +%2 can çalma.' },
   k_contagion: { name: 'Bulaşıcı', icon: '🦠', type: 'passive', key: 1, unlock: 35, pas: { dmgPct: 35, armorPct: -10 }, desc: 'ANAHTAR: +%35 hasar, -%10 zırh.' },
@@ -312,17 +312,17 @@ export const MONSTERS = {
   orcskull:   { name: 'Kara Şövalye', hp: 95, dmg: 15, speed: 3.6, range: 2.1, cd: 1.2, xp: 30, model: 'demon', color: 0x6a5a3a, size: 1.25 },
   ninja:      { name: 'Gölge Suikastçı', hitrun: 1, prey: 1, hp: 38, dmg: 12, speed: 6.2, range: 1.8, cd: .9, xp: 20, model: 'zombie', color: 0x202028, size: .95 },
   tribal:     { name: 'Kan Şamanı', support: 'heal', hp: 44, dmg: 10, speed: 2.9, range: 12, cd: 2.2, xp: 20, model: 'cultist', color: 0x8a5a2a, size: 1.05, proj: { speed: 12, color: 0x66ff88, size: .4 }, keep: 8 },
-  dino:       { name: 'Gölge Kaplanı', prey: 1, hp: 52, dmg: 10, speed: 5.4, range: 1.9, cd: 1.0, xp: 20, model: 'hound', color: 0x4a7a3a, size: 1.1 },
-  monkroose:  { name: 'Yaban Canavarı', hp: 80, dmg: 13, speed: 4.2, range: 2.0, cd: 1.3, xp: 24, model: 'demon', color: 0x7a5a3a, size: 1.2 },
+  dino:       { name: 'Gölge Pençesi', prey: 1, hp: 52, dmg: 10, speed: 5.4, range: 1.9, cd: 1.0, xp: 20, model: 'hound', color: 0x4a7a3a, size: 1.1 },
+  monkroose:  { name: 'Vahşi Tiran', hp: 80, dmg: 13, speed: 4.2, range: 2.0, cd: 1.3, xp: 24, model: 'demon', color: 0x7a5a3a, size: 1.2 },
   yeti:       { name: 'Buz Ayısı', hp: 130, dmg: 18, speed: 2.8, range: 2.4, cd: 1.7, xp: 34, model: 'demon', color: 0xd8e8ff, size: 1.5 },
   bluedemon:  { name: 'Mavi İblis', hp: 100, dmg: 16, speed: 3.9, range: 2.2, cd: 1.2, xp: 32, model: 'demon', color: 0x2a4a9a, size: 1.35 },
   ghost:      { name: 'Hortlak', hitrun: 1, hp: 34, dmg: 11, speed: 4.4, range: 1.8, cd: 1.1, xp: 18, model: 'imp', color: 0xbfd8ff, size: 1 },
   ghostskull: { name: 'Kafatası Hortlağı', hp: 36, dmg: 11, speed: 3.6, range: 11, cd: 1.9, xp: 20, model: 'imp', color: 0xaaccff, size: 1, proj: { speed: 13, color: 0x88aaff, size: .4, slow: 30 }, keep: 7 },
-  dragonling: { name: 'Kor Parsı', hp: 50, dmg: 12, speed: 4.0, range: 10, cd: 1.8, xp: 24, model: 'imp', color: 0xaa3a1a, size: 1.1, proj: { speed: 15, color: 0xff6622, size: .45, aoe: 1.4 }, keep: 6 },
+  dragonling: { name: 'Kor Yiyen', hp: 50, dmg: 12, speed: 4.0, range: 10, cd: 1.8, xp: 24, model: 'imp', color: 0xaa3a1a, size: 1.1, proj: { speed: 15, color: 0xff6622, size: .45, aoe: 1.4 }, keep: 6 },
   golem:      { name: 'Taş Golem', hp: 150, dmg: 16, speed: 2.4, range: 2.2, cd: 1.8, xp: 32, model: 'demon', color: 0x8a8070, size: 1.3 },
   squidle:    { name: 'Mağara Ahtapotu', hp: 40, dmg: 10, speed: 3.0, range: 11, cd: 2.0, xp: 20, model: 'imp', color: 0x8a4a9a, size: 1, proj: { speed: 11, color: 0x9a5aff, size: .45, slow: 35 }, keep: 7 },
-  bee:        { name: 'Zehir Dişli Kurt', hitrun: 1, hp: 24, dmg: 8, speed: 6.4, range: 1.6, cd: .8, xp: 12, model: 'imp', color: 0xe8c040, size: .8 },
-  spikyblob:  { name: 'Dikenli Yaban Domuzu', hp: 60, dmg: 9, speed: 2.2, range: 1.7, cd: 1.2, xp: 16, model: 'zombie', color: 0x4a8a3a, size: .9 },
+  bee:        { name: 'Zehir Örümceği', hitrun: 1, hp: 24, dmg: 8, speed: 6.4, range: 1.6, cd: .8, xp: 12, model: 'imp', color: 0xe8c040, size: .8 },
+  spikyblob:  { name: 'Leş Böceği', hp: 60, dmg: 9, speed: 2.2, range: 1.7, cd: 1.2, xp: 16, model: 'zombie', color: 0x4a8a3a, size: .9 },
   blobwizard: { name: 'Balçık Büyücü', support: 'rite', hp: 32, dmg: 10, speed: 2.6, range: 11, cd: 2.3, xp: 18, model: 'cultist', color: 0x5a4aaa, size: .9, proj: { speed: 12, color: 0xaa66ff, size: .4 }, keep: 7 },
   whirl:      { name: 'Rüzgar Cini', hitrun: 1, hp: 28, dmg: 9, speed: 5.6, range: 1.7, cd: .9, xp: 14, model: 'imp', color: 0x9ad8ff, size: .8 },
   // Bosslar
@@ -331,7 +331,7 @@ export const MONSTERS = {
   azgarath:   { name: 'Dehşet Lordu Azgarath', boss: true, hp: 2600, dmg: 30, speed: 3.4, range: 3.2, cd: 1.4, xp: 1400, model: 'lord', color: 0x8a1408, size: 3.2, abil: ['meteor', 'firenova', 'summon', 'charge'] },
   frostking:  { name: 'Buz Kralı Hrimvald', boss: true, hp: 2000, dmg: 24, speed: 3.0, range: 3.0, cd: 1.5, xp: 1000, model: 'brute', color: 0xbfe0ff, size: 2.8, abil: ['nova', 'slam', 'summon', 'charge'] },
   mushking:   { name: 'Çürük Mantar Kral', boss: true, hp: 1700, dmg: 20, speed: 2.6, range: 3.0, cd: 1.4, xp: 850, model: 'brute', color: 0x9a4a6a, size: 2.6, proj: { speed: 11, color: 0x88ff44, size: .55, aoe: 2 }, abil: ['volley', 'summon', 'slam'] },
-  ashdragon:  { name: 'Kül Ejderi Vorthax', boss: true, hp: 3400, dmg: 32, speed: 3.6, range: 3.4, cd: 1.4, xp: 1900, model: 'lord', color: 0x5a1a10, size: 3.4, proj: { speed: 16, color: 0xff5511, size: .7, aoe: 2.2 }, abil: ['meteor', 'firenova', 'charge', 'volley', 'summon'] },
+  ashdragon:  { name: 'Kül Behemotu Vorthax', boss: true, hp: 3400, dmg: 32, speed: 3.6, range: 3.4, cd: 1.4, xp: 1900, model: 'lord', color: 0x5a1a10, size: 3.4, proj: { speed: 16, color: 0xff5511, size: .7, aoe: 2.2 }, abil: ['meteor', 'firenova', 'charge', 'volley', 'summon'] },
   ashking:    { name: 'Kül Kralı Moragh', boss: true, hp: 5200, dmg: 36, speed: 3.6, range: 3.6, cd: 1.3, xp: 4000, model: 'lord', color: 0x2a0a06, size: 3.8, proj: { speed: 15, color: 0xff3a10, size: .8, aoe: 2.4 }, abil: ['meteor', 'firenova', 'summon', 'charge', 'volley'] },
   warlord:    { name: 'Kül Savaş Lordu', boss: true, hp: 900, dmg: 20, speed: 4, range: 2.8, cd: 1.3, xp: 300, model: 'demon', color: 0x3a3a3a, size: 2, abil: ['charge', 'firenova'] },
 };
@@ -344,7 +344,7 @@ export const BARKS = {
   cultist: { aggro: ['Kül için!', 'Kurban bulduk!'], help: ['Ayine katılın!'] }, bonepriest: { aggro: ['Ölüm döngüsü sürsün…'], help: ['Kalkın kardeşlerim!'] },
   orc: { aggro: ['Keseni bırak!', 'Yakalayın onu!'], kill: ['Ceplerine bakın!'] }, orcskull: { aggro: ['Yeminim ölümle bozuldu…', 'Diz çök!'], kill: ['Bir ruh daha.'] }, ninja: { aggro: ['…', 'Gölgelerden geldim.'], flee: ['*duman*'] },
   yeti: { aggro: ['GRAAAH!', '*kükreme*'] }, golem: { aggro: ['YABANCI… EZ…'], kill: ['TAŞ… KALIR…'] }, ghost: { aggro: ['Huuuu…', 'Soğuk… çok soğuk…'] }, ghostskull: { aggro: ['Ruhunu ver…'] },
-  dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['*hırlama*'] }, spikyblob: { aggro: ['*homurtu*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
+  dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['*tıkırtı*'] }, spikyblob: { aggro: ['*cıyaklama*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
   demon: { aggro: ['Cehennem seni çağırıyor!', 'Ruhun yanacak!'] }, bluedemon: { aggro: ['Mavi alev seni yakacak!'] }, imp: { aggro: ['Hihihi!', 'Yan bakalım!'] },
 };
 export const BOSS_LINES = {
@@ -474,6 +474,25 @@ export function skillRankBonus(rank) { return 1 + (rank - 1) * .13; }
 export const SKILL_MAX = 10;
 export const BAR_N = 8; // sol tık + 7 aktif beceri
 function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) { if (r.length >= BAR_N) break; const sk = SKILLS[k]; if (!r.includes(k) && sk.type !== 'passive' && !(sk.basic && !sk.cd && !sk.cost)) r.push(k); } return r; }
+// v14 element etiketleri + kombolar (Diablo Immortal: Scorch + Arcane Wind = Firestorm). Bir element canavarda iz bırakır (4 sn),
+// farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
+for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { const s = SKILLS[k]; if (!s || s.el || s.type === 'passive') continue; const n = s.name.toLowerCase();
+  s.el = s.burn || /ateş|alev|meteor|kor|yan/.test(n) ? 'fire' : s.poison || /zehir|veba|çürü|leş|vebal/.test(n) ? 'poison' : s.slow || /buz|don|kar |ayaz|soğuk/.test(n) ? 'cold'
+    : s.snd === 'bolt' || /şimşek|yıldırım|fırtına|elektrik|akım/.test(n) ? 'lightning' : c === 'bloodknight' || /kan /.test(n + ' ') ? 'blood' : c === 'necro' || /ruh|ölüm|kemik|lanet/.test(n) ? 'death' : 'phys'; }
+export const EL_NAME = { fire: 'Ateş', cold: 'Buz', poison: 'Zehir', lightning: 'Şimşek', blood: 'Kan', death: 'Ölüm', phys: 'Fiziksel' };
+export const COMBOS = {
+  'cold+phys': { n: 'Paramparça', mul: 1.6, r: 3, c: 0xbfe8ff }, 'cold+lightning': { n: 'Buz Fırtınası', mul: 1.5, r: 3.5, c: 0x9ad8ff, slow: 1 },
+  'fire+lightning': { n: 'Alev Fırtınası', mul: 1.7, r: 3.8, c: 0xff7a20 }, 'cold+fire': { n: 'Buhar Patlaması', mul: 1.5, r: 3.5, c: 0xe0f0ff, stun: .8 },
+  'fire+poison': { n: 'Zehir Alevi', mul: 1.3, r: 4, c: 0x9adf2a, cloud: 1 }, 'blood+phys': { n: 'Kan Patlaması', mul: 1.4, r: 3, c: 0xc01010, heal: .03 },
+  'blood+death': { n: 'Kan Ayini', mul: 1.6, r: 3.5, c: 0x8a0a30, heal: .04 }, 'death+fire': { n: 'Ruh Yangını', mul: 1.5, r: 3.5, c: 0x6aff9a },
+  'death+poison': { n: 'Çürüme', mul: 1.4, r: 4, c: 0x5a8a3a, cloud: 1 }, 'lightning+phys': { n: 'Aşırı Yük', mul: 1.4, r: 3, c: 0xc0e0ff, stun: .6 },
+  'death+phys': { n: 'Kemik Kırığı', mul: 1.3, r: 3, c: 0xf0ead8 }, 'blood+fire': { n: 'Kaynayan Kan', mul: 1.5, r: 3.5, c: 0xff3010 },
+  'lightning+poison': { n: 'Asit Yağmuru', mul: 1.4, r: 3.8, c: 0xb0ff40 }, 'cold+death': { n: 'Mezar Ayazı', mul: 1.5, r: 3.5, c: 0x8ab0d0, slow: 1 },
+  'blood+cold': { n: 'Donmuş Kan', mul: 1.4, r: 3, c: 0xd04060, stun: .6 }, 'blood+lightning': { n: 'Kan Şimşeği', mul: 1.5, r: 3.5, c: 0xff5080 },
+  'death+lightning': { n: 'Ruh Akımı', mul: 1.5, r: 3.5, c: 0x9affd0 }, 'cold+poison': { n: 'Zehirli Ayaz', mul: 1.3, r: 3.5, c: 0x70c0a0, slow: 1 },
+  'blood+poison': { n: 'Kara Veba', mul: 1.4, r: 3.5, c: 0x6a2a10, cloud: 1 }, 'fire+phys': { n: 'Kor Darbesi', mul: 1.3, r: 3, c: 0xff9040 }, 'phys+poison': { n: 'Yarık', mul: 1.2, r: 2.8, c: 0x88aa44 },
+};
+export const comboOf = (a, b) => a && b && a !== b ? COMBOS[[a, b].sort().join('+')] : null;
 export function barOf(inv, cls) { const b = inv && inv.bar; return b && b.length === BAR_N ? b : padBar(b && b.length === 5 ? b : CLASSES[cls].skills, cls); }
 
 let _iid = 1;
@@ -660,6 +679,7 @@ export function computeStats(ch) {
   const addB = b => { for (const [a, v] of Object.entries(b)) { if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else if (a === 'hp') s.maxHp += v; else s[a] += v; } };
   for (const sl of SLOTS) { const it = ch.eq && ch.eq[sl]; if (it && it.comp && COMPS[it.comp]) addB(COMPS[it.comp].b); }
   for (const k in (ch.dev || {})) if (DEVOTION[k]) addB(DEVOTION[k].b);
+  for (const f of ['muhafiz', 'surgun']) { const n = Math.max(0, repRank(ch.wx && ch.wx.rep && ch.wx.rep[f]) - 3); if (n) addB(Object.fromEntries(Object.entries(FACTIONS[f].b).map(([a, v]) => [a, v * n]))); } // v14 fraksiyon itibarı
   for (const [k, n] of Object.entries(setCounts(ch.eq))) { const S = SETS[k]; if (!S) continue; for (const need of [2, 3, 5]) if (n >= need) for (const [a, v] of Object.entries(S.b[need])) {
     if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else s[a] += v; } }
   // pasif beceriler
@@ -733,6 +753,58 @@ export const QUESTS = [
 ];
 // v10.6 hikâye: perde, anlatıcı, giriş (st) ve bitiş (en) metni — görev adına göre
 export const STORY = {"Kervanı Koru": {"act": 1, "who": "Komutan Darius", "st": "Kül yağmuru üç gündür dinmedi. Kervanın son atları ovada can veriyor; yaratıklar kokumuzu aldı. Kılıcını çek, yabancı — bu kasaba bir gece daha ayakta kalmalı.", "en": "Ovadan dönen izcilerin yüzü bembeyaz. \"Yaratıklar bir yerden akıyor\" diyorlar, \"yerin altından.\""}, "Mahzendeki Koku": {"act": 1, "who": "Komutan Darius", "st": "Eski şaraphanenin mahzeninden çürük et kokusu yükseliyor. Ölüler yürüyor ve hepsi aynı yöne bakıyor: aşağıya.", "en": "Mahzenin duvarlarında kanla çizilmiş yedi mühür buldun. Biri kırık. Altına bir isim kazınmış: Gorvan."}, "Kasabın Sonu": {"act": 1, "who": "Kasaba Ozanı", "st": "Gorvan bir zamanlar kervanın aşçısıydı. Kıtlık yılında aç kalanları \"besledi\"… kimse ne yediğini sormadı. Şimdi mahzenin dibinde kancasını sallıyor.", "en": "Kasap düştü, ama ölmeden önce fısıldadı: \"Mühürler çözülüyor… Kül Kralı uyanıyor.\" Birinci Perde sona erdi."}, "Bataklık Vebası": {"act": 2, "who": "Bilge Yaşlı Kadın", "st": "İkinci Perde: Çürüyen Topraklar. Güneydeki bataklıktan kara bir veba yayılıyor. Ağaçlar konuşuyor, mantarlar nefes alıyor. Kaynağı bul.", "en": "Vebalı yaratıkların içinden ikinci mührün parçaları çıktı. Bataklık bir şeyi besliyor."}, "Kahramanın İzi": {"act": 2, "who": "Komutan Darius", "st": "Ovalarda garip şeyler oluyor: kültistler ritüel yapıyor, altın goblinler kaçışıyor, adı korkuyla anılan kahramanlar yol kesiyor. Kervan buna göz yumamaz.", "en": "Ova biraz olsun nefes aldı. Bir kahramanın cesedinde Mantar Kral'ın mührü vardı."}, "Mantar Kral": {"act": 2, "who": "Bilge Yaşlı Kadın", "st": "Mantar Kral bir zamanlar bataklığın şifacısıydı. Mührün gücü onu çürüttü; şimdi kendi sporlarıyla yeniden doğuyor. Mantarlarını patlamadan yok et.", "en": "Kral çürüyüp toprağa karıştı. İkinci mühür kapandı. İkinci Perde sona erdi."}, "Kemik Avcısı": {"act": 3, "who": "Kasaba Ozanı", "st": "Üçüncü Perde: Ölülerin Kraliçesi. Katakomblardaki iskeletler bir şarkı söylüyor — bir ninni. Ysolde çocuklarını çağırıyor.", "en": "Kırılan her kemikle ninni biraz daha sustu. Ama kraliçe hâlâ uyanık."}, "Kemik Kraliçe": {"act": 3, "who": "Kasaba Ozanı", "st": "Ysolde ölümsüzlük için kendi kanını mühre adadı. Yüzyıllardır kafesler içinde dostlarını bekliyor. Yalnız gitme — kafes ancak bir dostla kırılır.", "en": "Kraliçenin taşı soğudu. Üçüncü mühür kapandı. Üçüncü Perde sona erdi."}, "Şeytan Meydanı": {"act": 4, "who": "Komutan Darius", "st": "Dördüncü Perde: Buzun Sessizliği. Mühürler kapandıkça Kül Kralı öfkeleniyor; Şeytan Meydanı'nda ordusunu topluyor. Meydana in ve sonuna kadar dayan.", "en": "Meydandan sağ çıkanlar az. Sen onlardan birisin. Kuzeyden soğuk bir rüzgâr esiyor."}, "Buzun Kalbi": {"act": 4, "who": "Bilge Yaşlı Kadın", "st": "Donmuş Mağaralar'da buz yaratıkları mührü koruyor. Her biri Hrimvald'ın kalbinden bir parça taşıyor.", "en": "Buz parçaları erirken bir yüz belirdi: Hrimvald tahtında seni bekliyor."}, "Kayıp Mücevher": {"act": 4, "who": "Bilge Yaşlı Kadın", "st": "Eski kahramanlar güçlerini mücevherlere hapsetti: Anka, Kara Canavar, Uluyan Çağrı… Bir efsanevi mücevher bul; yolun bundan sonra çok daha karanlık.", "en": "Mücevher avucunda nabız gibi atıyor. Karakter panelinden onu tak."}, "Buz Kralı": {"act": 4, "who": "Kasaba Ozanı", "st": "Hrimvald kardeşini mühre kurban etti, karşılığında sonsuz kış aldı. Buz haçından kaçınmayı öğren, yoksa heykel olursun.", "en": "Buz Kralı çatladı. Dördüncü mühür kapandı. Dördüncü Perde sona erdi."}, "Kırık Diyar": {"act": 5, "who": "Yol Taşı Bekçisi", "st": "Beşinci Perde: Kapının Ötesi. Mühürler arasındaki boşluklar Kırık Diyar'a açılıyor. Her seviye seni Kül Kralı'nın rüyasına yaklaştırır.", "en": "Diyar'ın üçüncü katında bir kapı gördün. Üzerinde alevli bir el izi."}, "Cehennem Kapısı": {"act": 5, "who": "Komutan Darius", "st": "Cehennem Kapısı aralandı. İblisler kervanın kuzeyine sızıyor. Geri püskürt onları.", "en": "Kapı titriyor. Ardında biri gülüyor: Azgarath."}, "Dehşet Lordu": {"act": 5, "who": "Kasaba Ozanı", "st": "Azgarath kurbanlarını birbirine zincirler. Dostunla yakın dur; halkasında en güvenli yer onun yanıdır.", "en": "Dehşet Lordu alevlerine döndü. Beşinci mühür kapandı. Beşinci Perde sona erdi."}, "Usta Demirci": {"act": 6, "who": "Usta Demirci", "st": "Altıncı Perde: Ejderin Mirası. Ejderin pullarını delmek için sıradan çelik yetmez. Bir silahını ya da zırhını +7'ye çıkar.", "en": "Örsten kıvılcımlar yükseldi. Bu çelik ejder ateşine dayanır."}, "Ejder Kuluçkası": {"act": 6, "who": "Bilge Yaşlı Kadın", "st": "Ejder Yuvası'nda yumurtalar çatlıyor. Vorthax'ın soyu çoğalırsa gökyüzü kül olur.", "en": "Kuluçka sustu. Yalnızca büyük kanatların sesi kaldı."}, "Kül Ejderi": {"act": 6, "who": "Kasaba Ozanı", "st": "Vorthax, Kül Kralı'nın bineğiydi. Göğe yükseldiğinde gölgesinden kaç, yere indiğinde nefesinden.", "en": "Ejder yere çakıldı. Altıncı mühür kapandı; geriye tek bir mühür kaldı. Altıncı Perde sona erdi."}, "Antik Miras": {"act": 7, "who": "Usta Demirci", "st": "Yedinci Perde: Kül Kralı. Eski kahramanların antik setleri hâlâ bir yerlerde. Birini bul; son savaşta onların gücüne ihtiyacın olacak.", "en": "Antik zırhın soğuk metali tenine değdiğinde eski bir savaş narası duydun."}, "Kabus Avcısı": {"act": 7, "who": "Komutan Darius", "st": "Kül Kralı kâbuslarıyla dünyayı sınıyor. Kabus zindanlarında üç boss yen ki korku sende kalmasın.", "en": "Kâbuslar artık senden korkuyor."}, "Kül Kralı": {"act": 7, "who": "Komutan Darius", "st": "Altı mühür kapandı. Yedincisi Kül Tahtı'nda, Moragh'ın kendi kalbinde. Ateşin içinden geç ve kralı rüyasından uyandır. Taç alevlendiğinde yanına koş, uzak kalan yanar.", "en": "Kül Kralı Moragh düştü ve kül yağmuru ilk kez dindi. Kervan meydanda şarkı söylüyor: masalın kahramanı sensin. Ama Kırık Diyar'ın derinliklerinde hâlâ bir şey kıpırdıyor…"}, "Diyar Yürüyüşçüsü": {"act": 7, "who": "Yol Taşı Bekçisi", "st": "Yedinci mühür Kırık Diyar'ın derinliklerinde. Onuncu seviyeye in.", "en": "Onuncu seviyede bir taht gördün. Boş. Ama hâlâ sıcak."}, "Efsanelerin Efsanesi": {"act": 7, "who": "Kasaba Ozanı", "st": "Son mühür Diyar'ın yirminci seviyesinde. Orada Kül Kralı'nın rüyası sona erer. Kervan seni bekliyor, kahraman.", "en": "Masal burada biter — ya da yeniden başlar. Kervan adını şarkılarına kattı. Kırık Diyar her zaman daha derine iner."}};
+// ---------- v14 açık dünya (Grim Dawn: keşif, fraksiyonlar, lore notları, seçimli yan görevler; Diablo IV: kamplar → dost karakol) ----------
+export const REGIONS = [
+  { n: 'Yanık Değirmen', pool: ['cultist', 'tribal', 'zombie'], chief: 'tribal', cn: 'Kül Rahibesi Isra', fac: 'tarikat' },
+  { n: 'Kemik Tarlası', pool: ['skelarcher', 'zombie', 'whirl'], chief: 'skelarcher', cn: 'Mezar Bekçisi Oswin', fac: null },
+  { n: 'Leş Çukuru', pool: ['bee', 'spikyblob', 'dino'], chief: 'dino', cn: 'Kuluçka Annesi', fac: null },
+  { n: 'Kurt Sırtı', pool: ['hound', 'monkroose', 'hound'], chief: 'monkroose', cn: 'Sürü Lideri Kara Yele', fac: null },
+  { n: 'Kırık Kale', pool: ['orc', 'orc', 'cultist'], chief: 'orc', cn: 'Haydut Başı Draven', fac: 'tarikat' },
+  { n: 'Kül Tapınağı', pool: ['cultist', 'tribal', 'dino'], chief: 'cultist', cn: 'Tarikat Kâhini Velkar', fac: 'tarikat' },
+];
+export const FACTIONS = {
+  muhafiz: { n: 'Kül Muhafızları', c: '#e0b060', d: 'Son Kervan\'ı koruyan askerler. Dost oldukça can bonusu.', b: { hpPct: 2 } },
+  surgun: { n: 'Sürgünler', c: '#80d0a0', d: 'Kasabadan kovulmuş kaçaklar ve kaçakçılar. Dost oldukça ganimet ve altın bulma.', b: { magicFind: 6, goldFind: 6 } },
+  tarikat: { n: 'Kül Tarikatı', c: '#ff5040', d: 'Kül Kralı\'na tapan tarikat. Nefretleri büyüdükçe Nemesis\'i seni avlamaya yollar.', hostile: 1 },
+};
+export const REP_RANKS = [[-Infinity, 'Nefret'], [-1500, 'Düşman'], [-500, 'Soğuk'], [0, 'Kayıtsız'], [500, 'Dost'], [1500, 'Saygın'], [4000, 'Yüce'], [9000, 'Kahraman']];
+export const repRank = v => { let r = 0; for (let i = 0; i < REP_RANKS.length; i++) if ((v || 0) >= REP_RANKS[i][0]) r = i; return r; }; // 3 = Kayıtsız
+export const CULT_TYPES = ['cultist', 'tribal', 'ninja', 'bonepriest'];
+export const NEMESIS = { type: 'cultist', nm: '☠ Nemesis: Tarikat Celladı Varuun', at: -1500 };
+export const LORE = [
+  { t: 'Değirmencinin Günlüğü', x: 'Üç gündür un yerine kül öğütüyoruz. Taşın altından sıcak bir nefes geliyor. Karım "kapat şu kapağı" diyor ama kapak artık kendiliğinden açılıyor.' },
+  { t: 'Kömürleşmiş Dua', x: 'Ey Kül Kralı, yedi mührün efendisi… Bize ateşten bir taç ver, biz de sana kervanın kalbini verelim. — Tarikat ayin metni, yarısı yanık' },
+  { t: 'Mezarcının Notu', x: 'Gömdüğüm ölüler sabah mezarlarının başında oturuyordu. Kızmadılar. Sadece kuzeye, Kül Tapınağı\'na bakıyorlardı.' },
+  { t: 'Askerin Son Mektubu', x: 'Anne, Kemik Tarlası\'nda nöbetteyiz. Gece iskeletler bir ninni söylüyor. Komutan "kulaklarınızı tıkayın" dedi. Ben tıkayamadım.' },
+  { t: 'Simyacının Defteri', x: 'Çukurdaki böceklerin kanı zehir değil, mühür mürekkebi. Biri onları yetiştiriyor. Kuluçka annesi… bir zamanlar insandı.' },
+  { t: 'Avcının Uyarısı', x: 'Kurt Sırtı\'ndaki kurtların gözleri kor gibi yanıyor. Kül onların kanına karışmış. Kara Yele sürüyü artık güneye, kervana sürüyor.' },
+  { t: 'Kaçağın İtirafı', x: 'Biz Sürgünler hırsızız, evet. Ama tarikata kimseyi satmadık. Muhafızlar bizi kapıdan kovdu; tarikat kapısını açtı. Seçimi biz yapmadık.' },
+  { t: 'Kale Kumandanının Raporu', x: 'Kırık Kale düştü. Draven kapıyı içeriden açtı. Tarikatın altını onu satın aldı, ama Draven kimseye uzun süre sadık kalmaz.' },
+  { t: 'Rahibin Yırtık Sayfası', x: 'Yedi mühür yedi günahı bağlar: açlık, gurur, keder, soğuk, öfke, kibir ve taç. Sonuncusu kralın kendi kalbidir.' },
+  { t: 'Velkar\'ın Vaazı', x: 'Kervan düşecek, kül dinecek, kral uyanacak. Mühürleri kapatan kahraman, farkında olmadan kapıyı açan anahtardır.' },
+  { t: 'Çocuk Çizimi', x: 'Bir kağıda kömürle çizilmiş: büyük bir taç, altında yanan bir kervan ve kılıç tutan küçük bir figür. Altında "babam gelecek" yazıyor.' },
+  { t: 'Eski Kahramanın Yazıtı', x: 'Ben, Moragh\'ın mührünü ilk kapatan değil, sonuncuyu açan oldum. Sen benden sonra gelen: tacı yakma, kalbi kır.' },
+];
+export const SIDEQ = [
+  { id: 'deg', who: 'npc_side0', wn: 'Dul Değirmenci Hanna', r: 0, t: 'Değirmenin Laneti', st: 'Kocam tarikata katıldı ve değirmenimizi ayin yerine çevirdiler. Kampı dağıt… ama onu görürsen öldürme, lütfen.', obj: { k: 'camp' },
+    a: { t: 'Kocasını kurtarıp getir', en: 'Hanna kocasına sarıldı. Muhafızlar ikisini de kasabaya aldı.', rep: { muhafiz: 300, tarikat: -150 }, rw: 'comp' },
+    b: { t: 'Tarikatçıyı infaz et', en: 'Hanna sessizce ağladı ama değirmenin kapağını kendi elleriyle mühürledi.', rep: { muhafiz: 150, tarikat: -400 }, rw: 'item' } },
+  { id: 'kem', who: 'npc_side1', wn: 'Mezarcı Ulric', r: 1, t: 'Huzursuz Ölüler', st: 'Kemik Tarlası\'nda ölüler ninni söylüyor. 30 tanesini yeniden toprağa göm, sonra ne yapacağımıza karar verelim.', obj: { k: 'kill', n: 30 },
+    a: { t: 'Kemikleri kutsal ateşle yak', en: 'Ninni sustu. Muhafızlar sana minnettar.', rep: { muhafiz: 250 }, rw: 'gold' },
+    b: { t: 'Kemikleri Sürgünlere sat', en: 'Sürgünler kemikleri mühür mürekkebi için iyi paraya aldı. Muhafızlar bunu duyunca kaşlarını çattı.', rep: { surgun: 350, muhafiz: -100 }, rw: 'comp' } },
+  { id: 'les', who: 'npc_side2', wn: 'Simyacı Ferid', r: 2, t: 'Kuluçka Annesi', st: 'Çukurdaki yaratıkların annesi bir zamanlar köyümüzün ebesiydi. Kampını temizle; bana bezlerinden getir, belki bir panzehir yaparım.', obj: { k: 'camp' },
+    a: { t: 'Bezleri Ferid\'e ver', en: 'Ferid panzehiri buldu. Köyde veba geriledi.', rep: { muhafiz: 200, surgun: 100 }, rw: 'comp' },
+    b: { t: 'Bezleri kendin sakla (güç)', en: 'Bezlerden damıttığın öz damarlarında yanıyor. Ferid seni bir daha selamlamadı.', rep: { surgun: 150 }, rw: 'lgem' } },
+  { id: 'kur', who: 'npc_side3', wn: 'Avcı Sela', r: 3, t: 'Kara Yele', st: 'Kara Yele sürüsünü kervana sürüyor. 25 kurt ve canavar avla; sürü dağılsın.', obj: { k: 'kill', n: 25 },
+    a: { t: 'Postları Muhafızlara ver', en: 'Muhafızlar kışlık pelerin dikti. Nöbet yerleri artık daha sıcak.', rep: { muhafiz: 250 }, rw: 'item' },
+    b: { t: 'Postları Sürgün pazarında sat', en: 'Sürgünler iyi bir fiyat verdi ve sana gizli yollarını gösterdi.', rep: { surgun: 300 }, rw: 'gold' } },
+  { id: 'kal', who: 'npc_side4', wn: 'Sürgün Kaçakçı Mira', r: 4, t: 'Kırık Kale\'nin Hazinesi', st: 'Draven tarikatın altınıyla kaleyi aldı. Kampını dağıt. Altın bize kalırsa Sürgünler seni unutmaz… ama Muhafızlar da onu istiyor.', obj: { k: 'camp' },
+    a: { t: 'Altını Sürgünlere ver', en: 'Mira sırıttı: "Kapımız sana hep açık." Muhafızlar bundan hoşlanmadı.', rep: { surgun: 500, muhafiz: -200 }, rw: 'gold' },
+    b: { t: 'Altını Muhafızlara teslim et', en: 'Komutan Darius altını kervanın onarımına harcadı. Mira bir daha yüzüne bakmadı.', rep: { muhafiz: 450, surgun: -250 }, rw: 'item' } },
+  { id: 'tap', who: 'npc_side5', wn: 'Pişman Tarikatçı Oren', r: 5, t: 'Kâhinin Sırrı', st: 'Velkar\'ın vaazlarına inandım, sonra kurbanları gördüm. Tapınaktaki kampı dağıt. Sonra beni ya Muhafızlara teslim et ya da Sürgünlerle kaçmama izin ver.', obj: { k: 'camp' },
+    a: { t: 'Oren\'i Muhafızlara teslim et', en: 'Oren mahkemede tarikatın bütün sırlarını anlattı. Tarikat senin adını lanetle anıyor.', rep: { muhafiz: 400, tarikat: -600 }, rw: 'lgem' },
+    b: { t: 'Oren\'i Sürgünlerle kaçır', en: 'Oren karanlıkta kayboldu. Bir hafta sonra Sürgün kampından sana bir hediye geldi.', rep: { surgun: 450, tarikat: -200 }, rw: 'comp' } },
+];
 export const ACTS = ['', 'Küllerin Gölgesi', 'Çürüyen Topraklar', 'Ölülerin Kraliçesi', 'Buzun Sessizliği', 'Kapının Ötesi', 'Ejderin Mirası', 'Kül Kralı'];
 export const OLD_QUESTS = ["Kervanı Koru", "Mahzendeki Koku", "Kasabın Sonu", "Bataklık Vebası", "Mantar Kral", "Kemik Avcısı", "Kemik Kraliçe", "Şeytan Meydanı", "Buzun Kalbi", "Buz Kralı", "Kırık Diyar", "Cehennem Kapısı", "Dehşet Lordu", "Usta Demirci", "Ejder Kuluçkası", "Kül Ejderi", "Antik Miras", "Kabus Avcısı", "Diyar Yürüyüşçüsü", "Efsanelerin Efsanesi"]; // v10.6 öncesi sıra (kayıt göçü)
 export const QUEST_GIVER = 'Komutan Darius';
@@ -744,7 +816,7 @@ export function genBounties(lvl, seed) {
   for (let i = 0; i < 3; i++) { const [zone] = zs[Math.floor(rnd() * zs.length)], n = 40 + Math.floor(rnd() * 5) * 10; out.push({ k: 'kill', zone, n, p: 0, done: 0, got: 0 }); }
   return out;
 }
-export const questReward = (q, lvl) => ({ xp: Math.round(xpFor(lvl) * q.r.xp), gold: Math.round(q.r.gold * (1 + Math.max(0, lvl - q.lvl) * .08)), jw: q.r.jw || {}, set: q.r.set });
+export const questReward = (q, lvl) => ({ xp: Math.round(xpFor(lvl) * q.r.xp * (1 + Math.max(0, q.lvl - lvl) * .3)), /* v14: geride kalan hikâyeyle yetişir */ gold: Math.round(q.r.gold * (1 + Math.max(0, lvl - q.lvl) * .08)), jw: q.r.jw || {}, set: q.r.set });
 export const bountyReward = (b, lvl) => ({ xp: Math.round(xpFor(lvl) * .3), gold: Math.round(b.n * (30 + lvl * 6)), jw: { bless: 1, chaos: 1, ...(b.n >= 70 ? { soul: 1 } : {}) } });
 
 /** Beceri ikonu (game-icons.net, CC BY 3.0, Diablo tarzı çerçeve ve parıltı ile işlendi) */
