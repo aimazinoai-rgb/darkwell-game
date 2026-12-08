@@ -123,3 +123,6 @@
 
 ## v16 (2026-12-09)
 - Ses + VFX araştırması → docs/ARASTIRMA_V14.md "V16 ekleri". Ses kaynakları: flareteam/flare-game, freedoom/freedoom (git sparse clone).
+
+## v17 (2026-12-09)
+- Video ses analizi + Unvanquished res-legacy (canavar ve ortam sesleri), 0 A.D./Wesnoth ambient → docs/ARASTIRMA_V14.md "V17".

@@ -10,7 +10,7 @@ import { setWingDefs } from './assets.js';
 import { setIconEnv } from './icons.js';
 setWingDefs(D.WINGS);
 import { FX } from './fx.js';
-import { Sound } from './audio.js';
+import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
 import { A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, srcNode, WEAPON_VIS, HELM_VIS } from './assets.js';
@@ -191,7 +191,7 @@ class Game {
     $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     $('#zname').textContent = z.name; $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
-    this.sound.weather(false); this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .55 : z.type === 'town' ? .15 : .22);
+    this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
     this.sound.play('portal');
     this.ui.close(); this.ui.hideTip(); this.snapCam = true;
     await Promise.race([Promise.all(this.world.texP || []), new Promise(r => setTimeout(r, 12000))]);
@@ -263,8 +263,8 @@ class Game {
         const sk = D.SKILLS[f.s]; if (E) { E.s.atkNew = true; E.s.sk = f.s; E.s.anim = null; E.s.animDur = f.s === 'whirl' || f.s === 'quake' || f.s === 'meteor' ? .7 : sk.type === 'leap' ? .5 : .45; E.s.atk = 0; E.s.atkDur = sk.type === 'nova' && f.s === 'whirl' ? .45 : sk.type === 'melee' ? .32 : .3; E.s.kind = f.s === 'whirl' ? 'spin' : sk.type === 'melee' ? 'melee' : 'cast'; if (f.id !== this.myId) E.f = f.a; }
         { // v16 ses: atış (c_<element>) katmanlı; yakın dövüşte savurma + element tatlandırıcı (Diablo: atış + isabet iki vuruş)
           const mine = f.id === this.myId, se = this.sndEl(f.el, E?.info?.cls), cs = S.samples && S.samples['c_' + se];
-          if (sk.type === 'melee' || sk.basic && !cs) { if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); if (cs && se !== 'phys') S.play('c_' + se, f.x, f.y, mine ? .45 : .25); }
-          else if (cs) { S.play('c_' + se, f.x, f.y, mine ? 1 : .55); if (['nova', 'ground', 'leap', 'summon', 'buff'].includes(sk.type) && sk.snd) S.play(sk.snd, f.x, f.y, mine ? .55 : .3); }
+          if (sk.basic && mine && performance.now() - (this._bcT || 0) < 140) { } /* temel saldırı seri: her atışta ses yok */ else if (sk.type === 'melee' || sk.basic && !cs) { if (sk.basic) this._bcT = performance.now(); if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); if (cs && se !== 'phys') S.play('c_' + se, f.x, f.y, mine ? .45 : .25); }
+          else if (cs) { if (sk.basic) this._bcT = performance.now(); S.play('c_' + se, f.x, f.y, (mine ? 1 : .55) * (sk.basic ? .5 : 1)); if (['nova', 'ground', 'leap', 'summon', 'buff'].includes(sk.type) && sk.snd) S.play(sk.snd, f.x, f.y, mine ? .55 : .3); }
           else if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); }
         fx.skillCast(f.s, sk, f); if (sk.type === 'dash' || sk.type === 'leap') fx.dust(f.x, f.y, 1, 8);
         break;
@@ -360,7 +360,7 @@ class Game {
       if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }); break; } }
   }
   // ses ailesi (Grim Dawn gibi her canavar türünün kendi sesi)
-  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; if (['bee', 'spikyblob'].includes(t)) return 'bug'; if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking', 'raidboss', 'dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
+  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; const UV = { spikyblob: 'unv0', bee: 'unv1', dino: 'unv2', dragonling: 'unv3', monkroose: 'unv4', ashdragon: 'unv4', raidboss: 'unv4' }[t]; if (UV) return UV; /* v17: modelin kendi sesi (Unvanquished) */ if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking', 'raidboss', 'dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
   voice(E, kind, vol, fb) { const k = 'v_' + this.voiceFam(E) + '_' + kind; this.sound.play(this.sound.samples && this.sound.samples[k] ? k : fb, E.x, E.y, vol * (E.info.def?.boss ? 1.4 : 1)); }
   sndEl(el, cls) { cls ||= this.cls; return !el ? 'phys' : el === 'phys' && (cls === 'crusader' || cls === 'monk') ? 'holy' : el; } // haçlı/keşiş fiziksel = kutsal tını
   matKind(E) { const t = E.info.type, m = E.info.def?.model; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (m === 'skeleton' || m === 'queen' || t === 'golem') return 'bone'; if (['imp', 'dragonling', 'ashdragon'].includes(t)) return 'fire'; return 'flesh'; }
@@ -598,7 +598,7 @@ class Game {
     this.sound.lx = this.pos.x; this.sound.ly = this.pos.y;
     // savaş yoğunluğu (müzik)
     let n = 0, boss = false; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) { n++; if (e.info.elite === 3) boss = true; }
-    this.combat += ((boss ? 1 : Math.min(1, n / 6)) - this.combat) * Math.min(1, dt * .8); this.sound.combat = this.combat;
+    this.combat += ((boss ? 1 : Math.min(1, n / 6)) - this.combat) * Math.min(1, dt * .8); this.sound.combat = this.combat; if ((this._dkT = (this._dkT || 0) + dt) > .5) { this._dkT = 0; this.sound.duck(this.combat); }
     const c1 = performance.now(); this.renderer.info.reset(); if (this.grade) this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
     const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
     if (t - (this._mmT || 0) > 120) { this._mmT = t; this.drawMini(); }

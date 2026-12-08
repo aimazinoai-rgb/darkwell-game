@@ -1,7 +1,10 @@
 // Prosedürel ses motoru + kullanıcı ses paketi (sounds/ klasörü) desteği
 // v13: 0 A.D. orkestra parçaları eklendi (CC-BY-SA 3.0, Omri Lahav vd.)
 const MUSIC = { town: ['town_1', 'town_2', 'town_3', 'town_4', 'town_5', 'town_6', 'town_7'], wild: ['wild_1', 'wild_2', 'wild_3', 'wild_4', 'wild_5', 'wild_6', 'wild_7'], dungeon: ['dungeon_1', 'dungeon_2', 'dungeon_3', 'dungeon_4', 'dungeon_5'], hell: ['hell_1', 'hell_2', 'hell_3', 'hell_4', 'hell_5'], boss: ['boss_1', 'boss_2', 'boss_3', 'boss_4', 'boss_5', 'boss_6', 'boss_7'] };
-const AMB = { town: 'amb_town', wild: 'amb_wild', dungeon: 'amb_dungeon', hell: 'amb_hell' };
+const AMB = { town: 'amb_town2', wild: 'amb_ash', dungeon: 'amb_crypt', hell: 'amb_lava' };
+// v17: bölge temasına göre ortam sesi (atmosfer): 0 mahzen, 1 katakomb, 2 cehennem, 3 buz, 4 bataklık, 5 ejder yuvası
+export const AMB_THEME = { 0: 'amb_crypt', 1: 'amb_crypt', 2: 'amb_lava', 3: 'amb_ice', 4: 'amb_swamp', 5: 'amb_lava' };
+const DRY = /^(i_|c_|hit|swing|step|v_|crit|metal|bash|pickup|drop|gold|ui|potpick)/; // sık sesler yankısız (yankı kuyrukları üst üste binip uğultu yapıyordu)
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
   constructor() { this.ctx = null; this.samples = {}; this.vol = { master: .8, music: .5, sfx: .9 }; this.lx = 0; this.ly = 0; this.combat = 0; this.music = null; this.stepT = 0; }
@@ -9,13 +12,16 @@ export class Sound {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.master = C.createGain(); this.master.gain.value = this.vol.master;
-    const comp = C.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    const comp = C.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 3; comp.attack.value = .004; comp.release.value = .2;
     this.master.connect(comp).connect(C.destination);
-    this.sfx = C.createGain(); this.sfx.gain.value = this.vol.sfx; this.sfx.connect(this.master);
+    // v17 efekt kanalı eşitleme: 80 Hz altı kesilir, 300 Hz çamuru -4 dB, netlik (3,5 kHz) +2 dB
+    const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; const mud = C.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 300; mud.Q.value = 1; mud.gain.value = -4;
+    const pres = C.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3500; pres.Q.value = .8; pres.gain.value = 2;
+    this.sfx = C.createGain(); this.sfx.gain.value = this.vol.sfx; this.sfx.connect(hp).connect(mud).connect(pres).connect(this.master);
     this.mus = C.createGain(); this.mus.gain.value = this.vol.music; this.mus.connect(this.master);
-    this.rev = C.createConvolver(); this.rev.buffer = this.ir(2.8, 2.2); this.revG = C.createGain(); this.revG.gain.value = .25;
+    this.rev = C.createConvolver(); this.rev.buffer = this.ir(1.3, 2.8); this.revG = C.createGain(); this.revG.gain.value = .12;
     this.rev.connect(this.revG).connect(this.master);
-    this.musRev = C.createConvolver(); this.musRev.buffer = this.ir(5, 1.6); const mr = C.createGain(); mr.gain.value = .55; this.musRev.connect(mr).connect(this.mus);
+    this.musRev = C.createConvolver(); this.musRev.buffer = this.ir(5, 1.6); const mr = C.createGain(); mr.gain.value = .18; this.musRev.connect(mr).connect(this.mus);
     this.noise = this.noiseBuf(false); this.brown = this.noiseBuf(true);
     this.loadSamples();
     setInterval(() => this.schedule(), 100);
@@ -48,10 +54,11 @@ export class Sound {
   }
   setReverb(v) { if (this.revG) this.revG.gain.setTargetAtTime(v, this.ctx.currentTime, .5); }
   // ---------- düşük seviye yardımcılar ----------
-  out(x, y, vol = 1) {
+  duck(c) { if (!this.ctx) return; this.mus.gain.setTargetAtTime(this.vol.music * (1 - .45 * Math.min(1, c)), this.ctx.currentTime, .6); } // savaşta müzik kısılır
+  out(x, y, vol = 1, dry = false) {
     const C = this.ctx, g = C.createGain(); let v = vol;
-    if (x !== undefined) { const d = Math.hypot(x - this.lx, y - this.ly); v *= Math.max(0, 1 - d / 34) ** 1.5; if (v < .01) return null; const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (x - this.lx) / 18)); g.connect(p).connect(this.sfx); p.connect(this.rev); }
-    else { g.connect(this.sfx); g.connect(this.rev); }
+    if (x !== undefined) { const d = Math.hypot(x - this.lx, y - this.ly); v *= Math.max(0, 1 - d / 34) ** 1.5; if (v < .01) return null; const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (x - this.lx) / 18)); g.connect(p).connect(this.sfx); if (!dry) p.connect(this.rev); }
+    else { g.connect(this.sfx); if (!dry) g.connect(this.rev); }
     g.gain.value = v; return g;
   }
   ns(dest, t, dur, type = 'bandpass', f0 = 1000, f1 = f0, q = 1, peak = 1, a = .005, brown = false) {
@@ -83,11 +90,11 @@ export class Sound {
   }
   pluck(dest, t, freq, vol = .3) { const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(freq); const g = this.ctx.createGain(); g.gain.value = vol; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500; s.connect(f).connect(g).connect(dest); s.start(t); }
   sample(name, x, y, vol = 1) {
-    const arr = this.samples[name]; if (!arr) return false; const g = this.out(x, y, vol); if (!g) return true;
+    const arr = this.samples[name]; if (!arr) return false; if ((this._sN || 0) >= 14 && vol < .7) return true; /* aynı anda en çok 14 efekt: kalabalıkta duvar gibi ses olmasın */ const g = this.out(x, y, vol, DRY.test(name)); if (!g) return true;
     // aynı anda en çok 6 canavar sesi / aynı ses 60 ms içinde tekrar etmez (kalabalıkta kulak tırmalamasın)
     const now = this.ctx.currentTime, voice = name[0] === 'v' && name[1] === '_'; this._last ||= {}; if (now - (this._last[name] || 0) < .06) { g.disconnect(); return true; } this._last[name] = now;
     if (voice && (this._vN || 0) >= 6) { g.disconnect(); return true; }
-    const s = this.ctx.createBufferSource(); s.buffer = arr[(Math.random() * arr.length) | 0]; s.playbackRate.value = .94 + Math.random() * .12; s.connect(g); if (voice) { this._vN = (this._vN || 0) + 1; s.onended = () => this._vN--; } s.start(); return true;
+    const s = this.ctx.createBufferSource(); s.buffer = arr[(Math.random() * arr.length) | 0]; s.playbackRate.value = .94 + Math.random() * .12; s.connect(g); this._sN = (this._sN || 0) + 1; s.addEventListener('ended', () => { this._sN--; g.disconnect(); }); if (voice) { this._vN = (this._vN || 0) + 1; s.onended = () => this._vN--; } s.start(); return true;
   }
   // ---------- efektler ----------
   play(name, x, y, vol = 1) {
@@ -149,7 +156,7 @@ export class Sound {
       case 'death': this.os(g, t, 2.5, 'sawtooth', 110, 55, .15, .2); this.os(g, t, 2.5, 'sawtooth', 116, 52, .15, .2); this.ring(g, t, 98, 3, .3); break;
     }
   }
-  step(x, y) { const now = performance.now(); if (now - this.stepT < 330) return; this.stepT = now; this.play('step', x, y, .6); }
+  step(x, y) { const now = performance.now(); if (now - this.stepT < 330) return; this.stepT = now; this.play('step', x, y, .28); }
   // ---------- müzik ----------
   // gerçek müzik: <audio> ile akış (telefonda bellek şişmesin), parçalar arası geçiş + ortam sesi katmanı
   streamMusic(kind) {
@@ -162,7 +169,7 @@ export class Sound {
       M.tr.a.onended = () => { const o = M.tr; setTimeout(() => o.g.disconnect(), 100); setTimeout(play, 2500 + Math.random() * 6000); };
       M.tr.a.onerror = () => { if (this.music === M) { this.noStream = true; this.music = null; this.startMusic(kind, true); } }; };
     play();
-    const ak = kind === 'boss' ? this.amb?.k : AMB[kind]; if (this.amb?.k !== ak) { fade(this.amb?.o); this.amb = ak ? { k: ak, o: mk('assets/music/' + ak + '.ogg', ak === 'amb_town' ? .35 : .55, true) } : null; if (this.amb) this.amb.o.g.connect(this.sfx); }
+    const ak = kind === 'boss' ? this.amb?.k : (this.ambKey || AMB[kind]); if (this.amb?.k !== ak) { fade(this.amb?.o); this.amb = ak ? { k: ak, o: mk('assets/music/' + ak + '.ogg', .9, true) } : null; if (this.amb) this.amb.o.g.connect(this.sfx); }
     return true;
   }
   weather(on) { if (!this.ctx) return; const C = this.ctx;
