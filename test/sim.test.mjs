@@ -516,7 +516,7 @@ test('v14 element kombosu: farklı element izi patlatır; Nekromant cesetleri t�
   assert.ok((p.combos || 0) >= 1, 'ölüm + buz kombosu (Mezar Ayazı)');
   // ceset: öldürülen canavar ceset bırakır, Ceset Patlaması onu tüketir
   m.hp = 1; m.mhp = 100; z.corpses = []; p.lockT = 0; p.cds = {}; send({ t: 'cast', s: 1, x: m.x, y: m.y }); for (let i = 0; i < 10; i++) w.sim.tick(.05);
-  assert.ok(!m.alive && z.corpses.length === 1, 'ceset kaldı');
+  assert.ok(!m.alive && (m.gib || z.corpses.length === 1), 'ceset kaldı (parçalanmadıysa)'); z.corpses = [{ x: m.x, y: m.y, t: 20 }];
   p.lockT = 0; p.cds = {}; send({ t: 'cast', s: 1, x: m.x, y: m.y }); assert.equal(z.corpses.length, 0, 'ceset tüketildi');
   // itişme
   const a = w.sim._dbg.spawnMon(z, 'zombie', p.x + 10, p.y, 5), b = w.sim._dbg.spawnMon(z, 'zombie', p.x + 10.05, p.y, 5); a.stunT = b.stunT = 9;

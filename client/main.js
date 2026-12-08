@@ -33,7 +33,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 
 class Game {
   constructor() {
-    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, master: .8, music: .45, sfx: .9, zoom: .35 }, lsGet('kul_set', {}));
+    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, zoom: .35 }, lsGet('kul_set', {}));
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' });
     // gölgelendirici derleme hatası: günlüğe yaz, özel duvar dokusunu kapatıp standart malzemeye dön (duvarlar görünmez kalmasın)
     R.debug.onShaderError = (gl, prog, vs, fs) => { const info = (gl.getShaderInfoLog(fs) || '') + (gl.getShaderInfoLog(vs) || '') + (gl.getProgramInfoLog(prog) || ''); this.log && this.log('HATA', 'Gölgelendirici: ' + info.slice(0, 300)); World.triFail = true; this.world && this.world.triRevert && this.world.triRevert(); };
@@ -104,7 +104,7 @@ class Game {
     }).catch(() => setTimeout(poll, 2000));
     setTimeout(poll, 1500);
   }
-  log(type, text) { const d = new Date(); this.logs.push(`${d.toLocaleDateString('tr-TR')} ${d.toLocaleTimeString('tr-TR')}  [${type}] ${text}`); if (this.logs.length > 4000) this.logs.shift(); }
+  log(type, text) { if ((type === 'TAKILMA' || type === 'FPS') && this.ws?.readyState === 1) { const n = performance.now(); if (type === 'FPS' || n - (this._clT || 0) > 15000) { this._clT = n; this.send({ t: 'clog', s: `[${type}] ${text}`.slice(0, 400) }); } } const d = new Date(); this.logs.push(`${d.toLocaleDateString('tr-TR')} ${d.toLocaleTimeString('tr-TR')}  [${type}] ${text}`); if (this.logs.length > 4000) this.logs.shift(); }
   saveText(name, text) {
     if (window.KD && KD.saveText) { const r = KD.saveText(name, text); this.ui.msg(r ? 'Kaydedildi: ' + r : 'Kaydedilemedi', r ? '#8f8' : '#f88'); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -268,8 +268,8 @@ class Game {
         if (performance.now() - (E.hitS || 0) > 90) { E.hitS = performance.now(); S.play(sk ? 'hitbone' : 'hit', E.x, E.y, .55); } } break;
       case 'dmg': {
         if (!this.settings.nums && !f.p) break;
-        if (f.p) { if (f.p === this.myId) { this.addNum(f.x, f.y, f.v, '#ff4040', 16); if (performance.now() - (this._hu || 0) > 400) { this._hu = performance.now(); S.play('hurt', f.x, f.y, .7); } const me = this.ents.get(this.myId); if (me) me.s.flash = .1; } break; }
-        const mine = f.o === this.myId; if (mine && f.c) { this.hitStop(.045); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .18); if (performance.now() - (this._crS || 0) > 120) { this._crS = performance.now(); S.play('crit', f.x, f.y, .55); } } if (!mine && Math.random() < .5) break;
+        if (f.p) { if (f.p === this.myId) { this.addNum(f.x, f.y, f.v, '#ff4040', 16); if (performance.now() - (this._hu || 0) > 400) { this._hu = performance.now(); S.play('hurt', f.x, f.y, .7); if (TOUCH && this.settings.vib && navigator.vibrate) navigator.vibrate(40); } const me = this.ents.get(this.myId); if (me) me.s.flash = .1; } break; }
+        const mine = f.o === this.myId; if (mine && f.c) { this.hitStop(.045); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .18); if (performance.now() - (this._crS || 0) > 120) { this._crS = performance.now(); S.play('crit', f.x, f.y, .55); if (TOUCH && this.settings.vib && navigator.vibrate) navigator.vibrate(12); } } if (!mine && Math.random() < .5) break;
         this.addNum(f.x, f.y, f.bl ? 'BLOK' : f.im ? 'BAĞIŞIK' : f.v, f.bl ? '#cfd8e0' : f.im ? '#8af' : f.d ? '#7f5' : f.c ? '#ffcc22' : mine ? '#fff' : '#999', f.c ? 24 : mine ? 16 : 12, f.c);
         break;
       }
@@ -313,7 +313,7 @@ class Game {
       for (const t of types) { if (!D.MONSTERS[t]) continue; for (const el of [0, 1]) { const k = t + el; if (this.warmed.has(k)) continue; this.warmed.add(k); const m = this.mkMonster(t, D.MONSTERS[t], el, true); m.position.set(this.pos.x, 0, this.pos.y); warm.add(m); } }
       if (this.inv && !this.ents.get(this.myId)) { const pm = this.mkPlayer(this.cls, this.race, this.myLook()); pm.position.set(this.pos.x, 0, this.pos.y); warm.add(pm); }
       // diğer oyuncular (kadın/erkek kahraman, farklı saç) girince derleme takılmasın: her iki cinsiyeti de önceden hazırla
-      if (!this.warmed.has('heroes') && A.ok) { this.warmed.add('heroes'); for (const g of [0, 1]) { const L = { ...D.LOOK_DEF, g, y: 2 }; const pm = this.mkPlayer(['barb', 'sorc', 'hunter', 'plague'][g * 2], g ? 'elf' : 'orc', D.lookStr({}, L)); pm.position.set(this.pos.x + 1 + g, 0, this.pos.y); warm.add(pm); } }
+      if (!this.warmed.has('heroes') && A.ok) { this.warmed.add('heroes'); for (const g of [0, 1]) { const L = { ...D.LOOK_DEF, g, y: 2 }; const pm = this.mkPlayer(['barb', 'sorc', 'hunter', 'plague'][g * 2], g ? 'elf' : 'orc', D.lookStr({}, L)); pm.position.set(this.pos.x + 1 + g, 0, this.pos.y); warm.add(pm); } for (const c of ['necro', 'crusader']) { const pm = this.mkPlayer(c, 'human', ''); pm.position.set(this.pos.x - 1, 0, this.pos.y); warm.add(pm); } /* v14.1 sınıf imzası malzemeleri (dönen nesne, hale) */ }
       if (!this.warmed.has('forge')) { this.warmed.add('forge'); D.BASES.weapon.forEach((b, i) => { for (const v of [3, 35]) { const fw = forgeWeapon(b, v, v > 8 ? 3 : 0); fw.position.set(this.pos.x + i * .3, 0, this.pos.y); warm.add(fw); } }); }
       // efekt malzemeleri (parçacık, iz, sütun, buz, yıldırım)
       const F = this.fx, x = this.pos.x, y = this.pos.y; F.slash(x, y, 0, 2, 2, 0xffffff, { dur: .01 }); F.pillar(x, y, .5, 1, 0xffffff, .01); F.iceSpikes(x, y, 1, 2); F.ring(x, y, 1, 0xffffff, .01); F.decal(x, y, .5, 10, { dur: .01 }); F.emit(x, 1, y, { n: 2, f: 2, blend: 'alpha', life: .01 }); F.emit(x, 1, y, { n: 2, life: .01 });
@@ -546,7 +546,9 @@ class Game {
   perfTick(f) {
     const P = this.perf, target = 45; P.n++; P.sum += f; P.min = Math.min(P.min, f); P.t += .5;
     // v14 dinamik çözünürlük: FPS düşünce yalnız çizim çözünürlüğü kısılır (görünüm aynı kalır), toparlanınca geri açılır
-    P.dt = (P.dt || 0) + .5; if (P.dt >= 2) { const old = this.dyn || 1; if (f < target - 5) this.dyn = Math.max(.55, old - .1); else if (f > 57) this.dyn = Math.min(1, old + .05); if (this.dyn !== old) { P.dt = 0; this.applyRes(); } }
+    // v14.1: her değişim çizim hedeflerini yeniden kurar (kendisi takılma yapar) → yalnız uzun süreli düşüşte kıs (en az 10 sn arayla), 30 sn akıcıysa geri aç
+    P.dt = (P.dt || 0) + .5; P.lo = f < target - 7 ? (P.lo || 0) + .5 : 0; P.hi = f > 58 ? (P.hi || 0) + .5 : 0;
+    if (P.dt >= 10 && (P.lo >= 4 || (P.hi >= 30 && (this.dyn || 1) < 1))) { const old = this.dyn || 1; this.dyn = P.lo >= 4 ? Math.max(.7, old - .1) : Math.min(1, old + .1); P.dt = 0; P.lo = P.hi = 0; if (this.dyn !== old) this.applyRes(); }
     if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${this.renderer.getPixelRatio().toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
   applyRes() { const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
@@ -565,6 +567,10 @@ class Game {
     // vuruş donması (hit-stop): kritik/öldürmede an kısa durur — Grim Dawn hissi
     let vdt = dt; if (this.hs > 0) { this.hs -= rdt; vdt = dt * (this.hsK || .08); }
     this.updateEnts(vdt);
+    // v14.1 otomatik toplama (Diablo Immortal): filtreyi geçen eşyalar yakındaysa kendiliğinden alınır
+    if (this.settings.ap && this.inv && this.inv.inv.length < D.BAG && performance.now() - (this._apT || 0) > 300) { this._apT = performance.now(); const lf = this.settings.lf || 0;
+      for (const o of this.drops.values()) { const d = o.d; if (d.kind !== 'item' && d.kind !== 'lgem' && d.kind !== 'comp' && d.kind !== 'jewel') continue; const r = d.kind === 'item' ? (d.item.set || d.item.exc ? 5 : d.item.rarity || 0) : 3;
+        if (r >= Math.max(1, lf) && Math.hypot(d.x - this.pos.x, d.y - this.pos.y) < 3.5) { this.send({ t: 'pick', id: d.id }); break; } } }
     for (const o of this.drops.values()) { const u = o.mesh.userData; u.t += dt; if (u.t < .4) o.mesh.position.y = Math.sin(u.t / .4 * Math.PI) * 1.2; else o.mesh.position.y = 0; if (u.gem) { u.gem.rotation.y += dt * 2; u.gem.position.y = (o.d.kind === 'orb' ? .5 : .3) + Math.sin(t * .004) * .08; } }
     this.world.update(dt, this.pos.x, this.pos.y, this.fx); this.npcBrain(dt);
     this.fx.update(vdt);
@@ -673,6 +679,14 @@ class Game {
     else animate(e.mesh, e.s, dt);
   }
   // ---------- 2D katman ----------
+  goal() { // aktif yan görev hedefi > hazır görev NPC'si > en yakın keşfedilmemiş bölge
+    const w = this.inv.wx, P = Object.values(this.world.props || {}).map(o => o.p), cx = this.world.w * D.TILE / 2, cy = this.world.h * D.TILE / 2;
+    const reg = (x, y) => Math.hypot(x - cx, y - cy) < 14 * D.TILE ? -1 : Math.floor(((Math.atan2(y - cy, x - cx) + 6.2832) % 6.2832) / (6.2832 / D.REGIONS.length));
+    for (const q of D.SIDEQ) { const st = (w.side || {})[q.id]; if (!st || st.s === 3) continue; const npc = P.find(p => p.sq === D.SIDEQ.indexOf(q));
+      if (st.s === 2 && npc) return { x: npc.x, y: npc.y, t: '❗ ' + q.wn }; if (q.obj.k === 'camp') { const cf = P.find(p => p.k === 'campfire' && reg(p.x, p.y) === q.r); if (cf) return { x: cf.x, y: cf.y, t: '⚑ ' + q.t }; } }
+    let best = null, bd = 1e9; for (const p of P) { if (p.k !== 'waypoint' || p.rg == null || (w.disc || [])[p.rg]) continue; const d = Math.hypot(p.x - this.pos.x, p.y - this.pos.y); if (d < bd) { bd = d; best = { x: p.x, y: p.y, t: '🗺 ' + D.REGIONS[p.rg].n }; } }
+    return best;
+  }
   proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, ok: v.z < 1 }; }
   drawOverlay(dt) {
     const c = this.ctx, W = innerWidth, H = innerHeight; c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -696,10 +710,10 @@ class Game {
     for (const l of this.world.labels) { const p = this.proj(l.x, l.y, l.z); if (!p.ok || Math.hypot(l.x - this.pos.x, l.z - this.pos.y) > 22) continue; c.strokeStyle = '#000'; c.lineWidth = 3; c.fillStyle = l.color; c.strokeText(l.text, p.x, p.y); c.fillText(l.text, p.x, p.y); }
     // eşya etiketleri
     this.labelRects = []; c.font = '12px Georgia';
-    const placed = [], rk = o => o.d.kind === 'item' ? (o.d.item.set || o.d.item.exc ? 5 : o.d.item.rarity || 0) : 3;
+    const placed = [], rk = o => o.d.kind === 'item' ? (o.d.item.set || o.d.item.exc ? 5 : o.d.item.rarity || 0) : 3, lf = this.settings.lf || 0; // v14.1 ganimet filtresi (Last Epoch)
     // v14: kalabalıkta ekranı kaplamasın — en değerli/en yakın 14 etiket; sıradan/büyülü eşya yalnız yakındaysa
     const LBL = [...this.drops.values()].filter(o => (o.d.kind === 'item' || o.d.kind === 'jewel' || o.d.kind === 'comp' || o.d.kind === 'lgem') && (rk(o) >= 2 || Math.hypot(o.d.x - this.pos.x, o.d.y - this.pos.y) < 7))
-      .sort((a, b) => rk(b) - rk(a) || Math.hypot(a.d.x - this.pos.x, a.d.y - this.pos.y) - Math.hypot(b.d.x - this.pos.x, b.d.y - this.pos.y)).slice(0, TOUCH ? 10 : 16);
+      .filter(o => rk(o) >= lf).sort((a, b) => rk(b) - rk(a) || Math.hypot(a.d.x - this.pos.x, a.d.y - this.pos.y) - Math.hypot(b.d.x - this.pos.x, b.d.y - this.pos.y)).slice(0, TOUCH ? 10 : 16);
     for (const o of LBL) {
       const p = this.proj(o.d.x, .8, o.d.y); if (!p.ok || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
       const isG = o.d.kind === 'lgem', isC = o.d.kind === 'comp', isJ = o.d.kind === 'jewel' || isC || isG, col = isG ? D.LGEMS[o.d.g].c : isC ? D.COMPS[o.d.c].c : isJ ? D.JEWELS[o.d.j].c : o.d.item.set ? D.SET_COLOR : o.d.item.exc ? D.EXC_COLOR : D.RARITY[o.d.item.rarity].color, rar = isJ ? 3 : o.d.item.exc ? 3 : o.d.item.rarity;
@@ -722,6 +736,11 @@ class Game {
       c.beginPath(); c.roundRect(p.x - tw / 2, p.y - th, tw, th, 7); c.moveTo(p.x - 5, p.y); c.lineTo(p.x, p.y + 7); c.lineTo(p.x + 5, p.y); c.fill(); c.stroke();
       c.fillStyle = b.boss ? '#ffd0a0' : '#f0e2c8'; c.fillText(b.text, p.x, p.y - th / 2 + 1); c.globalAlpha = 1;
     }
+    // v14.1 hedef oku (Diablo IV: özgürlük + "nereye gideyim" yönlendirmesi): aktif yan görev / keşfedilmemiş bölge
+    if (this.zone?.type === 'wilds' && this.inv?.wx) { const G = this.goal(); if (G) { const p = this.proj(G.x, 1.5, G.y), W = innerWidth, H = innerHeight, m = 46, on = p.ok && p.x > m && p.x < W - m && p.y > m && p.y < H - 150, d = Math.round(Math.hypot(G.x - this.pos.x, G.y - this.pos.y));
+      if (d > 6) { c.save(); let x = p.x, y = p.y, a; if (!on) { const cx = W / 2, cy = H / 2; let dx = p.ok ? p.x - cx : cx - p.x, dy = p.ok ? p.y - cy : cy - p.y; a = Math.atan2(dy, dx); const k = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-3), (H / 2 - m - 60) / Math.abs(Math.sin(a) || 1e-3)); x = cx + Math.cos(a) * k; y = cy + Math.sin(a) * k; }
+        c.globalAlpha = .9; c.fillStyle = '#ffd060'; c.strokeStyle = '#000'; c.lineWidth = 3; c.translate(x, y); if (!on) { c.rotate(a); c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.stroke(); c.fill(); c.rotate(-a); } else { c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -14); c.lineTo(9, -14); c.closePath(); c.stroke(); c.fill(); }
+        c.font = 'bold 12px Georgia'; c.textAlign = 'center'; c.strokeText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.fillText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.restore(); } } }
     // hasar sayıları
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const n = this.nums[i]; n.t += dt; if (n.t > 1) { this.nums.splice(i, 1); continue; }

@@ -1,0 +1,66 @@
+# V14 araştırması — ARPG oyuncu beklentileri ve Baba Masalları karşılaştırması (2026-12-08)
+
+Kaynaklar sonda. Her beklenti için: kaynak ne diyor → oyunda durum (✅ var, 🟡 kısmen, ❌ yok) → V14/V14.1'de yapılan.
+
+## 1. Savaş hissi (en sık geçen sütun)
+- Kaynak: vuruş hissi; "isabet duraklaması (hit stop), ses uyumu ve kamera" birlikte tasarlanmalı (arXiv 2208.06155); ekran sarsıntısı kısa ve yönlü olmalı, sürekli sarsıntı yorar; tepki, saldırının yönüne ve hedefin boyutuna uymalı; ayar sunulmalı.
+- Oyunda: ✅ kritikte duraklama + sarsıntı + flaş; ✅ ceset savrulması/parçalanma; ✅ sarsıntı ayarı.
+- V14: ✅ canavarlar ağırlığa göre itişir (büyük olan az itilir); ✅ animasyon hızı adım boyuna bağlı (kayma yok); ✅ kombo anında kısa duraklama + şok dalgası; V14.1: ✅ telefonda titreşim (ayarlı).
+
+## 2. Build çeşitliliği / beceriler
+- Kaynak: D3 rünleri sevildi (bir becerinin ~5 biçimi, rün elementi değiştirir); D4'ün "iki sıkıcı seçenek" ağacı eleştirildi; tek baskın build olmamalı; Diablo Immortal'da beceri kombosu (Scorch + Arcane Wind = Firestorm).
+- Oyunda: 🟡 her beceride 2 güçlendirme; ✅ beceri değiştiren efsaneviler.
+- V14: ✅ 21 element kombosu (parti içi de); ✅ Nekromant ceset ustalığı. V14.1: ✅ her saldırı becerisine 2 **element rünü** (3. ve 4. güçlendirme; elementi ve rengi değiştirir → kombo kurar).
+
+## 3. Ganimet: az ama anlamlı, filtre
+- Kaynak: "her normal canavardan ganimet patlaması iyi değil"; Last Epoch'un "gizli sosu" ganimet filtresi; Diablo Immortal'da kaliteye göre otomatik toplama önerisi (Oyungezer).
+- Oyunda: ✅ otomatik satış; 🟡 etiket kalabalığı (videolar).
+- V14: ✅ etiket sınırı (değerli + yakın). V14.1: ✅ **ganimet filtresi** (Hepsi / Büyülü+ / Nadir+ / Efsanevi+) ve **otomatik toplama** (filtreyi geçenler, ayarlı).
+
+## 4. Açık dünya ve yönlendirme
+- Kaynak: D4 geliştiricisi — oyuncular hem özgürlük hem "nereye gideceğim" yönlendirmesi istiyor; kamplar temizlenince dost karakola dönüşür; dünyada sürü kesmekten fazlası olmalı. Grim Dawn: fraksiyonlar (birine yardım diğerini düşman eder), Nemesis, lore notları, seçim-sonuç yan görevleri.
+- V14: ✅ 6 bölge + keşif + bölge kapıları; ✅ kamp → karakol; ✅ 3 fraksiyon + itibar bonusları + Nemesis; ✅ 12 lore notu; ✅ 6 seçimli yan görev. V14.1: ✅ **hedef oku** (aktif görev / teslim NPC'si / keşfedilmemiş bölge); ✅ kapalı kalan bölgeye yol açılır.
+
+## 5. Hikâye
+- Kaynak (Oyungezer): Immortal'ın karanlık, trajik tonu iyi; **hikâye ortasında "5 seviye kas gel" en kötü tasarım**; tekrar eden "git-yok et" görevleri eleştirildi (TechRadar/Tom's Guide).
+- V14: ✅ Normal kademede seviye kapısı yok (zindan oyuncunun en fazla 2 üstü), geride kalan hikâye XP'siyle yetişir; ✅ seçimli yan görevler "git-öldür" tekdüzeliğini kırar.
+
+## 6. Düşman çeşitliliği
+- Kaynak: D4 S11 — elitler daha seyrek ama daha zor, yardakçıları elitin özelliğini taşır; aile bazlı özellik havuzu; her düşman oyuncunun bir seçeneğini zorlamalı; ayırt edilebilir davranış.
+- V14: ✅ fantastik canavar modelleri (Unvanquished). V14.1: ✅ elit yardakçıları bir özelliği taşır. ❌ aile bazlı özellik havuzu (sonraki iş).
+
+## 7. Oyun sonu
+- Kaynak: Last Epoch/D4 — oyun sonunun **hedefi** olmalı; tekrar eden içerikte çeşitlilik; zindan/boss ganimet amacı; PoE haritaları, D3 Greater Rift.
+- Oyunda: ✅ Kırık Diyar (sonsuz seviye, 10 dk), ✅ kabus kademeleri, ✅ Şeytan Meydanı (MU), ✅ günlük av görevleri, ✅ dünya bossu olayı. ❌ haftalık büyük boss (Helliquary benzeri) — sonraki iş.
+
+## 8. Ortak oyun (aile LAN)
+- Kaynak: PoE2/Remnant — paylaşılan ganimet; oyuncu sayısıyla ölçek; yeniden canlandırma.
+- Oyunda: ✅ herkese ayrı ganimet; ✅ parti XP paylaşımı (+%20/kişi); ✅ partiye özel zindan örneği; ✅ oyuncu sayısıyla can ölçeği (+%45/kişi). V14: ✅ partide çapraz element kombosu.
+
+## 9. Mobil kullanım
+- Kaynak: Apple HIG — sanal düğmeler güvenli alanda ve kolay erişilir olmalı; düğmeler çok küçültülmemeli; dokunsal geri bildirim yoksa basıldığı anlaşılmaz (Gamedeveloper).
+- V14.1: ✅ iksir düğmesi ULT göstergesinin altında kalıyordu (Emre Bey'in ekran görüntüsü) → ayrıldı; ✅ titreşim.
+
+## 10. Performans ve kararlılık (Grim Dawn incelemeleri bile "güçlü PC'de takılabiliyor" diyor)
+- V14: dinamik çözünürlük, hasar sayısı birleştirme. V14.1: çözünürlük artık sık değişmiyor (her değişim kendisi takılma yapıyordu); istemci takılma/FPS kayıtları sunucu günlüğüne; sınıf malzemeleri önceden derleniyor; **sunucu çökme koruması** (oyun motoru çökerse yeniden kurulur, 15 sn donarsa yeniden başlar, Android'in kapatma nedeni günlüğe yazılır) — hafif APK 38 gerekir.
+
+## Sıradaki işler (araştırmadan kalan)
+1. Haftalık parti bossu (Helliquary benzeri, 4 kişilik). 2. Canavar ailesine özel elit özellikleri. 3. Rün sayısını 5'e çıkarmak (davranış değiştiren rünler). 4. Ganimet: sıradan canavardan daha az ama daha anlamlı eşya.
+
+## Kaynaklar
+- Oyungezer – Diablo Immortal incelemesi: https://oyungezer.com.tr/inceleme/diablo-immortal-inceleme
+- ResetEra "So, let's talk about ARPGs": https://www.resetera.com/threads/so-lets-talk-about-arpgs.172907/
+- ARPG denge makalesi: https://faculty.uca.edu/jbeyerl/Papers/ARPG_Balance.pdf
+- Wikipedia "Loot": https://en.wikipedia.org/wiki/Loot_(video_games)
+- TechRadar / Tom's Guide / Digital Trends / NME Diablo Immortal incelemeleri: https://www.techradar.com/reviews/diablo-immortal-review , https://www.tomsguide.com/reviews/diablo-immortal , https://digitaltrends.com/gaming/diablo-immortal-review , https://www.nme.com/reviews/game-reviews/diablo-immortal-review-devilishly-fun-before-the-grind-3240706
+- Icy Veins DI günlük işler: https://icy-veins.com/diablo-immortal/1-hour-daily-to-do-list ; Gameranx DI kontrol listesi: https://gameranx.com/features/id/313792/article/diablo-immortal-everything-you-can-do-daily-weekly-monthly-community-checklist/
+- Gamepressure / PC Gamer / GameBanshee Grim Dawn incelemeleri: https://www.gamepressure.com/editorials/reviews/grim-dawn-review-worthy-heir-to-titan-quest/zd94 , https://pcgamer.com/grim-dawn-review , https://gamebanshee.com/kxh6h
+- Grim Dawn resmi: https://www.grimdawn.com/guide/gameplay/questing/ , https://www.grimdawn.com/guide/character/factions/
+- PCGamesN Last Epoch: https://www.pcgamesn.com/last-epoch/review ; Mein-MMO oyun sonu: https://mein-mmo.de/en/last-epoch-apparently-has-a-similar-problem-to-diablo-4-the-endgame-is-good-but-it-lacks-a-goal,1100066
+- D3 rünleri / D4 ağacı: https://charlieintel.com/diablo/diablo-4-players-want-popular-d3-feature-back-to-fix-boring-skill-trees-307624 , https://www.icy-veins.com/d4/news/diablo-4s-reworked-skill-trees-a-massive-upgrade/
+- D4 S11 canavar: https://www.pcgamesn.com/diablo-4/season-11-enemy-rework-loot-changes , https://gamedeveloper.com/design/on-monster-design , https://www.gamedeveloper.com/design/enemy-design-in-death-of-a-wish
+- Vuruş hissi: https://faculty.washington.edu/zkwen/articles/lin22features.pdf , https://uhiyama-lab.com/en/notes/unity/unity-game-feel-hit-feedback/ , https://www.unrealengine.com/tech-blog/9-monkeys-of-shaolin-developer-sobaka-studio-shares-how-to-create-a-satisfying-combat-system
+- Mobil kontrol: https://developer.apple.com/design/human-interface-guidelines/game-controls.md , https://www.gamedeveloper.com/game-platforms/designing-better-controls-for-the-touchscreen-experience , https://game8.co/games/Diablo-Immortal/archives/376937
+- Ortak oyun: https://pcgamer.com/games/rpg/path-of-exile-2-multiplayer-couch-co-op , https://www.poe2wiki.net/wiki/Party
+- MU Online: https://strategywiki.org/wiki/Mu_Online/Chaos_Machine , https://sites.google.com/view/mu-guides/events/devils-square
+- D4 açık dünya: https://pcgamer.com/diablo-4-dev-says-players-want-open-world-and-free-choice-but-they-also-want-to-be-told-where-to-go

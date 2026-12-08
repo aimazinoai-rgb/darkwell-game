@@ -93,7 +93,7 @@ function spawnPack(z, x, y, lvl, forceElite) {
   const affs = Object.keys(D.ELITE_AFFIX).sort(() => R() - .5);
   if (elite === 2) {
     spawnMon(z, D.pick(pool), x, y, lvl, 2, affs.slice(0, 2));
-    for (let i = 0; i < 3; i++) spawnMon(z, D.pick(pool), x + D.rnd(-3, 3), y + D.rnd(-3, 3), lvl);
+    for (let i = 0; i < 3; i++) spawnMon(z, D.pick(pool), x + D.rnd(-3, 3), y + D.rnd(-3, 3), lvl, 0, affs.slice(0, 1)); // v14.1 (Diablo IV S11): elitin yardakçıları bir özelliğini taşır
   } else if (elite === 1) {
     const t = D.pick(pool), a = [affs[0]];
     for (let i = 0; i < 3; i++) spawnMon(z, t, x + D.rnd(-2.5, 2.5), y + D.rnd(-2.5, 2.5), lvl, 1, a);
@@ -865,10 +865,21 @@ function explode2(z, pr) {
 // ---------- v14 açık dünya: bölgeler, kamplar, lore notları, yan görev NPC'leri, fraksiyon itibarı, Nemesis ----------
 function regionOf(z, x, y) { const cx = z.w * TILE / 2, cy = z.h * TILE / 2, dx = x - cx, dy = y - cy; if (Math.hypot(dx, dy) < 14 * TILE) return -1; return Math.floor(((Math.atan2(dy, dx) + 6.2832) % 6.2832) / (6.2832 / D.REGIONS.length)); }
 function sectorSpot(z, r, f0, f1) { const cx = z.w * TILE / 2, cy = z.h * TILE / 2, Rm = Math.min(z.w, z.h) * TILE / 2;
-  for (let k = 0; k < 80; k++) { const a = (r + .2 + R() * .6) * 6.2832 / D.REGIONS.length, d = Rm * (f0 + R() * (f1 - f0)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (canStand(z, x, y, 1.2) && regionOf(z, x, y) === r) return { x, y }; } return null; }
+  for (let k = 0; k < 400; k++) { const wide = k >= 120, a = (r + (wide ? .05 + R() * .9 : .2 + R() * .6)) * 6.2832 / D.REGIONS.length, d = Rm * (wide ? Math.max(.36, f0 - .1) + R() * (Math.min(.95, f1 + .15) - Math.max(.36, f0 - .1)) : f0 + R() * (f1 - f0)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (canStand(z, x, y, k >= 250 ? .5 : 1.2) && regionOf(z, x, y) === r) return { x, y }; }
+  for (let ty = 1; ty < z.h - 1; ty++) for (let tx = 1; tx < z.w - 1; tx++) { const x = (tx + .5) * TILE, y = (ty + .5) * TILE, d = Math.hypot(x - cx, y - cy); if (d > Rm * f0 && canStand(z, x, y, .4) && regionOf(z, x, y) === r) return { x, y }; } return null; } // dar alan bulunmazsa genişler, en son tarar
 function addProp(z, k, x, y, extra = {}) { const pr = { i: z.props.length, k, x, y, r: R() * 6.28, ...extra }; z.props.push(pr); return pr; }
+function carveRegion(z, r) { // bölge kayalarla kapalı kalmışsa merkezden geniş bir yol ve meydan aç
+  const cx = z.w / 2, cy = z.h / 2, a = (r + .5) * 6.2832 / D.REGIONS.length, L = Math.min(z.w, z.h) / 2 * .6, ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
+  const open = (x, y) => { x = Math.round(x); y = Math.round(y); if (x > 2 && y > 2 && x < z.w - 3 && y < z.h - 3) z.tiles[y * z.w + x] = 1; };
+  for (let t = 0; t <= 1; t += 1 / (L * 2)) { const x = cx + (ex - cx) * t, y = cy + (ey - cy) * t; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) open(x + dx, y + dy); }
+  for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 25) open(ex + dx, ey + dy);
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) open(cx + Math.cos(a) * L * .65 + dx, cy + Math.sin(a) * L * .65 + dy);
+  z.carved = 1;
+}
 function setupWilds(z) {
   z.camps = []; let note = 0;
+  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .5, .72)) carveRegion(z, r); });
+  if (z.carved) { let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs); }
   D.REGIONS.forEach((RG, r) => {
     const c = sectorSpot(z, r, .5, .72); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }
       z.camps[r] = { x: c.x, y: c.y, ids: new Set(), done: false, rt: 0 }; spawnCamp(z, r); }
@@ -1015,7 +1026,7 @@ function enterZone(p, key, pos) {
   if (p.zone) { p.zone.players.delete(p); for (const d of [...p.zone.drops.values()]) if (d.owner === p.id) p.zone.drops.delete(d.id); }
   const z = getZone(key, p); p.zone = z; z.players.add(p); z.emptyT = 0;
   const sp = pos || z.spawn; p.x = sp.x; p.y = sp.y; p.dead = false;
-  if (z.def.type === 'wilds') for (const m of [...z.mons.values()]) { if (m.target || m.def.boss || m.noRespawn || Math.hypot(m.x - p.x, m.y - p.y) > 70) continue; const L = wildsLevel(z, m.home.x, m.home.y); if (m.lvl > L) { z.mons.delete(m.id); fx(z, { k: 'gone', id: m.id }); spawnMon(z, m.type, m.home.x, m.home.y, L, m.elite, m.aff); } } // v11.1 düşük seviyeli oyuncu girince yakındaki canavarlar ona göre
+  if (z.def.type === 'wilds') for (const m of [...z.mons.values()]) { if (m.target || m.def.boss || m.noRespawn || Math.hypot(m.x - p.x, m.y - p.y) > 70) continue; const L = Math.min(wildsLevel(z, m.home.x, m.home.y), wildsLevel(z, m.x, m.y)); if (m.lvl > L) { z.mons.delete(m.id); fx(z, { k: 'gone', id: m.id }); spawnMon(z, m.type, m.home.x, m.home.y, L, m.elite, m.aff); } } // v11.1 düşük seviyeli oyuncu girince yakındaki canavarlar ona göre
   if (z.def.safe) { p.pot = p.mpot; p.hp = p.stats.maxHp; }
   send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : '') + (z.def.type === 'dungeon' && !z.def.rift && !z.def.arena && !z.def.single ? ` — Kat ${(z.floor || 0) + 1}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
   for (const d of z.drops.values()) if (d.owner === p.id) send(p, { t: 'drop', d }); // bölgeye dönünce/yeniden bağlanınca yerdeki eşyalar kaybolmasın
@@ -1159,7 +1170,7 @@ function onMessage(p, m) {
       p.skills[key] = (p.skills[key] || 0) + 1; p.pts--; if (sk.type === 'passive') afterGear(p); else sendInv(p); break;
     }
     case 'skmod': { // güçlendirme seçimi (3. sıradan sonra; kasabada ya da savaş dışında ücretsiz değişir)
-      const key = m.k, sk = Object.hasOwn(SKILLS, key) && SKILLS[key], i = m.i | 0; if (!sk || !CLASSES[p.cls].tree.includes(key) || (p.skills[key] || 0) < D.MOD_RANK || (i !== 0 && i !== 1) || !D.skillMods(key)[i]) return;
+      const key = m.k, sk = Object.hasOwn(SKILLS, key) && SKILLS[key], i = m.i | 0; if (!sk || !CLASSES[p.cls].tree.includes(key) || (p.skills[key] || 0) < D.MOD_RANK || i < 0 || i > 3 || !D.skillMods(key)[i]) return;
       if (p.combatT > 0 && !(z && z.def.safe)) { send(p, { t: 'msg', text: 'Güçlendirme savaş dışında değiştirilebilir', c: '#f88' }); return; }
       p.mods = p.mods || {}; p.mods[key] = i; sendInv(p); break;
     }
@@ -1213,6 +1224,7 @@ function onMessage(p, m) {
       else if (C.rw === 'lgem') addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at });
       else addDrop(z, p, { kind: 'comp', c: D.pick(Object.keys(D.COMPS)), ...at });
       giveXp(p, D.xpFor(lv) * .12); send(p, { t: 'sdone', q: m.q | 0, en: C.en }); env.log(`YAN GÖREV ${p.name}: ${q.t} → ${C.t}`); sendInv(p); break; }
+    case 'clog': { const n = Date.now(); if (n - (p.clogT || 0) < 10000) return; p.clogT = n; env.log(`İSTEMCİ ${p.name}: ${String(m.s || '').replace(/[\r\n]/g, ' ').slice(0, 400)}`); break; } // v14.1 takılma/FPS teşhisi telefondaki günlüğe
     case 'chat': {
       const txt = String(m.text || '').trim().slice(0, 160); if (!txt) return; const ch = m.ch || 'g';
       const now = Date.now(); p.chatT = (p.chatT || []).filter(t => now - t < 4000); if (p.chatT.length >= 5) { send(p, { t: 'msg', text: 'Çok hızlı yazıyorsun, biraz bekle', c: '#f88' }); return; } p.chatT.push(now);

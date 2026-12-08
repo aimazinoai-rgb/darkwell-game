@@ -39,7 +39,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '14.0.0';
+export const VERSION = '14.1.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -476,7 +476,8 @@ export const BAR_N = 8; // sol tık + 7 aktif beceri
 function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) { if (r.length >= BAR_N) break; const sk = SKILLS[k]; if (!r.includes(k) && sk.type !== 'passive' && !(sk.basic && !sk.cd && !sk.cost)) r.push(k); } return r; }
 // v14 element etiketleri + kombolar (Diablo Immortal: Scorch + Arcane Wind = Firestorm). Bir element canavarda iz bırakır (4 sn),
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
-for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { const s = SKILLS[k]; if (!s || s.el || s.type === 'passive') continue; const n = s.name.toLowerCase();
+export const SKCLS = {};
+for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { SKCLS[k] ||= c; const s = SKILLS[k]; if (!s || s.el || s.type === 'passive') continue; const n = s.name.toLowerCase();
   s.el = s.burn || /ateş|alev|meteor|kor|yan/.test(n) ? 'fire' : s.poison || /zehir|veba|çürü|leş|vebal/.test(n) ? 'poison' : s.slow || /buz|don|kar |ayaz|soğuk/.test(n) ? 'cold'
     : s.snd === 'bolt' || /şimşek|yıldırım|fırtına|elektrik|akım/.test(n) ? 'lightning' : c === 'bloodknight' || /kan /.test(n + ' ') ? 'blood' : c === 'necro' || /ruh|ölüm|kemik|lanet/.test(n) ? 'death' : 'phys'; }
 export const EL_NAME = { fire: 'Ateş', cold: 'Buz', poison: 'Zehir', lightning: 'Şimşek', blood: 'Kan', death: 'Ölüm', phys: 'Fiziksel' };
@@ -492,6 +493,10 @@ export const COMBOS = {
   'death+lightning': { n: 'Ruh Akımı', mul: 1.5, r: 3.5, c: 0x9affd0 }, 'cold+poison': { n: 'Zehirli Ayaz', mul: 1.3, r: 3.5, c: 0x70c0a0, slow: 1 },
   'blood+poison': { n: 'Kara Veba', mul: 1.4, r: 3.5, c: 0x6a2a10, cloud: 1 }, 'fire+phys': { n: 'Kor Darbesi', mul: 1.3, r: 3, c: 0xff9040 }, 'phys+poison': { n: 'Yarık', mul: 1.2, r: 2.8, c: 0x88aa44 },
 };
+// v14.1 element rünleri (Diablo 3 rünleri gibi): her becerinin 3. ve 4. güçlendirmesi elementini değiştirir → kombo hazırlar/patlatır
+export const CLS_EL = { barb: ['fire', 'blood', 'lightning'], sorc: ['lightning', 'cold', 'fire'], hunter: ['fire', 'cold', 'poison'], plague: ['poison', 'fire', 'death'], necro: ['death', 'cold', 'poison'],
+  crusader: ['fire', 'lightning', 'blood'], monk: ['lightning', 'cold', 'fire'], bloodknight: ['blood', 'death', 'fire'], tempest: ['lightning', 'cold', 'phys'], druid: ['poison', 'fire', 'cold'] };
+export const EL_COL = { fire: 0xff6a20, cold: 0x9ad8ff, poison: 0x8adf3a, lightning: 0xc0e0ff, blood: 0xc01020, death: 0x6aff9a, phys: 0xe8e0d0 };
 export const comboOf = (a, b) => a && b && a !== b ? COMBOS[[a, b].sort().join('+')] : null;
 export function barOf(inv, cls) { const b = inv && inv.bar; return b && b.length === BAR_N ? b : padBar(b && b.length === 5 ? b : CLASSES[cls].skills, cls); }
 
@@ -831,7 +836,10 @@ export const SKILL_TIERS = [
 export const TIER_OF = {}; for (const C of Object.values(CLASSES)) C.tree.forEach(k => { const lv = SKILLS[k].unlock; TIER_OF[k] = SKILL_TIERS.findIndex(t => t.lv === lv); });
 export const MOD_RANK = 3;
 /** Güçlendirmeler (Diablo 4 "skill upgrade" / Grim Dawn "modifier"): 3. sıradan sonra iki seçenekten biri, kasabada ücretsiz değişir */
-export function skillMods(k) {
+export function skillMods(k) { const b = skillMods0(k), sk = SKILLS[k]; if (!b.length || !sk.dmg) return b;
+  const els = (CLS_EL[SKCLS[k]] || ['fire', 'cold']).filter(e => e !== sk.el).slice(0, 2);
+  return [...b, ...els.map(e => ({ n: EL_NAME[e] + ' Rünü', d: `Element ${EL_NAME[e]} olur (kombo için), +%10 hasar`, fx: { el: e, dmg: 1.1, color: EL_COL[e] } }))]; }
+function skillMods0(k) {
   const sk = SKILLS[k]; if (!sk || sk.type === 'passive') return [];
   if (sk.ult) return [{ n: 'Uzun Kıyamet', d: '+%40 süre ve alan', fx: { dur: 1.4, bdur: 1.4, radius: 1.2 } }, { n: 'Erken Dönüş', d: '-%30 bekleme', fx: { cd: .7 } }];
   if (sk.basic && !sk.cost && !sk.cd) return [{ n: 'Hırs', d: '+%60 kaynak üretimi', fx: { gen: 1.6 } }, { n: 'Keskin', d: '+%30 hasar', fx: { dmg: 1.3 } }];
@@ -853,5 +861,6 @@ export function modSkill(sk, fx) {
   if (fx.count) o.count = (sk.count || 1) + fx.count; if (fx.stun) o.stun = (sk.stun || 0) + fx.stun;
   if (fx.bdur && sk.buff) o.buff = { ...sk.buff, dur: sk.buff.dur * fx.bdur };
   if (fx.addBuff) o.buff = { ...(sk.buff || {}), ...fx.addBuff };
+  if (fx.el) { o.el = fx.el; o.color = fx.color; }
   return o;
 }

@@ -22,7 +22,7 @@ public class ServerService extends Service {
 
     private HttpWsServer http; private WebView web; private Handler h;
     private final ConcurrentLinkedQueue<String> evq = new ConcurrentLinkedQueue<>();
-    private volatile boolean ready = false, busy = false; private long last;
+    private volatile boolean ready = false, busy = false; private long last, busySince;
     private PowerManager.WakeLock wl; private WifiManager.WifiLock wfl; private Thread beacon;
 
     public static final LinkedList<String> ALL = new LinkedList<>(); static File logFile;
@@ -43,6 +43,16 @@ public class ServerService extends Service {
     private void startAll() {
         inst = this; h = new Handler(Looper.getMainLooper());
         File ld = new File(getFilesDir(), "logs"); ld.mkdirs(); logFile = new File(ld, "sunucu.log"); if (logFile.length() > 5_000_000) logFile.delete();
+        // v14.1 çökme teşhisi: Java hatası günlüğe, Android'in önceki kapanma nedeni günlüğe
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> { StringWriter sw = new StringWriter(); e.printStackTrace(new PrintWriter(sw)); log("ÇÖKME (Java) " + t.getName() + ": " + sw.toString().replace('\n', ' ').substring(0, Math.min(900, sw.toString().length()))); if (prev != null) prev.uncaughtException(t, e); });
+        if (Build.VERSION.SDK_INT >= 30) try {
+            SharedPreferences sp = getSharedPreferences("kul", 0); long seen = sp.getLong("exit_seen", 0), mx = seen;
+            for (ApplicationExitInfo x : ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getHistoricalProcessExitReasons(getPackageName(), 0, 5)) { if (x.getTimestamp() <= seen) continue; mx = Math.max(mx, x.getTimestamp());
+                String[] RN = { "bilinmiyor", "kendi çıktı", "sinyal", "DÜŞÜK BELLEK", "ÇÖKME (Java)", "ÇÖKME (yerel)", "yanıt vermiyor (ANR)", "başlatma hatası", "izin değişti", "aşırı kaynak", "kullanıcı kapattı", "kullanıcı durdurdu", "bağımlılık öldü", "diğer", "dondu", "paket değişti" };
+                int rc = x.getReason(); log("ÖNCEKİ KAPANMA: " + (rc >= 0 && rc < RN.length ? RN[rc] : "kod " + rc) + " • " + new java.text.SimpleDateFormat("dd.MM HH:mm:ss", Locale.ROOT).format(new Date(x.getTimestamp())) + " • bellek " + (x.getPss() / 1024) + " MB • " + (x.getDescription() == null ? "" : x.getDescription())); }
+            sp.edit().putLong("exit_seen", mx).apply();
+        } catch (Exception e) { log("Kapanma nedeni okunamadı " + e); }
         String ch = "kul";
         if (Build.VERSION.SDK_INT >= 26) ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(new NotificationChannel(ch, "Baba Masalları Sunucu", NotificationManager.IMPORTANCE_LOW));
         Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, ch) : new Notification.Builder(this);
@@ -75,6 +85,10 @@ public class ServerService extends Service {
             WebSettings ws = web.getSettings(); ws.setJavaScriptEnabled(true); ws.setAllowFileAccess(true); ws.setDomStorageEnabled(true);
             web.addJavascriptInterface(new Bridge(), "KS");
             if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+            // v14.1: oyun motoru (WebView) çökerse Android tüm uygulamayı kapatıyordu → bağlantılar kopuyordu. Artık motor yeniden kurulur, sunucu ayakta kalır.
+            if (Build.VERSION.SDK_INT >= 26) web.setWebViewClient(new WebViewClient() { @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                log("OYUN MOTORU ÇÖKTÜ (" + (d.didCrash() ? "hata" : "bellek yetersiz, sistem kapattı") + ") — yeniden başlatılıyor"); ready = false; busy = false;
+                try { web.destroy(); } catch (Exception ignored) { } web = null; evq.clear(); if (http != null) http.closeAll(); online = 0; h.postDelayed(ServerService.this::setupWeb, 1000); return true; } });
             web.setWebChromeClient(new WebChromeClient() { @Override public boolean onConsoleMessage(ConsoleMessage m) { if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) log("JS: " + m.message()); return true; } });
         }
         File live = new File(getFilesDir(), "live/sim.html");
@@ -84,12 +98,13 @@ public class ServerService extends Service {
         public void run() {
             if (inst == null) return;
             h.postDelayed(this, 50);
+            if (busy && SystemClock.elapsedRealtime() - busySince > 15000) { log("Oyun motoru 15 sn yanıt vermedi — yeniden başlatılıyor"); busy = false; ready = false; evq.clear(); if (http != null) http.closeAll(); setupWeb(); return; }
             if (!ready || busy) return;
             long now = SystemClock.elapsedRealtime(); double dt = (now - last) / 1000.0; last = now;
             StringBuilder sb = new StringBuilder("SIM.batch(["); String e; boolean first = true;
             while ((e = evq.poll()) != null) { if (!first) sb.append(','); sb.append(e); first = false; }
             sb.append("],").append(dt).append(")");
-            busy = true;
+            busy = true; busySince = now;
             web.evaluateJavascript(sb.toString(), v -> { busy = false; try { online = Integer.parseInt(v); } catch (Exception ignored) { } });
         }
     };

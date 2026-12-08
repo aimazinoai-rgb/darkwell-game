@@ -114,3 +114,6 @@
 - Web araması "Grim Dawn necromancer skills": wikiwiki.jp/gdcrate, grimdawn.com/guide/masteries/necromancer, Crate forumu → iskelet/lejyon çekirdeği, Blight Fiend tank, Ravenous Earth → v14 ceset ustalığı (patlatma, diriltme, hasat).
 - Model kaynağı: github.com/UnvanquishedAssets/res-players_src.dpkdir (IQE, CC-BY-SA) — gerçekçi karanlık fantastik canavarlar. MegaGlest/megaglest-data da erişilebilir (G3D, kullanılmadı). gh search code/repos glb araması verimsiz.
 - Videolar (Emre Bey, 06-08.12): telefonda Ultra'da FPS 9-29, hasar sayısı yığını, ganimet etiketi kalabalığı, ayak kayması → dinamik çözünürlük, sayı birleştirme (56K), etiket sınırı, adım boyuna bağlı animasyon hızı, canavar itişmesi.
+
+## v14.1 (2026-12-08)
+- Kapsamlı beklenti araştırması: docs/ARASTIRMA_V14.md (12 web araması, 40+ kaynak; savaş hissi, build çeşitliliği, ganimet filtresi, açık dünya yönlendirmesi, hikâye, düşman çeşitliliği, oyun sonu, ortak oyun, mobil kullanım, performans).

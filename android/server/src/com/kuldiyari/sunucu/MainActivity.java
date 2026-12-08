@@ -169,6 +169,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { runOnUiThread(() -> toast("Hata: " + e.getMessage())); ServerService.log("Hata: " + e); }
         }).start();
     }
+    private static void mergeInto(File src, File dst) { dst.mkdirs(); File[] fs = src.listFiles(); if (fs == null) return; for (File f : fs) { File d = new File(dst, f.getName()); if (f.isDirectory()) mergeInto(f, d); else { d.delete(); if (!f.renameTo(d)) { try (InputStream i = new FileInputStream(f); OutputStream o = new FileOutputStream(d)) { byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); } catch (IOException ignored) { } } } } }
     private String installZip(Uri u) throws Exception {
         File tmp = new File(getFilesDir(), "live_new"); deleteRec(tmp); tmp.mkdirs(); String canon = tmp.getCanonicalPath();
         try (ZipInputStream z = new ZipInputStream(getContentResolver().openInputStream(u))) {
@@ -183,7 +184,8 @@ public class MainActivity extends Activity {
         File vf = new File(tmp, "version.json"); if (!vf.exists()) { deleteRec(tmp); throw new IOException("Geçerli bir Baba Masalları güncellemesi değil"); }
         File live = new File(getFilesDir(), "live"), oldSounds = new File(live, "sounds");
         if (oldSounds.exists() && !new File(tmp, "sounds").exists()) oldSounds.renameTo(new File(tmp, "sounds"));
-        deleteRec(live); tmp.renameTo(live);
+        // v14.1: güncelleme mevcut içeriğin ÜSTÜNE yazılır (parça parça tam içerik + küçük APK için); eski dosyalar korunur
+        if (!live.exists()) tmp.renameTo(live); else { mergeInto(tmp, live); deleteRec(tmp); }
         return new JSONObject(ServerService.readFile(new File(live, "version.json"))).optString("ver");
     }
     private void backup(Uri u) throws Exception {
