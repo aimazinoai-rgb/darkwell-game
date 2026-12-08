@@ -120,3 +120,6 @@
 
 ## v15 (2026-12-09)
 - Ganimet/boss ödülü araştırması → docs/ARASTIRMA_V14.md "V15 ekleri" (Icy Veins, PC Gamer, Mobalytics, Diablo Wiki Loot 2.0, Engadget, Den of Geek).
+
+## v16 (2026-12-09)
+- Ses + VFX araştırması → docs/ARASTIRMA_V14.md "V16 ekleri". Ses kaynakları: flareteam/flare-game, freedoom/freedoom (git sparse clone).

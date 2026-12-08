@@ -261,14 +261,18 @@ class Game {
     switch (f.k) {
       case 'cast': {
         const sk = D.SKILLS[f.s]; if (E) { E.s.atkNew = true; E.s.sk = f.s; E.s.anim = null; E.s.animDur = f.s === 'whirl' || f.s === 'quake' || f.s === 'meteor' ? .7 : sk.type === 'leap' ? .5 : .45; E.s.atk = 0; E.s.atkDur = sk.type === 'nova' && f.s === 'whirl' ? .45 : sk.type === 'melee' ? .32 : .3; E.s.kind = f.s === 'whirl' ? 'spin' : sk.type === 'melee' ? 'melee' : 'cast'; if (f.id !== this.myId) E.f = f.a; }
-        if (sk.snd) S.play(sk.snd, f.x, f.y, f.id === this.myId ? 1 : .6);
+        { // v16 ses: atış (c_<element>) katmanlı; yakın dövüşte savurma + element tatlandırıcı (Diablo: atış + isabet iki vuruş)
+          const mine = f.id === this.myId, se = this.sndEl(f.el, E?.info?.cls), cs = S.samples && S.samples['c_' + se];
+          if (sk.type === 'melee' || sk.basic && !cs) { if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); if (cs && se !== 'phys') S.play('c_' + se, f.x, f.y, mine ? .45 : .25); }
+          else if (cs) { S.play('c_' + se, f.x, f.y, mine ? 1 : .55); if (['nova', 'ground', 'leap', 'summon', 'buff'].includes(sk.type) && sk.snd) S.play(sk.snd, f.x, f.y, mine ? .55 : .3); }
+          else if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); }
         fx.skillCast(f.s, sk, f); if (sk.type === 'dash' || sk.type === 'leap') fx.dust(f.x, f.y, 1, 8);
         break;
       }
-      case 'proj': fx.proj(f.id, f.x, f.y, f.vx, f.vy, f.c, f.s, f.l, f.sk); break;
+      case 'proj': fx.proj(f.id, f.x, f.y, f.vx, f.vy, f.c, f.s, f.l, f.sk, f.el); break;
       case 'px': fx.projEnd(f.id, f.x, f.y); break;
-      case 'hit': if (E) { E.s.flash = .15; const nw = performance.now(); if (!E.info.def?.boss && nw - (E.flT || 0) > 500) { E.flT = nw; E.s.hitNew = true; } { const a = Math.atan2(E.y - this.pos.y, E.x - this.pos.x); E.kb = { x: Math.cos(a) * .32, z: Math.sin(a) * .32, t: .14 }; } if (nw - (E.vocT || 0) > 1400 && Math.random() < .4) { E.vocT = nw; const mk = this.matKind(E); if (mk === 'bone') S.play('rattle', E.x, E.y, .5); else this.voice(E, 'hurt', .55, 'mgrowl'); } const sk = E.info.def?.model === 'skeleton' || E.info.def?.model === 'queen'; fx.hitFx(E.x, 1.1 * (E.info.size || 1), E.y, this.matKind(E), f.c);
-        if (performance.now() - (E.hitS || 0) > 90) { E.hitS = performance.now(); S.play(sk ? 'hitbone' : 'hit', E.x, E.y, .55); } } break;
+      case 'hit': if (E) { E.s.flash = .15; const nw = performance.now(); if (!E.info.def?.boss && nw - (E.flT || 0) > 500) { E.flT = nw; E.s.hitNew = true; } { const a = Math.atan2(E.y - this.pos.y, E.x - this.pos.x); E.kb = { x: Math.cos(a) * .32, z: Math.sin(a) * .32, t: .14 }; } if (nw - (E.vocT || 0) > 1400 && Math.random() < .4) { E.vocT = nw; const mk = this.matKind(E); if (mk === 'bone') S.play('rattle', E.x, E.y, .5); else this.voice(E, 'hurt', .55, 'mgrowl'); } const sk = E.info.def?.model === 'skeleton' || E.info.def?.model === 'queen'; fx.hitFx(E.x, 1.1 * (E.info.size || 1), E.y, this.matKind(E), f.c, f.el);
+        if (performance.now() - (E.hitS || 0) > 90) { E.hitS = performance.now(); const se = this.sndEl(f.el); if (se !== 'phys' && S.samples && S.samples['i_' + se]) { S.play('i_' + se, E.x, E.y, f.o === this.myId ? .7 : .35); if (Math.random() < .5) S.play(sk ? 'hitbone' : 'hit', E.x, E.y, .3); } else S.play(sk ? 'hitbone' : 'hit', E.x, E.y, .55); } } break;
       case 'dmg': {
         if (!this.settings.nums && !f.p) break;
         if (f.p) { if (f.p === this.myId) { this.addNum(f.x, f.y, f.v, '#ff4040', 16); if (performance.now() - (this._hu || 0) > 400) { this._hu = performance.now(); S.play('hurt', f.x, f.y, .7); if (TOUCH && this.settings.vib && navigator.vibrate) navigator.vibrate(40); } const me = this.ents.get(this.myId); if (me) me.s.flash = .1; } break; }
@@ -358,6 +362,7 @@ class Game {
   // ses ailesi (Grim Dawn gibi her canavar türünün kendi sesi)
   voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; if (['bee', 'spikyblob'].includes(t)) return 'bug'; if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking', 'raidboss', 'dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
   voice(E, kind, vol, fb) { const k = 'v_' + this.voiceFam(E) + '_' + kind; this.sound.play(this.sound.samples && this.sound.samples[k] ? k : fb, E.x, E.y, vol * (E.info.def?.boss ? 1.4 : 1)); }
+  sndEl(el, cls) { cls ||= this.cls; return !el ? 'phys' : el === 'phys' && (cls === 'crusader' || cls === 'monk') ? 'holy' : el; } // haçlı/keşiş fiziksel = kutsal tını
   matKind(E) { const t = E.info.type, m = E.info.def?.model; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (m === 'skeleton' || m === 'queen' || t === 'golem') return 'bone'; if (['imp', 'dragonling', 'ashdragon'].includes(t)) return 'fire'; return 'flesh'; }
   /** Konuşma balonu: ent (canavar) ya da {x,z} konumlu NPC üzerinde */
   say(ref, text, boss) { if (!ref || !text) return; this.bubbles ||= []; for (let i = this.bubbles.length - 1; i >= 0; i--) if (this.bubbles[i].ref === ref) this.bubbles.splice(i, 1); this.bubbles.push({ ref, text, boss, t: 0 }); if (this.bubbles.length > 8) this.bubbles.shift(); }

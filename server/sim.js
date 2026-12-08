@@ -514,7 +514,7 @@ function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkill
 function hitMon(z, p, m, mul, sk, opts = {}) {
   if (!m.alive) return;
   const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
-  damageMon(z, m, d, crit, p, { c: sk.color });
+  damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
   if (!m.alive) return;
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (sk.pull && !m.def.boss && sk.type === 'proj') { const a = Math.atan2(p.y - m.y, p.x - m.x), dd = Math.max(0, dist(p, m) - 2); m.charge = { vx: Math.cos(a) * dd / .18, vy: Math.sin(a) * dd / .18, t: .18, hit: new Set(), soft: 1 }; } // v13 zincirli mızrak: yanına çek
@@ -571,7 +571,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
   d = Math.max(1, Math.round(d)); m.hp -= d;
   if (p && p.id) { (m.threat ||= new Map()).set(p.id, (m.threat.get(p.id) || 0) + d); if (!m.target) { m.target = p; alertPack(z, m, p); } }
   fx(z, { k: 'dmg', x: m.x, y: m.y, v: d, c: crit ? 1 : 0, o: p && p.id, d: o.dot ? 1 : 0 });
-  if (!o.dot) fx(z, { k: 'hit', id: m.id, c: o.c });
+  if (!o.dot) fx(z, { k: 'hit', id: m.id, c: o.c, el: o.el, o: p && p.id });
   // Grim Dawn tarzı tepki: ağır darbede sendeleme + geri itilme; aşırı hasarla öldürmede parçalanma
   if (!o.dot && p && p.x != null && !m.def.boss && m.hp > 0 && (crit || d > m.mhp * .18)) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = Math.min(1.2, .35 + d / m.mhp); const nx = m.x + Math.cos(a) * k, ny = m.y + Math.sin(a) * k; if (canStand(z, nx, ny)) { m.x = nx; m.y = ny; } m.stunT = Math.max(m.stunT, crit ? .35 : .18); m.wind = 0; }
   if (m.hp <= 0) { m.gib = !m.def.boss && (d > m.mhp * .55 || (crit && d > m.mhp * .3)); m.kcr = !!crit; m.kdir = p && p.x != null ? Math.atan2(m.y - p.y, m.x - p.x) : 0; killMon(z, m, p); }
@@ -699,7 +699,7 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
   const ca = Math.cos(a), sa = Math.sin(a); let gx = p.x + ca * d, gy = p.y + sa * d;
   // kombo (Diablo Immortal / Grim Dawn Cadence): temel saldırının her 3. vuruşu %60 daha güçlü ve görsel olarak ayrı
   let fin = 0; if (slot === 0 && sk.basic) { p.combo = ((p.comboT > 0 ? p.combo : 0) || 0) + 1; p.comboT = 2; if (p.combo >= 3) { fin = 1; p.combo = 0; } }
-  fx(z, { k: 'cast', id: p.id, s: key, x: p.x, y: p.y, tx: gx, ty: gy, a, fin });
+  fx(z, { k: 'cast', id: p.id, s: key, x: p.x, y: p.y, tx: gx, ty: gy, a, fin, el: sk.el });
   let mul = (sk.dmg || 0) * (fin ? 1.6 : 1) * (echo || 1);
   // v14 Nekromant ceset ustalığı (Diablo/Grim Dawn): ölen canavarlar ceset bırakır; ceset tüketen beceriler güçlenir
   if (key === 'corpse') { const cs = takeCorpses(z, p, gx, gy, sk.radius * 2.2, 5);
@@ -720,7 +720,7 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
       for (let i = 0; i < n; i++) {
         const aa = a + (n > 1 ? (i / (n - 1) - .5) * sp * (n > (sk.count || 1) ? 1.3 : 1) : 0);
         const pr = { id: EID++, x: p.x + ca * .6, y: p.y + sa * .6, vx: Math.cos(aa) * sk.speed, vy: Math.sin(aa) * sk.speed, life: 1.1, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.pierce || 0, hit: new Set(), c: sk.color };
-        z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key });
+        z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el });
       }
       break;
     }

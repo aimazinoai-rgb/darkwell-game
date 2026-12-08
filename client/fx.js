@@ -225,22 +225,22 @@ export class FX {
     this.objs.push({ m, t: 0, d: delay, upd: (o, k) => { m.position.set(x - 8 * (1 - k), 22 * (1 - k) + .5, z - 4 * (1 - k)); if (L) L.l.position.copy(m.position);
       this.fire(m.position.x, m.position.y, m.position.z, 1.6, { up: .5, sp: .5, life: .4 }); this.emit(m.position.x, m.position.y, m.position.z, { n: 1, f: T.glow, c: 0xffaa44, sp: 0, up: 0, life: .1, s: 3, grow: 1 }); } });
   }
-  proj(id, x, z, vx, vz, color, size, life, kind) {
+  proj(id, x, z, vx, vz, color, size, life, kind, el) {
     let mesh; const arrow = kind === 'arrow' || kind === 'multishot' || size <= .25;
     if (arrow) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 4), new THREE.MeshBasicMaterial({ color: 0xffeedd })); mesh.rotation.order = 'YXZ'; mesh.rotation.y = -Math.atan2(vz, vx) + Math.PI / 2; mesh.rotation.x = Math.PI / 2; }
     else { mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.glow), color, blending: THREE.AdditiveBlending, depthWrite: false })); mesh.scale.setScalar(size * 4); const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.star), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .5), blending: THREE.AdditiveBlending, depthWrite: false })); core.scale.setScalar(.45); mesh.add(core); }
     if (!arrow && mesh.isSprite && (kind === 'fireball' || kind === 'firebolt' || ((color >> 16) & 255) > 0xc0 && (color & 255) < 0x60)) { const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.flame), color: 0xff7a30, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .8 })); fl.scale.setScalar(.75); mesh.add(fl); mesh.userData.fl = fl; } // v11 dönen alev çekirdeği
     mesh.position.set(x, 1.2, z); this.scene.add(mesh);
-    const fire = kind === 'firebolt' || kind === 'fireball' || (!arrow && (color & 0xff0000) >> 16 > 0xc0 && (color & 0xff) < 0x60), frost = !arrow && (color & 0xff) > 0xd0 && (color >> 16) < 0xb0;
+    const fire = el ? el === 'fire' && !arrow : kind === 'firebolt' || kind === 'fireball' || (!arrow && (color & 0xff0000) >> 16 > 0xc0 && (color & 0xff) < 0x60), frost = el ? el === 'cold' && !arrow : !arrow && (color & 0xff) > 0xd0 && (color >> 16) < 0xb0;
     const L = !arrow && this.q >= 2 ? this.light(x, z, color, size > .45 ? 4 : 2.5, 7, life + .2, 1.2) : null;
-    this.projs.set(id, { mesh, vx, vz, life, color, size, arrow, fire, frost, L, kind });
+    this.projs.set(id, { mesh, vx, vz, life, color, size, arrow, fire, frost, L, kind, el });
   }
   projEnd(id, x, z) {
     const p = this.projs.get(id); if (!p) return; this.scene.remove(p.mesh); if (p.L) { p.L.t = Math.min(p.L.t, .12); p.L.d = .12; } this.projs.delete(id);
     if (p.arrow) { this.sparks(x, 1.1, z, p.color, 4, 3); return; }
     if (p.fire) { this.fire(x, 1, z, 2); this.emit(x, 1, z, { n: 1, f: T.star, c: p.color, sp: 0, up: 0, life: .15, s: 3, grow: 1.5 }); this.decal(x, z, .9 + p.size, T.scorch, { dur: 4, opacity: .7 }); }
     else if (p.frost) { this.emit(x, 1.1, z, { n: 10, f: T.shard, c: 0xffffff, c2: p.color, sp: 4, up: 3, life: .5, s: .3, grav: -12 }); this.emit(x, 1, z, { n: 4, f: T.smoke, blend: 'alpha', c: 0xd8f0ff, sp: 1, up: .5, life: .8, s: .6, a: .5 }); }
-    else this.sparks(x, 1.1, z, p.color, 10, 4);
+    else if (p.el && p.el !== 'phys') this.elemFx(x, 1.1, z, p.el, 1.5); else this.sparks(x, 1.1, z, p.color, 10, 4);
     this.emit(x, 1.1, z, { n: 1, f: T.glow, c: p.color, sp: 0, up: 0, life: .2, s: 2.5, grow: 1.4 }); this.light(x, z, p.color, 5, 7, .2, 1.2); this.emit(x, .9, z, { n: 6, f: T.ember, c: p.color, sp: 3, up: 3.5, life: .7, s: .14, grav: -9, drag: .8 });
   }
   boom(x, z, r, color, big) {
@@ -255,12 +255,28 @@ export class FX {
     this.light(x, z, color, big ? 10 : 6, r * 3 + 5, big ? .55 : .35);
   }
   /** vuruş: et (kan), kemik, iblis (alev) ya da büyü rengi */
-  hitFx(x, y, z, kind, c) {
+  hitFx(x, y, z, kind, c, el) {
+    if (el && el !== 'phys') this.elemFx(x, y, z, el, .8);
     if (kind === 'bone') { this.emit(x, y, z, { n: 6, f: T.rock, c: 0xf0e8d8, sp: 4, up: 3, life: .6, s: .18, grav: -16, spin: 8 }); this.sparks(x, y, z, 0xffffff, 3, 3); }
     else if (kind === 'fire') { this.fire(x, y, z, .8); }
     else if (kind === 'ghost') { this.emit(x, y, z, { n: 6, f: T.smoke, blend: 'alpha', c: 0xc8e0ff, sp: 2, up: 1, life: .6, s: .4, a: .5 }); }
     else { this.emit(x, y, z, { n: 7, f: T.blood, blend: 'alpha', c: 0x8a0808, c2: 0x3a0202, sp: 4, up: 3.5, life: .55, s: .22, grav: -16, spin: 3 }); if (Math.random() < .25) this.decal(x + (Math.random() - .5), z + (Math.random() - .5), .5 + Math.random() * .5, T.blood, { dur: 6, opacity: .85 }); }
-    this.emit(x, y, z, { n: 1, f: T.star, c: c || 0xffe8c0, sp: 0, up: 0, life: .1, s: 1.3, grow: 1.4, spin: 0 });
+    this.emit(x, y, z, { n: 1, f: T.star, c: c || 0xffe8c0, sp: 0, up: 0, life: .09, s: el && el !== 'phys' ? .8 : 1.2, grow: 1.4, spin: 0, a: .8 });
+  }
+  /** v16 element imzası (League VFX rehberi: element bir bakışta tanınsın; en parlak an yalnız darbe anı, sönüş düşük kontrast) */
+  elemFx(x, y, z, el, k = 1) {
+    const EC = { fire: 0xff6a20, cold: 0x8ad0ff, lightning: 0xa8c8ff, poison: 0x8adf3a, blood: 0xc01020, death: 0x4aff8a, holy: 0xffd870 }[el];
+    if (EC) this.emit(x, y, z, { n: 1, f: T.glow, c: EC, sp: 0, up: 0, life: .2, s: 1.6 * Math.min(2, k + .4), grow: 1.5, spin: 0, a: .85 }); // kısa element parlaması (en parlak an)
+    k *= 1.5;
+    switch (el) {
+      case 'fire': this.fire(x, y, z, .5 * k); this.emit(x, y, z, { n: 5 * k, f: T.ember, c: 0xffd080, c2: 0xff3000, sp: 3, up: 3, life: .6, s: 0.14, grav: -6 }); break;
+      case 'cold': this.emit(x, y, z, { n: 6 * k, f: T.shard, c: 0xffffff, c2: 0x7ac8ff, sp: 4, up: 2.5, life: .5, s: 0.28, grav: -12 }); this.emit(x, y, z, { n: 2, f: T.smoke, blend: 'alpha', c: 0xd8f0ff, c2: 0x8ab8d8, sp: 1, up: .4, life: .8, s: 0.84, a: .4 }); break;
+      case 'lightning': this.emit(x, y, z, { n: 7 * k, f: T.spark, c: 0xffffff, c2: 0x80b8ff, sp: 7, up: 2, life: .22, s: 0.49 }); if (Math.random() < .35) this.light(x, z, 0x9ac8ff, 3, 6, .12); break;
+      case 'poison': this.emit(x, y, z, { n: 5 * k, f: T.blood, blend: 'alpha', c: 0x7acf2a, c2: 0x2a4a08, sp: 3, up: 2.5, life: .55, s: 0.28, grav: -12 }); this.emit(x, y, z, { n: 2, f: T.smoke, blend: 'alpha', c: 0x6a9a22, c2: 0x1a2a08, sp: .8, up: .6, life: .9, s: 0.84, a: .45 }); break;
+      case 'blood': this.emit(x, y, z, { n: 8 * k, f: T.blood, blend: 'alpha', c: 0xa01010, c2: 0x300202, sp: 4.5, up: 3, life: .6, s: 0.36, grav: -16 }); break;
+      case 'death': this.emit(x, y, z, { n: 4 * k, f: T.smoke, blend: 'alpha', c: 0x1a3a22, c2: 0x020604, sp: 1.2, up: 1.2, life: .9, s: 0.77, a: .6 }); this.emit(x, y, z, { n: 4 * k, f: T.ember, c: 0x9affb0, c2: 0x20a040, sp: 2, up: 2, life: .6, s: 0.14 }); break;
+      case 'holy': this.emit(x, y, z, { n: 1, f: T.star, c: 0xfff0b0, sp: 0, up: 0, life: .14, s: 1.4, grow: 1.6, spin: 0, a: .9 }); this.emit(x, y, z, { n: 5 * k, f: T.spark, c: 0xffffff, c2: 0xffd060, sp: 2, up: 4, life: .5, s: 0.28 }); break;
+    }
   }
   deathFx(x, z, kind, elite) {
     if (kind === 'bone') { this.emit(x, 1, z, { n: 16, f: T.rock, c: 0xe8e0d0, sp: 4, up: 4, life: 1, s: .22, grav: -16, spin: 6 }); this.dust(x, z, 1, 6); }
@@ -346,7 +362,8 @@ export class FX {
       default: { const tx = f.tx ?? x, tz = f.ty ?? z; // v13 yeni sınıflar: türe göre renkli genel efekt
         if (sk.type === 'melee') { this.slash(x, z, a, sk.range || 2, sk.arc || 2, c); if (sk.burn) this.fire(x + Math.cos(a) * 1.6, 1, z + Math.sin(a) * 1.6, 1); }
         else if (sk.type === 'nova') { this.shockwave(x, z, sk.radius || 4, c, .45, 1.6); this.ring(x, z, sk.radius || 4, c, .45); this.emit(x, .8, z, { n: 22, f: T.glow, c: lt(c, .3), c2: c, sp: (sk.radius || 4) * 1.6, up: 1.5, life: .5, s: .35, drag: 2.5 }); if (sk.heal) this.pillar(x, z, 1, 3, 0x80ff80, .5); }
-        else if (sk.type === 'ground' || sk.type === 'cloud') { this.decal(tx, tz, (sk.radius || 3) * .95, T.rune, { dur: sk.dur || 1.2, color: c, add: true, spin: 1.2, opacity: .85 }); this.emit(tx, .5, tz, { n: 16, f: sk.type === 'cloud' ? T.smoke : T.glow, blend: sk.type === 'cloud' ? 'alpha' : undefined, c: lt(c, .2), c2: c, sp: 2.5, up: 2, life: 1, s: .6, a: .5 }); if (sk.ult) this.shockwave(tx, tz, sk.radius || 6, c, .8, 3); }
+        else if (sk.type === 'ground' || sk.type === 'cloud') { const el = f.el || sk.el, GT = { fire: [T.scorch, 0x2a1408, 0], cold: [T.glow, 0x4a88cc, 1], poison: [T.scorch, 0x2a4a10, 0], lightning: [T.crack, 0x6aa0ff, 1], blood: [T.blood, 0xffffff, 0], death: [T.crack, 0x1a4a2a, 0], holy: [T.ring, 0xffd060, 1] }[el] || [T.crack, 0x3a3028, 0];
+          this.decal(tx, tz, (sk.radius || 3) * .9, GT[0], { dur: Math.max(1.5, sk.dur || 2), color: GT[1], add: !!GT[2], opacity: GT[2] ? .45 : .8 }); this.elemFx(tx, .6, tz, el, 2); /* v16: elemente özgü yer izi (beyaz rün yerine) */ this.emit(tx, .5, tz, { n: 16, f: sk.type === 'cloud' ? T.smoke : T.glow, blend: sk.type === 'cloud' ? 'alpha' : undefined, c: lt(c, .2), c2: c, sp: 2.5, up: 2, life: 1, s: .6, a: .5 }); if (sk.ult) this.shockwave(tx, tz, sk.radius || 6, c, .8, 3); }
         else if (sk.type === 'buff') { this.pillar(x, z, 1.1, 4, c, .6); this.ring(x, z, 2.6, c, .5); this.emit(x, .3, z, { n: 26, f: T.ember, c: lt(c, .4), c2: c, sp: 1.5, up: 5, life: .9, s: .16, spread: 1 }); }
         else if (sk.type === 'leap') { this.dust(x, z, 1.2, 10); this.shockwave(tx, tz, sk.radius || 3, c, .4, 1.4); }
         else if (sk.type === 'blink' || sk.type === 'dash') { this.pillar(x, z, .8, 4, c, .5); this.emit(x, 1, z, { n: 20, f: T.smoke, blend: 'alpha', c: lt(c, .2), c2: 0x05020a, sp: 2, up: 1, life: .8, s: .6, a: .5 }); if (f.tx != null) this.pillar(f.tx, f.ty, .8, 4, c, .6); }
@@ -357,7 +374,7 @@ export class FX {
     // kombo bitirici (her 3. temel vuruş): büyük ikinci iz, parlama, sarsıntı
     if (f.fin) { this.slash(x, z, a, (sk.range || 2.6) * 1.25, (sk.arc || 2.2) * 1.15, lt(c, .45), { tilt: .5, dur: .22 }); this.emit(x + Math.cos(a) * 1.8, 1.1, z + Math.sin(a) * 1.8, { n: 1, f: T.star, c: lt(c, .5), sp: 0, up: 0, life: .16, s: 2.6, grow: 1.6, spin: 0, a: .9 }); this.sparks(x + Math.cos(a) * 1.8, 1.1, z + Math.sin(a) * 1.8, c, 16, 7); this.shake = Math.max(this.shake, .18); }
     // her aktif becerinin ayağının altında kısa süre parlayan büyü mührü (Diablo Immortal hissi)
-    else if (!sk.basic && sk.type !== 'buff') this.decal(x, z, 1.5, T.rune, { dur: .55, color: c, add: true, spin: 2.5, opacity: .7 });
+    // v16: her becerinin altındaki rün mührü kaldırıldı (ekranı beyaza boğuyordu); mühür yalnız NİHAİ'de
   }
   update(dt) {
     this.add.update(dt); this.alpha.update(dt);
@@ -371,7 +388,7 @@ export class FX {
       if (p.arrow) { if (Math.random() < .5) this.emit(P.x, P.y, P.z, { n: 1, f: T.spark, c: p.color, sp: 0, up: 0, life: .15, s: .4, rot: -Math.atan2(p.vz, p.vx) }); }
       else if (p.fire) { this.fire(P.x, P.y, P.z, .7 + p.size, { sp: .5, up: .8, life: .45 }); this.emit(P.x, P.y, P.z, { n: 1, f: T.smoke, blend: 'alpha', c: 0x3a2a20, c2: 0x0a0605, sp: .3, up: .6, life: .9, s: .5 + p.size, a: .45 }); if (Math.random() < .6) this.emit(P.x, P.y, P.z, { n: 2, f: T.ember, c: 0xffd080, c2: 0xff3000, sp: 1.5, up: 1.5, life: .7, s: .1, grav: -4 }); const fl = p.mesh.userData.fl; if (fl) fl.material.rotation += dt * 9; }
       else if (p.frost) { this.emit(P.x, P.y, P.z, { n: 2, f: T.shard, c: 0xffffff, c2: p.color, sp: .5, up: .3, life: .35, s: .2 }); this.emit(P.x, P.y, P.z, { n: 1, f: T.smoke, blend: 'alpha', c: 0xd8f0ff, sp: .2, up: .2, life: .6, s: .4, a: .4 }); }
-      else this.emit(P.x, P.y, P.z, { n: 2, f: T.glow, c: p.color, sp: .4, up: .3, life: .35, s: p.size * 1.2 });
+      else { this.emit(P.x, P.y, P.z, { n: 2, f: T.glow, c: p.color, sp: .4, up: .3, life: .35, s: p.size * 1.2 }); if (p.el && p.el !== 'phys' && Math.random() < .5) this.elemFx(P.x, P.y, P.z, p.el, .25); } // v16 element izi
       if (p.life < -.3) { this.scene.remove(p.mesh); this.projs.delete(id); }
     }
     for (const o of this.lights) { if (o.t > 0) { o.t -= dt; o.l.intensity = Math.max(0, o.t / o.d) * o.base * 4; } else o.l.intensity = 0; }
