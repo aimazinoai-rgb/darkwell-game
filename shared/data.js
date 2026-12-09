@@ -39,7 +39,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '17.3.0';
+export const VERSION = '17.4.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -488,8 +488,10 @@ function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) {
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
 export const SKCLS = {};
 for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { SKCLS[k] ||= c; const s = SKILLS[k]; if (!s || s.el || s.type === 'passive') continue; const n = s.name.toLowerCase();
+  if (c === 'necro') { s.el = s.poison ? 'poison' : s.slow ? 'cold' : 'death'; continue; } // v17.4: Nekromant ruhu/kemiği ölüm elementi (Ruh Ateşi ateş sayılıyordu)
   s.el = s.burn || /ateş|alev|meteor|kor|yan/.test(n) ? 'fire' : s.poison || /zehir|veba|çürü|leş|vebal/.test(n) ? 'poison' : s.slow || /buz|don|kar |ayaz|soğuk/.test(n) ? 'cold'
     : s.snd === 'bolt' || /şimşek|yıldırım|fırtına|elektrik|akım/.test(n) ? 'lightning' : c === 'bloodknight' || /kan /.test(n + ' ') ? 'blood' : c === 'necro' || /ruh|ölüm|kemik|lanet/.test(n) ? 'death' : 'phys'; }
+if (SKILLS.corpse) SKILLS.corpse.el = 'death'; // ceset patlaması (veba şövalyesi ile ortak) ölüm
 export const EL_NAME = { fire: 'Ateş', cold: 'Buz', poison: 'Zehir', lightning: 'Şimşek', blood: 'Kan', death: 'Ölüm', phys: 'Fiziksel' };
 export const COMBOS = {
   'cold+phys': { n: 'Paramparça', mul: 1.6, r: 3, c: 0xbfe8ff }, 'cold+lightning': { n: 'Buz Fırtınası', mul: 1.5, r: 3.5, c: 0x9ad8ff, slow: 1 },

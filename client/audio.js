@@ -1,6 +1,7 @@
 // Prosedürel ses motoru + kullanıcı ses paketi (sounds/ klasörü) desteği
 // v13: 0 A.D. orkestra parçaları eklendi (CC-BY-SA 3.0, Omri Lahav vd.)
-const MUSIC = { town: ['town_1', 'town_2', 'town_3', 'town_4', 'town_5', 'town_6', 'town_7'], wild: ['wild_1', 'wild_2', 'wild_3', 'wild_4', 'wild_5', 'wild_6', 'wild_7'], dungeon: ['dungeon_1', 'dungeon_2', 'dungeon_3', 'dungeon_4', 'dungeon_5'], hell: ['hell_1', 'hell_2', 'hell_3', 'hell_4', 'hell_5'], boss: ['boss_1', 'boss_2', 'boss_3', 'boss_4', 'boss_5', 'boss_6', 'boss_7'] };
+// v17.4: zindan/ova/cehennemde ilahi-Kelt (0 A.D.) parçalar çıkarıldı; karanlık ortam + Flare karanlık temaları
+const MUSIC = { town: ['town_1', 'town_2', 'town_5', 'town_7'], wild: ['wild_1', 'wild_2', 'wild_8', 'wild_9', 'wild_10'], dungeon: ['dungeon_1', 'dungeon_2', 'dungeon_6', 'dungeon_7', 'dungeon_8'], hell: ['hell_1', 'hell_2', 'dungeon_8', 'boss_9'], boss: ['boss_1', 'boss_3', 'boss_5', 'boss_8', 'boss_9'] };
 const AMB = { town: 'amb_town2', wild: 'amb_ash', dungeon: 'amb_crypt', hell: 'amb_lava' };
 // v17: bölge temasına göre ortam sesi (atmosfer): 0 mahzen, 1 katakomb, 2 cehennem, 3 buz, 4 bataklık, 5 ejder yuvası
 export const AMB_THEME = { 0: 'amb_crypt', 1: 'amb_crypt', 2: 'amb_lava', 3: 'amb_ice', 4: 'amb_swamp', 5: 'amb_lava' };

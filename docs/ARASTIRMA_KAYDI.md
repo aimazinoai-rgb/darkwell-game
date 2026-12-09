@@ -129,3 +129,6 @@
 
 ## v17.3 (2026-12-09)
 - Korna/komik ses analizi + Grim Dawn/Diablo ses tonu araması → docs/ARASTIRMA_V14.md "V17.3".
+
+## v17.4 (2026-12-09)
+- "Kutsal müzik / Nekromant sesleri / doku kaybolması": zindan-ova-cehennem listesinden 0 A.D. ilahi-Kelt parçalar çıkarıldı, Flare karanlık temaları (github.com/flareteam/flare-game mods/fantasycore/music, CC-BY-SA 3.0) eklendi; ölüm elementi kemik sesleri (Freedoom dsskeswg/dsskepch, Flare/Wesnoth iskelet); ganimet çanları koyulaştırıldı; kaya kesiti daraltıldı, yürünemeyen zemin koyulaştırıldı.

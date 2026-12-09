@@ -11,3 +11,6 @@ Değişiklik: ses düzeyi eşitlendi, OGG olarak yeniden kodlandı.
 
 ## v13 — 0 A.D. müzikleri (CC-BY-SA 3.0, Wildfire Games / Omri Lahav ve diğerleri)
 town_5 Tavern in the Mist, town_6 Midwinter, town_7 Albian Nocturne, wild_4 Hill of Sorrows, wild_5 Harsh Lands Rugged People, wild_6 Northern Frontier, wild_7 Dried Tears, dungeon_3 Epitaph, dungeon_4 Calm Before the Storm, dungeon_5 Highland Mist, hell_3 Alba Longa Burns, hell_4 Red Dawn, hell_5 Point of No Return, boss_4 Only 300 Stood, boss_5 Taiko 1, boss_6 Honor Bound, boss_7 Tale of Warriors.
+
+## v17.4 — Flare (flareteam/flare-game, mods/fantasycore/music) — CC-BY-SA 3.0
+dungeon_6 cave_theme, dungeon_7 dungeon_theme, dungeon_8 unrest_theme, wild_8 forest_theme, wild_9 wind_ambient, wild_10 overworld_theme, boss_8 battle_theme, boss_9 boss_theme. Zindan/ova/cehennem listelerinden 0 A.D. ilahi/Kelt parçaları çıkarıldı (kasabada kaldı).

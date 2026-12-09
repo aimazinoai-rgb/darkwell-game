@@ -57,6 +57,15 @@ group('v_ghost_die', ex(f'{D}/dsskldth.wav', f'{D}/dsvildth.wav'), -17, 2.0)
 for f in glob.glob(f'{OUT}/i_death_3.ogg'): os.remove(f)
 group('summon', ex(f'{W}/magic-dark-big.ogg', f'{W}/magic-dark.ogg', f'{F}/powers/teleport.ogg', f'{U}/sound/player/alienevolve.flac'), -16, 2.5)  # iniltisiz karanlık çağırma  # Wesnoth iniltisi (ölçümde tonal 0,95)
 
+# v17.4 Nekromant / ölüm elementi: büyü çanı yerine kemik — savurma (atış), çatırtı ve kırılma (isabet)
+group('c_death', ex(f'{D}/dsskeswg.wav', f'{W}/skeleton-big-hit-1.ogg', f'{D}/dsskeact.wav'), -21, 0.5, .9, 'lowpass=f=6500,')
+group('i_death', ex(f'{F}/enemies/skeleton_hit.ogg', f'{W}/skeleton-hit-1.ogg', f'{W}/skeleton-hit-2.ogg', f'{W}/skeleton-big-hit-2.ogg', f'{D}/dsskepch.wav', f'{F}/enemies/skeleton_phys.ogg'), -19, 0.7)
+# ganimet/seviye: kilise çanı yerine koyu, kısa metal ve derinleştirilmiş parıltı
+group('levelup', ex(f'{W}/magic-holy-1.ogg', f'{F}/powers/heal.ogg'), -17, 2.2, .72, 'lowpass=f=4500,')
+group('legend', ex(f'{W}/magic-holy-2.ogg', f'{W}/magic-holy-4.ogg', f'{F}/powers/shield.ogg'), -17, 2.0, .75, 'lowpass=f=5000,')
+group('rare', g(f'{A}/attack/impact/shield_metal*.ogg')[:3], -21, 0.8, .85)
+group('drop_jewel', g(f'{A}/resource/mining/mine_stone*.ogg')[:4], -22, 0.8)
+
 files = sorted(f for f in os.listdir(OUT) if f.endswith(('.ogg', '.mp3', '.wav')))
 json.dump(files, open(f'{OUT}/manifest.json', 'w'), ensure_ascii=False)
 open(f'{OUT}/CREDITS_v18_sfx.md', 'w').write('# v18 ses temizliği\n\nwarcry/roar/mdie/v_brute/v_imp/v_human/hurt/death/levelup/legend/smallboom/trap/poison yeniden üretildi (tools/gt/sfx_v18.py).\n- Unvanquished (res-legacy sound/player) — CC-BY-SA\n- Freedoom — BSD-3\n- Flare — CC-BY-SA 3.0\n- 0 A.D. — CC-BY-SA 3.0\n- Wesnoth — GPL-2 (yalnız büyü parıltısı/zehir)\n')

@@ -21,7 +21,7 @@ function addCut(mat, rock) {
       vCutW = (modelMatrix * cw).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW; uniform vec3 uCut;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       { float dz = vCutW.z - uCut.z, dx = abs(vCutW.x - uCut.x);
-        float a = ${rock ? 'smoothstep(-.6, .4, dz) * (1. - smoothstep(8., 9.5, dz)) * (1. - smoothstep(2.2 + dz * .4, 3.2 + dz * .4, dx))' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx))'} * smoothstep(.25, .7, vCutW.y) * .88;
+        float a = ${rock ? 'smoothstep(.4, 1.2, dz) * (1. - smoothstep(5., 6.5, dz)) * (1. - smoothstep(1.1 + dz * .22, 1.8 + dz * .22, dx)) * smoothstep(.9, 1.6, vCutW.y)' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx)) * smoothstep(.25, .7, vCutW.y)'} * .8; // v17.4: kayalarda yalnız oyuncunun tam önü ve üst kısım (doku sürekli kaybolmasın, yol kenarı görünsün)
         float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
         if (n < a) discard; }`); };
   mat.customProgramCacheKey = () => pk() + '|cut' + (rock ? 'r' : 'w'); mat.needsUpdate = true;
@@ -165,7 +165,7 @@ export class World {
     const nearT = (x, y, f) => { for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) { const tx = x + dx, ty = y + dy; if (tx >= 0 && ty >= 0 && tx < W && ty < H && f(tiles[ty * W + tx])) return true; } return false; };
     for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
       const i = y * (W + 1) + x; let v = .75 + Math.random() * .3;
-      if (nearT(x, y, t => t === 0)) v *= .45; if (nearT(x, y, t => t === 2)) v *= .85;
+      if (nearT(x, y, t => t === 0)) v *= .22; if (nearT(x, y, t => t === 2)) v *= .85; // v17.4: yürünemeyen alan belirgin koyu → yol seçilsin
       let r = v * th.tint[0], gg = v * th.tint[1], b = v * th.tint[2];
       if (nearT(x, y, t => t === 3)) { r = 1.4; gg = .5; b = .2; }
       col[i * 3] = r; col[i * 3 + 1] = gg; col[i * 3 + 2] = b;
