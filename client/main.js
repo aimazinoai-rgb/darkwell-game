@@ -621,6 +621,10 @@ class Game {
     // savaş yoğunluğu (müzik)
     let n = 0, boss = false; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) { n++; if (e.info.elite === 3) boss = true; }
     this.combat += ((boss ? 1 : Math.min(1, n / 6)) - this.combat) * Math.min(1, dt * .8); this.sound.combat = this.combat; if ((this._dkT = (this._dkT || 0) + dt) > .5) { this._dkT = 0; this.sound.duck(this.combat); }
+    // v18 kasaba performansı: NPC'ler tam kahraman modeli (40-60k üçgen, deri kafesli → frustumCulled kapalı). Görüş dışındakileri gizle (gölge payı için 3,5 birim yarıçap)
+    if (this.world.npcs.length) { const F = this._frs ||= new THREE.Frustum(), M4 = this._frm ||= new THREE.Matrix4(), S = this._frsS ||= new THREE.Sphere(new THREE.Vector3(), 3.5); M4.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); F.setFromProjectionMatrix(M4);
+      for (const n of this.world.npcs) { const o = n.m; if (!o) continue; o.getWorldPosition(S.center); S.center.y += 1; o.visible = F.intersectsSphere(S);
+        const sh = o.visible && Math.hypot(S.center.x - this.pos.x, S.center.z - this.pos.y) < 13; if (n._sh !== sh) { n._sh = sh; o.traverse(q => { if (q.isMesh) q.castShadow = sh; }); } } } // uzak NPC gölge çizmez (gölge geçişi = ikinci çizim)
     const c1 = performance.now(); this.renderer.info.reset(); if (this.grade) this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
     const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
     if (t - (this._mmT || 0) > 120) { this._mmT = t; this.drawMini(); }
