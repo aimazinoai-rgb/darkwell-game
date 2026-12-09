@@ -41,12 +41,12 @@ export function pbrSet(id, rep = 1) {
 export async function loadAssets(onProg, R, hd, lean) {
   if (A.ok || A.loading) return A.loading;
   initLoaders(R); A.hd = !!hd; // Ultra: 2K dokular, HD kahraman, sadeleştirilmemiş eşyalar
-  const HD = A.hd ? '_hd' : '';
+  const HD = A.hd ? '_hd' : '', PHD = A.hd && !lean ? '_hd' : ''; // telefon: eşya/kale modelleri 1K (bellek ~1 GB → ~0,3 GB); zemin 2K ve kahraman HD kalır
   const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX);
-  for (const n of PH) jobs.push(['p', 'ph_' + n, `assets/ph${HD}/${n}.glb`]);
+  for (const n of PH) jobs.push(['p', 'ph_' + n, `assets/ph${PHD}/${n}.glb`]);
   if (A.hd && !lean) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]); // telefonda yok: HD model gölgeyi de çizer (bellek)
   for (const n of PH_VL) jobs.push(['p', 'phvl_' + n, `assets/ph_lo/${n}.glb`]); // çok kopyalı dağıtım için sadeleştirilmiş (%20 üçgen) sürüm // Ultra: gölge için hafif kopya (gölge geçişi 3-4 kat ucuz)
-  for (const n of CASTLE) jobs.push(['p', 'cs_' + n, `assets/castle${HD}/${n}.glb`]);
+  for (const n of CASTLE) jobs.push(['p', 'cs_' + n, `assets/castle${PHD}/${n}.glb`]);
   for (const n of UM_FILES) jobs.push(['u', n, `assets/mon/${n}.glb`]);
   for (const c of CHARS) jobs.push(['c', c, `assets/chars/${c}.glb`]);
   for (const w of SKW) jobs.push(['w', w, `assets/chars/${w}.gltf`]);
@@ -56,7 +56,9 @@ export async function loadAssets(onProg, R, hd, lean) {
   jobs.push(['h', 'm', `assets/hero/m${HV}.glb`], ['h', 'f', `assets/hero/f${HV}.glb`]);
   const clipsP = fetch('assets/hero/anims.json').then(r => r.json()).then(a => { for (const c of a) { const cl = THREE.AnimationClip.parse(c); cl.tracks = cl.tracks.filter(t => !t.name.endsWith('.scale')); HCLIPS[c.name] = cl; } } /* ölçek izleri yok: ırk kemik ölçekleri (ork omuz, elf ince) animasyonda kalsın */).catch(e => console.warn('anim', e));
   let done = 0;
-  A.loading = Promise.all(jobs.map(async ([t, key, url]) => {
+  // v18 bellek: ~300 model aynı anda yükleniyordu (günlük 12: telefon yükleme sırasında DÜŞÜK BELLEK) → en çok 6 eşzamanlı
+  const pool = (arr, n, fn) => { let i = 0; const w = async () => { while (i < arr.length) { const j = arr[i++]; await fn(j); } }; return Promise.all(Array.from({ length: n }, w)); };
+  A.loading = pool(jobs, 6, async ([t, key, url]) => {
     try {
       const g = await L.loadAsync(url);
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } });
@@ -80,7 +82,7 @@ export async function loadAssets(onProg, R, hd, lean) {
       else { g.scene.updateMatrixWorld(true); A.props[key] = g.scene; const bb = new THREE.Box3().setFromObject(g.scene); A.propBox[key] = bb; }
     } catch (e) { console.warn('model yüklenemedi', url, e); }
     done++; onProg && onProg(done / jobs.length);
-  })).then(() => clipsP).then(() => { A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = Object.keys(A.chars).length >= 5; return A.ok; });
+  }).then(() => clipsP).then(() => { A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = Object.keys(A.chars).length >= 5; return A.ok; });
   return A.loading;
 }
 function accName(o) { let n = o; for (let i = 0; i < 3 && n; i++, n = n.parent) if (ACC.has(n.name)) return n.name; return ''; }
