@@ -26,6 +26,7 @@ const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .6 },
 
 const $ = s => document.querySelector(s);
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1; // v18 iOS: bellek baskısı (WebKit 300782) → piksel oranı tavanı daha düşük
 const MELEE = { barb: 1, plague: 1, crusader: 1, monk: 1, bloodknight: 1, tempest: 1 };
 // v15 ganimet önbelleği: her düşüşte yeni geometri/malzeme/silah üretmek takılma yapıyordu → paylaşılır (freeDrop dokunmaz)
 const DC = new Map(), dc = (k, make) => { let v = DC.get(k); if (!v) { v = make(); DC.set(k, v); } return v; };
@@ -38,6 +39,10 @@ class Game {
   constructor() {
     this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, zoom: .35 }, lsGet('kul_set', {}));
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' });
+    // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
+    $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.sound?.ctx) this.sound.ctx.resume(); }); // iOS PWA: geri dönünce ses
+    addEventListener('pageshow', () => this.sound?.ctx?.resume());
     // gölgelendirici derleme hatası: günlüğe yaz, özel duvar dokusunu kapatıp standart malzemeye dön (duvarlar görünmez kalmasın)
     R.debug.onShaderError = (gl, prog, vs, fs) => { const info = (gl.getShaderInfoLog(fs) || '') + (gl.getShaderInfoLog(vs) || '') + (gl.getProgramInfoLog(prog) || ''); this.log && this.log('HATA', 'Gölgelendirici: ' + info.slice(0, 300)); World.triFail = true; this.world && this.world.triRevert && this.world.triRevert(); };
     R.info.autoReset = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; R.outputColorSpace = THREE.SRGBColorSpace;
@@ -271,7 +276,7 @@ class Game {
         { // v16 ses: atış (c_<element>) katmanlı; yakın dövüşte savurma + element tatlandırıcı (Diablo: atış + isabet iki vuruş)
           const mine = f.id === this.myId, se = this.sndEl(f.el, E?.info?.cls), cs = S.samples && S.samples['c_' + se];
           if (sk.basic && mine && performance.now() - (this._bcT || 0) < 140) { } /* temel saldırı seri: her atışta ses yok */ else if (sk.type === 'melee' || sk.basic && !cs) { if (sk.basic) this._bcT = performance.now(); if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); if (cs && se !== 'phys') S.play('c_' + se, f.x, f.y, mine ? .45 : .25); }
-          else if (cs) { if (sk.basic) this._bcT = performance.now(); S.play('c_' + se, f.x, f.y, (mine ? 1 : .55) * (sk.basic ? .5 : 1)); if (['nova', 'ground', 'leap', 'summon', 'buff'].includes(sk.type) && sk.snd) S.play(sk.snd, f.x, f.y, mine ? .55 : .3); }
+          else if (cs) { if (sk.basic) this._bcT = performance.now(); S.play('c_' + se, f.x, f.y, (mine ? 1 : .55) * (sk.basic ? .5 : 1)); if (['nova', 'ground', 'leap', 'summon', 'buff', 'orbit', 'totem', 'turret', 'wall', 'barrage', 'mark', 'cone', 'rush'].includes(sk.type) && sk.snd) S.play(sk.snd, f.x, f.y, mine ? .55 : .3); }
           else if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); }
         fx.skillCast(f.s, sk, f); if (sk.type === 'dash' || sk.type === 'leap') fx.dust(f.x, f.y, 1, 8);
         break;
@@ -309,6 +314,13 @@ class Game {
       case 'atk': if (E) { E.s.atkNew = true; E.s.anim = null; E.s.animDur = E.info.def?.boss ? .8 : .55; E.s.atk = 0; E.s.atkDur = .45; E.s.kind = E.info.def?.proj ? 'cast' : 'melee'; if (Math.random() < .35) { if (E.info.def?.model === 'skeleton') S.play('rattle', E.x, E.y, .6); else this.voice(E, 'atk', .6, 'mgrowl'); } } break;
       case 'buff': if (E) { fx.emit(E.x, .2, E.y, { n: 50, c: f.c, sp: 1.5, up: 4, life: .9, s: .35, spread: 1.2 }); fx.ring(E.x, E.y, 2.5, f.c, .6); } break;
       case 'bolt': fx.bolt(f.x, f.y); S.play('bolt', f.x, f.y); break;
+      case 'chain': fx.chain(f.pts, f.c, f.el); { const q = f.pts[f.pts.length - 1]; S.play(S.samples && S.samples['i_' + this.sndEl(f.el)] ? 'i_' + this.sndEl(f.el) : 'bolt', q[0], q[1], .6); } break;
+      case 'beam': fx.beam(f.x, f.y, f.a, f.l, f.w, f.c, f.el, f.t); break;
+      case 'cone': fx.coneFx(f.x, f.y, f.a, f.r, f.arc, f.c, f.el); break;
+      case 'orbit': fx.orbit(() => this.ents.get(f.id), f.r, f.t, f.c, f.n, f.el); break;
+      case 'mark': fx.mark(f.x, f.y, f.r, f.c, f.el); S.play('shroud', f.x, f.y, .6); break;
+      case 'impact': fx.impact(f.x, f.y, f.r, f.c, f.el); if (Math.random() < .5) S.play('smallboom', f.x, f.y, .35); break;
+      case 'vortex': fx.vortex(f.x, f.y, f.vx, f.vy, f.r, f.t, f.c, f.el); break;
       case 'break': { this.world.breakUrn(f.i); S.play('urnbreak', f.x, f.y, .8); fx.emit(f.x, .5, f.y, { n: 14, f: 13, blend: 'alpha', c: 0x8a6040, sp: 4, up: 5, life: .9, s: .3, grav: -16, drag: .5 }); fx.emit(f.x, .3, f.y, { n: 8, f: 2, blend: 'alpha', c: 0x9a8a70, sp: 1.6, up: 1, life: 1.2, s: .7, a: .45 }); break; }
       case 'shrine': { const o = this.world.props[f.i]; if (o) { o.p.open = 1; if (o.g.userData.orb) o.g.userData.orb.visible = false; } S.play('legend', f.x, f.y); fx.emit(f.x, 2, f.y, { n: 40, c: parseInt(f.c.slice(1), 16), sp: 3, up: 6, life: 1.2, s: .3, grav: -4 }); break; }
       case 'chest': this.world.openChest(f.i); S.play('chest', f.x, f.y); fx.emit(f.x, 1, f.y, { n: 30, c: 0xffcc44, sp: 2, up: 5, life: 1, s: .25, grav: -6 }); break;
@@ -567,7 +579,7 @@ class Game {
     if (P.dt >= 10 && (P.lo >= 4 || (P.hi >= 30 && (this.dyn || 1) < 1))) { const old = this.dyn || 1; this.dyn = P.lo >= 4 ? Math.max(.7, old - .1) : Math.min(1, old + .1); P.dt = 0; P.lo = P.hi = 0; if (this.dyn !== old) this.applyRes(); }
     if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${this.renderer.getPixelRatio().toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
-  applyRes() { const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
+  applyRes() { const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
   // ---------- döngü ----------
   loop(t) {
     requestAnimationFrame(t2 => this.loop(t2));

@@ -590,3 +590,13 @@ test('v17.2: kahraman listesi yalnız sunucu cihazına; tarayıcı kimliğinden 
   assert.ok(last(join(6, { name: 'Ece', pass: '1234', dvc: K }), 'welcome'), 'artık yeni kimlikle girer'); sim.close(6);
   assert.ok(last(join(7, { name: 'Ece', pass: '1234', dvc: A }), 'loginfail'), 'eski kimlik artık geçmez');
 });
+
+test('v18: ağaçlar 2 kat; her yeni aktif beceri çökmeden çalışır ve hasar/etki verir', async () => {
+  const { bench } = await import('./balance.mjs'); const { SK18 } = await import('../shared/skills18.js');
+  for (const C of Object.values(D.CLASSES)) assert.ok(C.tree.length >= 39, 'ağaç ~40 beceri');
+  const R0 = Math.random;
+  for (const [k, sk] of Object.entries(SK18)) { if (sk.type === 'passive' || sk.type === 'buff') continue;
+    const cls = Object.keys(D.CLASSES).find(c => D.CLASSES[c].tree.includes(k)), b = D.CLASSES[cls].skills[0];
+    const [dps] = bench(cls, [b, k, '', '', ''], true); assert.ok(dps > 0, k + ' hasar verdi'); }
+  Math.random = R0;
+});

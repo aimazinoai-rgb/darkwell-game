@@ -178,3 +178,8 @@ body.touch #ultbtn{left:auto;right:calc(var(--mbw,220px) + 16px);bottom:max(66px
 @media (max-width:520px){#classes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .skc .d{min-width:0}.skc .d *{overflow-wrap:anywhere}#pbody{overflow-x:hidden}
+
+/* v18 iOS: dinamik görünüm yüksekliği, çentik kenar boşlukları, uzun basışta seçim/menü kapalı */
+html,body{height:100dvh}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#tr{right:max(10px,env(safe-area-inset-right))}#tl{left:max(10px,env(safe-area-inset-left))}

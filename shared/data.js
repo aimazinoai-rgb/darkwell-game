@@ -1,3 +1,4 @@
+import { SK18, TREE18 } from './skills18.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -39,7 +40,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '17.4.0';
+export const VERSION = '18.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -486,6 +487,7 @@ export const BAR_N = 8; // sol tık + 7 aktif beceri
 function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) { if (r.length >= BAR_N) break; const sk = SKILLS[k]; if (!r.includes(k) && sk.type !== 'passive' && !(sk.basic && !sk.cd && !sk.cost)) r.push(k); } return r; }
 // v14 element etiketleri + kombolar (Diablo Immortal: Scorch + Arcane Wind = Firestorm). Bir element canavarda iz bırakır (4 sn),
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
+Object.assign(SKILLS, SK18); for (const c in TREE18) if (CLASSES[c]) CLASSES[c].tree.push(...TREE18[c]); // v18: ağaçlar 2 kat
 export const SKCLS = {};
 for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { SKCLS[k] ||= c; const s = SKILLS[k]; if (!s || s.el || s.type === 'passive') continue; const n = s.name.toLowerCase();
   if (c === 'necro') { s.el = s.poison ? 'poison' : s.slow ? 'cold' : 'death'; continue; } // v17.4: Nekromant ruhu/kemiği ölüm elementi (Ruh Ateşi ateş sayılıyordu)
@@ -871,6 +873,15 @@ function skillMods0(k) {
     case 'cloud': return [{ n: 'Kalıcı', d: '+%50 süre', fx: { dur: 1.5 } }, { n: 'Yayılma', d: '+%35 alan', fx: { radius: 1.35 } }];
     case 'summon': return [{ n: 'Lejyon', d: '+2 iskelet', fx: { count: 2 } }, { n: 'Ölüm Ustası', d: '+%50 hasar ve süre', fx: { dmg: 1.5, dur: 1.5 } }];
     case 'buff': return [{ n: 'Uzun Soluk', d: '+%50 süre', fx: { bdur: 1.5 } }, { n: 'Çabuk Dönüş', d: '-%35 bekleme', fx: { cd: .65 } }];
+    case 'chain': return [{ n: 'Uzun Zincir', d: '+3 sıçrama', fx: { jumps: 3 } }, { n: 'Yoğun Akım', d: '+%40 hasar', fx: { dmg: 1.4 } }];
+    case 'beam': return [{ n: 'Uzak Erim', d: '+%40 uzunluk', fx: { range: 1.4 } }, { n: 'Kalın Işın', d: '+%35 hasar, +%50 genişlik', fx: { dmg: 1.35, width: 1.5 } }];
+    case 'cone': return [{ n: 'Geniş Koni', d: '+%30 menzil ve açı', fx: { range: 1.3, arc: 1.3 } }, { n: 'Kavurucu', d: '+%40 hasar', fx: { dmg: 1.4 } }];
+    case 'orbit': return [{ n: 'Kalabalık Yörünge', d: '+2 küre, +%20 yarıçap', fx: { count: 2, radius: 1.2 } }, { n: 'Uzun Dönüş', d: '+%50 süre', fx: { dur: 1.5 } }];
+    case 'turret': case 'totem': return [{ n: 'İkiz', d: '+1 adet', fx: { count: 1 } }, { n: 'Dayanıklı', d: '+%40 hasar ve süre', fx: { dmg: 1.4, dur: 1.4 } }];
+    case 'wall': return [{ n: 'Uzun Sur', d: '+2 parça', fx: { count: 2 } }, { n: 'Kalıcı', d: '+%50 süre', fx: { dur: 1.5 } }];
+    case 'mark': return [{ n: 'Geniş Lanet', d: '+%40 alan', fx: { radius: 1.4 } }, { n: 'Sık Lanet', d: '-%35 bekleme', fx: { cd: .65 } }];
+    case 'barrage': return [{ n: 'Sağanak', d: '+4 darbe', fx: { count: 4 } }, { n: 'Ağır Darbeler', d: '+%30 hasar ve alan', fx: { dmg: 1.3, radius: 1.3 } }];
+    case 'rush': return [{ n: 'Zincirleme Akın', d: '+2 hedef', fx: { count: 2 } }, { n: 'Ölümcül Akın', d: '+%40 hasar', fx: { dmg: 1.4 } }];
     default: return [{ n: 'Çevik', d: '-%35 bekleme', fx: { cd: .65 } }, { n: 'Atılım', d: 'Sonrasında 3 sn +%35 hız ve +%20 hasar', fx: { addBuff: { dur: 3, moveSpeed: 35, dmgPct: 20 } } }];
   }
 }
@@ -878,6 +889,7 @@ function skillMods0(k) {
 export function modSkill(sk, fx) {
   const o = { ...sk }, m = (k, f) => { if (o[k] != null && fx[f] != null) o[k] *= fx[f]; };
   m('dmg', 'dmg'); m('radius', 'radius'); m('range', 'range'); m('arc', 'arc'); m('cd', 'cd'); m('size', 'size'); m('dur', 'dur'); m('gen', 'gen');
+  m('width', 'width'); if (fx.jumps) o.jumps = (sk.jumps || 3) + fx.jumps;
   if (fx.count) o.count = (sk.count || 1) + fx.count; if (fx.stun) o.stun = (sk.stun || 0) + fx.stun;
   if (fx.bdur && sk.buff) o.buff = { ...sk.buff, dur: sk.buff.dur * fx.bdur };
   if (fx.addBuff) o.buff = { ...(sk.buff || {}), ...fx.addBuff };

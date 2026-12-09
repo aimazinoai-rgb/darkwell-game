@@ -264,6 +264,31 @@ export class FX {
     this.emit(x, y, z, { n: 1, f: T.star, c: c || 0xffe8c0, sp: 0, up: 0, life: .09, s: el && el !== 'phys' ? .8 : 1.2, grow: 1.4, spin: 0, a: .8 });
   }
   /** v16 element imzası (League VFX rehberi: element bir bakışta tanınsın; en parlak an yalnız darbe anı, sönüş düşük kontrast) */
+  // ---- v18 yeni beceri görselleri ----
+  arcLine(x0, z0, x1, z1, c, y = 1.2, jag = .5, w = .07, dur = .28) { // iki nokta arası titrek enerji yayı (zincir/ışın)
+    const L = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(4, Math.min(16, L * 1.5 | 0)), pts = [];
+    for (let i = 0; i <= steps; i++) { const t = i / steps, j = i && i < steps ? jag : 0; pts.push(new THREE.Vector3(x0 + (x1 - x0) * t + (Math.random() - .5) * j, y + (Math.random() - .5) * j * .6, z0 + (z1 - z0) * t + (Math.random() - .5) * j)); }
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps * 2, w, 5, false), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: lt(c, .55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { m.material.opacity = (1 - k) * (Math.random() < .25 ? .4 : 1); }, dispose: () => g.dispose() });
+    return pts;
+  }
+  chain(pts, c, el) { for (let i = 1; i < pts.length; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i]; const ps = this.arcLine(x0, z0, x1, z1, c, 1.2, el === 'lightning' ? .9 : .4, .06); this.arcLine(x0, z0, x1, z1, c, 1.2, .3, .03, .2); this.elemFx(x1, 1, z1, el, .8); this.emit(x1, 1.1, z1, { n: 1, f: T.glow, c, sp: 0, up: 0, life: .2, s: 1.8, grow: 1.3 }); if (i === 1) this.light(x0, z0, c, 4, 8, .2); } }
+  beam(x, z, a, l, w, c, el, dur = .25) { const ex = x + Math.cos(a) * l, ez = z + Math.sin(a) * l;
+    this.arcLine(x + Math.cos(a) * .6, z + Math.sin(a) * .6, ex, ez, c, 1.15, .15, Math.min(.5, w * .35), dur + .05); this.arcLine(x, z, ex, ez, 0xffffff, 1.15, .05, Math.min(.18, w * .12), dur);
+    for (let i = 0; i < 10 * this.mul; i++) { const t = Math.random(); this.emit(x + (ex - x) * t, 1.15, z + (ez - z) * t, { n: 1, f: T.glow, c: lt(c, .3), c2: c, sp: .8, up: .5, life: .3, s: w * .7, a: .8 }); }
+    this.elemFx(ex, 1, ez, el, .6); this.light((x + ex) / 2, (z + ez) / 2, c, 4, l * .8, dur); }
+  coneFx(x, z, a, r, arc, c, el) { this.slash(x, z, a, r, arc, c, { tilt: 0, dur: .3 });
+    for (let i = 0; i < 30 * this.mul; i++) { const aa = a + (Math.random() - .5) * arc, sp = r * (2 + Math.random() * 1.5); this.emit(x + Math.cos(a) * .7, 1.1, z + Math.sin(a) * .7, { n: 1, f: el === 'fire' ? T.flame : el === 'cold' ? T.shard : el === 'poison' || el === 'death' ? T.smoke : T.glow, blend: el === 'poison' || el === 'death' ? 'alpha' : undefined, c: lt(c, .3), c2: c, vx: Math.cos(aa) * sp, vz: Math.sin(aa) * sp, sp: .3, up: .4, life: .45, s: .45, drag: 1.5, a: .7 }); }
+    this.light(x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5, c, 5, r * 1.5, .3); }
+  orbit(get, r, dur, c, n, el) { let t = 0, acc = 0;
+    this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => { const E = get(); if (!E) return; t += dt; acc += dt; if (acc < .035) return; acc = 0;
+      for (let i = 0; i < n; i++) { const aa = t * 3.2 + i / n * 6.283, x = E.x + Math.cos(aa) * r, z = E.y + Math.sin(aa) * r; this.emit(x, 1.1, z, { n: 1, f: T.glow, c: lt(c, .35), c2: c, sp: 0, up: 0, life: .22, s: .7, a: .9 }); if (Math.random() < .25) this.elemFx(x, 1.1, z, el, .25); } } }); }
+  mark(x, z, r, c, el) { this.decal(x, z, r * .95, T.rune, { dur: 2.2, color: c, add: true, spin: -.8, opacity: .8 }); this.ring(x, z, r, c, .6); this.pillar(x, z, r * .35, 3, c, .7); this.emit(x, .3, z, { n: 24, f: T.smoke, blend: 'alpha', c: lt(c, .1), c2: 0x0a0408, sp: r * .6, up: 1.2, life: 1.2, s: .7, a: .45 }); this.elemFx(x, .8, z, el, 1); }
+  impact(x, z, r, c, el) { this.emit(x, 6, z, { n: 1, f: T.glow, c: lt(c, .4), vy: -40, sp: 0, up: 0, life: .14, s: .9 }); this.ring(x, z, r, c, .3); this.elemFx(x, .4, z, el, .8); this.emit(x, .3, z, { n: 8, f: T.spark, c: lt(c, .5), c2: c, sp: 4, up: 3, life: .3, s: .25 }); }
+  vortex(x, z, vx, vz, r, dur, c, el) { let acc = 0;
+    this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => { x += vx * dt; z += vz * dt; acc += dt; if (acc < .04) return; acc = 0;
+      for (let i = 0; i < 3; i++) { const aa = o.t * 7 + i * 2.1, rr = r * (.3 + Math.random() * .7); this.emit(x + Math.cos(aa) * rr, .3 + Math.random() * 2.2, z + Math.sin(aa) * rr, { n: 1, f: el === 'fire' ? T.flame : T.smoke, blend: el === 'fire' ? undefined : 'alpha', c: lt(c, .2), c2: c, sp: .5, up: 2, life: .6, s: .6, a: .55 }); }
+      if (Math.random() < .3) this.elemFx(x, .8, z, el, .4); } }); }
   elemFx(x, y, z, el, k = 1) {
     const EC = { fire: 0xff6a20, cold: 0x8ad0ff, lightning: 0xa8c8ff, poison: 0x8adf3a, blood: 0xc01020, death: 0x4aff8a, holy: 0xffd870 }[el];
     if (EC) this.emit(x, y, z, { n: 1, f: T.glow, c: EC, sp: 0, up: 0, life: .2, s: 1.6 * Math.min(2, k + .4), grow: 1.5, spin: 0, a: .85 }); // kısa element parlaması (en parlak an)
@@ -368,6 +393,8 @@ export class FX {
         else if (sk.type === 'leap') { this.dust(x, z, 1.2, 10); this.shockwave(tx, tz, sk.radius || 3, c, .4, 1.4); }
         else if (sk.type === 'blink' || sk.type === 'dash') { this.pillar(x, z, .8, 4, c, .5); this.emit(x, 1, z, { n: 20, f: T.smoke, blend: 'alpha', c: lt(c, .2), c2: 0x05020a, sp: 2, up: 1, life: .8, s: .6, a: .5 }); if (f.tx != null) this.pillar(f.tx, f.ty, .8, 4, c, .6); }
         else if (sk.type === 'summon') { this.decal(x, z, 3, T.rune, { dur: 1.4, color: c, add: true, spin: -1.5 }); this.pillar(x, z, 1.4, 5, c, .7); this.light(x, z, c, 6, 10, .6); }
+        else if (['chain', 'beam', 'cone', 'rush', 'mark', 'barrage', 'wall'].includes(sk.type)) { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .14, s: 1.8, grow: 1.4, spin: 0, a: .9 }); this.elemFx(hx, 1.2, hz, f.el || sk.el, .5); }
+        else if (sk.type === 'orbit' || sk.type === 'turret' || sk.type === 'totem') { this.ring(x, z, sk.radius || 2.5, c, .5); this.pillar(f.tx ?? x, f.ty ?? z, .9, 3.5, c, .6); }
         else if (sk.type === 'proj') { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .12, s: 1.6, grow: 1.4, spin: 0, a: .9 }); this.sparks(hx, 1.2, hz, c, 5, 4); } this.motif(SK_CLS[key], key, sk, x, z, tx, tz, a, c); }
     }
     if (sk.ult) { this.decal(x, z, 4, T.rune, { dur: 1.8, color: c, add: true, spin: 1.5, opacity: 1 }); this.pillar(x, z, 1.4, 6, c, .8); this.light(x, z, c, 8, 14, .8); this.shake = Math.max(this.shake, .35); }

@@ -132,3 +132,15 @@
 
 ## v17.4 (2026-12-09)
 - "Kutsal müzik / Nekromant sesleri / doku kaybolması": zindan-ova-cehennem listesinden 0 A.D. ilahi-Kelt parçalar çıkarıldı, Flare karanlık temaları (github.com/flareteam/flare-game mods/fantasycore/music, CC-BY-SA 3.0) eklendi; ölüm elementi kemik sesleri (Freedoom dsskeswg/dsskepch, Flare/Wesnoth iskelet); ganimet çanları koyulaştırıldı; kaya kesiti daraltıldı, yürünemeyen zemin koyulaştırıldı.
+
+## v18 (2026-12-09) — beceriler 2 kat + D4/MU/GD sistemleri + iOS
+- OKUNDU (önceki): game8 DI tüm beceriler 377352, Grim Dawn ustalıkları, maxroll D4 beceri ağaçları → 17 yeni mekanik türü (zincir, ışın, koni, yörünge, kule, totem, duvar, lanet, yağmur, akın, nabız, gezgin girdap, bumerang, halka, kanca, iz bırakan atılma, infaz/kışkırtma); sınıf başına 16 aktif + 4 pasif; her sınıfın NİHAİ'si farklı mekanikte.
+- İKON: npm @iconify-json/game-icons 1.2.4 (game-icons.net, CC BY 3.0, 4134 SVG; GitHub/codeload bu oturumda 403 → npm üzerinden). tools/gt/icons18.mjs.
+- WEB: D4 Paragon/glif (maxroll.gg/d4/resources/paragon-boards, paragon-glyphs; pcgamer; mobalytics): tahta başına 1 efsanevi düğüm, glif yuvası yarıçap 2-3 içindeki düğümleri güçlendirir, glif Kabus zindanlarıyla seviye alır (en çok 21).
+- WEB: D4 Helltide (maxroll helltide-guide, icy-veins, pcgamer): kor (ölünce yarısı gider, gelgit bitince silinir) → İşkence Hediyesi sandıkları (75-125 kor); kişisel Tehdit çubuğu 3 kademe → avcı dalgaları; Kin Kalpleri → Kan Bakiresi çağırma (2-3 kalp).
+- WEB: D4 Nightmare Dungeon (maxroll, windowscentral, gamespot): mühür kademesi 1-100, 1 olumlu + 2-4 olumsuz ek, rastgele; glif XP kademeyle artar.
+- WEB: MU Online Blood Castle / Devil Square (muonline.webzen.com rehber 116/126/127, gitbook rehberleri): seviye kademeli giriş bileti (Kaos Makinesinde), sınırlı oyuncu, ölünce kasabaya, skora göre ödül (Kutsama/Ruh/Yaşam/Kaos mücevherleri).
+- WEB: Grim Dawn Crucible (grimdawn.com/guide/game-settings/crucible, fandom): dalga arenası, her 10 dalgada Haraç, haraçla savunma kulesi ve 25 dk Göksel Lütuf, 31. dalgadan itibaren rastgele mutatörler (en çok 5), kontrol noktası.
+- WEB/GitHub: KayKit-Game-Assets (GitHub, CC0 glTF, Adventurers 75 animasyon, Dungeon Remastered 200+ parça) → stilize/çizgi görünüm; oyunun gerçekçi karanlık PBR tarzıyla uyuşmaz, KULLANILMADI. Quaternius (opengameart, engelli). Poly Haven (CC0 gerçekçi) tarza uyar → v18 içerik genişlemesi buradan.
+- GitHub ARPG örnekleri: marginsystems/the-lost-storm (Three.js+TS izometrik ARPG, MIT), Reterics/another-try (Three.js çok oyunculu RPG), orion3dgames/t5c (Babylon+Colyseus, Diablo tıkla-yürü), Julian-adv/OpenMMO (Three/Threlte + Rust WebSocket). Bizim mimari (yetkili sunucu sim + WebSocket + Three) aynı yolda; ek fikir: bağlam kaybında yeniden kurma.
+- WEB iOS (firt.dev/notes/pwa-ios, abratabia ios-safari-gotchas, WebKit bug 300782/291892, magicbell PWA rehberi): WebGL bellek baskısında sekme yeniden yüklenir (~256-500 MB), ses ilk dokunuşla açılır ve PWA'da uygulama geri gelince yeniden başlatılmalı (resume), safe-area env() ve 100dvh, webglcontextlost/restored ele alınmalı, display:standalone manifest + apple-touch-icon.

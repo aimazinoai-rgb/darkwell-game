@@ -236,7 +236,7 @@ function monsterTick(z, m, dt) {
     if (d.acc >= .5) { d.acc -= .5; damageMon(z, m, d.dps * .5, false, d.owner, { dot: 1, c: d.c }); if (!m.alive) return; }
     if (d.t <= 0) m.dots.splice(i, 1);
   }
-  if (m.slowT > 0) m.slowT -= dt; if (m.shieldT > 0) m.shieldT -= dt; if (m.frontGuardT > 0) m.frontGuardT -= dt;
+  if (m.slowT > 0) m.slowT -= dt; if (m.vulnT > 0) m.vulnT -= dt; if (m.shieldT > 0) m.shieldT -= dt; if (m.frontGuardT > 0) m.frontGuardT -= dt;
   if (m.stunT > 0) { m.stunT -= dt; if (m.charge && m.charge.soft) { m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6); if (m.charge.t <= 0) m.charge = null; } return; } // v13: sersemlemiş düşman da çekilir/savrulur
   const def = m.def;
   // hedef seç
@@ -513,6 +513,7 @@ function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkill
 
 function hitMon(z, p, m, mul, sk, opts = {}) {
   if (!m.alive) return;
+  if (sk.exec && m.hp < m.mhp * sk.exec.hp) mul *= sk.exec.mul; // v18 infaz: düşük canlıya ağır vuruş
   const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
   if (!m.alive) return;
@@ -568,6 +569,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
   if (BLOCK.has(m.type) && p && !o.dot && m.target && !m.wind && R() < .3) { const fa = Math.atan2(p.y - m.y, p.x - m.x), df = Math.abs(((fa - m.face) + 9.42) % 6.283 - 3.14); if (df < 1.1) { d *= .2; fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p.id, bl: 1 }); fx(z, { k: 'snd', n: 'metal', x: m.x, y: m.y }); } }
   // YZ: ilk kez ağır yaralanınca yardım çağırır (uzaktaki sürüler de gelir)
   if (!m.called && p && m.hp - d < m.mhp * .55 && !m.def.boss) { m.called = 1; bark(z, m, 'help', .5); for (const q of z.mons.values()) if (q !== m && !q.target && q.alive && Math.hypot(q.x - m.x, q.y - m.y) < 20) { q.target = p; q.thinkT = .4; } }
+  if (m.vulnT > 0) d *= 1 + (m.vulnP || 0) / 100; // v18 lanet
   d = Math.max(1, Math.round(d)); m.hp -= d;
   if (p && p.id) { (m.threat ||= new Map()).set(p.id, (m.threat.get(p.id) || 0) + d); if (!m.target) { m.target = p; alertPack(z, m, p); } }
   fx(z, { k: 'dmg', x: m.x, y: m.y, v: d, c: crit ? 1 : 0, o: p && p.id, d: o.dot ? 1 : 0 });
@@ -718,16 +720,17 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
     case 'proj': {
       const n = (sk.count || 1) + (s.legs.splitshot ? 2 : 0), sp = sk.spread || (n > 1 ? .4 : 0);
       for (let i = 0; i < n; i++) {
-        const aa = a + (n > 1 ? (i / (n - 1) - .5) * sp * (n > (sk.count || 1) ? 1.3 : 1) : 0);
-        const pr = { id: EID++, x: p.x + ca * .6, y: p.y + sa * .6, vx: Math.cos(aa) * sk.speed, vy: Math.sin(aa) * sk.speed, life: 1.1, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.pierce || 0, hit: new Set(), c: sk.color };
+        const aa = sk.ring ? a + i / n * 6.283 : a + (n > 1 ? (i / (n - 1) - .5) * sp * (n > (sk.count || 1) ? 1.3 : 1) : 0);
+        const pr = { id: EID++, x: p.x + ca * .6, y: p.y + sa * .6, vx: Math.cos(aa) * sk.speed, vy: Math.sin(aa) * sk.speed, life: sk.life || 1.1, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.ret ? 99 : sk.pierce || 0, hit: new Set(), c: sk.color, ret: sk.ret };
         z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el });
       }
       break;
     }
-    case 'nova':
-      for (const m of z.mons.values()) if (m.alive && dist(p, m) <= sk.radius + m.size * .4) hitMon(z, p, m, mul, sk, { key });
-      fx(z, { k: 'nova', x: p.x, y: p.y, r: sk.radius, c: sk.color, s: key });
-      break;
+    case 'nova': {
+      const n = sk.pulses || 1, nv = () => { if (p.zone !== z || p.dead) return; for (const m of z.mons.values()) if (m.alive && dist(p, m) <= sk.radius + m.size * .4) { hitMon(z, p, m, mul / n * (n > 1 ? 1.2 : 1), sk, { key }); if (sk.taunt && !m.def.boss) { m.target = p; m.thinkT = .3; } }
+        fx(z, { k: 'nova', x: p.x, y: p.y, r: sk.radius, c: sk.color, s: key }); };
+      nv(); for (let i = 1; i < n; i++) later(i * (sk.pulseT || .5), nv); // v18 nabız (art arda dalgalar)
+      break; }
     case 'leap': {
       const tgt = landSpot(z, p, gx, gy);
       p.x = tgt.x; p.y = tgt.y; p.invuln = .45; send(p, { t: 'tele', x: p.x, y: p.y, leap: .45 });
@@ -737,6 +740,8 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
     case 'blink': case 'dash': {
       const ox = p.x, oy = p.y, tgt = landSpot(z, p, gx, gy); p.x = tgt.x; p.y = tgt.y; if (sk.type === 'dash') p.invuln = .3;
       if (sk.dmg) for (const m of [...z.mons.values()]) if (m.alive && segDist(m.x, m.y, ox, oy, p.x, p.y) < 1.6 + m.size * .4) { hitMon(z, p, m, mul, { ...sk, type: 'leap' }, { key }); } // v13 Öfkeli Hücum: yolundakileri vurup savurur
+      if (sk.trail) { const L = Math.hypot(p.x - ox, p.y - oy), n = Math.max(1, Math.round(L / 1.8)); for (let i = 0; i <= n; i++) { const x = ox + (p.x - ox) * i / n, y = oy + (p.y - oy) * i / n; z.areas.push({ kind: 'cloud', x, y, r: 1.2, t: sk.trail, tick: .5, acc: 0, owner: p, sk: { ...sk, dmg: sk.trailDmg || .3 }, key }); fx(z, { k: 'cloud', x, y, r: 1.2, t: sk.trail, c: sk.color, s: key }); } } // v18 iz bırakan atılma
+      if (sk.endNova) { for (const m of z.mons.values()) if (m.alive && dist(p, m) <= sk.endNova + m.size * .4) hitMon(z, p, m, mul, { ...sk, type: 'nova' }, { key }); fx(z, { k: 'nova', x: p.x, y: p.y, r: sk.endNova, c: sk.color, s: key }); }
       send(p, { t: 'tele', x: p.x, y: p.y, dash: sk.type === 'dash' ? .3 : 0 }); break;
     }
     case 'buff':
@@ -756,9 +761,64 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
       break;
     }
     case 'cloud':
+      if (sk.move) { const v = sk.move; z.areas.push({ kind: 'cloud', x: p.x + ca, y: p.y + sa, vx: ca * v, vy: sa * v, r: sk.radius, t: sk.dur, tick: sk.tick, acc: 0, owner: p, sk, key }); fx(z, { k: 'vortex', x: p.x + ca, y: p.y + sa, vx: ca * v, vy: sa * v, r: sk.radius, t: sk.dur, c: sk.color, el: sk.el }); break; } // v18 gezgin girdap
       z.areas.push({ kind: 'cloud', x: gx, y: gy, r: sk.radius, t: sk.dur, tick: sk.tick, acc: 0, owner: p, sk, key });
       fx(z, { k: 'cloud', x: gx, y: gy, r: sk.radius, t: sk.dur, c: sk.color, s: key });
       break;
+    default: castV18(z, p, sk, key, mul, a, gx, gy);
+  }
+}
+// ---------- v18 yeni beceri mekanikleri (Diablo Immortal / Grim Dawn / D4 araştırması): her biri ayrı oynanış ----------
+const monsNear = (z, x, y, r) => [...z.mons.values()].filter(m => m.alive && Math.hypot(m.x - x, m.y - y) <= r + m.size * .4);
+function castV18(z, p, sk, key, mul, a, gx, gy) {
+  const ca = Math.cos(a), sa = Math.sin(a), H = (m, k = 1, s2 = sk) => hitMon(z, p, m, mul * k, s2, { key });
+  switch (sk.type) {
+    case 'chain': { // zincir: imlece en yakın düşmandan başlar, sıçradıkça zayıflar
+      let cur = null, bd = 1e9; for (const m of z.mons.values()) { if (!m.alive || dist(p, m) > sk.range) continue; const d = Math.hypot(m.x - gx, m.y - gy); if (d < bd) { bd = d; cur = m; } }
+      const pts = [[+p.x.toFixed(1), +p.y.toFixed(1)]], hit = new Set(); let k = 1;
+      for (let i = 0; cur && i < sk.jumps; i++) { hit.add(cur.id); pts.push([+cur.x.toFixed(1), +cur.y.toFixed(1)]); H(cur, k); k *= sk.fall || .85; let nx = null, nd = sk.jr || 6; for (const m of z.mons.values()) { if (!m.alive || hit.has(m.id)) continue; const d = dist(cur, m); if (d < nd) { nd = d; nx = m; } } cur = nx; }
+      if (pts.length < 2) pts.push([+gx.toFixed(1), +gy.toFixed(1)]);
+      fx(z, { k: 'chain', pts, c: sk.color, el: sk.el }); break; }
+    case 'beam': { // ışın: anında delen çizgi; ticks>1 ise kanallı (aynı yöne art arda)
+      const L = sk.range, w = sk.width || 1, n = sk.ticks || 1;
+      for (let t = 0; t < n; t++) later(t * (sk.tickT || .2), () => { if (p.zone !== z || p.dead) return; const ox = p.x, oy = p.y, ex = ox + ca * L, ey = oy + sa * L;
+        for (const m of [...z.mons.values()]) if (m.alive && segDist(m.x, m.y, ox, oy, ex, ey) < w + m.size * .4) { H(m, 1 / n * (n > 1 ? 1.25 : 1)); if (sk.drain) healP(p, p.stats.maxHp * sk.drain); }
+        fx(z, { k: 'beam', x: ox, y: oy, a, l: L, w, c: sk.color, el: sk.el, t: sk.tickT || .2 }); });
+      break; }
+    case 'cone': { // koni: nefes/yelpaze; push ise geri savurur
+      for (const m of z.mons.values()) { if (!m.alive) continue; const md = dist(p, m); if (md > sk.range + m.size * .4) continue; let da = Math.atan2(m.y - p.y, m.x - p.x) - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+        if (Math.abs(da) <= sk.arc / 2 || md < 1) { H(m); if (sk.push && m.alive && !m.def.boss) { const aa = Math.atan2(m.y - p.y, m.x - p.x); m.charge = { vx: Math.cos(aa) * sk.push, vy: Math.sin(aa) * sk.push, t: .25, hit: new Set(), soft: 1 }; } } }
+      fx(z, { k: 'cone', x: p.x, y: p.y, a, r: sk.range, arc: sk.arc, c: sk.color, el: sk.el }); break; }
+    case 'orbit': // yörünge: etrafında dönen bıçak/ruh/küreler; sahibini izler
+      z.areas = z.areas.filter(ar => !(ar.kind === 'orbit' && ar.owner === p && ar.key === key));
+      z.areas.push({ kind: 'orbit', owner: p, r: sk.radius, t: sk.dur, tick: sk.tick || .4, acc: 0, sk, key, mul });
+      fx(z, { k: 'orbit', id: p.id, r: sk.radius, t: sk.dur, c: sk.color, n: sk.count || 3, el: sk.el }); break;
+    case 'turret': case 'totem': { // sabit kule (mermi atar) / totem (nabız atar)
+      z.allies = (z.allies || []).filter(al => { if (al.owner !== p || al.skKey !== key) return true; fx(z, { k: 'gone', id: al.id }); return false; });
+      const t = landSpot(z, p, gx, gy);
+      for (let i = 0; i < (sk.count || 1); i++) { const x = t.x + (i ? D.rnd(-1.5, 1.5) : 0), y = t.y + (i ? D.rnd(-1.5, 1.5) : 0), ok = canStand(z, x, y);
+        z.allies.push({ id: EID++, owner: p, type: sk.ally || 'ghostskull', nm: sk.anm || 'Kule', sz: sk.asz || .8, skKey: key, x: ok ? x : t.x, y: ok ? y : t.y, face: a, t: sk.dur || 12, atkT: .3, mul, sk, fixed: sk.type }); }
+      fx(z, { k: 'boom', x: t.x, y: t.y, r: 1.4, c: sk.color }); break; }
+    case 'wall': { // duvar: nişana dik bir sıra yanan/donduran alan
+      const n = sk.count || 5, px = -sa, py = ca;
+      for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * (sk.gap || 1.6), x = gx + px * o, y = gy + py * o; if (projBlocked(z, x, y)) continue;
+        z.areas.push({ kind: 'cloud', x, y, r: sk.radius, t: sk.dur, tick: sk.tick, acc: 0, owner: p, sk, key }); fx(z, { k: 'cloud', x, y, r: sk.radius, t: sk.dur, c: sk.color, s: key }); }
+      break; }
+    case 'mark': // lanet/işaret: alandakiler daha çok hasar alır (Grim Dawn lanetleri)
+      for (const m of monsNear(z, gx, gy, sk.radius)) { m.vulnT = sk.mark.dur; m.vulnP = Math.max(m.vulnT > 0 ? m.vulnP || 0 : 0, sk.mark.pct); if (sk.dmg) H(m); if (sk.taunt && !m.def.boss) { m.target = p; m.thinkT = .2; } }
+      fx(z, { k: 'mark', x: gx, y: gy, r: sk.radius, c: sk.color, el: sk.el }); break;
+    case 'barrage': { // yağmur: alana rastgele düşen çok sayıda küçük darbe
+      const n = sk.count || 8, rr = sk.radius;
+      for (let i = 0; i < n; i++) later(i * (sk.dur || 1.6) / n, () => { if (p.zone !== z) return; const r0 = Math.sqrt(R()) * rr, an = R() * 6.283, x = gx + Math.cos(an) * r0, y = gy + Math.sin(an) * r0;
+        for (const m of monsNear(z, x, y, sk.hitR || 1.8)) H(m, 1 / Math.sqrt(n));
+        fx(z, { k: 'impact', x, y, r: sk.hitR || 1.8, c: sk.color, el: sk.el }); });
+      break; }
+    case 'rush': { // akın: en yakın N düşmana sırayla ışınlanıp vurur (Yedi Yönlü Darbe tarzı)
+      const hit = new Set(); let from = { x: gx, y: gy };
+      for (let i = 0; i < (sk.count || 4); i++) later(i * .13, () => { if (p.zone !== z || p.dead) return; let tg = null, bd = sk.range; for (const m of z.mons.values()) { if (!m.alive || hit.has(m.id)) continue; const d = Math.hypot(m.x - from.x, m.y - from.y); if (d < bd) { bd = d; tg = m; } }
+        if (!tg) return; hit.add(tg.id); const ox = p.x, oy = p.y, s0 = landSpot(z, p, tg.x - Math.cos(a) * .9, tg.y - Math.sin(a) * .9); p.x = s0.x; p.y = s0.y; from = tg; p.invuln = .2;
+        H(tg, 1); send(p, { t: 'tele', x: p.x, y: p.y, dash: .12 }); fx(z, { k: 'beam', x: ox, y: oy, a: Math.atan2(p.y - oy, p.x - ox), l: Math.hypot(p.x - ox, p.y - oy), w: .4, c: sk.color, el: sk.el, t: .15 }); });
+      break; }
   }
 }
 function landSpot(z, p, gx, gy) {
@@ -784,6 +844,13 @@ function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l =
 function allyTick(z, dt) {
   for (let i = z.allies.length - 1; i >= 0; i--) { const al = z.allies[i], o = al.owner; al.t -= dt; al.atkT -= dt;
     if (al.t <= 0 || o.zone !== z || o.dead) { z.allies.splice(i, 1); fx(z, { k: 'gone', id: al.id }); continue; }
+    if (al.fixed) { if (al.atkT > 0) continue; const S = al.sk; al.atkT = S.rate || 1;
+      if (al.fixed === 'totem') { const ms = monsNear(z, al.x, al.y, S.radius || 5); if (!ms.length && !S.heal) continue; for (const m of ms) hitMon(z, o, m, al.mul, S, { noProc: 1, key: al.skKey }); if (S.heal) for (const q of z.players) if (!q.dead && dist(q, al) < (S.radius || 5)) healP(q, q.stats.maxHp * S.heal); fx(z, { k: 'nova', x: al.x, y: al.y, r: S.radius || 5, c: S.color, s: al.skKey }); continue; }
+      let tg = null, bd = S.trange || 12; for (const m of z.mons.values()) { if (!m.alive) continue; const d = dist(m, al); if (d < bd) { bd = d; tg = m; } } if (!tg) continue;
+      const aa = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = aa; fx(z, { k: 'atk', id: al.id });
+      for (let j = 0; j < (S.shots || 1); j++) { const a2 = aa + (j - ((S.shots || 1) - 1) / 2) * .25, ps = { ...S, type: 'proj', radius: S.boom || 0 }, pr = { id: EID++, x: al.x, y: al.y, vx: Math.cos(a2) * (S.speed || 18), vy: Math.sin(a2) * (S.speed || 18), life: 1, size: S.size || .35, from: 'p', owner: o, sk: ps, key: al.skKey, mul: al.mul, pierce: 0, hit: new Set(), c: S.color };
+        z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: al.skKey, el: S.el }); }
+      continue; }
     let tg = null, bd = 10; for (const m of z.mons.values()) { if (!m.alive) continue; const d = dist(m, al); if (d < bd && dist(m, o) < 16) { bd = d; tg = m; } }
     const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
     else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
@@ -836,7 +903,8 @@ function zoneTick(z, dt) {
   // mermiler
   for (let i = z.projs.length - 1; i >= 0; i--) {
     const pr = z.projs[i]; const ox = pr.x, oy = pr.y; pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-    let dead = pr.life <= 0 || projBlocked(z, pr.x, pr.y);
+    if (pr.ret === 1 && pr.life < (pr.sk.life || 1.1) / 2) { pr.ret = 2; pr.hit.clear(); const a2 = Math.atan2(pr.owner.y - pr.y, pr.owner.x - pr.x), sp = Math.hypot(pr.vx, pr.vy); pr.vx = Math.cos(a2) * sp; pr.vy = Math.sin(a2) * sp; fx(z, { k: 'px', id: pr.id, x: pr.x, y: pr.y }); pr.id = EID++; fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: pr.key, el: pr.sk.el }); } // v18 bumerang: yarı yolda geri döner
+    let dead = pr.life <= 0 || (!pr.ret && projBlocked(z, pr.x, pr.y));
     if (!dead && pr.from === 'p') {
       for (const m of z.mons.values()) {
         if (!m.alive || pr.hit.has(m.id)) continue;
@@ -859,7 +927,12 @@ function zoneTick(z, dt) {
   // alanlar
   for (let i = z.areas.length - 1; i >= 0; i--) {
     const ar = z.areas[i]; ar.t -= dt;
+    if (ar.kind === 'orbit') { const o = ar.owner; if (o.zone !== z || o.dead) { z.areas.splice(i, 1); continue; } ar.acc += dt;
+      if (ar.acc >= ar.tick) { ar.acc -= ar.tick; for (const m of z.mons.values()) if (m.alive && dist(o, m) <= ar.r + 1.2 + m.size * .4) hitMon(z, o, m, ar.mul * ar.tick / (ar.sk.tick || .4), ar.sk, { key: ar.key, noProc: 1 }); }
+      if (ar.t <= 0) z.areas.splice(i, 1); continue; }
     if (ar.kind === 'cloud') {
+      if (ar.vx) { const nx = ar.x + ar.vx * dt, ny = ar.y + ar.vy * dt; if (projBlocked(z, nx, ny)) { ar.vx = 0; ar.vy = 0; } else { ar.x = nx; ar.y = ny; }
+        if (ar.sk.pull) for (const m of z.mons.values()) { if (!m.alive || m.def.boss) continue; const dd = Math.hypot(m.x - ar.x, m.y - ar.y); if (dd < ar.r * 1.6 && dd > .5) moveEnt(z, m, (ar.x - m.x) / dd * 3 * dt, (ar.y - m.y) / dd * 3 * dt); } }
       ar.acc += dt; if (ar.acc >= ar.tick) { ar.acc -= ar.tick; for (const m of z.mons.values()) if (m.alive && Math.hypot(m.x - ar.x, m.y - ar.y) <= ar.r + m.size * .4) hitMon(z, ar.owner, m, ar.sk.dmg, ar.sk, { key: ar.key, noProc: 1 }); }
       if (ar.t <= 0) z.areas.splice(i, 1);
     } else if (ar.t <= 0) { z.areas.splice(i, 1); try { ar.fn(); } catch (e) { env.log(String(e && e.stack || e)); } }
