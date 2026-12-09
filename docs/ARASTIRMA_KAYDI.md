@@ -126,3 +126,6 @@
 
 ## v17 (2026-12-09)
 - Video ses analizi + Unvanquished res-legacy (canavar ve ortam sesleri), 0 A.D./Wesnoth ambient → docs/ARASTIRMA_V14.md "V17".
+
+## v17.3 (2026-12-09)
+- Korna/komik ses analizi + Grim Dawn/Diablo ses tonu araması → docs/ARASTIRMA_V14.md "V17.3".

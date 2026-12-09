@@ -39,7 +39,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '17.2.0';
+export const VERSION = '17.3.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -150,7 +150,7 @@ export const SKILLS = {
   k_sniper:    { name: 'Keskin Göz', icon: '🎯', type: 'passive', key: 1, unlock: 35, pas: { critDmg: 40, crit: 6, msPct: -5 }, desc: 'ANAHTAR: +%40 kritik hasarı, +%6 kritik, -%5 hız.' },
   k_swift:     { name: 'Rüzgâr Ayak', icon: '💨', type: 'passive', key: 1, unlock: 35, pas: { msPct: 15, asPct: 20 }, desc: 'ANAHTAR: +%15 hız, +%20 saldırı hızı.' },
   souldrain:   { name: 'Ruh Emme', icon: '👻', type: 'nova', radius: 4, dmg: 1.6, cd: 7, cost: 15, heal: .1, unlock: 8, color: 0x99ff66, snd: 'poison', desc: 'Etraftan ruh emer, canının %10\'u.' },
-  ancients:    { name: 'Atalar\'ın Çağrısı', icon: '🗿', type: 'summon', ally: 'orc', anm: 'Ata', asz: 1.35, count: 2, dur: 15, dmg: 2.6, cost: 40, cd: 24, unlock: 15, color: 0xffcc66, snd: 'warcry', desc: 'İki dev ata savaşçısını yanına çağırır (15 sn).' },
+  ancients:    { name: 'Atalar\'ın Çağrısı', icon: '🗿', type: 'summon', ally: 'orc', anm: 'Ata', asz: 1.35, count: 2, dur: 15, dmg: 2.6, cost: 40, cd: 24, unlock: 15, color: 0xffcc66, snd: 'summon', desc: 'İki dev ata savaşçısını yanına çağırır (15 sn).' },
   wolves:      { name: 'Kurt Sürüsü', icon: '🐺', type: 'summon', ally: 'hound', anm: 'Kurt', asz: 1.1, count: 3, dur: 20, dmg: 1.2, cost: 25, cd: 16, unlock: 8, color: 0xd0c0a0, snd: 'summon', desc: 'Senin için avlanan 3 kurt çağırır (20 sn).' },
   soulfire: { basic: 1, name: 'Ruh Ateşi', icon: '🔥', type: 'proj', speed: 18, dmg: 1.42, radius: 2, gen: 4, unlock: 1, color: 7012250, snd: 'firebolt', size: .45, desc: 'Çarpınca patlayan ruh ateşi topu. Ruh Özü üretir.' },
   bonescythe: { basic: 1, name: 'Kemik Tırpanı', icon: '⚔️', type: 'melee', range: 3.2, arc: 2.6, dmg: 1.26, gen: 4, unlock: 1, color: 14215360, snd: 'swing', desc: 'Önündekileri geniş bir kemik tırpanla biçer.' },
@@ -178,7 +178,7 @@ export const SKILLS = {
   condemn: { name: 'Lanetleme', icon: '💥', type: 'ground', range: 1, radius: 5.5, dmg: 9.24, delay: 1, cost: 30, cd: 9, unlock: 15, color: 16773312, snd: 'boom', desc: '1 sn sonra çevresinde kutsal patlama.' },
   sweep: { name: 'Süpürme', icon: '🌙', type: 'melee', range: 4.2, arc: 2.8, dmg: 5.04, cost: 15, cd: 2, unlock: 15, color: 16765056, snd: 'whirl', desc: 'Mistik gürzle önünü süpürür.' },
   warhorse: { ch: 2, name: 'Savaş Atı', icon: '🐎', type: 'dash', range: 9, cd: 7, unlock: 8, color: 16777215, snd: 'dash', desc: 'Göksel bir atla ileri atılır.' },
-  holyaura: { name: 'Kutsal Hale', icon: '☀️', type: 'buff', cost: 20, cd: 16, unlock: 15, color: 16769152, snd: 'warcry', buff: { dur: 8, armorPct: 40, dmgPct: 15 }, desc: '8 sn +%40 zırh, +%15 hasar.' },
+  holyaura: { name: 'Kutsal Hale', icon: '☀️', type: 'buff', cost: 20, cd: 16, unlock: 15, color: 16769152, snd: 'rare', buff: { dur: 8, armorPct: 40, dmgPct: 15 }, desc: '8 sn +%40 zırh, +%15 hasar.' },
   angels: { name: 'Melek Muhafızlar', icon: '👼', type: 'summon', ally: 'ghost', anm: 'Melek', asz: 1.2, count: 2, dur: 20, dmg: 4.2, cost: 35, cd: 24, unlock: 15, color: 16773312, snd: 'summon', desc: 'İki melek muhafız çağırır (20 sn).' },
   heavenfury: { name: 'Göklerin Gazabı', icon: '⚡', type: 'cloud', range: 14, radius: 6.5, dmg: 3.57, dur: 6, tick: .5, cost: 40, cd: 45, unlock: 25, ult: 1, color: 16773280, snd: 'bolt', desc: 'NİHAİ: gökten kutsal ışık yağdırır.' },
   p_c1: { name: 'Kutsal Güç', icon: '📖', type: 'passive', unlock: 3, pas: { dmgPct: 5 }, desc: 'Sıra başına +%5 hasar.' },
