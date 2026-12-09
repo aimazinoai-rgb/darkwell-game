@@ -30,18 +30,21 @@ let KTX = null;
 export function initLoaders(R) { if (KTX || !R) return; KTX = new KTX2Loader().setTranscoderPath('basis/'); try { KTX.detectSupport(R); } catch (e) { KTX = null; } }
 const TEXC = {};
 /** Poly Haven PBR doku seti (diff/nor/rough, KTX2). Döndürür: Promise<{map, normalMap, roughnessMap}> */
+const TEXU = {}; let TEXG = 0;
+/** v18 bellek: her bölge girişinde çağrılır; son iki bölgede kullanılmayan doku setlerini GPU'dan atar (48 yeni setle bellek birikmesin) */
+export function texEvict() { TEXG++; for (const id in TEXC) if ((TEXU[id] ?? -9) < TEXG - 2) { const p = TEXC[id]; delete TEXC[id]; p.then(t => { if (t) for (const k in t) t[k] && t[k].dispose && t[k].dispose(); }); } }
 export function pbrSet(id, rep = 1) {
-  if (!KTX) return Promise.resolve(null);
+  if (!KTX) return Promise.resolve(null); TEXU[id] = TEXG;
   return TEXC[id] ||= Promise.all(['diff', 'nor', 'rough'].map(k => (A.hd ? KTX.loadAsync(`assets/tex2k/${id}_${k}.ktx2`).catch(() => KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) : KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) /* 2K yoksa 1K'ya düş: normal/pürüz eksik kalmasın */.then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = A.hd ? 8 : 4; if (k !== 'diff') t.colorSpace = THREE.NoColorSpace; return t; }).catch(() => null)))
     .then(([map, normalMap, roughnessMap]) => map ? { map, normalMap, roughnessMap } : null);
 }
-export async function loadAssets(onProg, R, hd) {
+export async function loadAssets(onProg, R, hd, lean) {
   if (A.ok || A.loading) return A.loading;
   initLoaders(R); A.hd = !!hd; // Ultra: 2K dokular, HD kahraman, sadeleştirilmemiş eşyalar
   const HD = A.hd ? '_hd' : '';
   const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX);
   for (const n of PH) jobs.push(['p', 'ph_' + n, `assets/ph${HD}/${n}.glb`]);
-  if (A.hd) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]);
+  if (A.hd && !lean) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]); // telefonda yok: HD model gölgeyi de çizer (bellek)
   for (const n of PH_VL) jobs.push(['p', 'phvl_' + n, `assets/ph_lo/${n}.glb`]); // çok kopyalı dağıtım için sadeleştirilmiş (%20 üçgen) sürüm // Ultra: gölge için hafif kopya (gölge geçişi 3-4 kat ucuz)
   for (const n of CASTLE) jobs.push(['p', 'cs_' + n, `assets/castle${HD}/${n}.glb`]);
   for (const n of UM_FILES) jobs.push(['u', n, `assets/mon/${n}.glb`]);

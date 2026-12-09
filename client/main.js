@@ -37,7 +37,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 
 class Game {
   constructor() {
-    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, zoom: .35 }, lsGet('kul_set', {}));
+    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, zoom: .35, cap: 1 }, lsGet('kul_set', {}));
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' });
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
     $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
@@ -58,14 +58,14 @@ class Game {
     addEventListener('resize', () => this.resize()); this.resize();
     this.applySettings(); this.initInput(); this.connect(); setTimeout(() => this.assetP && this.assetP.then(() => { if (this.ui.panel) this.ui.render(); }), 0);
     A.lowq = this.settings.q <= 1; // zayıf cihaz (Mali vb.): sade kayalar ve sade kahraman modeli
-    this.assetP = loadAssets((p => { const v = $('#ver'); if (v) v.dataset.p = Math.round(p * 100); const l = $('#loading'); if (!l.classList.contains('hidden')) l.textContent = `Dünya yükleniyor… %${Math.round(p * 100)}`; }), R, this.settings.q === 3);
+    this.assetP = loadAssets((p => { const v = $('#ver'); if (v) v.dataset.p = Math.round(p * 100); const l = $('#loading'); if (!l.classList.contains('hidden')) l.textContent = `Dünya yükleniyor… %${Math.round(p * 100)}`; }), R, this.settings.q === 3, TOUCH); // v18: telefonda kalite aynı; gölge için ikinci (1K) kopyalar yüklenmez (bellek)
     this.assetP.then(ok => { this.assetsReady = !!ok; if (ok && this._drawLook && !this.zone) this._drawLook(); });
     this.last = performance.now(); requestAnimationFrame(t => this.loop(t));
   }
   // ---------- ayarlar ----------
   setSetting(k, v) { this.settings[k] = v; lsSet('kul_set', this.settings); this.applySettings(k); }
   applySettings(k) {
-    const s = this.settings, q = s.q;
+    const s = this.settings, q = s.q; if (k === 'cap') { this._rr = null; this._rrS = null; this._rrT = 0; }
     A.heroMon = true; // görünüm kaliteyle değişmez
     if (k === 'q' && A.loading && (q === 3) !== !!A.hd) this.ui.msg(q === 3 ? 'Ultra paketleri (2K doku, HD model) oyunu yeniden açınca yüklenir.' : 'Hafif paketlere dönmek için oyunu yeniden açın.', '#ffd27a');
     this.applyRes();
@@ -79,7 +79,7 @@ class Game {
         if (q >= 3 && !TOUCH) { const ao = new GTAOPass(this.scene, this.camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.4, thickness: 1.2, scale: 1.2 }); ao.blendIntensity = .85; C.addPass(ao);
           // GTAO yalnız katı nesnelerden gölge hesaplasın: kamera yönlü efekt kareleri (parçacık, iz, çıkartma, ışın) AO'ya girince yerde siyah dikdörtgenler çıkıyordu
           ao._overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { if (!o.visible) return; const m = o.material, tr = m && (Array.isArray(m) ? m.some(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)); if (o.isPoints || o.isLine || o.isLine2 || o.isSprite || tr) { o.visible = false; cache.push(o); } }); }; }
-        if (q >= 1) { const bs = q >= 2 ? 1 : .5; this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
+        if (q >= 1) { const bs = q >= 2 && !TOUCH ? 1 : .5; /* v18 ısınma: telefonda parıltı yarım çözünürlükte (bulanık efekt → görünür fark yok) */ this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
         C.addPass(new OutputPass()); C.addPass(this.grade = new ShaderPass(GradeShader));
         this.fxaa = null; if (q < 2) { this.fxaa = new ShaderPass(FXAAShader); C.addPass(this.fxaa); } this.resize();
       }
@@ -95,11 +95,21 @@ class Game {
   }
   // ---------- ağ ----------
   connect() {
-    const ws = this.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'list', dvc: this.dvcId().dvc }));
-    ws.onmessage = e => this.onMsg(JSON.parse(e.data));
-    ws.onclose = () => { this.log('BAĞLANTI', 'Sunucu bağlantısı koptu'); if (!this.kicked) this.connBox('Sunucu bağlantısı koptu', true); };
+    this.openWs(true);
     fetch('/info').then(r => r.json()).then(i => { this.srvVer = i.ver; this.srvAddr = i.ips && i.ips.length ? i.ips.map(ip => `http://${ip}:${i.port}`).join('  veya  ') : location.origin; this.srvIps = (i.ips || []).map(ip => ({ ip, url: `http://${ip}:${i.port}`, kind: /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip) ? 'Tailscale (uzaktan)' : /^192\.168\.(43|49|137)\.|^10\.\d+\.\d+\.1$|^172\.20\.10\.1$/.test(ip) ? 'Telefon hotspot' : 'Wi-Fi / yerel ağ' })); $('#ver').textContent = 'Sürüm ' + (i.ver || D.VERSION); if (i.ips?.length) $('#hostinfo').innerHTML = `Sunucu: ${i.name || ''} • ${i.ips.map(ip => `<b>${ip}:${i.port}</b>`).join(' / ')}`; }).catch(() => { });
+  }
+  // v18 bağlantı: kopunca sayfayı yenilemeden (varlıkları yeniden indirmeden) arka planda yeniden bağlan ve aynı hesapla gir.
+  // Canlılık: sunucudan 6 sn hiç veri gelmezse (yarı açık TCP: Wi-Fi↔mobil geçişi, uyku) bağlantıyı kendimiz kapatıp yeniden kurarız.
+  openWs(first) {
+    const ws = this.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host); this._rx = performance.now();
+    ws.onopen = () => { if (first || !this.me || !this.name || !this.pw) { ws.send(JSON.stringify({ t: 'list', dvc: this.dvcId().dvc })); return; }
+      const { dvc, dvc0 } = this.dvcId(), host = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(location.hostname) ? 1 : 0; this._reconn = 1;
+      ws.send(JSON.stringify({ t: 'join', name: this.name, pass: this.pw, dvc, dvc0, host })); this.log('BAĞLANTI', 'Yeniden bağlandı'); };
+    ws.onmessage = e => { this._rx = performance.now(); if (this._rcN) { this._rcN = 0; $('#conn').classList.add('hidden'); } this.onMsg(JSON.parse(e.data)); };
+    ws.onclose = () => { if (this.ws !== ws) return; this.log('BAĞLANTI', 'Sunucu bağlantısı koptu'); if (this.kicked) return;
+      if (this.me && this.pw && (this._rcN = (this._rcN || 0) + 1) <= 40) { const b = $('#conn'); b.classList.remove('hidden'); b.querySelector('b').textContent = 'Bağlantı koptu — yeniden bağlanılıyor…'; b.querySelector('p').textContent = `Deneme ${this._rcN}/40`; b.querySelector('button').classList.add('hidden'); setTimeout(() => this.openWs(false), Math.min(3000, 500 * this._rcN)); return; }
+      this.connBox('Sunucu bağlantısı koptu', true); };
+    clearInterval(this._wd); let wl = performance.now(); this._wd = setInterval(() => { const nw = performance.now(), blocked = nw - wl > 4000; wl = nw; /* sekme/yükleme donması ise sayma */ if (blocked) { this._rx = Math.max(this._rx, nw - 2000); return; } if (this.ws === ws && ws.readyState === 1 && this.me && !document.hidden && nw - this._rx > 8000) { this.log('BAĞLANTI', 'Sunucu 8 sn sessiz: yeniden kuruluyor'); try { ws.close(); } catch { } ws.onclose(); } }, 2000);
   }
   // v17.2 cihaz kimliği: oyun uygulamasında (APK) uygulamanın kalıcı kimliği — adres (Wi-Fi/Tailscale) değişse de aynı kalır; tarayıcıda yerel bellek
   dvcId() { const ls = () => { let d = lsGet('kul_dvc', ''); if (!/^[0-9a-f]{32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); lsSet('kul_dvc', d); } return d; };
@@ -129,7 +139,7 @@ class Game {
       case 's': this.snapshot(m); break;
       case 'list': this.menu(m); break;
       case 'upres': if (m.up != null) { this.addNum(this.pos.x, this.pos.y, m.ok ? `+${m.up}!` : m.kept ? '🛡️ Korundu' : `+${m.up}`, m.ok ? '#ffd34a' : '#ff6060', 30); if (!m.ok) this.fx.sparks?.(this.pos.x, 1.2, this.pos.y, 0xff5030, 14); } this.ui.msg((m.ok ? '✔ Başarılı: ' : '✘ Başarısız: ') + m.name + (m.life ? ` (ek seçenek +${(m.opt || 0) * 4})` : ''), m.ok ? '#7fff7f' : '#ff6060', m.chaos || m.wing); if (m.ok) this.fx.pillar(this.pos.x, this.pos.y, 1, 5, m.chaos || m.wing ? 0xffd040 : 0x7fd4ff, 1); break;
-      case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); this.ui.buildSkillbar(); this.buildMobile(); break;
+      case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); if (!this._reconn) { this.ui.buildSkillbar(); this.buildMobile(); } this._reconn = 0; break;
       case 'zone': if (this.auto) this.toggleAuto(false); this.enterZone(m); break;
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); break;
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
@@ -237,8 +247,9 @@ class Game {
   mkMonster(type, def, elite, force) {
     if (!hasGltfMonster(type)) return monsterModel(type, def, elite);
     // kare başına en fazla 3 ağır model kopyası: kalanlar sonraki karelerde (ani FPS düşüşü olmasın)
-    if (!force && (this._mkN = (this._mkN || 0) + 1) > 3) { const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; }
-    const m = gltfMonster(type);
+    // v18 akıcılık: kare başına model kopyalama bütçesi 6 ms (3 ağır kopya tek karede ~100 ms takılma yapıyordu — günlük 11); ilk kopya her zaman
+    if (!force && ((this._mkN = (this._mkN || 0) + 1) > 3 || this._mkN > 1 && (this._mkMs || 0) > 6)) { const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; }
+    const t0 = performance.now(); const m = gltfMonster(type); this._mkMs = (this._mkMs || 0) + performance.now() - t0;
     if (elite) { const col = elite === 1 ? 0x3366ff : elite === 2 ? 0xffcc00 : 0xff3300; const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .7, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .7, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; m.add(ring); m.userData.ring = ring; }
     return m;
   }
@@ -586,13 +597,16 @@ class Game {
   // ---------- döngü ----------
   loop(t) {
     requestAnimationFrame(t2 => this.loop(t2));
+    // v18 ısınma: 120 Hz ekranlarda oyun 120 kare çizip GPU'yu 2 kat yoruyordu → ekran tazeleme hızı ölçülür; 100 Hz üstündeyse 60 FPS'e kilitlenir (Diablo Immortal da 60'ta kilitli). Görüntü aynı.
+    if (this._rr == null) { const a = this._rrS ||= []; if (this._rrT) a.push(t - this._rrT); this._rrT = t; if (a.length >= 40) { a.sort((x, y) => x - y); const hz = 1000 / a[20]; this._rr = hz > 100 && this.settings.cap !== 0 ? 1000 / 60 - 2.5 : 0; this.log('EKRAN', `tazeleme ${Math.round(hz)} Hz • kare sınırı ${this._rr ? 60 : 'yok'}`); } }
+    else if (this._rr && t - this.last < this._rr) return;
     const rdt = (t - this.last) / 1000, dt = Math.min(.05, rdt); this.last = t;
     // takılma kaydı: 90 ms üstü kare olursa nedenini (yeni gölgelendirici, yeni canavar modeli, son olaylar) günlüğe yaz
     if (this.zone && this._shown && rdt > .09 && rdt < 5 && !document.hidden) { const P = this.renderer.info.programs?.length || 0, k = `${Math.round(rdt * 1000)}ms gölgelendirici+${P - (this._prgN ?? P)} model+${this._mkLast || 0} olaylar:${Object.entries(this._evN || {}).map(([a, b]) => a + b).join(',')}`; this._hitch = (this._hitch || 0) + 1; if (this._hitch <= 30) { const pr = this.renderer.info.programs || [], nw = pr.filter(q => !(this._prgSeen ||= new Set()).has(q)); pr.forEach(q => this._prgSeen.add(q)); this.log('TAKILMA', k + (nw.length ? ' yeni:' + nw.slice(0, 6).map(q => (q.name || '?') + (q.cacheKey ? '#' + String(q.cacheKey).length : '')).join(',') : '')); } }
     this._prgN = this.renderer.info.programs?.length || 0; this._mkLast = this._mkN || 0; this._evN = {};
     this.frames++; this.fpsT += Math.min(1, rdt); if (this.fpsT >= .5) { const f = Math.round(this.frames / this.fpsT); $('#fps').textContent = `FPS ${f} • ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]}`; this.frames = 0; this.fpsT = 0; if (this.zone) this.perfTick(f); }
     if (!this.zone || !this.me) { this.renderer.render(this.scene, this.camera); return; }
-    this._mkN = 0; const c0 = performance.now(); if (!TOUCH) this.updateGround();
+    this._mkN = 0; this._mkMs = 0; const c0 = performance.now(); if (!TOUCH) this.updateGround();
     this.autoHunt(dt); this.updateSelf(dt);
     if (this.world.urns && this.world.urns.length) { const now = performance.now(); for (const u of this.world.urns) if (Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < 1.15 && now - (u._s || 0) > 800) { u._s = now; this.send({ t: 'use', i: u.i }); } }
     // vuruş donması (hit-stop): kritik/öldürmede an kısa durur — Grim Dawn hissi
@@ -625,6 +639,7 @@ class Game {
     if (this.world.npcs.length) { const F = this._frs ||= new THREE.Frustum(), M4 = this._frm ||= new THREE.Matrix4(), S = this._frsS ||= new THREE.Sphere(new THREE.Vector3(), 3.5); M4.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); F.setFromProjectionMatrix(M4);
       for (const n of this.world.npcs) { const o = n.m; if (!o) continue; o.getWorldPosition(S.center); S.center.y += 1; o.visible = F.intersectsSphere(S);
         const sh = o.visible && Math.hypot(S.center.x - this.pos.x, S.center.z - this.pos.y) < 13; if (n._sh !== sh) { n._sh = sh; o.traverse(q => { if (q.isMesh) q.castShadow = sh; }); } } } // uzak NPC gölge çizmez (gölge geçişi = ikinci çizim)
+    if (TOUCH && this.renderer.shadowMap.enabled) { const R = this.renderer; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = ((this._shF = (this._shF || 0) + 1) & 1) === 0; } // v18 ısınma: telefonda gölge haritası 30 Hz (fark edilmez)
     const c1 = performance.now(); this.renderer.info.reset(); if (this.grade) this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
     const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
     if (t - (this._mmT || 0) > 120) { this._mmT = t; this.drawMini(); }
@@ -676,7 +691,7 @@ class Game {
     for (const [id, e] of this.ents) {
       if (id === this.myId) { this.anim(e, dt); continue; }
       if (e.mesh.userData.pending && e.dying) { this.scene.remove(e.mesh); this.ents.delete(id); continue; } // modeli hiç yüklenmeden öldü: ayakta ceset kalmasın
-      if (e.mesh.userData.pending && (this._mkN = (this._mkN || 0) + 1) <= 3) { const P = e.mesh.userData.pending, old = e.mesh, nm = this.mkMonster(P.type, P.def, P.elite, true); nm.scale.copy(old.scale); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if (/^Altın /.test(e.info.name)) this.goldify(nm); this.scene.remove(old); this.scene.add(nm); e.mesh = nm; }
+      if (e.mesh.userData.pending && (this._mkN = (this._mkN || 0) + 1) <= 3 && (this._mkN === 1 || (this._mkMs || 0) < 6)) { const P = e.mesh.userData.pending, old = e.mesh, nm = this.mkMonster(P.type, P.def, P.elite, true); nm.scale.copy(old.scale); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if (/^Altın /.test(e.info.name)) this.goldify(nm); this.scene.remove(old); this.scene.add(nm); e.mesh = nm; }
       if (e.dying) { e.dieT += dt; if (e.dieT > 14 || (e.gib && e.dieT > .05) || (e.dieT > 2 && this.corpses() > 36)) { this.scene.remove(e.mesh); this.ents.delete(id); continue; }
         if (e.dieT > 12) { e.mesh.position.y = -(e.dieT - 12) * .6 * (e.info.size || 1); continue; } // ceset yavaşça toprağa gömülür
         if (e.fl) { const F = e.fl, P = e.mesh.position; F.vy -= 22 * dt; /* v10.2 duvardan sekme */ if (this.world.blocked(P.x + F.vx * dt, P.z, .3)) { F.vx *= -.45; F.sp *= -.6; if (Math.abs(F.vx) > 1.5) this.fx.emit(P.x, .6, P.z, { n: 5, f: 2, blend: 'alpha', c: 0x6a5a48, sp: 1.2, up: .5, life: .6, s: .4, a: .5 }); } if (this.world.blocked(P.x, P.z + F.vz * dt, .3)) { F.vz *= -.45; F.sp *= -.6; } P.x += F.vx * dt; P.z += F.vz * dt; P.y += F.vy * dt; e.mesh.rotation.y += F.sp * dt; F.tilt = Math.min(1.3, F.tilt + dt * 3); e.mesh.rotation.x = -F.tilt;
@@ -735,6 +750,7 @@ class Game {
         const p = this.proj(e.x, 2.1 * sz + .3, e.y); if (!p.ok || p.x < -50 || p.x > W + 50 || p.y < -20 || p.y > H + 20) continue;
         const w = e.info.elite ? 64 : 42; c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(p.x - w / 2 - 1, p.y - 1, w + 2, 6); c.fillStyle = e.info.elite === 2 ? '#e8b020' : e.info.elite === 1 ? '#4a70ff' : '#c01818'; c.fillRect(p.x - w / 2, p.y, w * e.hp / 1000, 4);
         if (e.info.elite || hov) { c.font = `${e.info.elite ? 'bold ' : ''}12px Georgia`; c.fillStyle = e.info.elite === 2 ? '#ffd040' : e.info.elite === 1 ? '#7a9aff' : '#e8d8c0'; c.strokeStyle = '#000'; c.lineWidth = 3; const txt = e.info.name + (hov ? ` (${e.info.lvl})` : ''); c.strokeText(txt, p.x, p.y - 9); c.fillText(txt, p.x, p.y - 9); }
+      } else if (e.k === 'a') { continue; /* v18: çağrılan yardımcıların ad/can etiketi kalabalık yapıyordu */
       } else if (e.id !== this.myId) {
         const p = this.proj(e.x, 2.5, e.y); if (!p.ok) continue; c.font = '12px Georgia'; c.fillStyle = '#9fd0ff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.strokeText(e.info.name, p.x, p.y - 8); c.fillText(e.info.name, p.x, p.y - 8);
         c.fillStyle = '#000'; c.fillRect(p.x - 21, p.y - 1, 42, 5); c.fillStyle = '#3c3'; c.fillRect(p.x - 20, p.y, 40 * e.hp / 1000, 3);

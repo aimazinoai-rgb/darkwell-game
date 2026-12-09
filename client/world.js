@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { npcModel, animate } from './models.js';
 import { TILE } from '../shared/data.js';
-import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit } from './assets.js';
+import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05'],
   d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'old_mosaic_floor', 'worn_brick_floor', 'stone_floor'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor'], d2: ['red_laterite_soil_stones', 'aerial_rocks_04', 'rock_boulder_dry', 'volcanic_rock_tiles', 'red_mud_stones', 'dark_rock_02'], d3: ['snow_02', 'aerial_rocks_02', 'coast_sand_rocks_02', 'snow_03', 'lichen_rock'], d4: ['forest_ground_04', 'rocks_ground_05', 'dirt_floor', 'mossy_rock', 'dry_riverbed_rock', 'embedded_rock_floor'], d5: ['aerial_rocks_04', 'rock_face_03', 'rock_boulder_dry', 'gravel_floor', 'rock_tile_floor', 'dark_rock_02'] };
@@ -147,7 +147,7 @@ export class World {
   applyCut() { for (const W of this.walls || []) for (const im of W.ims) if (!im.userData.shadowProxy) [].concat(im.material).forEach(m => addCut(m, W.rock)); }
   build(z, q, renderer) {
     this.texP = [];
-    this.dispose(); this.q = q; this.z = z;
+    this.dispose(); texEvict(); this.q = q; this.z = z;
     const root = this.root = new THREE.Group(); this.scene.add(root);
     const th = this.th = z.type === 'dungeon' ? THEMES['d' + z.theme] : THEMES[z.type];
     const tkey = z.type === 'dungeon' ? 'd' + z.theme : z.type; let seed = 7; for (const ch of String(z.name) + z.w + z.h) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;

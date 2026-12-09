@@ -12,7 +12,7 @@ for (const s of sets.filter((_, i) => i % SN === SH)) for (const [dir, sz] of [[
   else if (kind === 'rough') img = sharp(SRC + find(s, 'diff')).resize(sz, sz, { fit: 'fill' }).greyscale().negate().linear(.6, 90);
   else img = sharp({ create: { width: sz, height: sz, channels: 3, background: { r: 128, g: 128, b: 255 } } });
   const buf = await img.toColourspace('srgb').png().toBuffer(), nor = kind === 'nor', diff = kind === 'diff';
-  const out = await encodeToKTX2(new Uint8Array(buf), { imageDecoder: dec, generateMipmap: true, isUASTC: nor, isNormalMap: nor, needSupercompression: true, qualityLevel: diff ? 200 : 160, isPerceptual: diff, isSetKTX2SRGBTransferFunc: diff, enableRDO: nor, rdoQualityLevel: 1.5 });
+  const out = await encodeToKTX2(new Uint8Array(buf), { imageDecoder: dec, generateMipmap: true, isUASTC: nor, isNormalMap: nor, needSupercompression: true, qualityLevel: diff ? 200 : 160, isPerceptual: diff, isSetKTX2SRGBTransferFunc: diff, enableRDO: false });
   fs.writeFileSync(on, out); console.log(dir, s, kind, out.length);
 }
 console.log('BITTI', sets.join(' '));
