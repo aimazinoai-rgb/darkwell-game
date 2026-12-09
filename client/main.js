@@ -91,11 +91,14 @@ class Game {
   // ---------- ağ ----------
   connect() {
     const ws = this.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'list' }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'list', dvc: this.dvcId().dvc }));
     ws.onmessage = e => this.onMsg(JSON.parse(e.data));
     ws.onclose = () => { this.log('BAĞLANTI', 'Sunucu bağlantısı koptu'); if (!this.kicked) this.connBox('Sunucu bağlantısı koptu', true); };
     fetch('/info').then(r => r.json()).then(i => { this.srvVer = i.ver; this.srvAddr = i.ips && i.ips.length ? i.ips.map(ip => `http://${ip}:${i.port}`).join('  veya  ') : location.origin; this.srvIps = (i.ips || []).map(ip => ({ ip, url: `http://${ip}:${i.port}`, kind: /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip) ? 'Tailscale (uzaktan)' : /^192\.168\.(43|49|137)\.|^10\.\d+\.\d+\.1$|^172\.20\.10\.1$/.test(ip) ? 'Telefon hotspot' : 'Wi-Fi / yerel ağ' })); $('#ver').textContent = 'Sürüm ' + (i.ver || D.VERSION); if (i.ips?.length) $('#hostinfo').innerHTML = `Sunucu: ${i.name || ''} • ${i.ips.map(ip => `<b>${ip}:${i.port}</b>`).join(' / ')}`; }).catch(() => { });
   }
+  // v17.2 cihaz kimliği: oyun uygulamasında (APK) uygulamanın kalıcı kimliği — adres (Wi-Fi/Tailscale) değişse de aynı kalır; tarayıcıda yerel bellek
+  dvcId() { const ls = () => { let d = lsGet('kul_dvc', ''); if (!/^[0-9a-f]{32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); lsSet('kul_dvc', d); } return d; };
+    let k = null; try { k = window.KD && KD.deviceId && KD.deviceId(); } catch { } if (k && /^[0-9a-f]{32}$/.test(k)) { const old = lsGet('kul_dvc', ''); return { dvc: k, dvc0: /^[0-9a-f]{32}$/.test(old) && old !== k ? old : undefined }; } return { dvc: ls() }; }
   connBox(text, wait) {
     const b = $('#conn'); b.classList.remove('hidden'); b.querySelector('b').textContent = text; const p = b.querySelector('p'), btn = b.querySelector('button');
     btn.onclick = () => location.reload();
@@ -103,8 +106,9 @@ class Game {
     p.textContent = 'Sunucu bekleniyor…'; btn.classList.add('hidden');
     const poll = () => fetch('/info', { cache: 'no-store' }).then(r => r.json()).then(i => {
       if (this.updVer || (i.ver && this.ver && i.ver !== this.ver)) { p.textContent = `Sunucu güncellendi: sürüm ${i.ver}. Devam etmek için güncelleyin.`; btn.textContent = 'Güncelle'; btn.classList.remove('hidden'); }
-      else location.reload();
-    }).catch(() => setTimeout(poll, 2000));
+      else { if (this.me) sessionStorage.setItem('kul_auto', '1'); location.reload(); } // v17.2: koptuktan sonra kendiliğinden yeniden gir
+    }).catch(() => { if (++this._pollN === 5) p.textContent = 'Sunucuya ulaşılamıyor. Wi-Fi ↔ mobil veri değiştiyse bu adres artık çalışmıyor olabilir: oyun uygulamasında sunucunun Tailscale (100.x) adresiyle bağlanın.'; setTimeout(poll, 2000); });
+    this._pollN = 0;
     setTimeout(poll, 1500);
   }
   log(type, text) { if ((type === 'TAKILMA' || type === 'FPS') && this.ws?.readyState === 1) { const n = performance.now(); if (type === 'FPS' || n - (this._clT || 0) > 15000) { this._clT = n; this.send({ t: 'clog', s: `[${type}] ${text}`.slice(0, 400) }); } } const d = new Date(); this.logs.push(`${d.toLocaleDateString('tr-TR')} ${d.toLocaleTimeString('tr-TR')}  [${type}] ${text}`); if (this.logs.length > 4000) this.logs.shift(); }
@@ -167,15 +171,15 @@ class Game {
     pickc(rc, k => { race = k; nl.s = 0; this._drawLook && this._drawLook(); }); pickc(cc, k => { cls = k; this._drawLook && this._drawLook(); });
     const saved = lsGet('kul_login', null); if (saved) { $('#cname').value = saved.n; $('#cpass').value = saved.p || ''; }
     $('#newtog').onclick = () => $('#create').classList.toggle('hidden');
+    if (sessionStorage.getItem('kul_auto') && saved && saved.p) { sessionStorage.removeItem('kul_auto'); setTimeout(() => join(false), 300); } // bağlantı kopup geri gelince otomatik giriş
     const join = create => {
       const n = $('#cname').value.trim(), pw = $('#cpass').value; $('#lerr').textContent = '';
       if (!n) { $('#cname').focus(); return; } if (pw.length < 4) { $('#lerr').textContent = 'Şifre en az 4 karakter olmalı'; $('#cpass').focus(); return; }
       if (create && m.chars.some(c => c.name.toLowerCase() === n.toLowerCase())) { $('#lerr').textContent = 'Bu isim alınmış. Kendi kahramanınsa "Giriş Yap" de.'; return; }
       lsSet('kul_login', $('#crem').checked ? { n, p: pw } : { n }); this.pw = pw; this.sound.init();
       // v18 cihaz kimliği: hesap ilk girdiği cihaza bağlanır; yalnız sunucu cihazı başka hesaplara girebilir
-      let dvc = lsGet('kul_dvc', ''); if (!/^[0-9a-f]{32}$/.test(dvc)) { dvc = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); lsSet('kul_dvc', dvc); }
-      const host = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(location.hostname) ? 1 : 0;
-      this.send(create ? { t: 'join', name: n, pass: pw, cls, race, look: this.newLook, dvc, host } : { t: 'join', name: n, pass: pw, dvc, host });
+      const { dvc, dvc0 } = this.dvcId(), host = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(location.hostname) ? 1 : 0;
+      this.send(create ? { t: 'join', name: n, pass: pw, cls, race, look: this.newLook, dvc, dvc0, host } : { t: 'join', name: n, pass: pw, dvc, dvc0, host });
       if (TOUCH && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation?.lock?.('landscape')).catch(() => { });
     };
     const nl = this.newLook = { ...D.LOOK_DEF };

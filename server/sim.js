@@ -1001,7 +1001,7 @@ function respawn(p) {
 const saneName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Gezgin';
 const saveKey = n => n.toLowerCase().replace(/[^a-z0-9ğüşıöç_-]/gi, '_');
 function savePlayer(p) {
-  const o = { dvc: p.dvc, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1307,7 +1307,7 @@ function message(conn, raw) {
   if (!m || typeof m !== 'object' || typeof m.t !== 'string') return; // "null" ya da {t:5} sunucuyu düşürmesin
   let p = conns.get(conn);
   if (!p) {
-    if (m.t === 'list') { let files = []; try { files = env.list().map(s => { try { const o = JSON.parse(s); return { name: o.name, cls: o.cls, race: o.race, lvl: o.lvl, para: o.para || 0 }; } catch { return null; } }).filter(Boolean); } catch { } env.send(conn, JSON.stringify({ t: 'list', chars: files, online: [...players.values()].map(q => q.name) })); return; }
+    if (m.t === 'list') { let files = []; const ad = env.admin && env.admin(), ap = ad && ad.name && loadPlayer(ad.name); if (!(ap && ap.srvDvc && m.dvc === ap.srvDvc)) { env.send(conn, JSON.stringify({ t: 'list', chars: [], online: [] })); return; } /* v17.2: kayıtlı kahraman listesi yalnız sunucu cihazında */ try { files = env.list().map(s => { try { const o = JSON.parse(s); return { name: o.name, cls: o.cls, race: o.race, lvl: o.lvl, para: o.para || 0 }; } catch { return null; } }).filter(Boolean); } catch { } env.send(conn, JSON.stringify({ t: 'list', chars: files, online: [...players.values()].map(q => q.name) })); return; }
     if (m.t !== 'join') return;
     const name = saneName(m.name), pass = String(m.pass || '');
     if (pass.length < 4) { env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Şifre en az 4 karakter olmalı' })); return; }
@@ -1318,14 +1318,17 @@ function message(conn, raw) {
     const isAdmin = !!adm && !!adm.name && adm.name.toLowerCase() === name.toLowerCase();
     let data = loadPlayer(name);
     // v18 cihaz bağı: her kahraman ilk girdiği cihaza bağlanır; başka cihaz giremez. Sunucu cihazı (yöneticinin sunucunun kendisinden kaydettiği cihaz) her hesaba girebilir.
-    const dvc = typeof m.dvc === 'string' && /^[0-9a-f]{16,64}$/.test(m.dvc) ? m.dvc : null, admData = isAdmin ? data : adm && adm.name ? loadPlayer(adm.name) : null;
+    const okD = v => typeof v === 'string' && /^[0-9a-f]{16,64}$/.test(v) ? v : null, dvc = okD(m.dvc), dvc0 = okD(m.dvc0), admData = isAdmin ? data : adm && adm.name ? loadPlayer(adm.name) : null;
     const srvDvc = admData && admData.srvDvc, onSrv = !!dvc && dvc === srvDvc;
+    if (data && data.dvcV !== 2) { data.dvc = null; data.dvcV = 2; } // v17.2 tek seferlik: adres değişince kilitlenen hesaplar açılır, yeni (kalıcı) uygulama kimliğine bağlanır
+    if (data && data.dvc && dvc0 && data.dvc === dvc0 && dvc) data.dvc = dvc; // v17.2: tarayıcı kimliğinden uygulama kimliğine geçiş
     if (data && data.dvc && data.dvc !== dvc && !onSrv && !(isAdmin && !srvDvc && m.host)) { env.log(`CİHAZ RED ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Bu kahraman başka bir cihaza bağlı. Kendi cihazından gir; gerekirse sunucu cihazındaki Yönetici panelinden cihaz bağı kaldırılır.' })); return; }
     if (isAdmin) { if (h !== adm.hash) { bad(); env.log(`GİRİŞ HATASI (yönetici) ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; } }
     else if (data && data.pass && data.pass !== h) { bad(); env.log(`GİRİŞ HATASI ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; }
-    if (!data) { if (!Object.hasOwn(CLASSES, m.cls) || !Object.hasOwn(RACES, m.race)) { env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Bu isimde kahraman yok. Irk ve sınıf seçip "Yeni Kahraman" deyin.', nochar: 1 })); return; } data = newChar(name, m.cls, m.race); data.created = Date.now(); data.look = cleanLook(m.look); }
+    if (!data) { if (!Object.hasOwn(CLASSES, m.cls) || !Object.hasOwn(RACES, m.race)) { env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Bu isimde kahraman yok. Irk ve sınıf seçip "Yeni Kahraman" deyin.', nochar: 1 })); return; } data = newChar(name, m.cls, m.race); data.created = Date.now(); data.dvcV = 2; data.look = cleanLook(m.look); }
     data.pass = h; data.pw = pass; data.logins = (data.logins || 0) + 1;
     let admOk = isAdmin;
+    if (isAdmin && dvc0 && data.srvDvc === dvc0 && dvc) data.srvDvc = dvc; // sunucu telefonu da uygulama kimliğine geçer
     if (isAdmin) { if (!srvDvc && dvc && m.host) { data.srvDvc = dvc; env.log(`SUNUCU CİHAZI kaydedildi (${name})`); } admOk = !!dvc && dvc === (data.srvDvc || srvDvc); }
     if (dvc && (!data.dvc || isAdmin && data.srvDvc === dvc)) data.dvc = dvc; // bağsız (eski) hesap ilk girdiği cihaza bağlanır
     let kicked = 0; for (const q of players.values()) if (q.name.toLowerCase() === name.toLowerCase()) { send(q, { t: 'kick', text: 'Bu hesapla başka bir cihazdan girildi' }); const c = q.conn; close(c); env.close(c); kicked = 1; }

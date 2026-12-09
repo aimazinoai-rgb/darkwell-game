@@ -71,6 +71,10 @@ public class MainActivity extends Activity {
     public class Bridge {
         @JavascriptInterface public String servers() { JSONArray a = new JSONArray(); long now = System.currentTimeMillis(); for (JSONObject o : found.values()) if (now - o.optLong("t") < 6000) a.put(o); return a.toString(); }
         @JavascriptInterface public String ips() { JSONArray a = new JSONArray(); try { for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) { if (!ni.isUp() || ni.isLoopback()) continue; for (InterfaceAddress x : ni.getInterfaceAddresses()) if (x.getAddress() instanceof Inet4Address) a.put(x.getAddress().getHostAddress()); } } catch (Exception ignored) { } return a.toString(); }
+        // v17.2 kalıcı cihaz kimliği: sunucu adresi (Wi-Fi / Tailscale) değişse de hesap aynı cihazda kalır
+        @JavascriptInterface public String deviceId() { SharedPreferences sp = getSharedPreferences("kd", 0); String d = sp.getString("dvc", null);
+            if (d == null || !d.matches("[0-9a-f]{32}")) { byte[] b = new byte[16]; new java.security.SecureRandom().nextBytes(b); StringBuilder sb = new StringBuilder(); for (byte x : b) sb.append(String.format("%02x", x)); d = sb.toString(); sp.edit().putString("dvc", d).apply(); }
+            return d; }
         @JavascriptInterface public int appVersion() { try { PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return pi.versionCode; } catch (Exception e) { return 0; } }
         @JavascriptInterface public void go(String url) { runOnUiThread(() -> web.loadUrl(url)); }
         @JavascriptInterface public boolean hasServerApp() { return getPackageManager().getLaunchIntentForPackage("com.kuldiyari.sunucu") != null; }

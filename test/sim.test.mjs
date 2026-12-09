@@ -577,3 +577,16 @@ test('v18 cihaz bağı: kahraman başka cihazdan giremez; sunucu cihazı girer; 
   assert.ok(last(join(7, { name: 'Ece', pass: '1234', dvc: S }), 'welcome'), 'sunucu cihazı her hesaba girer'); sim.close(7);
   sim.message(6, JSON.stringify({ t: 'adm_unbind', name: 'Ece' })); assert.ok(last(join(8, { name: 'Ece', pass: '1234', dvc: B }), 'welcome'), 'bağ kaldırılınca yeni cihaz girer');
 });
+
+test('v17.2: kahraman listesi yalnız sunucu cihazına; tarayıcı kimliğinden uygulama kimliğine geçiş hesabı kaybettirmez', () => {
+  const saves = {}, out = new Map();
+  const sim = createSim({ send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {}, admin: () => ({ name: 'Baba', hash: passHash('Baba', 'adm1') }) });
+  const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); return out.get(c) || []; };
+  const S = 'c'.repeat(32), A = 'a'.repeat(32), K = 'd'.repeat(32);
+  join(1, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc', dvc: S, host: 1 }); join(2, { name: 'Ece', pass: '1234', cls: 'sorc', race: 'elf', dvc: A }); sim.close(2);
+  const lst = c => { sim.open(c); sim.message(c, JSON.stringify({ t: 'list', dvc: c === 3 ? S : A })); return last(out.get(c), 'list').chars; };
+  assert.ok(lst(3).length >= 2, 'sunucu cihazı listeyi görür'); assert.equal(lst(4).length, 0, 'diğer cihaz listeyi görmez');
+  assert.ok(last(join(5, { name: 'Ece', pass: '1234', dvc: K, dvc0: A }), 'welcome'), 'eski tarayıcı kimliği → yeni uygulama kimliği'); sim.close(5);
+  assert.ok(last(join(6, { name: 'Ece', pass: '1234', dvc: K }), 'welcome'), 'artık yeni kimlikle girer'); sim.close(6);
+  assert.ok(last(join(7, { name: 'Ece', pass: '1234', dvc: A }), 'loginfail'), 'eski kimlik artık geçmez');
+});

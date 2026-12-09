@@ -58,13 +58,13 @@ public class MainActivity extends Activity {
         status.setText(on ? "● Çalışıyor — " + ServerService.online + " oyuncu bağlı" : "○ Sunucu kapalı"); status.setTextColor(on ? 0xff7fff7f : 0xffff7f7f);
         toggle.setText(on ? "⏹  Sunucuyu Durdur" : "▶  Sunucuyu Başlat");
         StringBuilder a = new StringBuilder();
-        if (on) { a.append("Oyun sürümü: ").append(v.optString("ver", "?")).append("\n\nDiğer cihazlar aynı Wi-Fi'deyken:\n"); for (String ip : ServerService.ips()) a.append("• Oyun: http://").append(ip).append(":7777\n• Oyun APK indir: http://").append(ip).append(":7777/apk\n"); a.append("\n\"Baba Masalları\" uygulaması bu sunucuyu otomatik bulur. PC'de BabaMasallari.exe açın."); }
+        if (on) { a.append("Oyun sürümü: ").append(v.optString("ver", "?")).append("\n\nDiğer cihazlar şu adreslerden bağlanır:\n"); for (String ip : ServerService.ips()) { String k = ip.startsWith("100.") ? "Tailscale (uzaktan)" : ip.startsWith("192.168.43.") || ip.startsWith("192.168.49.") || ip.startsWith("172.20.10.") ? "hotspot" : "Wi-Fi"; a.append("• ").append(k).append(": http://").append(ip).append(":7777\n"); } a.append("Oyun APK: …:7777/apk ya da GitHub linki\n"); a.append("\n\"Baba Masalları\" uygulaması bu sunucuyu otomatik bulur. PC'de BabaMasallari.exe açın."); }
         String adm = getSharedPreferences("kul", 0).getString("admin_name", null); if (adm != null) a.append("\n\nYönetici: ").append(adm);
         List<String> ips = ServerService.ips(); String best = null;
         for (String ip : ips) if (ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("172.")) { best = ip; break; }
         if (best == null && !ips.isEmpty()) best = ips.get(0);
         if (best == null) try { int w = ((android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).getConnectionInfo().getIpAddress(); if (w != 0) best = (w & 255) + "." + (w >> 8 & 255) + "." + (w >> 16 & 255) + "." + (w >> 24 & 255); } catch (Exception ignored) { }
-        link.setText(!on ? "Sunucu kapalı — Başlat'a basın" : best != null ? "http://" + best + ":7777" : "Wi-Fi bağlantısı yok");
+        link.setText(!on ? "Sunucu kapalı — Başlat'a basın" : best != null ? "http://" + best + ":7777" : "Ağ bağlantısı yok (Wi-Fi, hotspot ya da Tailscale açın)");
         addr.setText(a);
         StringBuilder lg = new StringBuilder(); synchronized (ServerService.LOG) { for (int i = ServerService.LOG.size() - 1; i >= 0; i--) lg.append(ServerService.LOG.get(i)).append('\n'); } logv.setText(lg);
     }
