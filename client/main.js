@@ -132,6 +132,8 @@ class Game {
       case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); this.ui.buildSkillbar(); this.buildMobile(); break;
       case 'zone': if (this.auto) this.toggleAuto(false); this.enterZone(m); break;
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); break;
+      case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
+        clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.t / 60)}:${String(m.t % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
       case 'story': this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
       case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); if (m.big) this.sound.play('levelup'); break;
       case 'chat': this.log('SOHBET', `[${{ p: 'parti', w: 'fısıltı' }[m.ch] || 'genel'}] ${m.from}: ${m.text}`); this.ui.chat(m.from, m.text, m.ch); this.sound.play('ui'); break;
@@ -453,6 +455,7 @@ class Game {
       else if (k === 'e') this.interactNearest();
       else if (k === 'enter') { this.openChat(); e.preventDefault(); }
       else if (k === 'p') this.ui.toggle('party');
+    else if (k === 'g') this.ui.toggle('paragon');
       if (k === ' ') e.preventDefault();
     });
     addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; });

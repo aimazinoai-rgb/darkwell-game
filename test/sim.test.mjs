@@ -600,3 +600,22 @@ test('v18: ağaçlar 2 kat; her yeni aktif beceri çökmeden çalışır ve hasa
     const [dps] = bench(cls, [b, k, '', '', ''], true); assert.ok(dps > 0, k + ' hasar verdi'); }
   Math.random = R0;
 });
+
+test('v18 Paragon tahtası, glif, Kabus Mührü ve Kanlı Gelgit', () => {
+  const saves = {}, sim = createSim({ debug: true, send() {}, close() {}, save: (k, v) => saves[k] = v, load: k => saves[k] || null, list: () => [], log() {} });
+  sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Pg', pass: '1234', cls: 'barb', race: 'human' }));
+  const { players, recalc, spawnMon, enterZone, killMon } = sim._dbg, p = [...players.values()][0];
+  p.lvl = 60; recalc(p); assert.equal(D.pbPts(p), 11);
+  const d0 = p.stats.dmgPct; sim.message(1, JSON.stringify({ t: 'pb', i: D.PB_START - 13 })); assert.equal((p.pb || []).length, 0, 'başlangıçsız düğüm alınmaz');
+  sim.message(1, JSON.stringify({ t: 'pb', i: D.PB_START })); let cur = D.PB_START; for (let k = 0; k < 9; k++) { cur -= 13; sim.message(1, JSON.stringify({ t: 'pb', i: cur })); }
+  assert.equal(p.pb.length, 10); assert.ok(D.PBOARD[cur] && p.pb.includes(cur));
+  p.gl = { hiddet: { l: 1, x: 0 } }; sim.message(1, JSON.stringify({ t: 'gsock', s: 0, g: 'hiddet' })); assert.ok(p.stats.dmgPct > d0, 'paragon + glif hasar verir');
+  // Kabus Mührü
+  p.jw.sigil = 1; p.tiers = { d1: 2 }; sim.message(1, JSON.stringify({ t: 'portal', zone: 'd1', tier: 1, sigil: 1 }));
+  assert.ok(p.zone.nm && p.zone.nm.pos && p.zone.nm.neg.length === 2, 'mühür ekleri'); assert.equal(p.jw.sigil, 0);
+  // Kanlı Gelgit
+  enterZone(p, 'wilds'); const z = p.zone; z.tide = { on: 0, t: 0 }; sim.tick(.05); assert.ok(z.tide.on, 'gelgit başladı');
+  const ch = z.props.find(o => o.tc); assert.ok(ch, 'işkence sandığı'); p.x = ch.x; p.y = ch.y;
+  for (let i = 0; i < 60; i++) { const m = spawnMon(z, 'zombie', ch.x + 1, ch.y, 10); killMon(z, m, p); }
+  assert.ok(p.tide && p.tide.kor >= D.TIDE.chest, 'kor toplandı'); const k0 = p.tide.kor; sim.message(1, JSON.stringify({ t: 'use', i: ch.i })); assert.equal(p.tide.kor, k0 - D.TIDE.chest, 'sandık kor harcar');
+});

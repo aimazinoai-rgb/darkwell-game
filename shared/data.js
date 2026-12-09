@@ -1,4 +1,6 @@
 import { SK18, TREE18 } from './skills18.js';
+import { paragonBonus } from './endgame18.js';
+export * from './endgame18.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -538,6 +540,7 @@ export const JEWELS = {
   chaos: { n: 'Kaos Mücevheri', c: '#ff7a3a', hex: 0xff7a3a, rate: 1 / 120, d: 'Kaos Makinesi birleşimleri: +10 ~ +15, kanatlar' },
   life: { n: 'Yaşam Mücevheri', c: '#ff5a9a', hex: 0xff5a9a, rate: 1 / 230, d: 'Ek seçenek ekler (+4 … +16)' },
   rift: { n: 'Diyar Taşı', c: '#d040ff', hex: 0xd040ff, rate: 1 / 380, d: 'Kırık Diyar açar (Yol Taşı). Bosslardan, elitlerden ve Lanet Olayından düşer' },
+  sigil: { n: 'Kabus Mührü', c: '#ff3050', hex: 0xff3050, rate: 0, d: 'Kabus kademesindeki zindana girerken kullanılır: 1 olumlu + 2 olumsuz ek, boss glif deneyimi verir (D4)' },
   creation: { n: 'Yaratılış Mücevheri', c: '#c07aff', hex: 0xc07aff, rate: 1 / 420, d: '2. ve 3. seviye kanat yapımı' },
 };
 // Bileşenler (Grim Dawn): canavarlardan düşer, uygun yuvadaki eşyaya kalıcı eklenir (eşya başına 1; yenisi eskisinin yerini alır)
@@ -706,6 +709,7 @@ export function computeStats(ch) {
   const addB = b => { for (const [a, v] of Object.entries(b)) { if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else if (a === 'hp') s.maxHp += v; else s[a] += v; } };
   for (const sl of SLOTS) { const it = ch.eq && ch.eq[sl]; if (it && it.comp && COMPS[it.comp]) addB(COMPS[it.comp].b); }
   for (const k in (ch.dev || {})) if (DEVOTION[k]) addB(DEVOTION[k].b);
+  if (ch.pb && ch.pb.length) addB(paragonBonus(ch)); // v18 D4 Paragon tahtası + glifler
   for (const f of ['muhafiz', 'surgun']) { const n = Math.max(0, repRank(ch.wx && ch.wx.rep && ch.wx.rep[f]) - 3); if (n) addB(Object.fromEntries(Object.entries(FACTIONS[f].b).map(([a, v]) => [a, v * n]))); } // v14 fraksiyon itibarı
   for (const [k, n] of Object.entries(setCounts(ch.eq))) { const S = SETS[k]; if (!S) continue; for (const need of [2, 3, 5]) if (n >= need) for (const [a, v] of Object.entries(S.b[need])) {
     if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else s[a] += v; } }

@@ -74,11 +74,13 @@ function zoneLevel(z) {
 function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   const def = MONSTERS[type], sc = D.monsterLevelScale(lvl), np = Math.max(1, z.players.size);
   let hp = def.hp * sc.hp * Math.pow(1.17, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * Math.pow(1.07, z.tier), speed = def.speed, size = def.size, cd = def.cd;
+  if (z.nm && z.nm.elite && !elite && !def.boss && R() < z.nm.elite) elite = 1;
   if (elite === 1) { hp *= 4.5; dmg *= 1.5; } else if (elite === 2) { hp *= 7; dmg *= 1.7; size *= 1.15; }
   // denge v9: Sv85 tam donanımlı oyuncu → sıradan canavar ~3 sn (temel vuruş), boss ~80-100 sn (yeteneklerle, tek başına)
   // v9.6 orta zorluk: normal herkes için keyifli; kabus kademeleri (×1,22 can, ×1,10 hasar) zorluğu geri getirir
   hp *= 2.2; dmg *= 1.4;
   if (def.boss) { hp *= 6; dmg *= 1.3; }
+  if (z.nm) { hp *= z.nm.hp || 1; dmg *= z.nm.dmg || 1; speed *= z.nm.spd || 1; } // v18 Kabus Mührü
   if (affixes.includes('fast')) { speed *= 1.45; cd *= .75; }
   if (affixes.includes('giant')) { hp *= 1.6; size *= 1.4; dmg *= 1.2; }
   const m = { id: EID++, type, def, lvl, x, y, home: { x, y }, hp, mhp: hp, dmg, speed, size, cd, elite: def.boss ? 3 : elite, aff: affixes,
@@ -470,6 +472,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) {
   if (p.hp <= 0) killPlayer(z, p, src);
 }
 function killPlayer(z, p) {
+  if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
   p.hp = 0; p.dead = true; p.deathT = 5; p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
   env.log(`ÖLÜM ${p.name} (${z.def.name})`); const killer = arguments[2]; if (killer && killer.alive) { if (killer.def.boss) bossLine(z, killer, 'kill'); else bark(z, killer, 'kill', .8); } fx(z, { k: 'pdie', id: p.id }); msgZone(z, `${p.name} düştü!` + (lost ? ` (-${lost} altın)` : ''), '#ff5050'); sendInv(p);
 }
@@ -583,6 +586,8 @@ function killMon(z, m, killer) {
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
   if (m.camp != null) campKill(z, m);
+  if (z.def.type === 'wilds') tideKill(z, m, killer);
+  if (m.maiden) for (const p of z.players) if (!p.dead && dist(p, m) < 50) { const at = () => ({ x: m.x + D.rnd(-2, 2), y: m.y + D.rnd(-2, 2) }); const it = D.genItem(p.lvl + 3, 3, null, p.cls); addDrop(z, p, { kind: 'item', item: it, ...at() }); addDrop(z, p, { kind: 'jewel', j: 'sigil', ...at() }); addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); }
   if (m.nemesis) { z.nemesis = null; msgZone(z, '☠ Nemesis Varuun düştü! Tarikat bir süre sessiz kalacak.', '#ffb040'); for (const p of z.players) if (!p.dead && dist(p, m) < 45) { addRep(p, { tarikat: 800, muhafiz: 300 }); addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), x: m.x, y: m.y }); } }
   if (z.def.type === 'wilds' && killer && killer.stats) { const rg = regionOf(z, m.x, m.y); if (D.CULT_TYPES.includes(m.type)) addRep(killer, { tarikat: -4, muhafiz: 2 }); if (rg >= 0) for (const p of z.players) if (!p.dead && dist(p, m) < 45) sideProg(p, 'kill', rg); }
   if (killer && killer.stats && !(killer.ultT > 0)) killer.ug = Math.min(100, (killer.ug || 0) + (m.def.boss ? 30 : m.elite ? 10 : 3));
@@ -590,6 +595,7 @@ function killMon(z, m, killer) {
   // MU tarzı yeniden doğma: canavar kendi yerinde tekrar doğar → sabit noktada kasılabilir
   if (!m.def.boss && !m.noRespawn && !m.golden && !z.def.safe) { const home = m.home, t = m.type, lv = m.lvl; later(z.def.type === 'wilds' ? 8 + R() * 5 : 20 + R() * 8, () => { if (zones.get(z.key) !== z || z.mons.size >= 260 || !canStand(z, home.x, home.y)) return; const n = spawnMon(z, t, home.x, home.y, z.def.type === 'wilds' ? wildsLevel(z, home.x, home.y) : lv, R() < .04 ? 1 : 0); if (n) fx(z, { k: 'spawnfx', x: home.x, y: home.y }); }); }
   if (m.def.boss) bossLine(z, m, 'die');
+  if (m.def.boss && z.nm && !z.nmDone) { z.nmDone = 1; for (const p of z.players) if (dist(p, m) < 60) nmReward(z, p, m); }
   if (m.def.boss && z.def.raid) { const wk = D.RAID_WEEK(); for (const p of z.players) { if (p.dead && dist(p, m) > 60) continue; const at = () => ({ x: m.x + D.rnd(-3, 3), y: m.y + D.rnd(-3, 3) });
       if (p.wkRaid === wk) { send(p, { t: 'msg', text: 'Bu haftanın Kanlı Kuyu ödülünü zaten aldın — normal ganimet.', c: '#cdb' }); continue; } p.wkRaid = wk;
       addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); addDrop(z, p, { kind: 'item', item: D.genSet(p.lvl + 2), ...at() });
@@ -627,7 +633,8 @@ function killMon(z, m, killer) {
 }
 
 function giveXp(p, xp) {
-  xp *= 1 + (RACES[p.race].mods.xp || 0);
+  xp *= 1 + (RACES[p.race].mods.xp || 0); if (p.zone && p.zone.nm && p.zone.nm.xp) xp *= p.zone.nm.xp;
+  if (p.lvl >= 50 && !p.gl) { p.gl = { hiddet: { l: 1, x: 0 } }; send(p, { t: 'msg', text: '✦ Paragon tahtası açıldı! İlk glifin: Hiddet (Karakter → Paragon)', c: '#ffb040', big: 1 }); }
   p.xp += Math.round(xp);
   let up = false;
   while (p.xp >= D.xpFor(p.lvl)) {
@@ -945,6 +952,43 @@ function explode2(z, pr) {
   for (const m of z.mons.values()) if (m.alive && Math.hypot(m.x - pr.x, m.y - pr.y) <= pr.sk.radius + m.size * .4) hitMon(z, pr.owner, m, pr.mul, pr.sk, { key: pr.key });
 }
 
+// ---------- v18 Kabus Mührü (D4 Nightmare Dungeon) ----------
+function applySigil(p) { const z = p.zone; p.jw.sigil--; const neg = Object.keys(D.NM_NEG).sort(() => R() - .5).slice(0, 2), pos = D.pick(Object.keys(D.NM_POS)); z.nm = { pos, neg };
+  for (const k of neg) Object.assign(z.nm, D.NM_NEG[k]); Object.assign(z.nm, D.NM_POS[pos]); delete z.nm.n; delete z.nm.d;
+  for (const mm of z.mons.values()) { mm.hp *= z.nm.hp || 1; mm.mhp = mm.hp; mm.dmg *= z.nm.dmg || 1; mm.speed *= z.nm.spd || 1; }
+  send(p, { t: 'msg', text: `🩸 Kabus Mührü: ${D.NM_POS[pos].n} (${D.NM_POS[pos].d}) • ${neg.map(k => D.NM_NEG[k].n + ' (' + D.NM_NEG[k].d + ')').join(' • ')}`, c: '#ff5060', big: 1 }); sendInv(p); }
+function glyphXp(p, n) { if (!p.gl) return; const ks = Object.values(p.gs || {}).filter(k => p.gl[k]); const tg = ks.length ? ks : [Object.keys(p.gl)[0]]; const ups = [];
+  for (const k of tg) { const G = p.gl[k]; if (G.l >= D.GLYPH_MAX) continue; G.x += Math.round(n / tg.length); while (G.l < D.GLYPH_MAX && G.x >= D.glyphNeed(G.l)) { G.x -= D.glyphNeed(G.l); G.l++; ups.push(D.GLYPHS[k].n + ' ' + G.l); } }
+  if (ups.length) send(p, { t: 'msg', text: '✦ Glif seviye atladı: ' + ups.join(', '), c: '#ffb040', big: 1 }); recalc(p); }
+function nmReward(z, p, m) { if (!p.gl) p.gl = { hiddet: { l: 1, x: 0 } }; const n = Math.round((6 + z.tier * 4) * (z.nm.gxp || 1)); glyphXp(p, n);
+  const at = () => ({ x: m.x + D.rnd(-2, 2), y: m.y + D.rnd(-2, 2) }); if (R() < .5) addDrop(z, p, { kind: 'jewel', j: 'sigil', ...at() });
+  const miss = Object.keys(D.GLYPHS).filter(k => !p.gl[k]); if (miss.length && R() < .45) { const g = D.pick(miss); p.gl[g] = { l: 1, x: 0 }; send(p, { t: 'msg', text: '✦ Yeni glif: ' + D.GLYPHS[g].n, c: '#ffb040', big: 1 }); }
+  addDrop(z, p, { kind: 'item', item: D.genItem(zoneLevel(z) + 1, 3, null, p.cls), ...at() }); send(p, { t: 'msg', text: `🩸 Kabus tamamlandı: +${n} glif deneyimi`, c: '#ff8060', big: 1 }); sendInv(p); }
+
+// ---------- v18 Kanlı Gelgit (D4 Helltide): bölge 10 dk cehenneme döner; kor → İşkence Sandıkları; Tehdit → avcılar; 2 Kin Kalbi → Kan Bakiresi ----------
+function tideTick(z, dt) { const T = D.TIDE; z.tide ||= { on: 0, t: 90 }; const td = z.tide; td.t -= dt;
+  if (!td.on && td.t <= 0) { td.on = 1; td.t = T.on; td.r = R() * D.REGIONS.length | 0; td.props = [];
+    for (let i = 0; i < T.chests + 1; i++) { const s0 = sectorSpot(z, td.r, .35, .9); if (!s0) continue; const pr = addProp(z, i ? 'chest' : 'shrine', s0.x, s0.y, i ? { tc: T.chest, ev: 1 } : { s: 'maiden' }); td.props.push(pr.i); fx(z, { k: 'prop', p: pr }); }
+    msgZone(z, `🔥 Kanlı Gelgit ${D.REGIONS[td.r].n} bölgesini sardı! Kor topla, İşkence Sandıklarını aç (10 dk)`, '#ff4020'); }
+  else if (td.on && td.t <= 0) { td.on = 0; td.t = T.off; for (const i of td.props) { const pr = z.props[i]; if (pr && pr.k !== 'none') { pr.k = 'none'; fx(z, { k: 'propgone', i }); } } td.props = [];
+    for (const p of z.players) if (p.tide) { p.tide = null; sendInv(p); } msgZone(z, '🔥 Kanlı Gelgit dindi. Kalan korlar söndü.', '#ff8060'); }
+  if (!td.on) return;
+  td.st = (td.st || 0) - dt; if (td.st <= 0) { td.st = 10; for (const p of z.players) if (!p.dead && regionOf(z, p.x, p.y) === td.r && z.mons.size < 240) { const a = R() * 6.28, x = p.x + Math.cos(a) * 14, y = p.y + Math.sin(a) * 14; if (canStand(z, x, y)) spawnPack(z, x, y, wildsLevel(z, x, y) + 2, R() < .25 ? 1 : 0); } }
+  td.ut = (td.ut || 0) - dt; if (td.ut <= 0) { td.ut = 1; for (const p of z.players) if (p.tide) send(p, { t: 'tide', r: D.REGIONS[td.r].n, t: Math.ceil(td.t), kor: p.tide.kor, thr: p.tide.thr, h: p.tide.h }); } }
+function tideKill(z, m, killer) { const td = z.tide; if (!td || !td.on || regionOf(z, m.x, m.y) !== td.r) return; const v = m.def.boss ? 25 : m.elite ? 6 : 1 + (R() < .5 ? 1 : 0);
+  for (const p of z.players) { if (p.dead || dist(p, m) > 30) continue; const t = p.tide ||= { kor: 0, thr: 0, h: 0 }; t.kor += v; t.thr += m.elite ? 8 : 2;
+    if (t.thr >= D.TIDE.threat) { t.thr = 0; t.h++; send(p, { t: 'msg', text: '💀 Tehdit doldu! Cehennem avcıları peşinde (+1 Kin Kalbi)', c: '#ff3020', big: 1 });
+      for (let i = 0; i < 3; i++) { const a = R() * 6.28, x = p.x + Math.cos(a) * 9, y = p.y + Math.sin(a) * 9; if (canStand(z, x, y)) { const h = spawnMon(z, D.pick(z.def.pool), x, y, p.lvl + 3, 1, [D.pick(Object.keys(D.ELITE_AFFIX))], { noRespawn: 1, nm: 'Cehennem Avcısı' }); h.target = p; } } } } }
+function tideUse(z, p, pr) { const t = p.tide; if (!z.tide || !z.tide.on) return true;
+  if (pr.tc) { if (!t || t.kor < pr.tc) { send(p, { t: 'msg', text: `İşkence Sandığı için ${pr.tc} kor gerekli (sende ${t ? t.kor : 0})`, c: '#f88' }); return true; } t.kor -= pr.tc; z.opened.add(pr.i); fx(z, { k: 'chest', i: pr.i, x: pr.x, y: pr.y });
+    const lv = wildsLevel(z, pr.x, pr.y) + 2, at = () => ({ x: pr.x + D.rnd(-2, 2), y: pr.y + D.rnd(.8, 2.2) });
+    for (let i = 0; i < 3; i++) addDrop(z, p, { kind: 'item', item: D.genItem(lv, R() < .3 ? 3 : 2, null, p.cls), ...at() }); if (R() < .3) addDrop(z, p, { kind: 'jewel', j: 'sigil', ...at() }); if (R() < .25) addDrop(z, p, { kind: 'jewel', j: D.pick(['bless', 'soul', 'chaos', 'life']), ...at() });
+    sendInv(p); return true; }
+  if (pr.s === 'maiden') { if (!t || t.h < D.TIDE.maidenHearts) { send(p, { t: 'msg', text: `Kan Bakiresi için ${D.TIDE.maidenHearts} Kin Kalbi gerekli (Tehdit çubuğunu doldur)`, c: '#f88' }); return true; }
+    if ([...z.mons.values()].some(o => o.maiden)) return true; t.h -= D.TIDE.maidenHearts; const b = spawnMon(z, 'raidboss', pr.x + 3, pr.y, p.lvl + 3, 0, [], { noRespawn: 1, maiden: 1, wboss: 1 }); b.nm = '🩸 Kan Bakiresi'; b.hp = b.mhp = b.mhp * .35;
+    msgZone(z, '🩸 Kan Bakiresi çağrıldı!', '#ff2040'); return true; }
+  return false; }
+
 // ---------- v14 açık dünya: bölgeler, kamplar, lore notları, yan görev NPC'leri, fraksiyon itibarı, Nemesis ----------
 function regionOf(z, x, y) { const cx = z.w * TILE / 2, cy = z.h * TILE / 2, dx = x - cx, dy = y - cy; if (Math.hypot(dx, dy) < 14 * TILE) return -1; return Math.floor(((Math.atan2(dy, dx) + 6.2832) % 6.2832) / (6.2832 / D.REGIONS.length)); }
 function sectorSpot(z, r, f0, f1) { const cx = z.w * TILE / 2, cy = z.h * TILE / 2, Rm = Math.min(z.w, z.h) * TILE / 2;
@@ -989,6 +1033,7 @@ function campKill(z, m) {
 function sideProg(p, k, r) { const w = wxOf(p); for (const [id, st] of Object.entries(w.side)) { const q = D.SIDEQ.find(x => x.id === id); if (!q || st.s !== 1 || q.r !== r || q.obj.k !== k) continue;
   st.p = (st.p || 0) + 1; if (k === 'camp' || st.p >= q.obj.n) { st.s = 2; send(p, { t: 'msg', text: `📜 ${q.t}: tamamlandı — ${q.wn} ile konuş`, c: '#8f8', big: 1 }); } else if (st.p % 5 === 0) send(p, { t: 'msg', text: `📜 ${q.t}: ${st.p}/${q.obj.n}`, c: '#cdb' }); sendInv(p); } }
 function wildsWorld(z, dt) {
+  tideTick(z, dt);
   for (const p of z.players) { if (p.dead) continue; const r = regionOf(z, p.x, p.y), w = wxOf(p); if (r >= 0 && !w.disc[r]) { w.disc[r] = 1; giveXp(p, D.xpFor(p.lvl) * .04); addRep(p, { muhafiz: 25 });
       send(p, { t: 'msg', text: `🗺 Yeni bölge keşfedildi: ${D.REGIONS[r].n} (bölge kapısı açıldı)`, c: '#ffd080', big: 1 }); sendInv(p); }
     // Nemesis (Grim Dawn): tarikat nefreti eşiği aşınca seni avlamaya gelir
@@ -1074,7 +1119,7 @@ function respawn(p) {
 const saneName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Gezgin';
 const saveKey = n => n.toLowerCase().replace(/[^a-z0-9ğüşıöç_-]/gi, '_');
 function savePlayer(p) {
-  const o = { dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1135,7 +1180,7 @@ function onMessage(p, m) {
     }
     case 'cast': if (m.s >= 0 && m.s < D.BAR_N) castSkill(p, m.s | 0, +m.x, +m.y); break;
     case 'pot':
-      if (p.dead || p.pot <= 0 || p.potT > Date.now()) return; p.pot--; p.potT = Date.now() + 800; healP(p, p.stats.maxHp * .45); send(p, { t: 'sfx', n: 'potion' }); break;
+      if (p.dead || p.pot <= 0 || p.potT > Date.now()) return; p.pot--; p.potT = Date.now() + 800; healP(p, p.stats.maxHp * .45 * (z && z.nm && z.nm.pot || 1)); send(p, { t: 'sfx', n: 'potion' }); break;
     case 'pick': {
       const d = z && z.drops.get(m.id); if (!d || d.owner !== p.id || d.kind !== 'item') return;
       if (Math.hypot(d.x - p.x, d.y - p.y) > 3.5) return;
@@ -1181,6 +1226,14 @@ function onMessage(p, m) {
       if (!D.compOk(k, it)) return send(p, { t: 'msg', text: 'Bu bileşen bu eşyaya takılamaz', c: '#f88' });
       p.cp[k]--; it.comp = k; send(p, { t: 'msg', text: `🧩 ${D.COMPS[k].n} → ${D.itemTitle(it)}`, c: D.COMPS[k].c }); send(p, { t: 'sfx', n: 'anvil' }); afterGear(p); break;
     }
+    case 'pb': { // v18 Paragon düğümü al
+      const i = m.i | 0, N = D.PBOARD[i]; p.pb ||= []; if (!N || p.pb.includes(i) || p.pb.length >= D.pbPts(p)) return;
+      if (i !== D.PB_START && !D.pbAdj(i).some(j => p.pb.includes(j))) return; if (i !== D.PB_START && !p.pb.includes(D.PB_START)) return;
+      p.pb.push(i); recalc(p); sendInv(p); break; }
+    case 'pbreset': { if (!z || !z.def.safe) return; const c = 10000 + p.lvl * 1000; if (p.gold < c) return send(p, { t: 'msg', text: 'Yetersiz altın', c: '#f88' }); p.gold -= c; p.pb = []; p.gs = {}; recalc(p); sendInv(p); break; }
+    case 'gsock': { const si = m.s | 0, g = m.g; if (si < 0 || si >= D.PB_SOCK.length) return; p.gs ||= {};
+      if (g == null) delete p.gs[si]; else { if (!p.gl || !p.gl[g] || !Object.hasOwn(D.GLYPHS, g)) return; for (const k in p.gs) if (p.gs[k] === g) delete p.gs[k]; p.gs[si] = g; }
+      recalc(p); sendInv(p); break; }
     case 'devote': { // Adanmışlık takımyıldızı
       const k = m.k, C = Object.hasOwn(D.DEVOTION, k) ? D.DEVOTION[k] : null; if (!C || p.dev[k]) return; const spent = D.devSpent(p.dev);
       if (spent < C.need) return send(p, { t: 'msg', text: `Önce ${C.need} adanmışlık puanı harca`, c: '#f88' });
@@ -1268,7 +1321,7 @@ function onMessage(p, m) {
     case 'portal': {
       if (m.zone === 'raid') { if (p.lvl < ZONES.raid.req) { send(p, { t: 'msg', text: `Kanlı Kuyu için en az ${ZONES.raid.req}. seviye gerekli`, c: '#f88' }); return; } enterZone(p, dungeonKey(p, 'raid', 0)); p.ret = null; break; }
       const def = Object.hasOwn(ZONES, m.zone) && ZONES[m.zone]; if (!def || def.hidden || def.safe && m.zone !== 'town') return;
-      if (def.type === 'dungeon') { const tier = Math.max(0, m.tier | 0); const max = (p.tiers[m.zone] ?? -1) + 1; if (tier > max) return; if (tier > 0 && p.lvl < def.req) { send(p, { t: 'msg', text: `Seviye ${def.req} gerekli`, c: '#ff6060' }); return; } enterZone(p, dungeonKey(p, m.zone, tier)); }
+      if (def.type === 'dungeon') { const tier = Math.max(0, m.tier | 0); const max = (p.tiers[m.zone] ?? -1) + 1; if (tier > max) return; if (tier > 0 && p.lvl < def.req) { send(p, { t: 'msg', text: `Seviye ${def.req} gerekli`, c: '#ff6060' }); return; } enterZone(p, dungeonKey(p, m.zone, tier)); if (m.sigil && tier > 0 && (p.jw.sigil || 0) > 0 && p.zone && !p.zone.nm && p.zone.players.size === 1) applySigil(p); }
       else enterZone(p, m.zone);
       p.ret = null; break;
     }
@@ -1280,6 +1333,7 @@ function onMessage(p, m) {
         if (r < .4) addDrop(z, p, { kind: 'gold', amt: Math.round((8 + lv * 4) * (1 + z.tier * .3) * (1 + p.stats.goldFind / 100)), x: pr.x, y: pr.y });
         else if (r < .5) addDrop(z, p, { kind: 'orb', x: pr.x, y: pr.y }); else if (r < .56) addDrop(z, p, { kind: 'item', item: D.genItem(lv, D.rollRarity(p.stats.magicFind, z.tier)), x: pr.x, y: pr.y }); else if (r < .57) addDrop(z, p, { kind: 'jewel', j: D.pick(['bless', 'soul', 'chaos']), x: pr.x, y: pr.y });
         return; }
+      if ((pr.tc || pr.s === 'maiden') && z.def.type === 'wilds' && !z.opened.has(pr.i) && tideUse(z, p, pr)) return;
       if (pr.k === 'chest' && !z.opened.has(pr.i)) {
         z.opened.add(pr.i); fx(z, { k: 'chest', i: pr.i, x: pr.x, y: pr.y });
         for (const q of z.players) if (dist(q, pr) < 30) {
@@ -1371,7 +1425,7 @@ function onMessage(p, m) {
   }
 }
 function afterGear(p) { if (p.trade) { p.trade.lock = {}; p.trade.conf = {}; trSync(p.trade); } const r = p.hp / p.stats.maxHp; recalc(p); p.hp = Math.max(1, p.stats.maxHp * r); p.res = Math.min(p.res, p.stats.maxRes); send(p, { t: 'sfx', n: 'equip' }); sendInv(p); }
-function sendInv(p) { p.dirty = true; send(p, { t: 'inv', wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
+function sendInv(p) { p.dirty = true; send(p, { t: 'inv', pb: p.pb || [], gs: p.gs || {}, gl: p.gl || null, pbPts: D.pbPts(p), tide: p.tide || null, wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
 
 const conns = new Map(), fails = new Map();
 function open(conn) { conns.set(conn, null); }
@@ -1435,12 +1489,15 @@ const DS = { t: 360, state: 'idle', z: null, wave: 0, waveT: 0, score: new Map()
 function dsTick(dt) {
   DS.t -= dt; const ann = s => msgAll(s, '#ff6040');
   if (DS.state === 'idle') { if (DS.t <= 120 && !DS.warned) { DS.warned = 1; ann('😈 Şeytan Meydanı 2 dakika sonra açılıyor! (Sv 8+)'); } if (DS.t <= 0) { DS.warned = 0; DS.state = 'open'; DS.t = 120; DS.score = new Map(); zones.delete('ds'); for (const k of [...zones.keys()]) if (k.startsWith('ds')) zones.delete(k); ann('😈 ŞEYTAN MEYDANI AÇILDI! Kasabadaki kırmızı portaldan gir (2 dakika).'); for (const z of zones.values()) if (z.def.safe) addEvPortal(z); } return; }
-  if (DS.state === 'open') { if (DS.t <= 0) { for (const z of zones.values()) if (z.def.safe) remEvPortal(z); const z = zones.get('ds'); if (!z || !z.players.size) { DS.state = 'idle'; DS.t = 1200; ann('Şeytan Meydanı kimse girmediği için kapandı.'); return; } DS.state = 'run'; DS.z = z; DS.wave = 0; DS.waveT = 0; DS.t = 300; msgZone(z, '⚔️ Şeytan Meydanı başladı! 5 dakika dayan!', '#ff4020'); } return; }
+  if (DS.state === 'open') { if (DS.t <= 0) { for (const z of zones.values()) if (z.def.safe) remEvPortal(z); const z = zones.get('ds'); if (!z || !z.players.size) { DS.state = 'idle'; DS.t = 1200; ann('Şeytan Meydanı kimse girmediği için kapandı.'); return; } DS.state = 'run'; DS.z = z; DS.wave = 0; DS.waveT = 0; DS.t = 480; DS.mut = null; msgZone(z, '⚔️ Şeytan Meydanı başladı! 8 dalga, 8 dakika (3. ve 6. dalgada Göksel Lütuf)', '#ff4020'); } return; }
   if (DS.state === 'run') {
     const z = DS.z; if (!z || !z.players.size || DS.t <= 0) { dsEnd(); return; }
-    DS.waveT -= dt; if (DS.waveT <= 0 && DS.wave < 4) { DS.wave++; DS.waveT = 70; const lv = Math.max(...[...z.players].map(q => q.lvl)) + 2; const n = 10 + DS.wave * 6 + z.players.size * 4;
-      msgZone(z, `Dalga ${DS.wave}/4`, '#ff8040'); for (let i = 0; i < n; i++) { const a = R() * 6.28, r = 6 + R() * 18, x = z.spawn.x + Math.cos(a) * r, y = z.spawn.y + Math.sin(a) * r; if (canStand(z, x, y)) { const m = spawnMon(z, D.pick(z.def.pool), x, y, lv, R() < .08 ? 1 : 0); if (m) { m.noRespawn = 1; m.aggro = 40; m.ds = 1; fx(z, { k: 'spawnfx', x, y }); } } }
-      if (DS.wave === 4) { const b = spawnMon(z, 'warlord', z.spawn.x, z.spawn.y - 8, lv + 2); if (b) { b.noRespawn = 1; b.ds = 1; b.aggro = 40; } } }
+    const live = [...z.mons.values()].filter(o => o.ds).length; if (DS.wave && live === 0 && DS.waveT > 6) DS.waveT = 6; // v18 Crucible: dalga temizlenince 6 sn sonra sıradaki
+    DS.waveT -= dt; if (DS.waveT <= 0 && DS.wave < 8) { DS.wave++; DS.waveT = 60; const lv = Math.max(...[...z.players].map(q => q.lvl)) + 2 + (DS.wave > 4 ? 2 : 0); const n = 8 + DS.wave * 5 + z.players.size * 4;
+      if (DS.wave === 3 || DS.wave === 6) { const B = D.pick(D.DS_BLESS); for (const q of z.players) { addBuff(q, { id: 'dsbless' + DS.wave, dur: 900, ...B.b }); recalc(q); } msgZone(z, `✨ Göksel Lütuf: ${B.n}!`, '#ffe080'); }
+      if (DS.wave >= 4) { DS.mut = D.DS_MUT.slice().sort(() => R() - .5).slice(0, Math.min(3, DS.wave - 3)); }
+      msgZone(z, `Dalga ${DS.wave}/8${DS.mut && DS.wave >= 4 ? ' • Mutatör: ' + DS.mut.map(a => D.ELITE_AFFIX[a]?.name || a).join(', ') : ''}`, '#ff8040'); for (let i = 0; i < n; i++) { const a = R() * 6.28, r = 6 + R() * 18, x = z.spawn.x + Math.cos(a) * r, y = z.spawn.y + Math.sin(a) * r; if (canStand(z, x, y)) { const m = spawnMon(z, D.pick(z.def.pool), x, y, lv, R() < .08 ? 1 : 0, DS.wave >= 4 && R() < .5 ? [D.pick(DS.mut)] : []); if (m) { m.noRespawn = 1; m.aggro = 40; m.ds = 1; fx(z, { k: 'spawnfx', x, y }); } } }
+      if (DS.wave === 4 || DS.wave === 8) { const b = spawnMon(z, 'warlord', z.spawn.x, z.spawn.y - 8, lv + 2); if (b) { b.noRespawn = 1; b.ds = 1; b.aggro = 40; } } }
   }
 }
 function addEvPortal(z) { if (z.props.some(p => p.k === 'evportal')) return; const p = { i: z.props.length, k: 'evportal', x: z.spawn.x + 6, y: z.spawn.y + 6 }; z.props.push(p); fx(z, { k: 'prop', p }); }
@@ -1449,7 +1506,7 @@ function dsEnd() {
   const z = DS.z; DS.state = 'idle'; DS.t = 1200; DS.z = null; if (!z) return;
   const rank = [...DS.score.entries()].sort((a, b) => b[1] - a[1]);
   msgAll(`😈 Şeytan Meydanı bitti! ${rank.slice(0, 3).map(([id, s], i) => `${i + 1}. ${players.get(id)?.name || '?'} (${s})`).join(' • ')}`, '#ffd040');
-  rank.forEach(([id, sc], i) => { const p = players.get(id); if (!p) return; qProg(p, { k: 'ds' }); const n = i === 0 ? 3 : i === 1 ? 2 : 1; p.jw.chaos += n; p.jw.bless += n + 1; if (i === 0) p.jw.soul += 2; giveXp(p, sc * 40 * (1 + p.lvl / 20)); send(p, { t: 'msg', text: `Ödül: ${n} Kaos, ${n + 1} Kutsama${i === 0 ? ', 2 Ruh' : ''} + XP`, c: '#ffd040', big: 1 }); sendInv(p); });
+  rank.forEach(([id, sc], i) => { const p = players.get(id); if (!p) return; qProg(p, { k: 'ds' }); const n = i === 0 ? 3 : i === 1 ? 2 : 1; p.jw.chaos += n; p.jw.bless += n + 1; if (i === 0) p.jw.soul += 2; if (DS.wave >= 6 || i === 0) p.jw.sigil = (p.jw.sigil || 0) + 1; if (DS.wave >= 8 && p.lvl >= 50) glyphXp(p, 10); giveXp(p, sc * 40 * (1 + p.lvl / 20)); send(p, { t: 'msg', text: `Ödül: ${n} Kaos, ${n + 1} Kutsama${i === 0 ? ', 2 Ruh' : ''} + XP`, c: '#ffd040', big: 1 }); sendInv(p); });
   for (const m of [...z.mons.values()]) { m.alive = false; z.mons.delete(m.id); }
   for (const p of [...z.players]) later(6, () => { if (p.zone === z) enterZone(p, 'town'); });
 }
@@ -1563,6 +1620,6 @@ function adminMsg(p, m) {
   if (m.t !== 'adm_list') adminMsg(p, { t: 'adm_list' });
 }
 function notifyUpdate(ver, notes) { env.log(`GÜNCELLEME ${ver} yayınlandı`); saveAll(); for (const q of players.values()) send(q, { t: 'update', ver, notes: notes || '' }); }
-return { _dbg: env.debug ? { players, recalc, spawnMon, enterZone, hurtPlayer } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
+return { _dbg: env.debug ? { players, recalc, spawnMon, enterZone, hurtPlayer, killMon, zones } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
 
 }

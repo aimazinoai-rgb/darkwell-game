@@ -69,11 +69,12 @@ export class UI {
   setInv(d) { const old = this.inv; this.inv = d; if (this.panel) this.render(); this.questHud(); $('#ptsdot').classList.toggle('hidden', !d.pts); if (old && d.lvl > old.lvl || D.barOf(d, this.g.cls).join() !== this._bar) { this.buildSkillbar(); if (this.g.buildMobile && D.barOf(d, this.g.cls).join() !== this.g._mbBar) this.g.buildMobile(); } }
   render() {
     const p = this.panel, inv = this.inv; if (!p || !inv) return;
-    const T = { quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏️ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙️ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
+    const T = { paragon: '✦ Paragon Tahtası', quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏️ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙️ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
     if (p === 'pop') T.pop = this.popT; if (p === 'side') T.side = '📜 ' + (D.SIDEQ[this.parg]?.wn || 'Yan görev');
     $('#ptitle').textContent = T[p] || ''; const B = $('#pbody');
     if (p === 'inv' || p === 'vendor' || p === 'smith' || p === 'chaos') B.innerHTML = this.htmlInv(p);
     else if (p === 'char') B.innerHTML = this.htmlChar();
+    else if (p === 'paragon') B.innerHTML = this.htmlParagon();
     else if (p === 'skills') B.innerHTML = this.htmlSkills();
     else if (p === 'settings') B.innerHTML = this.htmlSettings();
     else if (p === 'gamble') B.innerHTML = this.htmlGamble();
@@ -136,6 +137,19 @@ export class UI {
     const side = mode !== 'inv'; // pazar/demirci/kaos: işlem düğmeleri solda üstte (aşağı kaydırmadan)
     return `<div class="cols"><div>${side ? acts : ''}${left}</div><div><h3>Çanta (${inv.inv.length}/${D.BAG}) — ${inv.gold.toLocaleString('tr-TR')} 💰 <button data-act="sortinv" style="font-size:12px;padding:2px 8px">⇅ Nadirliğe göre sırala</button></h3>${wallet}${this.htmlGrid(inv.inv, 'i', s)}${side ? '' : acts}</div></div>`;
   }
+  htmlParagon() { // v18 Diablo 4 Paragon tahtası + glifler
+    const inv = this.inv, pb = new Set(inv.pb || []), pts = inv.pbPts || 0, left = pts - pb.size, gl = inv.gl || {}, gs = inv.gs || {}, W = D.PB_W;
+    const can = i => !pb.has(i) && left > 0 && (i === D.PB_START || pb.has(D.PB_START) && D.pbAdj(i).some(j => pb.has(j)));
+    const L = D.PB_LEGB[this.g.cls], col = { n: '#5a4a38', m: '#3a6ab0', r: '#d0a020', g: '#b040ff', L: '#ff6020', s: '#40a040' };
+    const tip = (N, i) => N.t === 'L' ? `Efsanevi: ${L.n} — ${D.bonusText(L.b)}` : N.t === 'g' ? `Glif yuvası ${D.PB_SOCK.indexOf(i) + 1}` + (gs[D.PB_SOCK.indexOf(i)] ? ': ' + D.GLYPHS[gs[D.PB_SOCK.indexOf(i)]].n : '') : N.t === 's' ? 'Başlangıç' : D.bonusText(N.b);
+    let g = `<div class="pbg" style="display:grid;grid-template-columns:repeat(${W},1fr);gap:2px;max-width:min(92vw,460px);margin:6px auto">`;
+    D.PBOARD.forEach((N, i) => { if (!N) { g += '<div></div>'; return; } const on = pb.has(i), c = col[N.t], ok = can(i);
+      g += `<div data-pb="${i}" title="${esc(tip(N, i))}" style="aspect-ratio:1;border-radius:${N.t === 'g' || N.t === 'L' ? '50%' : '3px'};border:2px solid ${on ? c : ok ? '#ece4d6' : '#2a2018'};background:${on ? c : '#120c08'};opacity:${on || ok ? 1 : .55};cursor:${ok ? 'pointer' : 'default'};display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff">${N.t === 'L' ? '★' : N.t === 'g' ? (gs[D.PB_SOCK.indexOf(i)] ? '✦' : '◇') : N.t === 'r' ? '◆' : ''}</div>`; });
+    g += '</div>';
+    const glist = Object.entries(gl).map(([k, G]) => `<span style="display:inline-block;margin:2px 6px 2px 0;color:#d8b0ff">✦ ${D.GLYPHS[k].n} ${G.l} <small style="color:#998">(${G.x}/${D.glyphNeed(G.l)}, yarıçap ${D.glyphRad(G.l)})</small></span>`).join('') || '<small style="color:#998">50. seviyede ilk glif verilir; yenileri Kabus Mührü bosslarından düşer.</small>';
+    const socks = D.PB_SOCK.map((si, k) => `<div class="set"><span>Yuva ${k + 1}${pb.has(si) ? '' : ' <small style="color:#887">(önce düğümü al)</small>'}</span><select data-gs="${k}" ${pb.has(si) ? '' : 'disabled'}><option value="">— boş —</option>${Object.keys(gl).map(gk => `<option value="${gk}" ${gs[k] === gk ? 'selected' : ''}>${D.GLYPHS[gk].n} ${gl[gk].l} (+${D.GLYPHS[gk].v} ${gk})</option>`).join('')}</select></div>`).join('');
+    return `<div>Paragon puanı: <b style="color:#ffb040">${left}</b> / ${pts} <small style="color:#998">— 50. seviyeden sonra her seviye 1, 150 sonrası her seviye 1, her sıfırlama 5 puan. Alttaki yeşil başlangıçtan komşu düğümlere ilerle. ◆ nadir, mavi büyülü, ★ ${esc(L.n)} (${D.bonusText(L.b)}), ◇ glif yuvası: glif, yarıçapındaki alınmış düğüm başına güç verir.</small></div>${g}<h3>Glifler</h3>${glist}${socks}<button data-act="pbreset" style="margin-top:8px">Tahtayı sıfırla (${(10000 + inv.lvl * 1000).toLocaleString('tr-TR')} 💰, kasabada)</button>`;
+  }
   htmlChar() {
     const inv = this.inv, st = inv.stats, g = this.g;
     const row = (n, v) => `<div>${n}<b>${v}</b></div>`;
@@ -148,6 +162,7 @@ export class UI {
     <br><h3>💠 Efsanevi Mücevherler — ${(inv.lgs || []).length}/${D.LG_SLOTS} takılı</h3><small style="color:#998">Bosslardan, Diyar bekçilerinden ve altın canavarlardan düşer. Aynı mücevherin kopyaları kademeyi yükseltir (★1-★5: 1/3/5/8/12 kopya).</small>
     <div class="dev">${Object.entries(D.LGEMS).filter(([k]) => (inv.lg || {})[k] > 0).map(([k, G]) => { const n = inv.lg[k], r = D.lgRank(n), on = (inv.lgs || []).includes(k);
       return `<div class="zl"><div><b style="color:${G.c}">${on ? '◆' : '◇'} ${G.n} ${'★'.repeat(r)}</b> <small>(${n}${r < 5 ? '/' + D.LG_RANK[r + 1] : ''})</small><br><small>${G.d(r)}</small></div><button data-act="lgsock" data-k="${k}">${on ? 'Çıkar' : 'Tak'}</button></div>`; }).join('') || '<small style="color:#776">Henüz mücevherin yok.</small>'}</div>
+    <br><button data-act="paragon" style="border-color:#ffb040">✦ Paragon Tahtası (${(inv.pbPts || 0) - (inv.pb || []).length} puan) — G</button>
     <br><h3>✶ Adanmışlık — ${D.devSpent(inv.dev)}/${inv.devPts || 0} puan</h3><small style="color:#998">Puan: her 5 seviye, her 3 boss zaferi, her sıfırlama 2. Üst takımyıldızlar için önce belirtilen kadar puan harca. Kasabada sıfırla.</small>
     <div class="dev">${Object.entries(D.DEVOTION).map(([k, C]) => { const on = (inv.dev || {})[k], sp = D.devSpent(inv.dev), ok = !on && sp >= C.need && sp + C.cost <= (inv.devPts || 0);
       return `<div class="zl"><div><b style="color:${on ? '#ffd040' : ok ? '#ece4d6' : '#776'}">${on ? '★' : '☆'} ${C.n}</b> <small>(${C.cost} puan${C.need ? ', şart ' + C.need : ''})</small><br><small>${D.bonusText(C.b)}</small>${C.p ? `<br><small style="color:#c9a0ff">✶ ${C.p}</small>` : ''}</div>${on ? '' : `<button data-act="devote" data-k="${k}" ${ok ? '' : 'disabled'}>Adan</button>`}</div>`; }).join('')}
@@ -249,6 +264,7 @@ export class UI {
     if (here === 'wilds') { const w = inv.wx || {}; h += `<h3>🌀 Bölge kapıları</h3>` + D.REGIONS.map((R, i) => `<div class="zl"><div><b>${(w.disc || [])[i] ? esc(R.n) : '???'}</b><br><small>${(w.disc || [])[i] ? (w.camps || [])[i] ? 'Kamp dağıtıldı ⚑' : 'Kamp: ' + esc(R.cn) : 'Keşfedince açılır'}</small></div><button data-rg="${i}" ${(w.disc || [])[i] ? '' : 'disabled'}>Git</button></div>`).join(''); }
     if (here !== 'town') h += `<div class="zl"><div><b>Son Kervan</b><br><small>Güvenli kamp</small></div><button data-wp="town">Git</button></div>`;
     if (here !== 'wilds') h += `<div class="zl"><div><b>Küllü Ovalar</b><br><small>Açık dünya • Canavarlar seviyene göre • Lanet Olayları</small></div><button data-wp="wilds">Git</button></div>`;
+    if ((inv.jw || {}).sigil) h += `<div class="zl" style="border-color:#a02030"><div><b style="color:#ff5060">🩸 Kabus Mührü: ${inv.jw.sigil}</b><br><small>Kabus kademesindeki zindana girerken kullan: 1 olumlu + 2 olumsuz rastgele ek, boss glif deneyimi ve yeni glif verir (Diablo 4)</small></div><label style="white-space:nowrap"><input type="checkbox" id="usesig" ${this.useSig ? 'checked' : ''}> Kullan</label></div>`;
     for (const z of Object.keys(D.ZONES).filter(k => D.ZONES[k].type === 'dungeon' && !D.ZONES[k].hidden)) {
       const d = D.ZONES[z], max = (inv.tiers[z] ?? -1) + 1, lock = false; /* v14: Normal herkese açık; kabus kademesi seviye ister */
       h += `<div class="zl"><div><b>${d.name}</b><br><small>Önerilen Sv ${d.req}${inv.lvl < d.req ? ' (canavarlar sana göre ayarlanır)' : ''} • Boss: ${D.MONSTERS[d.boss].name}</small><br><small>Kabus: <select data-tier="${z}" ${lock ? 'disabled' : ''}>${Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === max ? 'selected' : ''}>${i ? 'Kabus ' + i : 'Normal'} (canavar Sv ${(i ? Math.max(d.minLvl, inv.lvl) : Math.max(inv.lvl, Math.min(d.minLvl, inv.lvl + 2))) + i * 2})</option>`).join('')}</select></small></div><button data-wp="${z}" ${lock ? 'disabled' : ''}>Gir</button></div>`;
@@ -314,6 +330,8 @@ export class UI {
   selItem() { const s = this.sel; if (!s) return null; const t = s[0], k = s.slice(1); return t === 'i' ? this.inv.inv[k] : t === 'e' ? this.inv.eq[k] : t === 'v' ? this.inv.vendor?.[k] : t === 'k' ? this.inv.stash?.[k] : null; }
   bind(B) {
     const g = this.g;
+    B.querySelectorAll('[data-pb]').forEach(el => el.onclick = () => g.send({ t: 'pb', i: +el.dataset.pb }));
+    B.querySelectorAll('[data-gs]').forEach(el => el.onchange = () => g.send({ t: 'gsock', s: +el.dataset.gs, g: el.value || null }));
     B.querySelectorAll('[data-i],[data-eq],[data-v],[data-k]').forEach(el => {
       const key = el.dataset.i !== undefined ? 'i' + el.dataset.i : el.dataset.eq !== undefined ? 'e' + el.dataset.eq : el.dataset.k !== undefined ? 'k' + el.dataset.k : 'v' + el.dataset.v;
       el.onclick = () => { if (el.classList.contains('empty')) return; this.sel = this.sel === key ? null : key; g.sound.play('ui'); this.render(); };
@@ -339,6 +357,8 @@ export class UI {
       else if (a === 'transmute') { g.send({ t: 'transmute', i: this.trans }); this.trans = []; this.sel = null; }
       else if (a === 'lgsock') g.send({ t: 'lgsock', k: el.dataset.k });
       else if (a === 'devote') g.send({ t: 'devote', k: el.dataset.k });
+      else if (a === 'paragon') this.open('paragon');
+      else if (a === 'pbreset') { if (confirm('Paragon tahtası sıfırlansın mı?')) g.send({ t: 'pbreset' }); }
       else if (a === 'devreset') { if (confirm('Adanmışlık sıfırlansın mı?')) g.send({ t: 'devreset' }); }
       else if (a === 'statreset') { if (confirm('İstatistik puanları geri alınsın mı?')) g.send({ t: 'statreset' }); }
       else if (a === 'reset') { if (confirm('Seviyen 1 olacak, eşyaların ve istatistiklerin kalacak. Sıfırlama yapılsın mı?')) g.send({ t: 'reset' }); }
@@ -387,7 +407,7 @@ export class UI {
     });
     B.querySelectorAll('[data-gamble]').forEach(el => el.onclick = () => g.send({ t: 'gamble', slot: el.dataset.gamble }));
     B.querySelectorAll('[data-rg]').forEach(el => el.onclick = () => { g.send({ t: 'rgate', r: +el.dataset.rg }); this.close(); });
-    B.querySelectorAll('[data-wp]').forEach(el => el.onclick = () => { const z = el.dataset.wp, sel = B.querySelector(`[data-tier="${z}"]`); g.send({ t: 'portal', zone: z, tier: sel ? +sel.value : 0 }); this.close(); });
+    B.querySelectorAll('[data-wp]').forEach(el => el.onclick = () => { const z = el.dataset.wp, sel = B.querySelector(`[data-tier="${z}"]`); const us = B.querySelector('#usesig'); this.useSig = us && us.checked; g.send({ t: 'portal', zone: z, tier: sel ? +sel.value : 0, sigil: this.useSig ? 1 : 0 }); this.close(); });
     B.querySelectorAll('[data-acc]').forEach(el => el.onclick = () => {
       if (el.dataset.acc === 'show') { const b = B.querySelector('#pwshow'); b.textContent = b.textContent === '••••••' ? (b.dataset.pw || '-') : '••••••'; return; }
       const nn = B.querySelector('#accname').value.trim(), np = B.querySelector('#accpass').value, old = B.querySelector('#accold').value;
