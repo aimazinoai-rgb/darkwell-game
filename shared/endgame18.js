@@ -19,7 +19,7 @@ export const PBOARD = (() => { const B = [];
   for (let y = 0; y < PB_W; y++) for (let x = 0; x < PB_W; x++) { const i = x + y * PB_W, d = Math.abs(x - 6) + Math.abs(y - 6);
     if (d > 8 && i !== PB_START || (d === 7 && (x + y) % 3 === 0 && i !== PB_START)) { B.push(null); continue; }
     if (i === PB_START) B.push({ t: 's', b: {} }); else if (i === PB_LEG) B.push({ t: 'L', b: {} }); else if (PB_SOCK.includes(i)) B.push({ t: 'g', b: {} });
-    else if ((d === 3 || d === 5) && (x * 7 + y * 3) % 4 === 0) B.push({ t: 'r', b: RARE[(x + y) % RARE.length] });
+    else if ((d === 2 || d === 4 || d === 6) && (x * 3 + y) % 4 === 0) B.push({ t: 'r', b: RARE[(x + y) % RARE.length] });
     else if ((x * 3 + y * 5) % 4 === 0) B.push({ t: 'm', b: MAGIC[(x * 5 + y) % MAGIC.length] });
     else B.push({ t: 'n', b: NORM[(x + y * 2) % NORM.length] }); }
   return B; })();
