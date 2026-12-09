@@ -94,7 +94,7 @@ class Game {
     ws.onopen = () => ws.send(JSON.stringify({ t: 'list' }));
     ws.onmessage = e => this.onMsg(JSON.parse(e.data));
     ws.onclose = () => { this.log('BAĞLANTI', 'Sunucu bağlantısı koptu'); if (!this.kicked) this.connBox('Sunucu bağlantısı koptu', true); };
-    fetch('/info').then(r => r.json()).then(i => { this.srvVer = i.ver; this.srvAddr = i.ips && i.ips.length ? i.ips.map(ip => `http://${ip}:${i.port}`).join('  veya  ') : location.origin; $('#ver').textContent = 'Sürüm ' + (i.ver || D.VERSION); if (i.ips?.length) $('#hostinfo').innerHTML = `Sunucu: ${i.name || ''} • ${i.ips.map(ip => `<b>${ip}:${i.port}</b>`).join(' / ')}`; }).catch(() => { });
+    fetch('/info').then(r => r.json()).then(i => { this.srvVer = i.ver; this.srvAddr = i.ips && i.ips.length ? i.ips.map(ip => `http://${ip}:${i.port}`).join('  veya  ') : location.origin; this.srvIps = (i.ips || []).map(ip => ({ ip, url: `http://${ip}:${i.port}`, kind: /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip) ? 'Tailscale (uzaktan)' : /^192\.168\.(43|49|137)\.|^10\.\d+\.\d+\.1$|^172\.20\.10\.1$/.test(ip) ? 'Telefon hotspot' : 'Wi-Fi / yerel ağ' })); $('#ver').textContent = 'Sürüm ' + (i.ver || D.VERSION); if (i.ips?.length) $('#hostinfo').innerHTML = `Sunucu: ${i.name || ''} • ${i.ips.map(ip => `<b>${ip}:${i.port}</b>`).join(' / ')}`; }).catch(() => { });
   }
   connBox(text, wait) {
     const b = $('#conn'); b.classList.remove('hidden'); b.querySelector('b').textContent = text; const p = b.querySelector('p'), btn = b.querySelector('button');
@@ -172,7 +172,10 @@ class Game {
       if (!n) { $('#cname').focus(); return; } if (pw.length < 4) { $('#lerr').textContent = 'Şifre en az 4 karakter olmalı'; $('#cpass').focus(); return; }
       if (create && m.chars.some(c => c.name.toLowerCase() === n.toLowerCase())) { $('#lerr').textContent = 'Bu isim alınmış. Kendi kahramanınsa "Giriş Yap" de.'; return; }
       lsSet('kul_login', $('#crem').checked ? { n, p: pw } : { n }); this.pw = pw; this.sound.init();
-      this.send(create ? { t: 'join', name: n, pass: pw, cls, race, look: this.newLook } : { t: 'join', name: n, pass: pw });
+      // v18 cihaz kimliği: hesap ilk girdiği cihaza bağlanır; yalnız sunucu cihazı başka hesaplara girebilir
+      let dvc = lsGet('kul_dvc', ''); if (!/^[0-9a-f]{32}$/.test(dvc)) { dvc = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); lsSet('kul_dvc', dvc); }
+      const host = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(location.hostname) ? 1 : 0;
+      this.send(create ? { t: 'join', name: n, pass: pw, cls, race, look: this.newLook, dvc, host } : { t: 'join', name: n, pass: pw, dvc, host });
       if (TOUCH && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation?.lock?.('landscape')).catch(() => { });
     };
     const nl = this.newLook = { ...D.LOOK_DEF };

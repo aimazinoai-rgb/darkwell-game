@@ -143,7 +143,7 @@ test('oyuncu ad/şifre değiştirir; yönetici görür ve değiştirir; eşya ka
   const saves = {}, out = new Map();
   const sim = createSim({ send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, remove: k => delete saves[k], list: () => Object.values(saves), log() {}, admin: () => ({ name: 'Baba', hash: passHash('Baba', 'adm1') }) });
   const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); return out.get(c) || []; };
-  join(1, { name: 'Ali', pass: '1234', cls: 'barb', race: 'orc' }); join(9, { name: 'Veli', pass: '5555', cls: 'sorc', race: 'elf' }); join(5, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc' });
+  join(1, { name: 'Ali', pass: '1234', cls: 'barb', race: 'orc' }); join(9, { name: 'Veli', pass: '5555', cls: 'sorc', race: 'elf' }); join(5, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc', dvc: 'a'.repeat(32), host: 1 });
   sim.message(1, JSON.stringify({ t: 'acct', old: 'yanlis', name: 'Cem' })); assert.equal(last(out.get(1), 'acctfail').text, 'Mevcut şifre hatalı');
   sim.message(1, JSON.stringify({ t: 'acct', old: '1234', name: 'Veli' })); assert.equal(last(out.get(1), 'acctfail').text, 'Bu isim alınmış');
   sim.message(1, JSON.stringify({ t: 'acct', old: '1234', name: 'Cem', pass: 'yeni1' }));
@@ -550,7 +550,7 @@ test('v15: yönetici altını sonsuz/aşırı değerle kaydı bozmaz; boss en az
   const saves = {}, out = new Map();
   const sim = createSim({ debug: true, send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {}, admin: () => ({ name: 'Baba', hash: passHash('Baba', 'adm1') }) });
   const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); };
-  join(1, { name: 'Ali', pass: '1234', cls: 'sorc', race: 'elf' }); join(5, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc' });
+  join(1, { name: 'Ali', pass: '1234', cls: 'sorc', race: 'elf' }); join(5, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc', dvc: 'a'.repeat(32), host: 1 });
   sim.message(5, JSON.stringify({ t: 'adm_gold', name: 'Ali', amt: '1e309' })); const p = [...sim._dbg.players.values()].find(q => q.name === 'Ali');
   assert.ok(Number.isFinite(p.gold) && p.gold <= 1e12 + 100, 'altın sonlu: ' + p.gold);
   // Kanlı Kuyu: Sv20 gerekli; boss ölünce haftalık ödül bir kez
@@ -560,4 +560,20 @@ test('v15: yönetici altını sonsuz/aşırı değerle kaydı bozmaz; boss en az
   const n0 = out.get(1).length; const kb = kill(); const got = out.get(1).slice(n0); assert.ok(!kb.alive, 'boss öldü (hp ' + kb.hp + ')');
   assert.ok(got.some(m => m.t === 'drop' && m.d.kind === 'item' && m.d.item.rarity >= 3), 'boss efsanevi garanti'); assert.ok(got.some(m => m.t === 'drop' && m.d.kind === 'lgem'), 'haftalık efsanevi mücevher');
   const wk = p.wkRaid; assert.ok(wk > 0); const n1 = out.get(1).length; kill(); assert.ok(!out.get(1).slice(n1).some(m => m.t === 'msg' && /Haftalık Kanlı Kuyu ödülü/.test(m.text)), 'ikinci kez haftalık ödül yok');
+});
+
+test('v18 cihaz bağı: kahraman başka cihazdan giremez; sunucu cihazı girer; yönetici bağı kaldırır; yönetici yetkisi yalnız sunucu cihazında', () => {
+  const saves = {}, out = new Map();
+  const sim = createSim({ send: (c, s) => (out.get(c) || out.set(c, []).get(c)).push(JSON.parse(s)), close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {}, admin: () => ({ name: 'Baba', hash: passHash('Baba', 'adm1') }) });
+  const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); return out.get(c) || []; };
+  const A = 'a'.repeat(32), B = 'b'.repeat(32), S = 'c'.repeat(32);
+  assert.ok(last(join(1, { name: 'Ece', pass: '1234', cls: 'sorc', race: 'elf', dvc: A }), 'welcome')); sim.close(1);
+  assert.ok(last(join(2, { name: 'Ece', pass: '1234', dvc: B }), 'loginfail'), 'başka cihaz giremez'); sim.close(2);
+  assert.ok(last(join(3, { name: 'Ece', pass: '1234', dvc: A }), 'welcome'), 'kendi cihazı girer'); sim.close(3);
+  const w = last(join(4, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc', dvc: B }), 'welcome'); assert.ok(w && !w.admin, 'sunucu dışı cihazda yönetici yetkisi yok'); sim.close(4);
+  // yönetici sunucunun kendisinden (127.0.0.1) ilk kez girince o cihaz sunucu cihazı olur
+  const w2 = last(join(6, { name: 'Baba', pass: 'adm1', dvc: S, host: 1 }), 'welcome'); assert.ok(w2.admin, 'sunucu cihazında yönetici');
+  assert.ok(!last(join(9, { name: 'Baba', pass: 'adm1', dvc: B }), 'welcome')?.admin, 'kayıttan sonra başka cihaz yönetici olamaz'); sim.close(9);
+  assert.ok(last(join(7, { name: 'Ece', pass: '1234', dvc: S }), 'welcome'), 'sunucu cihazı her hesaba girer'); sim.close(7);
+  sim.message(6, JSON.stringify({ t: 'adm_unbind', name: 'Ece' })); assert.ok(last(join(8, { name: 'Ece', pass: '1234', dvc: B }), 'welcome'), 'bağ kaldırılınca yeni cihaz girer');
 });
