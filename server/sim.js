@@ -674,7 +674,7 @@ function dropLoot(z, p, m) {
 }
 function addDrop(z, p, d) {
   if (!canStand(z, d.x, d.y, .2)) { d.x = p.x + D.rnd(-1, 1); d.y = p.y + D.rnd(-1, 1); }
-  d.id = EID++; d.owner = p.id; d.t = 0; d.born = Date.now(); z.drops.set(d.id, d); send(p, { t: 'drop', d });
+  d.id = EID++; d.owner = p.id; d.on = p.name; d.t = 0; d.born = Date.now(); z.drops.set(d.id, d); send(p, { t: 'drop', d });
   if (d.kind === 'item' && d.item.exc) env.log(`GANİMET ${p.name}: ${d.item.name}`);
   if (d.kind === 'item' && d.item.rarity >= 3) env.log(`GANİMET ${p.name}: ${D.RARITY[d.item.rarity].name} ${d.item.name} (Sv${d.item.ilvl})`);
 }
@@ -881,17 +881,9 @@ function zoneTick(z, dt) {
     const rr = CLASSES[p.cls].resRegen; p.res = Math.max(0, Math.min(s.maxRes, p.res + (rr < 0 ? (p.combatT > 0 ? 0 : rr) : rr + s.resRegen) * dt + (rr < 0 ? s.resRegen * dt * .5 : 0)));
     p.combatT -= dt;
     // otomatik toplama
-    for (const d of z.drops.values()) {
+    for (const d of [...z.drops.values()]) {
       if (d.owner !== p.id || d.kind === 'item') continue;
-      if (Math.hypot(d.x - p.x, d.y - p.y) < 1.8) {
-        if (d.kind === 'gold') { p.gold += d.amt; send(p, { t: 'gold', v: d.amt }); }
-        else if (d.kind === 'orb') { healP(p, s.maxHp * .3); send(p, { t: 'sfx', n: 'orb' }); }
-        else if (d.kind === 'lgem') { const n = (p.lg[d.g] || 0) + 1, r0 = D.lgRank(n - 1); p.lg[d.g] = n; const r = D.lgRank(n); send(p, { t: 'msg', text: `💠 ${D.LGEMS[d.g].n} ${r > r0 ? '★' + r + (r0 ? ' (kademe atladı!)' : '') : '(' + n + '/' + D.LG_RANK[Math.min(5, r + 1)] + ')'}`, c: D.LGEMS[d.g].c, big: r > r0 ? 1 : 0 }); send(p, { t: 'sfx', n: 'legend' }); if (p.lgs.length < D.LG_SLOTS && !p.lgs.includes(d.g)) p.lgs.push(d.g); env.log(`MÜCEVHER ${p.name}: ${D.LGEMS[d.g].n} ★${r}`); qProg(p, { k: 'lgem' }); afterGear(p); }
-        else if (d.kind === 'comp') { p.cp[d.c] = (p.cp[d.c] || 0) + 1; send(p, { t: 'msg', text: '🧩 ' + D.COMPS[d.c].n, c: D.COMPS[d.c].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
-        else if (d.kind === 'jewel') { p.jw[d.j] = (p.jw[d.j] || 0) + 1; send(p, { t: 'msg', text: '💎 ' + D.JEWELS[d.j].n, c: D.JEWELS[d.j].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
-        else if (d.kind === 'pot') { if (p.pot >= p.mpot) continue; p.pot++; send(p, { t: 'sfx', n: 'potpick' }); }
-        z.drops.delete(d.id); send(p, { t: 'undrop', id: d.id });
-      }
+      if (Math.hypot(d.x - p.x, d.y - p.y) < 1.8) grabMisc(p, z, d);
     }
   }
   z.dropT = (z.dropT || 0) + dt;
@@ -1150,6 +1142,17 @@ function newChar(name, cls, race) {
   return { name, cls, race, lvl: 1, xp: 0, para: 0, gold: 50, inv: [], eq: { weapon: w }, skills, pts: 0, mpot: 4, tiers: {}, st: { ...C.st }, spts: 0, jw: { bless: 0, soul: 0, chaos: 0, life: 0, creation: 0 }, cp: {}, dev: {}, stash: [], lg: {}, lgs: [], resets: 0 };
 }
 
+function grabMisc(p, z, d) { // altın/küre/taş/parça/mücevher/iksir: üstüne yürüyünce ya da tıklayınca alınır
+  const s = p.stats;
+  if (d.kind === 'gold') { p.gold += d.amt; send(p, { t: 'gold', v: d.amt }); }
+  else if (d.kind === 'orb') { healP(p, s.maxHp * .3); send(p, { t: 'sfx', n: 'orb' }); }
+  else if (d.kind === 'lgem') { const n = (p.lg[d.g] || 0) + 1, r0 = D.lgRank(n - 1); p.lg[d.g] = n; const r = D.lgRank(n); send(p, { t: 'msg', text: `💠 ${D.LGEMS[d.g].n} ${r > r0 ? '★' + r + (r0 ? ' (kademe atladı!)' : '') : '(' + n + '/' + D.LG_RANK[Math.min(5, r + 1)] + ')'}`, c: D.LGEMS[d.g].c, big: r > r0 ? 1 : 0 }); send(p, { t: 'sfx', n: 'legend' }); if (p.lgs.length < D.LG_SLOTS && !p.lgs.includes(d.g)) p.lgs.push(d.g); env.log(`MÜCEVHER ${p.name}: ${D.LGEMS[d.g].n} ★${r}`); qProg(p, { k: 'lgem' }); afterGear(p); }
+  else if (d.kind === 'comp') { p.cp[d.c] = (p.cp[d.c] || 0) + 1; send(p, { t: 'msg', text: '🧩 ' + D.COMPS[d.c].n, c: D.COMPS[d.c].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
+  else if (d.kind === 'jewel') { p.jw[d.j] = (p.jw[d.j] || 0) + 1; send(p, { t: 'msg', text: '💎 ' + D.JEWELS[d.j].n, c: D.JEWELS[d.j].c }); send(p, { t: 'sfx', n: 'rare' }); p.dirty = true; sendInv(p); }
+  else if (d.kind === 'pot') { if (p.pot >= p.mpot) return false; p.pot++; send(p, { t: 'sfx', n: 'potpick' }); }
+  z.drops.delete(d.id); send(p, { t: 'undrop', id: d.id }); return true;
+}
+
 function enterZone(p, key, pos) {
   if (p.zone) { p.zone.players.delete(p); for (const d of [...p.zone.drops.values()]) if (d.owner === p.id) p.zone.drops.delete(d.id); }
   const z = getZone(key, p); p.zone = z; z.players.add(p); z.emptyT = 0;
@@ -1157,7 +1160,7 @@ function enterZone(p, key, pos) {
   if (z.def.type === 'wilds') for (const m of [...z.mons.values()]) { if (m.target || m.def.boss || m.noRespawn || Math.hypot(m.x - p.x, m.y - p.y) > 70) continue; const L = Math.min(wildsLevel(z, m.home.x, m.home.y), wildsLevel(z, m.x, m.y)); if (m.lvl > L) { z.mons.delete(m.id); fx(z, { k: 'gone', id: m.id }); spawnMon(z, m.type, m.home.x, m.home.y, L, m.elite, m.aff); } } // v11.1 düşük seviyeli oyuncu girince yakındaki canavarlar ona göre
   if (z.def.safe) { p.pot = p.mpot; p.hp = p.stats.maxHp; }
   send(p, { t: 'zone', key, zid: z.zid, name: z.def.rift ? `${z.def.name} ${z.tier}` : z.def.name + (z.tier ? ` — Kabus ${z.tier}` : '') + (z.def.type === 'dungeon' && !z.def.rift && !z.def.arena && !z.def.single ? ` — Kat ${(z.floor || 0) + 1}` : ''), type: z.def.type, theme: z.def.theme || 0, music: z.def.music, w: z.w, h: z.h, tiles: z.tilesStr, props: z.props, op: [...z.opened], x: p.x, y: p.y, tier: z.tier, lvl: z.lvlLock || 0, ret: !!p.ret && z.def.safe });
-  for (const d of z.drops.values()) if (d.owner === p.id) send(p, { t: 'drop', d }); // bölgeye dönünce/yeniden bağlanınca yerdeki eşyalar kaybolmasın
+  for (const d of z.drops.values()) { if (d.on === p.name) d.owner = p.id; if (d.owner === p.id) send(p, { t: 'drop', d }); } // v18.0.4: yeniden bağlanınca (yeni oyuncu kimliği) kendi eşyaları yine onun; bölgeye dönünce/yeniden bağlanınca yerdeki eşyalar kaybolmasın
   if (z.def.safe && p.stash) sendInv(p); // kasa yalnızca kasabada gönderilir
 }
 
@@ -1182,8 +1185,9 @@ function onMessage(p, m) {
     case 'pot':
       if (p.dead || p.pot <= 0 || p.potT > Date.now()) return; p.pot--; p.potT = Date.now() + 800; healP(p, p.stats.maxHp * .45 * (z && z.nm && z.nm.pot || 1)); send(p, { t: 'sfx', n: 'potion' }); break;
     case 'pick': {
-      const d = z && z.drops.get(m.id); if (!d || d.owner !== p.id || d.kind !== 'item') return;
+      const d = z && z.drops.get(m.id); if (!d || d.owner !== p.id) return;
       if (Math.hypot(d.x - p.x, d.y - p.y) > 3.5) return;
+      if (d.kind !== 'item') { grabMisc(p, z, d); return; }
       if (!d.item.exc && d.item.rarity <= (p.autoSell ?? -1) && d.item.slot !== 'wings') { const v = D.itemValue(d.item); p.gold += v; z.drops.delete(d.id); send(p, { t: 'undrop', id: d.id }); send(p, { t: 'gold', v }); return; }
       if (p.inv.length >= D.BAG) { if (Date.now() - (p.fullT || 0) > 6000) { p.fullT = Date.now(); send(p, { t: 'msg', text: 'Çanta dolu! (Ayarlar → Oto Sat ile çöp eşyalar altına dönüşür)', c: '#ff6060' }); } return; }
       p.inv.push(d.item); if (d.item.set) qProg(p, { k: 'set' }); z.drops.delete(d.id); send(p, { t: 'undrop', id: d.id }); send(p, { t: 'sfx', n: 'pickup', r: d.item.rarity }); sendInv(p); break;

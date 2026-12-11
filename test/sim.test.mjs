@@ -619,3 +619,15 @@ test('v18 Paragon tahtası, glif, Kabus Mührü ve Kanlı Gelgit', () => {
   for (let i = 0; i < 60; i++) { const m = spawnMon(z, 'zombie', ch.x + 1, ch.y, 10); killMon(z, m, p); }
   assert.ok(p.tide && p.tide.kor >= D.TIDE.chest, 'kor toplandı'); const k0 = p.tide.kor; sim.message(1, JSON.stringify({ t: 'use', i: ch.i })); assert.equal(p.tide.kor, k0 - D.TIDE.chest, 'sandık kor harcar');
 });
+
+test('v18.0.4: mücevher tıklayınca alınır; yeniden bağlanınca yerdeki eşyalar sahibinde kalır', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Topla', pass: '1234', cls: 'sorc', race: 'elf' }); send({ t: 'portal', zone: 'wilds' });
+  let { players } = w.sim._dbg, p = [...players.values()][0], z = p.zone;
+  z.drops.set(9001, { id: 9001, kind: 'jewel', j: 'bless', x: p.x + 2.5, y: p.y, owner: p.id, on: p.name, born: Date.now() });
+  send({ t: 'pick', id: 9001 }); assert.ok(!z.drops.has(9001), 'tıklayınca (1.8 ötesi) alındı'); assert.equal(p.jw.bless, 1);
+  z.drops.set(9002, { id: 9002, kind: 'item', item: D.genItem(5, 1, 'ring'), x: p.x + 20, y: p.y, owner: p.id, on: p.name, born: Date.now() });
+  w.sim.close(1); w.join(2, { name: 'Topla', pass: '1234' });
+  w.sim.message(2, JSON.stringify({ t: 'portal', zone: 'wilds' })); p = [...players.values()][0];
+  assert.equal(p.zone, z, 'aynı bölge'); assert.equal(z.drops.get(9002)?.owner, p.id, 'yeni kimliğe devredildi');
+});

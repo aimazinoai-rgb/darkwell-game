@@ -40,7 +40,7 @@ class Game {
     this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, zoom: .35, cap: 1 }, lsGet('kul_set', {}));
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' });
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
-    $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
+    $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.log('GRAFİK', 'WebGL bağlamı kayboldu → yeniden yükleme'); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.sound?.ctx) this.sound.ctx.resume(); }); // iOS PWA: geri dönünce ses
     addEventListener('pageshow', () => this.sound?.ctx?.resume());
     // gölgelendirici derleme hatası: günlüğe yaz, özel duvar dokusunu kapatıp standart malzemeye dön (duvarlar görünmez kalmasın)
@@ -55,7 +55,7 @@ class Game {
     this.camPos = new THREE.Vector3(); this._pm = new THREE.Matrix4(); this.perf = { n: 0, sum: 0, min: 999, t: 0, scale: 1, low: 0, high: 0 }; this.frames = 0; this.fpsT = 0; this.combat = 0; this.lastSend = 0; this.joy = { x: 0, y: 0, id: null }; this.held = {};
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     if (TOUCH) document.body.classList.add('touch');
-    addEventListener('resize', () => this.resize()); this.resize();
+    addEventListener('resize', () => { this._rsz = 1; }); this.resize();
     this.applySettings(); this.initInput(); this.connect(); setTimeout(() => this.assetP && this.assetP.then(() => { if (this.ui.panel) this.ui.render(); }), 0);
     A.lowq = this.settings.q <= 1; // zayıf cihaz (Mali vb.): sade kayalar ve sade kahraman modeli
     this.assetP = loadAssets((p => { const v = $('#ver'); if (v) v.dataset.p = Math.round(p * 100); const l = $('#loading'); if (!l.classList.contains('hidden')) l.textContent = `Dünya yükleniyor… %${Math.round(p * 100)}`; }), R, this.settings.q === 3, TOUCH); // v18: telefonda kalite aynı; gölge için ikinci (1K) kopyalar yüklenmez (bellek)
@@ -126,7 +126,8 @@ class Game {
     this._pollN = 0;
     setTimeout(poll, 1500);
   }
-  log(type, text) { if ((type === 'TAKILMA' || type === 'FPS') && this.ws?.readyState === 1) { const n = performance.now(); if (type === 'FPS' || n - (this._clT || 0) > 15000) { this._clT = n; this.send({ t: 'clog', s: `[${type}] ${text}`.slice(0, 400) }); } } const d = new Date(); this.logs.push(`${d.toLocaleDateString('tr-TR')} ${d.toLocaleTimeString('tr-TR')}  [${type}] ${text}`); if (this.logs.length > 4000) this.logs.shift(); }
+  log(type, text) { if (type === 'BAĞLANTI' || type === 'GRAFİK') { const q = this._clq ||= []; if (q.length < 12) q.push(`[${type}] ${text}`.slice(0, 300)); if (this.ws?.readyState === 1 && this.me && performance.now() - (this._clT || 0) > 10500) { this._clT = performance.now(); this.send({ t: 'clog', s: q.splice(0).join(' | ').slice(0, 400) }); } }
+    if ((type === 'TAKILMA' || type === 'FPS') && this.ws?.readyState === 1) { const n = performance.now(); if (type === 'FPS' || n - (this._clT || 0) > 15000) { this._clT = n; this.send({ t: 'clog', s: `[${type}] ${text}`.slice(0, 400) }); } } const d = new Date(); this.logs.push(`${d.toLocaleDateString('tr-TR')} ${d.toLocaleTimeString('tr-TR')}  [${type}] ${text}`); if (this.logs.length > 4000) this.logs.shift(); }
   saveText(name, text) {
     if (window.KD && KD.saveText) { const r = KD.saveText(name, text); this.ui.msg(r ? 'Kaydedildi: ' + r : 'Kaydedilemedi', r ? '#8f8' : '#f88'); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -590,16 +591,17 @@ class Game {
     // v14 dinamik çözünürlük: FPS düşünce yalnız çizim çözünürlüğü kısılır (görünüm aynı kalır), toparlanınca geri açılır
     // v14.1: her değişim çizim hedeflerini yeniden kurar (kendisi takılma yapar) → yalnız uzun süreli düşüşte kıs (en az 10 sn arayla), 30 sn akıcıysa geri aç
     P.dt = (P.dt || 0) + .5; P.lo = f < target - 7 ? (P.lo || 0) + .5 : 0; P.hi = f > 58 ? (P.hi || 0) + .5 : 0;
-    if (P.dt >= 10 && (P.lo >= 4 || (P.hi >= 30 && (this.dyn || 1) < 1))) { const old = this.dyn || 1; this.dyn = P.lo >= 4 ? Math.max(.7, old - .1) : Math.min(1, old + .1); P.dt = 0; P.lo = P.hi = 0; if (this.dyn !== old) this.applyRes(); }
+    if (P.dt >= 10 && (P.lo >= 4 || (P.hi >= 30 && (this.dyn || 1) < 1))) { const old = this.dyn || 1; this.dyn = P.lo >= 4 ? Math.max(.7, old - .1) : Math.min(1, old + .1); P.dt = 0; P.lo = P.hi = 0; if (this.dyn !== old) { this._resQ = 1; this.log('GRAFİK', `çözünürlük x${this.dyn.toFixed(1)}`); } }
     if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${this.renderer.getPixelRatio().toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
-  applyRes() { const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
+  applyRes(now) { if (!now && this.zone) { this._resQ = 1; return; } this._resQ = 0; const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
   // ---------- döngü ----------
   loop(t) {
     requestAnimationFrame(t2 => this.loop(t2));
     // v18 ısınma: 120 Hz ekranlarda oyun 120 kare çizip GPU'yu 2 kat yoruyordu → ekran tazeleme hızı ölçülür; 100 Hz üstündeyse 60 FPS'e kilitlenir (Diablo Immortal da 60'ta kilitli). Görüntü aynı.
     if (this._rr == null) { const a = this._rrS ||= []; if (this._rrT) a.push(t - this._rrT); this._rrT = t; if (a.length >= 40) { a.sort((x, y) => x - y); const hz = 1000 / a[20]; this._rr = hz > 100 && this.settings.cap !== 0 ? 1000 / 60 - 2.5 : 0; this.log('EKRAN', `tazeleme ${Math.round(hz)} Hz • kare sınırı ${this._rr ? 60 : 'yok'}`); } }
-    else if (this._rr && t - this.last < this._rr) return;
+    else if (this._rr && t - this.last < this._rr && !this._rsz && !this._resQ) return;
+    if (this._resQ) { this._rsz = 0; this.applyRes(true); } else if (this._rsz) { this._rsz = 0; this.resize(); } // v18.0.4: boyut değişimi çizimle aynı karede (yoksa tuval bir kare siyah kalıyordu = kararma)
     const rdt = (t - this.last) / 1000, dt = Math.min(.05, rdt); this.last = t;
     // takılma kaydı: 90 ms üstü kare olursa nedenini (yeni gölgelendirici, yeni canavar modeli, son olaylar) günlüğe yaz
     if (this.zone && this._shown && rdt > .09 && rdt < 5 && !document.hidden) { const P = this.renderer.info.programs?.length || 0, k = `${Math.round(rdt * 1000)}ms gölgelendirici+${P - (this._prgN ?? P)} model+${this._mkLast || 0} olaylar:${Object.entries(this._evN || {}).map(([a, b]) => a + b).join(',')}`; this._hitch = (this._hitch || 0) + 1; if (this._hitch <= 30) { const pr = this.renderer.info.programs || [], nw = pr.filter(q => !(this._prgSeen ||= new Set()).has(q)); pr.forEach(q => this._prgSeen.add(q)); this.log('TAKILMA', k + (nw.length ? ' yeni:' + nw.slice(0, 6).map(q => (q.name || '?') + (q.cacheKey ? '#' + String(q.cacheKey).length : '')).join(',') : '')); } }
