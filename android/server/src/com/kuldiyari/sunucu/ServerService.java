@@ -169,8 +169,12 @@ public class ServerService extends Service {
     // ---------- ağ yayını ----------
     public static List<String> ips() {
         List<String> r = new ArrayList<>();
-        try { for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) { if (!ni.isUp() || ni.isLoopback()) continue; for (InterfaceAddress a : ni.getInterfaceAddresses()) if (a.getAddress() instanceof Inet4Address) r.add(a.getAddress().getHostAddress()); } } catch (Exception ignored) { }
-        return r;
+        // mobil veri (rmnet/ccmni, 10.x CGNAT) LAN'dan erişilemez: listeye koyma; Wi-Fi önce, sonra hotspot, sonra Tailscale
+        List<String> w = new ArrayList<>(), o = new ArrayList<>();
+        try { for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) { if (!ni.isUp() || ni.isLoopback()) continue; String n = ni.getName().toLowerCase(Locale.ROOT);
+            if (n.startsWith("rmnet") || n.startsWith("ccmni") || n.startsWith("v4-") || n.startsWith("dummy") || n.startsWith("r_rmnet") || n.startsWith("ims")) continue;
+            for (InterfaceAddress a : ni.getInterfaceAddresses()) if (a.getAddress() instanceof Inet4Address) (n.equals("wlan0") ? w : o).add(a.getAddress().getHostAddress()); } } catch (Exception ignored) { }
+        r.addAll(w); r.addAll(o); return r;
     }
     private void beaconLoop() {
         try (DatagramSocket s = new DatagramSocket()) {
