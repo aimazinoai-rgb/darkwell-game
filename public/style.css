@@ -8,10 +8,10 @@ button:hover{filter:brightness(1.3)} button:disabled{opacity:.4;cursor:default}
 button.big{font-size:20px;padding:12px 28px;letter-spacing:2px;margin-top:14px;background:linear-gradient(#7a1a10,#3a0805);border-color:#d0a050}
 input{font-family:inherit;background:#120a06;border:1px solid #6a4a2a;color:#f0e0c0;padding:8px 10px;font-size:16px;border-radius:4px;user-select:text;-webkit-user-select:text}
 /* MENÜ */
-#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 70%,#3a0d05 0%,#120604 50%,#000 100%);z-index:20;overflow:auto}
+#menu{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(ellipse at 50% 70%,#3a0d05 0%,#120604 50%,#000 100%);z-index:20;overflow:auto}
 .embers{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 80%,#ff6a1a,transparent),radial-gradient(2px 2px at 70% 60%,#ffaa33,transparent),radial-gradient(1px 1px at 40% 30%,#ff4400,transparent),radial-gradient(2px 2px at 85% 85%,#ff7722,transparent),radial-gradient(1px 1px at 10% 40%,#ffcc66,transparent);background-size:300px 300px;animation:emb 9s linear infinite;opacity:.8}
 @keyframes emb{to{background-position:0 -600px,40px -600px,-30px -600px,20px -600px,0 -600px}}
-.mbox{position:relative;max-width:980px;width:94%;text-align:center;padding:20px 0}
+.mbox{position:relative;margin:auto;max-width:980px;width:94%;text-align:center;padding:20px 0}
 h1{font-size:clamp(40px,9vw,92px);letter-spacing:.18em;color:#e8c070;text-shadow:0 0 30px #ff3300,0 0 4px #000,0 4px 0 #3a1505;font-weight:normal}
 .sub{color:#a08868;font-style:italic;margin:6px 0 22px}
 h3{color:#e0b060;font-weight:normal;letter-spacing:3px;margin:10px 0}
@@ -21,8 +21,8 @@ h3{color:#e0b060;font-weight:normal;letter-spacing:3px;margin:10px 0}
 .card:hover{border-color:#c09050}.card.sel{border-color:#ffb040;box-shadow:0 0 16px #ff6a1a88;background:rgba(60,20,8,.9)}
 .card b{color:#f0c878;font-size:17px;display:block}.card small{color:#a89070;font-size:12px;display:block;margin-top:4px;line-height:1.35}
 .card .ic{font-size:20px;margin-top:6px;letter-spacing:4px}
-#chars{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
-#chars .card{width:190px}
+#chars{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;max-height:min(42vh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px}
+#chars .card{width:170px;padding:6px 10px}#chars .card b{font-size:15px}#chars .card small{font-size:12px}
 #hostinfo{margin-top:18px;color:#8a7a60;font-size:13px}
 #hostinfo b{color:#ffcc66}
 /* HUD */
