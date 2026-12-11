@@ -1449,7 +1449,7 @@ function message(conn, raw) {
     const srvDvc = admData && admData.srvDvc, onSrv = !!dvc && dvc === srvDvc;
     if (data && data.dvcV !== 2) { data.dvc = null; data.dvcV = 2; } // v17.2 tek seferlik: adres değişince kilitlenen hesaplar açılır, yeni (kalıcı) uygulama kimliğine bağlanır
     if (data && data.dvc && dvc0 && data.dvc === dvc0 && dvc) data.dvc = dvc; // v17.2: tarayıcı kimliğinden uygulama kimliğine geçiş
-    if (data && data.dvc && data.dvc !== dvc && !onSrv && !(isAdmin && !srvDvc && m.host)) { env.log(`CİHAZ RED ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Bu kahraman başka bir cihaza bağlı. Kendi cihazından gir; gerekirse sunucu cihazındaki Yönetici panelinden cihaz bağı kaldırılır.' })); return; }
+    // v18.0.3: cihaz bağı yok — doğru ad+şifre her cihazdan girer (yönetici yetkisi yine yalnız sunucu cihazında); data.dvc son cihaz
     if (isAdmin) { if (h !== adm.hash) { bad(); env.log(`GİRİŞ HATASI (yönetici) ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; } }
     else if (data && data.pass && data.pass !== h) { bad(); env.log(`GİRİŞ HATASI ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; }
     if (!data) { if (!Object.hasOwn(CLASSES, m.cls) || !Object.hasOwn(RACES, m.race)) { env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Bu isimde kahraman yok. Irk ve sınıf seçip "Yeni Kahraman" deyin.', nochar: 1 })); return; } data = newChar(name, m.cls, m.race); data.created = Date.now(); data.dvcV = 2; data.look = cleanLook(m.look); }
@@ -1457,7 +1457,7 @@ function message(conn, raw) {
     let admOk = isAdmin;
     if (isAdmin && dvc0 && data.srvDvc === dvc0 && dvc) data.srvDvc = dvc; // sunucu telefonu da uygulama kimliğine geçer
     if (isAdmin) { if (!srvDvc && dvc && m.host) { data.srvDvc = dvc; env.log(`SUNUCU CİHAZI kaydedildi (${name})`); } admOk = !!dvc && dvc === (data.srvDvc || srvDvc); }
-    if (dvc && (!data.dvc || isAdmin && data.srvDvc === dvc)) data.dvc = dvc; // bağsız (eski) hesap ilk girdiği cihaza bağlanır
+    if (dvc) data.dvc = dvc; // son girilen cihaz
     let kicked = 0; for (const q of players.values()) if (q.name.toLowerCase() === name.toLowerCase()) { send(q, { t: 'kick', text: 'Bu hesapla başka bir cihazdan girildi' }); const c = q.conn; close(c); env.close(c); kicked = 1; }
     if (kicked) { const fresh = loadPlayer(name); if (fresh) data = { ...fresh, pass: h, pw: pass, logins: data.logins }; } // eski oturum kaydedildi: en güncel hâli yükle (eşya çoğaltma olmasın)
     p = { ...data, id: EID++, conn, admin: admOk, x: 0, y: 0, face: 0, hp: 1, res: 0, cds: {}, buffs: [], atkT: 0, lockT: 0, invuln: 0, combatT: 0, slowT: 0, pot: data.mpot, lgT: {}, lgShield: 0, ug: 0, ultT: 0, chg: {}, chgT: {}, dead: false, moveMul: 1, tiers: data.tiers || {} };

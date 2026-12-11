@@ -568,7 +568,7 @@ test('v18 cihaz bağı: kahraman başka cihazdan giremez; sunucu cihazı girer; 
   const join = (c, o) => { sim.open(c); sim.message(c, JSON.stringify({ t: 'join', ...o })); return out.get(c) || []; };
   const A = 'a'.repeat(32), B = 'b'.repeat(32), S = 'c'.repeat(32);
   assert.ok(last(join(1, { name: 'Ece', pass: '1234', cls: 'sorc', race: 'elf', dvc: A }), 'welcome')); sim.close(1);
-  assert.ok(last(join(2, { name: 'Ece', pass: '1234', dvc: B }), 'loginfail'), 'başka cihaz giremez'); sim.close(2);
+  assert.ok(last(join(2, { name: 'Ece', pass: '1234', dvc: B }), 'welcome'), 'doğru şifreyle başka cihaz girer'); assert.ok(last(join(2, { name: 'Ece', pass: '9999', dvc: B }), 'loginfail'), 'yanlış şifre giremez'); sim.close(2);
   assert.ok(last(join(3, { name: 'Ece', pass: '1234', dvc: A }), 'welcome'), 'kendi cihazı girer'); sim.close(3);
   const w = last(join(4, { name: 'Baba', pass: 'adm1', cls: 'barb', race: 'orc', dvc: B }), 'welcome'); assert.ok(w && !w.admin, 'sunucu dışı cihazda yönetici yetkisi yok'); sim.close(4);
   // yönetici sunucunun kendisinden (127.0.0.1) ilk kez girince o cihaz sunucu cihazı olur
@@ -588,7 +588,7 @@ test('v17.2: kahraman listesi yalnız sunucu cihazına; tarayıcı kimliğinden 
   assert.ok(lst(3).length >= 2, 'sunucu cihazı listeyi görür'); assert.equal(lst(4).length, 0, 'diğer cihaz listeyi görmez');
   assert.ok(last(join(5, { name: 'Ece', pass: '1234', dvc: K, dvc0: A }), 'welcome'), 'eski tarayıcı kimliği → yeni uygulama kimliği'); sim.close(5);
   assert.ok(last(join(6, { name: 'Ece', pass: '1234', dvc: K }), 'welcome'), 'artık yeni kimlikle girer'); sim.close(6);
-  assert.ok(last(join(7, { name: 'Ece', pass: '1234', dvc: A }), 'loginfail'), 'eski kimlik artık geçmez');
+  assert.ok(last(join(7, { name: 'Ece', pass: '1234', dvc: A }), 'welcome'), 'v18.0.3: doğru şifreyle eski kimlik de girer');
 });
 
 test('v18: ağaçlar 2 kat; her yeni aktif beceri çökmeden çalışır ve hasar/etki verir', async () => {
