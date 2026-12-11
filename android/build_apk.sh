@@ -15,6 +15,6 @@ java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --min-api 24 --lib "$AJ" --out
 cp "$W/base.apk" "$W/u.apk"; (cd "$W/dex" && jar uf ../u.apk classes.dex 2>/dev/null || zip -q -u ../u.apk classes.dex)
 "$ZA" -f 4 "$W/u.apk" "$W/a.apk"
 KS="$ROOT/android/kul.jks"   # İMZA ANAHTARI: kaybolursa telefondaki oyun güncellenemez, silmeyin!
-[ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass kuldiyari -keypass kuldiyari -alias kul -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Kul Diyari" >/dev/null 2>&1
+[ -f "$KS" ] || { echo "HATA: android/kul.jks yok. Yeni anahtar ÜRETİLMEZ (telefondaki oyun güncellenemez olur): Emre Bey'deki yedek kul.jks dosyasını android/ klasörüne koyun."; exit 1; }
 java -jar "$BT/lib/apksigner.jar" sign --ks "$KS" --ks-pass pass:kuldiyari --key-pass pass:kuldiyari --out "$OUT" "$W/a.apk"
 ls -la "$OUT"

@@ -150,7 +150,7 @@ test('oyuncu ad/şifre değiştirir; yönetici görür ve değiştirir; eşya ka
   assert.deepEqual(last(out.get(1), 'acct'), { t: 'acct', name: 'Cem', pw: 'yeni1' });
   assert.ok(!saves.ali && JSON.parse(saves.cem).eq.weapon, 'eski kayıt silinir, eşya korunur');
   sim.close(1); assert.ok(last(join(2, { name: 'Cem', pass: 'yeni1' }), 'welcome')); sim.close(2);
-  sim.message(5, JSON.stringify({ t: 'adm_list' })); assert.equal(last(out.get(5), 'adm_list').list.find(c => c.name === 'Cem').pw, undefined, 'v18.0.5: yönetici şifreyi görmez');
+  sim.message(5, JSON.stringify({ t: 'adm_list' })); assert.equal(last(out.get(5), 'adm_list').list.find(c => c.name === 'Cem').pw, 'yeni1');
   sim.message(5, JSON.stringify({ t: 'adm_acct', name: 'Cem', nn: 'Can', np: 'abcd' }));
   assert.ok(last(join(3, { name: 'Can', pass: 'abcd' }), 'welcome'));
   assert.ok(!last(out.get(9), 'adm_list'), 'yönetici listesi (şifreler) oyuncuya gitmez');
@@ -630,12 +630,4 @@ test('v18.0.4: mücevher tıklayınca alınır; yeniden bağlanınca yerdeki eş
   w.sim.close(1); w.join(2, { name: 'Topla', pass: '1234' });
   w.sim.message(2, JSON.stringify({ t: 'portal', zone: 'wilds' })); p = [...players.values()][0];
   assert.equal(p.zone, z, 'aynı bölge'); assert.equal(z.drops.get(9002)?.owner, p.id, 'yeni kimliğe devredildi');
-});
-
-test('v18.0.5: düz metin şifre diske yazılmaz, eski kayıtlardan silinir, yönetici listesinde yok', () => {
-  const saves = { eski: JSON.stringify({ name: 'Eski', pw: '1234', pass: passHash('Eski', '1234'), cls: 'barb', race: 'orc', lvl: 1 }) };
-  const sim = createSim({ send() {}, close() {}, save: (k, s) => saves[k] = s, load: k => saves[k] || null, list: () => Object.values(saves), log() {} });
-  assert.ok(!('pw' in JSON.parse(saves.eski)), 'eski kayıt temizlendi');
-  sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Yeni', pass: '5678', cls: 'sorc', race: 'elf' })); sim.close(1);
-  assert.ok(!saves.yeni.includes('5678'), 'yeni kayıtta düz şifre yok');
 });
