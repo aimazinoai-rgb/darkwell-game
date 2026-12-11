@@ -42,7 +42,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '18.1.1';
+export const VERSION = '18.2.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -78,7 +78,7 @@ export const RACES = {
   human: { name: 'İnsan', desc: '+%10 XP, +%10 altın bulma', mods: { xp: .10, goldFind: 10 }, scale: [1, 1, 1], skin: 0xc8a07a },
   elf:   { name: 'Elf', desc: '+%8 kritik, +%10 hareket, -%10 can', mods: { crit: 8, moveSpeed: 10, hpMul: -.10 }, scale: [.92, 1.08, .92], skin: 0xead6b8 },
   dwarf: { name: 'Cüce', desc: '+%20 can, +25 zırh, +%10 altın, -%5 hareket', mods: { hpMul: .20, armor: 25, goldFind: 10, moveSpeed: -5 }, scale: [1.22, .8, 1.22], skin: 0xb07a58 },
-  orc:   { name: 'Ork', desc: '+%15 hasar, +%2 can çalma', mods: { dmgPct: 15, lifeSteal: 2 }, scale: [1.15, 1.06, 1.15], skin: 0x6b8a4a },
+  orc:   { name: 'Ork', desc: '+%15 hasar, +%2 can çalma', mods: { dmgPct: 15, lifeSteal: 2 }, scale: [1.2, .98, 1.2], skin: 0x6b8a4a },
 };
 
 export const CLASSES = {
@@ -538,6 +538,14 @@ function affixPoolFor(slot) {
 
 // ================= MU tarzı sistemler =================
 export const STAT_NAME = { str: 'Güç', agi: 'Çeviklik', vit: 'Dayanıklılık', ene: 'Zeka' };
+// v18.2 sınıfa göre net stat etkisi (computeStats ile aynı katsayılar): ana stat hasarı büyütür, diğerleri yan etkiler verir
+export function statDesc(cls, k) { const C = CLASSES[cls]; if (!C) return STAT_DESC[k]; const p = C.prim, o = [];
+  if (k === p) o.push('★ ANA STAT: her puan +0,32 hasar ve +%0,12 hasar');
+  if (k === 'str' && p !== 'str') o.push('her puan +%0,03 hasar');
+  if (k === 'vit') o.push(`her puan +${(C.hpLvl / 5 + 1.2).toFixed(1).replace('.', ',')} can`);
+  if (k === 'agi') o.push('her puan +0,35 zırh, +%0,06 saldırı hızı');
+  if (k === 'ene') o.push(`her puan +${p === 'ene' ? '0,9' : '0,3'} ${C.res}`);
+  return o.join(' • '); }
 export const STAT_DESC = { str: 'Yakın dövüş hasarı', agi: 'Savunma, saldırı hızı, okçu hasarı', vit: 'Can', ene: 'Büyü hasarı ve kaynak' };
 export const JEWELS = {
   bless: { n: 'Kutsama Mücevheri', c: '#7fd4ff', hex: 0x7fd4ff, rate: 1 / 95, d: 'Eşyayı +6\'ya kadar yükseltir (%100)' },

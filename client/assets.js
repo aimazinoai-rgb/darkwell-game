@@ -250,10 +250,11 @@ A.heroPart = (...a) => heroPart(...a);
 const RACE_BONES = {
   orc: { spine_03: 1.12, neck_01: 1.08, Head: .86, upperarm_l: 1.14, upperarm_r: 1.14, hand_l: 1.08, hand_r: 1.08, thigh_l: 1.06, thigh_r: 1.06 },
   elf: { spine_03: .94, Head: 1.04, upperarm_l: .95, upperarm_r: .95 },
-  dwarf: { spine_03: 1.12, Head: 1.05, upperarm_l: 1.1, upperarm_r: 1.1, hand_l: 1.1, hand_r: 1.1, thigh_l: 1.08, thigh_r: 1.08 },
+  // v18.2 mitolojik cüce: fıçı gövde, iri baş, kalın kol-bacak, kocaman eller (boy RACES.scale ile kısa)
+  dwarf: { spine_03: 1.28, spine_02: 1.12, neck_01: 1.06, Head: 1.12, upperarm_l: 1.22, upperarm_r: 1.22, lowerarm_l: .96, lowerarm_r: .96, hand_l: 1.02, hand_r: 1.02, thigh_l: 1.16, thigh_r: 1.16, calf_l: .94, calf_r: .94 }, // kemik ölçekleri zincirleme çarpılır (kol × önkol × el)
 };
 function raceBody(w, race, L, skin) {
-  const u = w.userData, B = u.bones; for (const k of ['spine_03', 'neck_01', 'Head', 'upperarm_l', 'upperarm_r', 'hand_l', 'hand_r', 'thigh_l', 'thigh_r']) if (B[k]) B[k].scale.setScalar(1);
+  const u = w.userData, B = u.bones; for (const k of ['spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r']) if (B[k]) B[k].scale.setScalar(1);
   const rb = RACE_BONES[race] || {}, iri = L.w >= 3 ? (L.w - 2) * .06 : 0; // "Geniş/İri" yapı: göğüs ve kollar da kalınlaşır
   for (const [k, v] of Object.entries(rb)) if (B[k]) B[k].scale.setScalar(v);
   if (iri) for (const k of ['spine_03', 'upperarm_l', 'upperarm_r']) if (B[k]) B[k].scale.multiplyScalar(1 + iri);
@@ -263,6 +264,15 @@ function raceBody(w, race, L, skin) {
   const hp = new THREE.Vector3().setFromMatrixPosition(H.matrixWorld).applyMatrix4(w.matrixWorld.clone().invert()), hs = new THREE.Vector3(); H.getWorldScale(hs); const ws = new THREE.Vector3(); w.getWorldScale(ws); const k = ws.x / hs.x;
   const add = (geo, mat, pos, dir) => { const m = new THREE.Mesh(geo, mat); m.position.copy(toHead(...pos)); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...dir).normalize()); const hq = new THREE.Quaternion(); H.getWorldQuaternion(hq); const wq = new THREE.Quaternion(); w.getWorldQuaternion(wq); m.quaternion.copy(hq.invert().multiply(wq).multiply(q)); m.scale.setScalar(k); m.castShadow = true; H.add(m); u.attached.push(m); };
   if (race === 'orc') { const tm = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: .45 }); for (const sx of [-1, 1]) add(new THREE.ConeGeometry(.013, .055, 7), tm, [hp.x + sx * .03, hp.y + .045, hp.z + .085], [sx * .25, 1, .35]); }
+  if (race === 'dwarf' && u.g !== 'f') { // v18.2 uzun dolgun sakal + iki örgü (saç rengiyle)
+    const bm = new THREE.MeshStandardMaterial({ color: LOOK.hair[L.hc] ?? 0x6a3a1a, roughness: .9 });
+    const g = new THREE.CylinderGeometry(.05, .12, .42, 10); g.scale(1, 1, .6); add(g, bm, [hp.x, hp.y - .12, hp.z + .19], [0, -1, .3]); // silindir +Y ucu (dar) aşağı bakar
+    for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(.026, .02, .26, 6), bm, [hp.x + sx * .075, hp.y - .27, hp.z + .23], [0, -1, .15]); add(new THREE.SphereGeometry(.032, 8, 6), new THREE.MeshStandardMaterial({ color: 0xc8a040, metalness: .8, roughness: .35 }), [hp.x + sx * .075, hp.y - .41, hp.z + .25], [0, 1, 0]); } }
+  // v18.2 mitolojik sınıf başlıkları: Barbar — İskandinav savaşçı boynuzları, Druid — Cernunnos geyik boynuzu, Veba — veba doktoru gagası
+  const C = u.cls;
+  if (C === 'barb') { const hm = new THREE.MeshStandardMaterial({ color: 0xc8b48a, roughness: .55 }); for (const sx of [-1, 1]) { add(new THREE.ConeGeometry(.05, .22, 8), hm, [hp.x + sx * .1, hp.y + .19, hp.z], [sx * .9, 1, .15]); add(new THREE.ConeGeometry(.022, .1, 6), hm, [hp.x + sx * .2, hp.y + .3, hp.z + .02], [sx * .2, 1, .3]); } }
+  if (C === 'druid') { const am = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: .8 }); for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(.012, .018, .24, 6), am, [hp.x + sx * .08, hp.y + .26, hp.z - .01], [sx * .45, 1, -.15]); add(new THREE.ConeGeometry(.012, .1, 5), am, [hp.x + sx * .14, hp.y + .3, hp.z + .03], [sx * .1, 1, .6]); add(new THREE.ConeGeometry(.012, .12, 5), am, [hp.x + sx * .17, hp.y + .38, hp.z - .03], [sx * 1, .7, 0]); } }
+  if (C === 'plague') add(new THREE.ConeGeometry(.05, .24, 8), new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: .6 }), [hp.x, hp.y + .02, hp.z + .2], [0, -.45, 1]);
   if (race === 'elf') { const em = new THREE.MeshStandardMaterial({ color: skin.clone().multiplyScalar(.95), roughness: .7 }); for (const sx of [-1, 1]) { const g = new THREE.ConeGeometry(.018, .09, 6); g.scale(1, 1, .4); add(g, em, [hp.x + sx * .085, hp.y + .115, hp.z - .01], [sx * 1, .9, -.35]); } }
 }
 const SKIN_REF = new THREE.Color(0xd8a888);

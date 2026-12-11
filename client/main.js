@@ -184,7 +184,7 @@ class Game {
     let race = 'human', cls = 'barb';
     const rc = $('#races'), cc = $('#classes');
     rc.innerHTML = Object.entries(D.RACES).map(([k, r]) => `<div class="card ${k === race ? 'sel' : ''}" data-k="${k}"><b>${r.name}</b><small>${r.desc}</small></div>`).join('');
-    cc.innerHTML = Object.entries(D.CLASSES).map(([k, c]) => `<div class="card ${k === cls ? 'sel' : ''}" data-k="${k}"><b>${c.name}</b><small>${c.desc}<br>Kaynak: ${c.res}${D.RES_TIP[k] ? " — " + D.RES_TIP[k] : ""}</small><div class="ic">${c.skills.map(s => D.skIcon(s)).join('')}</div></div>`).join('');
+    cc.innerHTML = Object.entries(D.CLASSES).map(([k, c]) => `<div class="card ${k === cls ? 'sel' : ''}" data-k="${k}"><b>${c.name}</b><small>${c.desc}<br><b style="color:#ffcc33">Ana stat: ${D.STAT_NAME[c.prim]}</b><br>Kaynak: ${c.res}${D.RES_TIP[k] ? " — " + D.RES_TIP[k] : ""}</small><div class="ic">${c.skills.map(s => D.skIcon(s)).join('')}</div></div>`).join('');
     const pickc = (box, cb) => box.querySelectorAll('.card').forEach(el => el.onclick = () => { box.querySelectorAll('.card').forEach(x => x.classList.remove('sel')); el.classList.add('sel'); cb(el.dataset.k); });
     pickc(rc, k => { race = k; nl.s = 0; this._drawLook && this._drawLook(); }); pickc(cc, k => { cls = k; this._drawLook && this._drawLook(); });
     const saved = lsGet('kul_login', null); if (saved) { $('#cname').value = saved.n; $('#cpass').value = saved.p || ''; }
@@ -558,7 +558,7 @@ class Game {
     const BAR = D.barOf(this.inv, this.cls); this._mbBar = BAR.join(); mb.innerHTML = BAR.map((k, i) => `<div class="mb ${i ? '' : 'atk'}" data-i="${i}">${D.skIcon(k)}${i ? '<div class="cd hidden"></div>' : ''}</div>`).join('');
     mb.querySelectorAll('.mb').forEach(el => {
       const i = +el.dataset.i;
-      el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); this.sound.init(); if (i && !(this.inv?.skills[D.barOf(this.inv, this.cls)[i]] > 0)) { this.ui.open('skills'); return; } /* öğrenilmemiş yuva: becerilere git */ this.held[i] = true; if (i) this.cast(i); }, { passive: false });
+      el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); this.sound.init(); if (i && !(this.inv?.skills[D.barOf(this.inv, this.cls)[i]] > 0)) return; /* v18.2: öğrenilmemiş/boş yuva basınca hiçbir şey yapmaz */ this.held[i] = true; if (i) this.cast(i); }, { passive: false });
       el.addEventListener('touchend', e => { e.preventDefault(); this.held[i] = false; }, { passive: false });
       el.addEventListener('touchcancel', () => { this.held[i] = false; });
     });
