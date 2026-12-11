@@ -637,9 +637,18 @@ test('v18.1: okçu uzaktan güçlü dipten zayıf; barbar darbe alınca öfke do
   w.join(1, { name: 'Okcu', pass: '1234', cls: 'hunter', race: 'elf' }); w.join(2, { name: 'Barb', pass: '1234', cls: 'barb', race: 'orc' });
   send({ t: 'portal', zone: 'wilds' }); w.sim.message(2, JSON.stringify({ t: 'portal', zone: 'wilds' }));
   const { players, hurtPlayer } = w.sim._dbg, [h, b] = [...players.values()], z = h.zone;
-  const m = [...z.mons.values()][0]; m.mhp = m.hp = 1e9; m.dgT = 99; const R0 = Math.random; Math.random = () => .5;
+  const m = [...z.mons.values()].find(q => !q.def.boss); for (const q of [...z.mons.values()]) if (q !== m) z.mons.delete(q.id); for (let i = 0; i < z.tiles.length; i++) z.tiles[i] = 1;
+  m.mhp = m.hp = 1e9; m.dgT = 99; m.stunT = 99; m.dmg = 0; const R0 = Math.random; Math.random = () => .5; h.stats.crit = 0; h.stats.excRate = 0; // sim R'yi açılışta yakalar: kritik rastgeleliği burada kapatılır
   m.x = h.x + 2; m.y = h.y; let a = m.hp; send({ t: 'cast', s: 0, x: m.x, y: m.y }); for (let i = 0; i < 6; i++) w.sim.tick(.05); const near = a - m.hp;
   m.hp = 1e9; m.x = h.x + 9; m.y = h.y; a = m.hp; h.atkT = 0; h.lockT = 0; send({ t: 'cast', s: 0, x: m.x, y: m.y }); for (let i = 0; i < 12; i++) w.sim.tick(.05); const far = a - m.hp;
   Math.random = R0; assert.ok(near > 0 && far > near * 1.2, `uzak ${far} > yakın ${near}`);
   b.res = 0; hurtPlayer(b.zone, b, b.stats.maxHp * .3, 1, null); assert.ok(b.res > 5, 'öfke doldu');
+});
+
+test('v18.1.1: Kanlı Gelgit ekran mesajı türünü korur (t: tide, süre sec)', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Gelgit', pass: '1234', cls: 'barb', race: 'orc' }); send({ t: 'portal', zone: 'wilds' });
+  const p = [...w.sim._dbg.players.values()][0]; p.zone.tide = { on: 1, t: 300, r: 0, props: [] }; p.tide = { kor: 7, thr: 0, h: 0 };
+  for (let i = 0; i < 30; i++) w.sim.tick(.05);
+  const m = last(w.out.get(1), 'tide'); assert.ok(m && m.sec > 0 && m.kor === 7);
 });

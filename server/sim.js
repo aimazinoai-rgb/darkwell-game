@@ -972,7 +972,7 @@ function tideTick(z, dt) { const T = D.TIDE; z.tide ||= { on: 0, t: 90 }; const 
     for (const p of z.players) if (p.tide) { p.tide = null; sendInv(p); } msgZone(z, '🔥 Kanlı Gelgit dindi. Kalan korlar söndü.', '#ff8060'); }
   if (!td.on) return;
   td.st = (td.st || 0) - dt; if (td.st <= 0) { td.st = 10; for (const p of z.players) if (!p.dead && regionOf(z, p.x, p.y) === td.r && z.mons.size < 240) { const a = R() * 6.28, x = p.x + Math.cos(a) * 14, y = p.y + Math.sin(a) * 14; if (canStand(z, x, y)) spawnPack(z, x, y, wildsLevel(z, x, y) + 2, R() < .25 ? 1 : 0); } }
-  td.ut = (td.ut || 0) - dt; if (td.ut <= 0) { td.ut = 1; for (const p of z.players) if (p.tide) send(p, { t: 'tide', r: D.REGIONS[td.r].n, t: Math.ceil(td.t), kor: p.tide.kor, thr: p.tide.thr, h: p.tide.h }); } }
+  td.ut = (td.ut || 0) - dt; if (td.ut <= 0) { td.ut = 1; for (const p of z.players) if (p.tide) send(p, { t: 'tide', r: D.REGIONS[td.r].n, sec: Math.ceil(td.t), kor: p.tide.kor, thr: p.tide.thr, h: p.tide.h }); } }
 function tideKill(z, m, killer) { const td = z.tide; if (!td || !td.on || regionOf(z, m.x, m.y) !== td.r) return; const v = m.def.boss ? 25 : m.elite ? 6 : 1 + (R() < .5 ? 1 : 0);
   for (const p of z.players) { if (p.dead || dist(p, m) > 30) continue; const t = p.tide ||= { kor: 0, thr: 0, h: 0 }; t.kor += v; t.thr += m.elite ? 8 : 2;
     if (t.thr >= D.TIDE.threat) { t.thr = 0; t.h++; send(p, { t: 'msg', text: '💀 Tehdit doldu! Cehennem avcıları peşinde (+1 Kin Kalbi)', c: '#ff3020', big: 1 });
