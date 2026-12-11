@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { LOOK, parseLook, RACE_SKIN } from '../shared/data.js';
+import { LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
 import { forgeWeapon } from './forge.js';
 
 const CHARS = ['Barbarian', 'Knight', 'Mage', 'Rogue', 'Rogue_Hooded', 'Skeleton_Mage', 'Skeleton_Minion', 'Skeleton_Rogue', 'Skeleton_Warrior'];
@@ -427,6 +427,20 @@ const SKILL_ANIM = {
   arrow: '2H_Ranged_Shoot', multishot: '2H_Ranged_Shoot', vault: 'Dodge_Forward', trap: 'Throw', rain: '2H_Ranged_Shoot',
   rotblade: '1H_Melee_Attack_Slice_Diagonal', cloud: 'Throw', shieldbash: 'Block_Attack', shroud: 'Cheer', pestilence: '1H_Melee_Attack_Stab',
 };
+// v18.0.6: kahraman modelinde yalnız ilk becerilerin animasyonu tanımlıydı; sonradan eklenenler 'Sword_Attack'a düşüyordu (okçu kılıç savuruyor gibiydi).
+// Sınıf + beceri türüne göre seç: okçu nişan alıp atar, büyücüler büyü atar, keşiş yumruk atar, yakın dövüşçüler kılıç savurur.
+const H_RANGED = new Set(['hunter']), H_CASTER = new Set(['sorc', 'necro', 'plague', 'tempest', 'druid']), H_FIST = new Set(['monk']);
+function heroSkAnim(key) {
+  const sk = SKILLS[key]; if (!sk) return null; const t = sk.type, c = SKCLS[key] || '';
+  if (t === 'dash' || t === 'blink' || t === 'rush') return 'Roll';
+  if (t === 'leap') return 'Jump_Start';
+  if (t === 'buff' || t === 'summon' || t === 'totem' || t === 'orbit') return 'Spell_Simple_Enter';
+  if (t === 'trap' || t === 'turret' || t === 'wall') return H_RANGED.has(c) ? 'PickUp_Table' : 'Spell_Simple_Enter';
+  if (H_RANGED.has(c)) return t === 'melee' ? 'Punch_Cross' : 'Pistol_Shoot';
+  if (H_FIST.has(c)) return t === 'melee' || t === 'nova' || t === 'cone' ? (key.length % 2 ? 'Punch_Jab' : 'Punch_Cross') : 'Spell_Simple_Shoot';
+  if (H_CASTER.has(c)) return t === 'melee' ? 'Sword_Attack' : t === 'nova' ? 'Spell_Simple_Enter' : 'Spell_Simple_Shoot';
+  return t === 'melee' || t === 'nova' || t === 'cone' ? 'Sword_Attack' : t === 'mark' ? 'Spell_Simple_Enter' : 'Spell_Simple_Shoot';
+}
 // s: {mv, atk, atkNew, sk, dead, flash, stun}
 export function animateGltf(w, s, dt, speed = 1) {
   const u = w.userData, N = u.an || KK_AN;
@@ -439,7 +453,7 @@ export function animateGltf(w, s, dt, speed = 1) {
   if (s.flash > 0) { s.flash -= dt; const f = Math.max(0, s.flash) / .15; u.mats.forEach((m, i) => { m.emissive.setHex(f > 0 ? 0xffffff : u.emis[i][0]); m.emissiveIntensity = f > 0 ? f * .5 : u.emis[i][1]; }); }
   if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; u.mixer.update(dt); return; }
   if (s.deadPlayed) { s.deadPlayed = false; u.one = null; u.curName = ''; w.position.y = 0; w.rotation.z = 0; }
-  if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; playOnce(w, nm, s.animDur || .55); }
+  if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] || (u.hero && heroSkAnim(s.sk)) : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; playOnce(w, nm, s.animDur || .55); }
   if (s.hitNew) { s.hitNew = false; if (!u.one && s.mv < .2) playOnce(w, N.hit[Math.random() < .5 ? 0 : 1], .35); }
   if (u.one) { u.one.t -= dt; if (u.one.t <= 0 && !u.one.hold) { u.one = null; u.curName = ''; } }
   if (!u.one) {
