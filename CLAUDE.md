@@ -43,6 +43,7 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 **v18.0.2:** hafif sunucu APK **39** (sıradaki 40): ips() mobil veri arayüzlerini (rmnet/ccmni/v4-/dummy) atlar, wlan0 önce — PC/iPad "sayfa açılmıyor" (yanlış 10.x adres gösteriliyordu).
 **v18.0.3:** cihaz bağı kaldırıldı (doğru ad+şifre her cihazdan; yönetici yetkisi yine yalnız srvDvc), istemci 300 deneme (~15 dk) yeniden bağlanır. Günlük 13: kopmalar sunucu telefonunun HyperOS tarafından kapatılması (SwipeUpClean/OptimizationClean/DÜŞÜK BELLEK).
 **v18.0.4:** ekran yanıp sönmesi = dinamik çözünürlük tuvali yeniden boyutluyordu → kapatıldı; pencere boyutu döngüde (_rsz/_resQ); grabMisc: mücevher/parça/taş tıklayınca alınır; d.on (isim) ile yeniden bağlanınca eşyalar sahibinde; BAĞLANTI/GRAFİK olayları sunucu günlüğüne (clog).
+**v18.0.5:** güvenlik: düz metin şifre (pw) diske yazılmaz, açılışta eski kayıtlardan silinir, yönetici listesinde yok; ad değişince yeni şifre zorunlu (özet ada bağlı).
 **Sırada:** boss modelleri (insansı bosslar hero modelinde), ses: kombo/kamp özel sesleri, gerçek GPU'da FPS ölçümü.
 1. Görsel geliştirmeler; skill dinamikleri ve çeşitliliği; sınıf dengesi (Sv60 tek hedef ~94-123k DPS, 8'li paket ~334-363k).
 2. ✅ v9.6: bileşenler (COMPS) + adanmışlık (DEVOTION). Kalan: item kombinasyonları ve çeşitliliği (Grim Dawn bileşen fikri); Grim Dawn devotion benzeri ikinci gelişim ağacı.

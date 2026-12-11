@@ -1111,7 +1111,7 @@ function respawn(p) {
 const saneName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Gezgin';
 const saveKey = n => n.toLowerCase().replace(/[^a-z0-9ğüşıöç_-]/gi, '_');
 function savePlayer(p) {
-  const o = { pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1125,8 +1125,9 @@ function acctChange(oldName, nn, np) {
   if (np != null && String(np).length < 4) return 'Şifre en az 4 karakter olmalı';
   const keyChange = saveKey(name) !== saveKey(d.name);
   if (isAdm(name) || keyChange && (loadPlayer(name) || [...players.values()].some(x => x.name.toLowerCase() === name.toLowerCase()))) return 'Bu isim alınmış';
-  const old = d.name, pw = np != null ? String(np) : d.pw;
-  d.name = name; d.pass = pw ? passHash(name, pw) : null; d.pw = pw || undefined;
+  const old = d.name, pw = np != null ? String(np) : q && q.pw; // düz metin yalnız oturumdaki oyuncunun belleğinde (diske yazılmaz)
+  if (!pw && name !== d.name) return 'Ad değiştirirken yeni şifre de girin';
+  d.pass = pw ? passHash(name, pw) : d.pass; d.name = name; delete d.pw;
   if (q) savePlayer(q); else env.save(saveKey(name), JSON.stringify(d));
   if (keyChange && env.remove) env.remove(saveKey(old)); // önce yeni kayıt, sonra eskisini sil (kayıp olmasın)
   if (q) { send(q, { t: 'acct', name, pw: pw || '' }); if (q.party) partySync(parties.get(q.party) || { members: new Set() }); if (old !== name) msgAll(`${old} artık ${name} adını kullanıyor.`, '#a0d0ff'); }
@@ -1591,7 +1592,7 @@ function leaveParty(p) {
 }
 function charSummary(o, q) {
   return { name: o.name, cls: o.cls, race: o.race, lvl: o.lvl, para: o.para || 0, gold: o.gold, online: !!q, admin: q ? !!q.admin : false, zone: q ? (q.zone ? q.zone.def.name : '') : o.zoneName || '', seen: q ? Date.now() : o.seen || 0, created: o.created || 0,
-    hp: q ? Math.round(q.hp) + '/' + q.stats.maxHp : '', power: D.computeStats(o).power, tiers: o.tiers || {}, eq: o.eq, inv: o.inv, skills: o.skills, nopass: !o.pass, bound: !!o.dvc, pw: o.pw || '', playSec: Math.round(o.playSec || 0), logins: o.logins || 0, deaths: o.deaths || 0, kills: o.kills || 0, bossKills: o.bossKills || 0 };
+    hp: q ? Math.round(q.hp) + '/' + q.stats.maxHp : '', power: D.computeStats(o).power, tiers: o.tiers || {}, eq: o.eq, inv: o.inv, skills: o.skills, nopass: !o.pass, bound: !!o.dvc, playSec: Math.round(o.playSec || 0), logins: o.logins || 0, deaths: o.deaths || 0, kills: o.kills || 0, bossKills: o.bossKills || 0 };
 }
 function adminMsg(p, m) {
   const find = n => [...players.values()].find(q => q.name.toLowerCase() === String(n).toLowerCase());
@@ -1624,6 +1625,8 @@ function adminMsg(p, m) {
   if (m.t !== 'adm_list') adminMsg(p, { t: 'adm_list' });
 }
 function notifyUpdate(ver, notes) { env.log(`GÜNCELLEME ${ver} yayınlandı`); saveAll(); for (const q of players.values()) send(q, { t: 'update', ver, notes: notes || '' }); }
+// v18.0.5 güvenlik: eski kayıtlardaki düz metin şifreleri bir kez sil (yalnız özet kalır)
+try { for (const raw of env.list ? env.list() : []) { try { const o = JSON.parse(raw); if (o && o.name && o.pw != null) { delete o.pw; env.save(saveKey(o.name), JSON.stringify(o)); } } catch { } } } catch { }
 return { _dbg: env.debug ? { players, recalc, spawnMon, enterZone, hurtPlayer, killMon, zones } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
 
 }
