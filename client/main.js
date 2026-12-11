@@ -184,7 +184,7 @@ class Game {
     let race = 'human', cls = 'barb';
     const rc = $('#races'), cc = $('#classes');
     rc.innerHTML = Object.entries(D.RACES).map(([k, r]) => `<div class="card ${k === race ? 'sel' : ''}" data-k="${k}"><b>${r.name}</b><small>${r.desc}</small></div>`).join('');
-    cc.innerHTML = Object.entries(D.CLASSES).map(([k, c]) => `<div class="card ${k === cls ? 'sel' : ''}" data-k="${k}"><b>${c.name}</b><small>${c.desc}<br>Kaynak: ${c.res}</small><div class="ic">${c.skills.map(s => D.skIcon(s)).join('')}</div></div>`).join('');
+    cc.innerHTML = Object.entries(D.CLASSES).map(([k, c]) => `<div class="card ${k === cls ? 'sel' : ''}" data-k="${k}"><b>${c.name}</b><small>${c.desc}<br>Kaynak: ${c.res}${D.RES_TIP[k] ? " — " + D.RES_TIP[k] : ""}</small><div class="ic">${c.skills.map(s => D.skIcon(s)).join('')}</div></div>`).join('');
     const pickc = (box, cb) => box.querySelectorAll('.card').forEach(el => el.onclick = () => { box.querySelectorAll('.card').forEach(x => x.classList.remove('sel')); el.classList.add('sel'); cb(el.dataset.k); });
     pickc(rc, k => { race = k; nl.s = 0; this._drawLook && this._drawLook(); }); pickc(cc, k => { cls = k; this._drawLook && this._drawLook(); });
     const saved = lsGet('kul_login', null); if (saved) { $('#cname').value = saved.n; $('#cpass').value = saved.p || ''; }
@@ -388,6 +388,8 @@ class Game {
     // beceriler: bekleme ve kaynak uygunsa
     if (now - (this._askill || 0) < 350) return; this._askill = now;
     const bar = D.barOf(this.inv, this.cls), d = Math.hypot(tg.x - this.pos.x, tg.y - this.pos.y); let near = 0; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 5) near++;
+    // v18.1 okçu otomatik avda mesafe korur (dibinde %20 zayıf, 7 m ötesinde %15 güçlü): düşman 3,5 m'den yakınsa geri çekilir
+    if (this.cls === 'hunter' && d < 3.5 && now - (this._kite || 0) > 900) { this._kite = now; const ax = this.pos.x - tg.x, ay = this.pos.y - tg.y, L = Math.hypot(ax, ay) || 1; this.moveTarget = { x: this.pos.x + ax / L * 4.5, y: this.pos.y + ay / L * 4.5 }; this.target = null; return; }
     for (let i = 1; i < D.BAR_N; i++) { const k = bar[i], sk = D.SKILLS[k]; if (!sk || !(this.inv?.skills[k] > 0) || (me.cds[k] || 0) > 0 || (sk.cost && me.res < sk.cost)) continue;
       if (['leap', 'blink', 'dash'].includes(sk.type)) continue;
       if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }); break; } }

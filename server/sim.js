@@ -462,7 +462,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) {
   if (s.refl && src && src.alive && src.hp != null && !src.def?.boss) { src.hp -= dmg * s.refl / 100; if (src.hp <= 0) killMon(z, src, p); }
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
   const L = s.lg || {}; if (L.berserk) d *= 1.05; if (L.respite) d *= 1 - (2 + L.respite * 2) / 100 * (1 - p.hp / s.maxHp); if (p.lgShield > 0) d *= .35;
-  d = Math.max(1, Math.round(d)); p.hp -= d; if (p.hp < 1 && buffSum(p, 'undying') > 0) p.hp = 1; // v13 Ölümsüz Öfke
+  d = Math.max(1, Math.round(d)); p.hp -= d; if (p.cls === 'barb' || p.cls === 'crusader') p.res = Math.min(p.stats.maxRes, p.res + d / p.stats.maxHp * (p.cls === 'barb' ? 60 : 30)); /* v18.1 öfke/inanç darbe aldıkça dolar */ if (p.hp < 1 && buffSum(p, 'undying') > 0) p.hp = 1; // v13 Ölümsüz Öfke
   if (p.dev && p.dev.bear && !(p.lgT.bear_d > 0) && R() < .15) { p.lgT.bear_d = 10; p.lgShield = Math.max(p.lgShield || 0, 3); fx(z, { k: 'buff', id: p.id, c: 0xa07040 }); }
   if (L.blessing && !(p.lgT.blessing > 0) && R() < .2) { p.lgT.blessing = 12; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0xffd080 }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, p) < 5) damageMon(z, q, s.maxHp * (8 + L.blessing * 3) / 100, false, p, { c: 0xffd080 }); }
   if (p.hp <= 0 && L.phoenix && !(p.lgT.phoenix > 0)) { p.lgT.phoenix = 200 - L.phoenix * 20; p.hp = s.maxHp * .3; p.lgShield = 4 + L.phoenix; fx(z, { k: 'nova', x: p.x, y: p.y, r: 4, c: 0xff7a10 }); fx(z, { k: 'buff', id: p.id, c: 0xff7a10 }); send(p, { t: 'msg', text: '🔥 Anka Külleri seni ölümden döndürdü!', c: '#ff7a10', big: 1 }); }
@@ -516,6 +516,7 @@ function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkill
 
 function hitMon(z, p, m, mul, sk, opts = {}) {
   if (!m.alive) return;
+  if (p.cls === 'hunter') { const dd = Math.hypot(m.x - p.x, m.y - p.y); mul *= dd < 3 ? D.HUNT_NEAR : dd > 7 ? D.HUNT_FAR : 1; } // v18.1 okçu kimliği: uzaktan güçlü, dibinde zayıf
   if (sk.exec && m.hp < m.mhp * sk.exec.hp) mul *= sk.exec.mul; // v18 infaz: düşük canlıya ağır vuruş
   const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
@@ -564,6 +565,7 @@ function explode(z, p, x, y, r, mul, c) { fx(z, { k: 'boom', x, y, r, c }); for 
 
 function damageMon(z, m, d, crit, p, o = {}) {
   if (!m.alive) return;
+  if (p && p.cls) { d *= D.CLS_DMG[p.cls] || 1; if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
   if (m.shieldT > 0) { fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p && p.id, im: 1 }); return; }
   if (m.def.boss && p) { if (dist(p, m) > 6) m.rngD = (m.rngD || 0) + d; else m.melD = (m.melD || 0) + d;
     if (m.channel) { m.channel.got += d; if (m.channel.got >= m.channel.need) { m.channel = null; m.stunT = 1.5; fx(z, { k: 'say', id: m.id, s: 'Ayinimi bozdunuz!', b: 1 }); fx(z, { k: 'boom', x: m.x, y: m.y, r: 2, c: 0x88ff44 }); } }
@@ -583,6 +585,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 }
 
 function killMon(z, m, killer) {
+  if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
   if (m.camp != null) campKill(z, m);
@@ -878,7 +881,10 @@ function zoneTick(z, dt) {
     for (const k in p.chg) { const S = SKILLS[k]; if (!S || p.chg[k] >= S.ch) { p.cds[k] = 0; continue; } const cd = S.cd * (1 - s.cdr / 100); p.chgT[k] = (p.chgT[k] || 0) + dt; if (p.chgT[k] >= cd) { p.chgT[k] = 0; p.chg[k]++; } p.cds[k] = p.chg[k] > 0 ? 0 : cd - p.chgT[k]; }
     let ch = false; for (let i = p.buffs.length - 1; i >= 0; i--) { p.buffs[i].t -= dt; if (p.buffs[i].t <= 0) { p.buffs.splice(i, 1); ch = true; } } if (ch) recalcMove(p);
     p.hp = Math.min(s.maxHp, p.hp + s.hpRegen * dt * (z.def.safe ? 15 : 1));
-    const rr = CLASSES[p.cls].resRegen; p.res = Math.max(0, Math.min(s.maxRes, p.res + (rr < 0 ? (p.combatT > 0 ? 0 : rr) : rr + s.resRegen) * dt + (rr < 0 ? s.resRegen * dt * .5 : 0)));
+    const rr = CLASSES[p.cls].resRegen, mv = Math.hypot(p.x - (p._lx ?? p.x), p.y - (p._ly ?? p.y)) > .02; p._lx = p.x; p._ly = p.y;
+    // v18.1 sınıfa özgü kaynak: okçu odağı dururken, fırtına akıntısı koşarken hızlı dolar; druid her canlı çağrısı için ek doğa kazanır
+    const rk = p.cls === 'hunter' ? (mv ? .5 : 2) : p.cls === 'tempest' ? (mv ? 2 : .5) : 1, rx = p.cls === 'druid' && z.allies ? z.allies.filter(a => a.owner === p).length * 1.5 : 0;
+    p.res = Math.max(0, Math.min(s.maxRes, p.res + (rr < 0 ? (p.combatT > 0 ? 0 : rr) : (rr + s.resRegen) * rk + rx) * dt + (rr < 0 ? s.resRegen * dt * .5 : 0)));
     p.combatT -= dt;
     // otomatik toplama
     for (const d of [...z.drops.values()]) {

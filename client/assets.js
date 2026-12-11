@@ -465,7 +465,13 @@ export function animateGltf(w, s, dt, speed = 1) {
     else playLoop(w, s.stun ? N.stun : (u.def.idle || N.idle), 1);
   }
   u.macc = (u.macc || 0) + dt; u.fc = (u.fc || 0) + 1; if (u.fc % (s.lod || 1) === 0 || u.one) { u.mixer.update(u.macc); u.macc = 0; }
+  if (u.hero && u.one && SKCLS[s.sk] === 'hunter' && u.curName === '#Pistol_Shoot') bowPose(u, 1 - Math.max(0, u.one.t) / (u.one.a.getClip().duration / u.one.a.timeScale));
 }
+// v18.1 yay çekme pozu: tabanca atışının üstüne kemik eklemesi — sol kol yayı ileri tutar, sağ kol kirişi yanağa çeker, sonunda bırakır
+const BOW_POSE = { lu: [.7, 0, 0], ll: [0, 0, 0], ru: [0, 0, .6], rl: [0, 0, 0], sp: [0, 0, 0] }; // deneme ekran görüntüleriyle ayarlandı: sağ kol yayı dik tutup ileri uzatır, sol el kirişi göğse çeker
+const _bq = new THREE.Quaternion(), _be = new THREE.Euler();
+function bowPose(u, k) { const w = k < .75 ? Math.min(1, k / .25) : Math.max(0, 1 - (k - .75) / .25), B = u.bones, P = BOW_POSE;
+  for (const [n, v] of [['upperarm_l', P.lu], ['lowerarm_l', P.ll], ['upperarm_r', P.ru], ['lowerarm_r', P.rl], ['spine_03', P.sp]]) { const b = B[n]; if (!b) continue; _be.set(v[0] * w, v[1] * w, v[2] * w); b.quaternion.multiply(_bq.setFromEuler(_be)); } }
 
 // ---------- objeler ----------
 /** Objeyi istenen yüksekliğe ölçekleme katsayısı */

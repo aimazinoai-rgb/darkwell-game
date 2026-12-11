@@ -42,7 +42,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '18.0.7';
+export const VERSION = '18.1.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -490,6 +490,11 @@ function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) {
 // v14 element etiketleri + kombolar (Diablo Immortal: Scorch + Arcane Wind = Firestorm). Bir element canavarda iz bırakır (4 sn),
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
 Object.assign(SKILLS, SK18); for (const c in TREE18) if (CLASSES[c]) CLASSES[c].tree.push(...TREE18[c]); // v18: ağaçlar 2 kat
+// v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
+export const CLS_DMG = { hunter: .8, necro: 1.2 };
+export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
+// sınıf kaynak kuralı (sınıf seçim kartında gösterilir)
+export const RES_TIP = { barb: 'vurdukça ve darbe aldıkça dolar, savaş dışında söner', sorc: 'sürekli dolar', hunter: 'dururken 2 kat hızlı dolar, koşarken yavaşlar; uzaktan vuruş %15 güçlü, dipten %20 zayıf', plague: 'sürekli dolar', necro: 'cesetler patladıkça dolar', crusader: 'darbe aldıkça dolar', monk: 'kritik vuruşlar chi verir', bloodknight: 'her öldürme kan verir', tempest: 'koşarken 2 kat hızlı dolar', druid: 'her canlı çağrı doğa üretir' };
 export const SKCLS = {};
 for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { SKCLS[k] ||= c; const s = SKILLS[k]; if (!s || s.el || s.type === 'passive') continue; const n = s.name.toLowerCase();
   if (c === 'necro') { s.el = s.poison ? 'poison' : s.slow ? 'cold' : 'death'; continue; } // v17.4: Nekromant ruhu/kemiği ölüm elementi (Ruh Ateşi ateş sayılıyordu)
