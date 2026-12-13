@@ -734,3 +734,18 @@ test('v19.0.1 denetim: __ ile başlayan ad sistem kaydına girmez, takasta müce
   s2({ t: 'acct', old: '1234', name: 'Uye2' }); s1({ t: 'acct', old: '1234', name: 'Lider2' });
   for (let i = 0; i < 260; i++) w.sim.tick(.05); const cl = JSON.parse(w.saves.__clans).clans.kervan; assert.equal(cl.lead, 'Lider2'); assert.deepEqual(cl.members.sort(), ['Lider2', 'Uye2']);
 });
+
+test('v19.1: hızlı öldüren oyuncuda canavar canı ve ödül artar (uyarlanır zorluk), yavaşta azalır; Katliam serisi bonus XP verir', () => {
+  const w = world(true), s1 = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Hizli', pass: '1234', cls: 'barb', race: 'orc' }); s1({ t: 'portal', zone: 'wilds' });
+  const { players, spawnMon, killMon } = w.sim._dbg, p = [...players.values()][0], z = p.zone; w.sim.tick(.05);
+  const hp0 = spawnMon(z, 'zombie', p.x + 3, p.y, 30).mhp;
+  for (let i = 0; i < 60; i++) { const m = spawnMon(z, 'zombie', p.x + 3, p.y, 30); m.hit0 = 0; killMon(z, m, p); }
+  // hit0 = 0 → öldürme süresi = simT (çok küçük) → hızlı
+  assert.ok(p.adapt > 1.5, 'adapt arttı: ' + p.adapt);
+  const m1 = spawnMon(z, 'zombie', p.x + 3, p.y, 30); assert.ok(m1.mhp > hp0 * 1.4, 'yeni canavar daha dayanıklı'); assert.ok(m1.rw > 1, 'ödül çarpanı');
+  for (let i = 0; i < 40; i++) w.sim.tick(.05); // seri biter
+  assert.ok(w.out.get(1).some(x => x.t === 'msg' && /KATLİAM/.test(x.text)), 'katliam mesajı');
+  const a = p.adapt; for (let i = 0; i < 12; i++) { const m = spawnMon(z, 'zombie', p.x + 3, p.y, 30); m.hit0 = -100; killMon(z, m, p); } assert.ok(p.adapt < a, 'yavaş öldürünce azalır');
+  w.sim.close(1); assert.ok(JSON.parse(w.saves.hizli).adapt > 1, 'kaydedildi');
+});

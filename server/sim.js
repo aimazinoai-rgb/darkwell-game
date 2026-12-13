@@ -71,6 +71,16 @@ function zoneLevel(z) {
   if (z.def.type === 'dungeon') mx = (z.tier || z.key.startsWith('rift') ? Math.max(mx, z.def.minLvl) : Math.max(mx, Math.min(z.def.minLvl, mx + 2))) + z.tier * 2;
   return z.lvlLock || mx;
 }
+// v19.1 uyarlanır zorluk: her oyuncunun sıradan canavarı öldürme süresi (ilk vuruş → ölüm) ölçülür. Hedef D.ADAPT.lo–hi sn;
+// çok hızlıysa p.adapt artar (can ×, hasar ×^.3), yavaşsa azalır. Bölgede en düşük adapt geçerli (zayıf arkadaş ezilmesin). Ödül (XP/altın) ×(1+(a-1)·.4).
+function massacreEnd(p) { const n = p.ms || 0, M = D.MASSACRE; if (n >= M.min) { const b = Math.round(p.msXp * Math.min(M.cap, n * M.per)); giveXp(p, b); send(p, { t: 'msg', text: `⚔ KATLİAM ×${n}!  +${b.toLocaleString('tr-TR')} XP`, c: n >= 30 ? '#ff5030' : '#ffb040', big: n >= 20 ? 1 : 0 }); send(p, { t: 'sfx', n: n >= 30 ? 'legend' : 'rare' }); if (n > (p.msBest || 0)) p.msBest = n; } p.ms = 0; p.msXp = 0; }
+let simT = 0; // oyun saati (sn): öldürme süresi ölçümü (test ve donmalardan bağımsız)
+function zoneAdapt(z) { if (z.def.safe || z.def.pvp || z.lvlLock) return 1; let a = Infinity; for (const p of z.players) a = Math.min(a, p.adapt || 1); return a === Infinity ? 1 : a; }
+function adaptKill(m, p) {
+  if (!p || !p.stats || m.elite || m.def.boss || m.hit0 == null) return; const t = simT - m.hit0, A = D.ADAPT;
+  p.ttk = p.ttk == null ? t : p.ttk * .85 + t * .15; p.adN = (p.adN || 0) + 1; if (p.adN < A.every) return; p.adN = 0;
+  const a = p.adapt || 1; p.adapt = +Math.max(1, Math.min(A.max, p.ttk < A.lo ? a * A.step : p.ttk > A.hi ? a / A.step : a)).toFixed(3);
+}
 function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   const def = MONSTERS[type], sc = D.monsterLevelScale(lvl), np = Math.max(1, z.players.size);
   let hp = def.hp * sc.hp * Math.pow(1.17, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * Math.pow(1.07, z.tier), speed = def.speed, size = def.size, cd = def.cd;
@@ -81,11 +91,12 @@ function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   hp *= 2.2; dmg *= 1.4;
   if (def.boss) { hp *= 6; dmg *= 1.3; }
   if (z.nm) { hp *= z.nm.hp || 1; dmg *= z.nm.dmg || 1; speed *= z.nm.spd || 1; } // v18 Kabus Mührü
+  const ad = zoneAdapt(z); if (ad > 1) { hp *= def.boss ? Math.sqrt(ad) : ad; dmg *= Math.pow(ad, .3); } // v19.1 uyarlanır zorluk (bkz. adaptKill)
   if (affixes.includes('fast')) { speed *= 1.45; cd *= .75; }
   if (affixes.includes('giant')) { hp *= 1.6; size *= 1.4; dmg *= 1.2; }
   const m = { id: EID++, type, def, lvl, x, y, home: { x, y }, hp, mhp: hp, dmg, speed, size, cd, elite: def.boss ? 3 : elite, aff: affixes,
     atkT: R() * 1.5, wind: 0, face: R() * 6.28, target: null, aggro: z.def.type === 'wilds' ? 11 : 13, slowT: 0, slowP: 0, stunT: 0, dots: [], abilT: {}, affT: 3 + R() * 3,
-    shieldT: 0, alive: true, enrage: false, prey: !!def.prey, hitrun: !!def.hitrun, ...extra };
+    shieldT: 0, alive: true, enrage: false, prey: !!def.prey, hitrun: !!def.hitrun, rw: 1 + (ad - 1) * .4, ...extra };
   if (def.abil) for (const a of def.abil) m.abilT[a] = 3 + R() * 4;
   z.mons.set(m.id, m);
   return m;
@@ -569,6 +580,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
   if (m.pvp) { if (p && p.stats && p !== m.pvp && !m.pvp.dead && !(m.pvp.party && m.pvp.party === p.party)) { if (z.def.equal) { const base = Math.max(1, (p.stats.dmg[0] + p.stats.dmg[1]) / 2 * (1 + (p.stats.dmgPct || 0) / 100)), T = m.pvp; T.hp -= Math.min(T.stats.maxHp * .3, T.stats.maxHp * d / base * D.PVP.eq); fx(z, { k: 'dmg', x: T.x, y: T.y, v: Math.round(d / base * D.PVP.eq * 100) + '%', p: T.id }); if (T.hp <= 0) pvpDown(z, T, p); } else hurtPlayer(z, m.pvp, d * D.PVP.mul, p.lvl, p); } return; } // v19 Eşitler Meydanı: hasar ekipmandan bağımsız (beceri gücü × rakibin canı) // v18.6 gölge hedef: hasar oyuncuya (parti dostu vurmaz)
   if (p && p.cls) { d *= D.CLS_DMG[p.cls] || 1; if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
   if (m.shieldT > 0) { fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p && p.id, im: 1 }); return; }
+  if (m.hit0 == null && p && p.stats) m.hit0 = simT;
   if (m.def.boss && p) { if (dist(p, m) > 6) m.rngD = (m.rngD || 0) + d; else m.melD = (m.melD || 0) + d;
     if (m.channel) { m.channel.got += d; if (m.channel.got >= m.channel.need) { m.channel = null; m.stunT = 1.5; fx(z, { k: 'say', id: m.id, s: 'Ayinimi bozdunuz!', b: 1 }); fx(z, { k: 'boom', x: m.x, y: m.y, r: 2, c: 0x88ff44 }); } }
     if (m.frontGuardT > 0) { const fa = Math.atan2(p.y - m.y, p.x - m.x), df = Math.abs(((fa - m.face) + 9.42) % 6.283 - 3.14); if (df < 1.4) { d *= .1; fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p.id, bl: 1 }); } } }
@@ -588,6 +600,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 
 function killMon(z, m, killer) {
   if (m.pvp) return;
+  adaptKill(m, killer);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
@@ -613,12 +626,13 @@ function killMon(z, m, killer) {
   fx(z, { k: 'die', id: m.id, x: m.x, y: m.y, t: m.type, b: m.elite, g: m.gib ? 1 : 0, a: +(m.kdir || 0).toFixed(2), cr: m.kcr ? 1 : 0 });
   // XP
   const near = [...z.players].filter(p => !p.dead && dist(p, m) < 45);
-  let xp = m.def.xp * 1.4 * (1 + (m.lvl - 1) * .2) * (m.elite === 1 ? 3 : m.elite === 2 ? 5 : 1) * (1 + z.tier * .25);
+  let xp = m.def.xp * 1.4 * (1 + (m.lvl - 1) * .2) * (m.elite === 1 ? 3 : m.elite === 2 ? 5 : 1) * (1 + z.tier * .25) * (m.rw || 1);
   // XP: yakındaki herkes + aynı bölgedeki parti üyeleri (uzakta olsalar da) alır; her ek parti üyesi +%20
   const rec = new Set(near); const pset = new Set(near.map(p => p.party).filter(Boolean)); if (killer && killer.party) pset.add(killer.party);
   for (const p of z.players) if (!p.dead && p.party && pset.has(p.party)) rec.add(p);
   for (const p of rec) { const pm = p.party ? [...rec].filter(q => q.party === p.party).length : 1; giveXp(p, xp * (1 + (pm - 1) * .2)); qProg(p, { k: 'kill', zone: z.zid, type: m.type, boss: !!m.def.boss, tier: z.tier }); }
   if (killer && killer.kills !== undefined) killer.kills++; else if (killer) killer.kills = 1;
+  if (killer && killer.stats && !m.def.boss) { if (simT - (killer.msT ?? -9) > D.MASSACRE.gap) massacreEnd(killer); killer.ms = (killer.ms || 0) + 1; killer.msT = simT; killer.msXp = (killer.msXp || 0) + xp; } // v19.1 Katliam serisi
   if (killer && killer.stats) {
     const s = killer.stats;
     if (s.legs.bloodlust) healP(killer, s.maxHp * .06);
@@ -658,7 +672,7 @@ function giveXp(p, xp) {
 
 function dropLoot(z, p, m) {
   const s = p.stats, boss = !!m.def.boss, el = m.elite;
-  const gold = () => Math.round((4 + m.lvl * 2.2) * D.rnd(.6, 1.4) * (1 + s.goldFind / 100) * (1 + z.tier * .3));
+  const gold = () => Math.round((4 + m.lvl * 2.2) * D.rnd(.6, 1.4) * (1 + s.goldFind / 100) * (1 + z.tier * .3) * (m.rw || 1));
   const at = () => ({ x: m.x + D.rnd(-1.6, 1.6), y: m.y + D.rnd(-1.6, 1.6) });
   if (R() < (el ? 1 : .42)) addDrop(z, p, { kind: 'gold', amt: gold() * (boss ? 12 : el ? 3 : 1), ...at() });
   if (R() < .1) addDrop(z, p, { kind: 'orb', ...at() });
@@ -1014,7 +1028,7 @@ function setupWilds(z) {
     const c = sectorSpot(z, r, .5, .72); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }
       z.camps[r] = { x: c.x, y: c.y, ids: new Set(), done: false, rt: 0 }; spawnCamp(z, r); }
     const g = sectorSpot(z, r, .3, .45); if (g) addProp(z, 'waypoint', g.x, g.y, { rg: r });
-    const n = sectorSpot(z, r, .38, .5); if (n) addProp(z, D.SIDEQ.find(q => q.r === r)?.who || 'npc_side0', n.x, n.y, { sq: D.SIDEQ.findIndex(q => q.r === r) });
+    const n = sectorSpot(z, r, .38, .5); if (n) { const q = D.SIDEQ.find(q => q.r === r); addProp(z, q?.who || 'npc_side0', n.x, n.y, { sq: D.SIDEQ.indexOf(q), name: q ? q.wn + ' (Yan görev)' : 'Gezgin' }); }
     for (let i = 0; i < 2; i++) { const p = sectorSpot(z, r, .3, .9); if (p) addProp(z, 'note', p.x, p.y, { n: note }); note++; }
   });
 }
@@ -1181,7 +1195,7 @@ function rankList() { const rows = new Map();
   const all = [...rows.values()].map(o => { let power = 0; try { power = o.stats?.power ?? D.computeStats(o).power; } catch { } return { name: o.name, cls: o.cls, title: o.title ? (D.ACH.find(a => a.id === o.title) || {}).title || '' : '', lvl: (o.lvl || 0) + (o.para || 0) / 1000, para: o.para || 0, power: Math.round(power || 0), riftMax: o.riftMax || 0, pvpW: o.pvpW || 0, kills: o.kills || 0, bossKills: o.bossKills || 0, playSec: Math.round(o.playSec || 0) }; });
   const out = {}; for (const c of D.RANK_CATS) out[c.k] = all.filter(r => r[c.k] > 0).sort((a, b) => b[c.k] - a[c.k]).slice(0, 10).map(r => ({ name: r.name, cls: r.cls, title: r.title, v: r[c.k], para: r.para })); return out; }
 function savePlayer(p) {
-  const o = { pvpW: p.pvpW || 0, pvpL: p.pvpL || 0, clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { adapt: p.adapt || 1, pvpW: p.pvpW || 0, pvpL: p.pvpL || 0, clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1538,7 +1552,7 @@ function onMessage(p, m) {
   }
 }
 function afterGear(p) { if (p.trade) { p.trade.lock = {}; p.trade.conf = {}; trSync(p.trade); } const r = p.hp / p.stats.maxHp; recalc(p); p.hp = Math.max(1, p.stats.maxHp * r); p.res = Math.min(p.res, p.stats.maxRes); send(p, { t: 'sfx', n: 'equip' }); sendInv(p); }
-function sendInv(p) { p.dirty = true; send(p, { t: 'inv', clan: p.clan ? clanInfo(p.clan) : null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl || null, pbPts: D.pbPts(p), tide: p.tide || null, wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
+function sendInv(p) { p.dirty = true; send(p, { t: 'inv', adapt: p.adapt || 1, clan: p.clan ? clanInfo(p.clan) : null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl || null, pbPts: D.pbPts(p), tide: p.tide || null, wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
 
 const conns = new Map(), fails = new Map();
 function open(conn) { conns.set(conn, null); }
@@ -1625,8 +1639,8 @@ function dsEnd() {
   for (const p of [...z.players]) later(6, () => { if (p.zone === z) enterZone(p, 'town'); });
 }
 function tick(dt) {
-  dt = Math.min(.1, dt);
-  for (const q of players.values()) q.playSec = (q.playSec || 0) + dt;
+  dt = Math.min(.1, dt); simT += dt;
+  for (const q of players.values()) { q.playSec = (q.playSec || 0) + dt; if (q.ms && simT - q.msT > D.MASSACRE.gap) massacreEnd(q); }
   for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; try { f(); } catch (e) { env.log(String(e)); } } }
   for (const [key, z] of zones) {
     if (!z.players.size) {

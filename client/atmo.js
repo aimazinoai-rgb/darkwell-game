@@ -18,7 +18,7 @@ export function zoneEnv(scene, z, renderer, q) {
 // 1 Yanık Değirmen: kül, 2 Kemik Tarlası: toz fırtınası, 3 Leş Çukuru: bataklık sisi + gölcük, 4 Kurt Sırtı: kar, 5 Kırık Kale: sık yağmur, 6 Kül Tapınağı: yükselen kor
 const REG_W = [null, 'ash', 'dust', 'swamp', 'snow', 'rain', 'ember'];
 const REG_FOG = [null, 0x2a2420, 0x4a3c28, 0x1e2a1a, 0x8a96a4, 0x2a3038, 0x3a1410];
-export function regionAt(x, z, W, H) { const tx = x / TILE, ty = z / TILE, dx = tx - W / 2, dy = ty - H / 2; return Math.hypot(dx, dy) < 14 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + 6.2832) % 6.2832) / (6.2832 / 6)) % 6; }
+export function regionAt(x, z, W, H) { const tx = Math.floor(x / TILE), ty = Math.floor(z / TILE), dx = tx + .5 - W / 2, dy = ty + .5 - H / 2, nz = Math.sin(tx * .13 + ty * .05) * .5 + Math.sin(ty * .17 - tx * .07) * .35 + Math.sin((tx + ty) * .41) * .15; return Math.hypot(dx, dy) < 14 + nz * 4 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + nz * .3 + 6.2832) % 6.2832) / (6.2832 / 6)) % 6; } // world.regionGround ile aynı kıvrımlı sınır
 
 let ENV = null; // gökyüzü ortam haritası: gölcük ve birikintiler gerçek yansıma geçişi olmadan göğü yansıtır
 function skyEnv(renderer) { if (ENV || !renderer) return ENV; const sc = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 12);

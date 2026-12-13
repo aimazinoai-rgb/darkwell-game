@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { npcModel, animate } from './models.js';
 import { TILE } from '../shared/data.js';
 import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
-import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict } from './assets.js';
+import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone', 'cobblestone_01', 'cobblestone_color', 'cobblestone_floor_04', 'grass_path_2', 'weathered_planks'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05', 'forrest_ground_01', 'rocky_terrain_02', 'aerial_grass_rock', 'rocks_ground_02', 'gravelly_sand', 'forest_leaves_04'],
   d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'old_mosaic_floor', 'worn_brick_floor', 'stone_floor', 'floor_tiles_02', 'slab_tiles', 'large_floor_tiles_02', 'wood_floor'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06', 'wood_floor_deck'], d2: ['red_laterite_soil_stones', 'aerial_rocks_04', 'rock_boulder_dry', 'volcanic_rock_tiles', 'red_mud_stones', 'dark_rock_02', 'red_dirt_mud_01', 'rock_05', 'sandstone_cracks', 'aerial_rocks_01'], d3: ['snow_02', 'aerial_rocks_02', 'coast_sand_rocks_02', 'snow_03', 'lichen_rock', 'snow_01', 'snow_04', 'snow_05', 'snow_floor', 'snow_field_aerial'], d4: ['forest_ground_04', 'rocks_ground_05', 'dirt_floor', 'mossy_rock', 'dry_riverbed_rock', 'embedded_rock_floor', 'brown_mud_leaves_01', 'brown_mud', 'brown_mud_rocks_01', 'brown_mud_dry', 'rock_pitted_mossy', 'brown_mud_03'], d5: ['aerial_rocks_04', 'rock_face_03', 'rock_boulder_dry', 'gravel_floor', 'rock_tile_floor', 'dark_rock_02', 'sand_01', 'coast_sand_01', 'aerial_beach_01', 'gray_rocks', 'rocky_trail', 'dirt_aerial_02', 'ganges_river_pebbles'] };
@@ -266,7 +266,7 @@ export class World {
       case 'crate': add(new THREE.BoxGeometry(.8, .8, .8), wood, 0, .4, 0); break;
       case 'note': { // v14 lore notu: taş kürsü üstünde parlayan parşömen
         add(new THREE.CylinderGeometry(.35, .45, .9, 6), stone, 0, .45, 0); const sc = add(new THREE.CylinderGeometry(.09, .09, .6, 8), new THREE.MeshStandardMaterial({ color: 0xe8d8a8, emissive: 0xffc860, emissiveIntensity: .6, roughness: .8 }), 0, 1.0, 0); sc.rotation.z = Math.PI / 2;
-        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffd080, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(1.4); gl.position.y = 1.05; g.add(gl); break; }
+        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffd080, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(1.4); gl.position.y = 1.05; g.add(gl); break; }
       case 'pillar': add(new THREE.CylinderGeometry(.5, .6, 3 - Math.random() * 1.5, 8), stone, 0, 1.2, 0); add(new THREE.BoxGeometry(1.4, .3, 1.4), stone, 0, .15, 0); break;
       case 'grave': add(new THREE.BoxGeometry(.8, 1.1, .2), stone, 0, .55, 0); add(new THREE.BoxGeometry(.8, .12, 1.6), M(0x3a3028), 0, .06, .8); break;
       case 'statue': add(new THREE.BoxGeometry(1.2, .6, 1.2), stone, 0, .3, 0); add(new THREE.CapsuleGeometry(.35, 1.2, 4, 8), stone, 0, 1.5, 0); add(new THREE.SphereGeometry(.28, 8, 6), stone, 0, 2.5, 0); break;
@@ -336,9 +336,9 @@ export class World {
   }
   /** v18: açık dünya zeminini 6 bölge + merkez olarak gruplara böler; her bölge kendi Poly Haven doku çiftini (ana + yama) kullanır */
   regionGround(g, gm, W, H, me) {
-    const RG = [['burned_ground_01', 'dry_ground_rocks'], ['dry_mud_field_001', 'mud_cracked_dry_03'], ['brown_mud_02', 'mud_forest'], ['forest_leaves_02', 'leaves_forest_ground'], ['mossy_cobblestone', 'grassy_cobblestone'], ['cracked_red_ground', 'dark_rock']];
+    const RG = [['dry_ground_rocks', 'burned_ground_01'], ['dry_mud_field_001', 'mud_cracked_dry_03'], ['brown_mud_02', 'mud_forest'], ['forest_leaves_02', 'leaves_forest_ground'], ['mossy_cobblestone', 'grassy_cobblestone'], ['cracked_red_ground', 'dark_rock']];
     const cx = W / 2, cy = H / 2, N = RG.length, src = g.index.array, buckets = Array.from({ length: N + 1 }, () => []);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, r = Math.hypot(dx, dy) < 14 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + 6.2832) % 6.2832) / (6.2832 / N)) % N, o = (y * W + x) * 6; for (let k = 0; k < 6; k++) buckets[r].push(src[o + k]); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, nz = Math.sin(x * .13 + y * .05) * .5 + Math.sin(y * .17 - x * .07) * .35 + Math.sin((x + y) * .41) * .15, r = Math.hypot(dx, dy) < 14 + nz * 4 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + nz * .3 + 6.2832) % 6.2832) / (6.2832 / N)) % N, /* v19.1: bölge sınırı düz çizgi/merdiven değil, kıvrımlı */ o = (y * W + x) * 6; for (let k = 0; k < 6; k++) buckets[r].push(src[o + k]); }
     const idx = new Uint32Array(src.length); let off = 0; g.clearGroups();
     buckets.forEach((b, i) => { idx.set(b, off); g.addGroup(off, b.length, i); off += b.length; }); g.setIndex(new THREE.BufferAttribute(idx, 1));
     const mats = [gm]; this.ground.material = mats;
