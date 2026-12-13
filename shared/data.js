@@ -43,7 +43,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '18.3.0';
+export const VERSION = '18.4.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -536,6 +536,16 @@ function affixPoolFor(slot) {
   const s = slot === 'ring1' || slot === 'ring2' ? 'ring' : slot;
   return Object.keys(AFFIXES).filter(k => !AFFIXES[k].slots || AFFIXES[k].slots.includes(s));
 }
+
+// ================= v18.4 zanaat (D4 büyüleme + MU mücevher) =================
+// Yeniden dök: bir özellik rastgele başka bir özellikle değişir (eşyada yalnız ilk seçilen özellik dökülebilir). Güçlendir: değer +%10 (%65 şans, eşya başına 5)
+export const CRAFT = { refMax: 5, refCh: 65, refMul: 1.1 };
+export const craftCost = (it, op) => op === 'reroll' ? { gold: Math.round((400 + it.ilvl * 40) * (1 + (it.rrN || 0) * .5)), jw: { chaos: 1 } } : { gold: Math.round(300 + it.ilvl * 25), jw: { bless: 2 } };
+export function craftOk(it, op, a) { if (!it || !it.aff || !it.aff[a] || it.rarity < 1 || it.rarity > 3 || it.slot === 'pet' || it.slot === 'wings') return false;
+  return op === 'reroll' ? it.rr == null || it.rr === a : (it.ref || 0) < CRAFT.refMax; }
+export function rerollAffix(it, a) { const have = new Set(it.aff.map(x => x.k)), pool = affixPoolFor(it.slot).filter(k => !have.has(k)); if (!pool.length) return null;
+  const k = pick(pool); it.aff[a] = { k, v: rollAffix(k, it.ilvl, it.rarity === 3 ? 1.15 : 1) }; it.rr = a; it.rrN = (it.rrN || 0) + 1; return it.aff[a]; }
+export function refineAffix(it, a) { const x = it.aff[a], A = AFFIXES[x.k]; const v = x.v * CRAFT.refMul; x.v = A.int ? Math.max(x.v + 1, Math.round(v)) : Math.round(v * 10) / 10; it.ref = (it.ref || 0) + 1; return x; }
 
 // ================= MU tarzı sistemler =================
 export const STAT_NAME = { str: 'Güç', agi: 'Çeviklik', vit: 'Dayanıklılık', ene: 'Zeka' };

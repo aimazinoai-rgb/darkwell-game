@@ -664,3 +664,14 @@ test('v18.3: giriş serisi ödülü, başarım açılır + unvan takılır, sır
   send({ t: 'rank' }); const r = last(w.out.get(1), 'rank'); assert.ok(r.cats.kills[0].name === 'Basarim' && r.cats.kills[0].title === 'Çaylak');
   w.sim.close(1); const sv = JSON.parse(w.saves.basarim); assert.ok(sv.ach.k1 && sv.title === 'k1' && sv.lr.s === 1, 'kayıtta');
 });
+
+test('v18.4 zanaat: yeniden döküm yalnız ilk özellikte, güçlendirme sınırı, bedel düşer, kasaba dışında olmaz', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Zanaat', pass: '1234', cls: 'sorc', race: 'elf' });
+  const p = [...w.sim._dbg.players.values()][0]; p.gold = 1e6; p.jw.chaos = 10; p.jw.bless = 50;
+  const it = D.genItem(40, 2, 'ring'); p.inv.push(it); const i = p.inv.length - 1, k0 = it.aff[1].k;
+  send({ t: 'craft', op: 'reroll', i, a: 1 }); assert.equal(it.rr, 1); assert.notEqual(it.aff[1].k, k0); assert.equal(p.jw.chaos, 9);
+  send({ t: 'craft', op: 'reroll', i, a: 0 }); assert.equal(p.jw.chaos, 9, 'başka özellik dökülemez');
+  for (let n = 0; n < 8; n++) send({ t: 'craft', op: 'refine', i, a: 0 }); assert.equal(it.ref, D.CRAFT.refMax); assert.equal(p.jw.bless, 50 - 2 * D.CRAFT.refMax);
+  send({ t: 'portal', zone: 'wilds' }); const g = p.gold; send({ t: 'craft', op: 'reroll', i, a: 1 }); assert.equal(p.gold, g, 'kasaba dışında zanaat yok');
+});

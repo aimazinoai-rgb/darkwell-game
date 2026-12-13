@@ -1240,6 +1240,17 @@ function onMessage(p, m) {
       const r = R(); const rar = r < .02 ? 4 : r < .11 ? 3 : r < .45 ? 2 : 1;
       const it = D.genItem(p.lvl, rar, m.slot); p.inv.push(it); send(p, { t: 'gambled', item: it }); sendInv(p); break;
     }
+    case 'craft': { // v18.4 zanaat: demircide (kasaba) özellik yeniden dök / güçlendir
+      if (!z || !z.def.safe) return send(p, { t: 'msg', text: 'Zanaat kasabadaki demircide yapılır', c: '#f88' });
+      const it = m.eq ? (okSlot(m.eq) ? p.eq[m.eq] : null) : at(p.inv, m.i), a = m.a | 0, op = m.op === 'reroll' ? 'reroll' : 'refine';
+      if (!D.craftOk(it, op, a)) return send(p, { t: 'msg', text: op === 'reroll' ? 'Bu eşyada yalnız daha önce dökülen özellik yeniden dökülebilir' : 'Bu eşya en fazla güçlendirildi', c: '#f88' });
+      const c = D.craftCost(it, op); if (p.gold < c.gold || Object.entries(c.jw).some(([j, n]) => (p.jw[j] || 0) < n)) return send(p, { t: 'msg', text: 'Yeterli altın ya da mücevher yok', c: '#f88' });
+      p.gold -= c.gold; for (const [j, n] of Object.entries(c.jw)) p.jw[j] -= n;
+      if (op === 'reroll') { const x = D.rerollAffix(it, a); send(p, { t: 'msg', text: x ? `🔁 Yeni özellik: ${D.AFFIXES[x.k].n.replace('{v}', x.v)}` : 'Dökülecek yeni özellik kalmadı', c: '#ffcc66' }); }
+      else if (R() * 100 < D.CRAFT.refCh) { const x = D.refineAffix(it, a); send(p, { t: 'msg', text: `⬆ Güçlendi: ${D.AFFIXES[x.k].n.replace('{v}', x.v)} (${it.ref}/${D.CRAFT.refMax})`, c: '#8f8' }); }
+      else { it.ref = (it.ref || 0) + 1; send(p, { t: 'msg', text: `Güçlendirme başarısız (${it.ref}/${D.CRAFT.refMax})`, c: '#f88' }); }
+      send(p, { t: 'sfx', n: 'anvil' }); afterGear(p); break;
+    }
     case 'upgrade': { // MU: mücevherle +seviye (Kutsama +1~+6 %100, Ruh +7~+9 şanslı)
       const it = m.eq ? (okSlot(m.eq) ? p.eq[m.eq] : null) : at(p.inv, m.i); if (!it || it.slot === 'pet') return;
       const r = D.upRule(it); if (!r || r.where !== 'jewel') return; if ((p.jw[r.j] || 0) < r.n) { send(p, { t: 'msg', text: D.JEWELS[r.j].n + ' gerekli', c: '#f88' }); return; }
