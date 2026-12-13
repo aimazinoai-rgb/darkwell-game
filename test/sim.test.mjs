@@ -705,3 +705,19 @@ test('v18.6 PvP: düello daveti → alan, beceri rakibe hasar verir (azaltılmı
   for (let i = 0; i < 80; i++) w.sim.tick(.05); assert.equal(a.zone.key, 'town', 'düello bitince kasabaya');
   s1({ t: 'arena' }); assert.equal(a.zone.key, 'arena');
 });
+
+test('v19 Simyacı: 39 beceri, her aktif beceri çökmeden hasar verir, karakter oluşturulur', async () => {
+  const { bench } = await import('./balance.mjs'); const { SK19 } = await import('../shared/alch19.js');
+  assert.equal(D.CLASSES.alch.tree.length, 39);
+  for (const [k, sk] of Object.entries(SK19)) { if (sk.type === 'passive' || sk.type === 'buff' || sk.type === 'blink') continue; const [dps] = bench('alch', ['al_vial', k, '', '', ''], true); assert.ok(dps > 0, k + ' hasar verdi'); }
+  const w = world(); assert.ok(last(w.join(1, { name: 'Simya', pass: '1234', cls: 'alch', race: 'dwarf' }), 'welcome'));
+});
+
+test('v19 Eşitler Meydanı: güçlü ekipmanlı ile zayıf oyuncu aynı beceriyle rakip canının aynı oranını götürür', () => {
+  const w = world(true), s = (c, o) => w.sim.message(c, JSON.stringify(o));
+  for (const [c, n] of [[1, 'Guclu'], [2, 'Zayif'], [3, 'Hedef']]) { w.join(c, { name: n, pass: '1234', cls: 'sorc', race: 'elf' }); s(c, { t: 'arena', eq: 1 }); }
+  const [a, b, t] = [...w.sim._dbg.players.values()]; for (let i = 0; i < 3; i++) w.sim.tick(.05);
+  a.stats.dmg = [5000, 5000]; b.stats.dmg = [50, 50]; a.stats.crit = b.stats.crit = 0; a.stats.excRate = b.stats.excRate = 0;
+  const hit = q => { const o = q === a ? b : a; o.x = t.x + 12; o.y = t.y + 12; q.x = t.x - 4; q.y = t.y; w.sim.tick(.05); t.hp = t.stats.maxHp; q.atkT = 0; q.lockT = 0; q.res = 999; s(q === a ? 1 : 2, { t: 'cast', s: 0, x: t.x, y: t.y }); for (let i = 0; i < 15; i++) w.sim.tick(.05); return t.stats.maxHp - t.hp; };
+  const da = hit(a), db = hit(b); assert.ok(da > 0 && db > 0, `ikisi de vurdu ${da} ${db}`); assert.ok(Math.abs(da - db) / Math.max(da, db) < .35, `eşit hasar ${da} ≈ ${db}`);
+});

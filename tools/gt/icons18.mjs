@@ -1,14 +1,14 @@
 // v18 beceri ikonları: game-icons.net (CC BY 3.0, @iconify-json/game-icons) → Diablo tarzı çerçeveli PNG
 // Kullanım: node tools/gt/icons18.mjs <iconify icons.json>
 import sharp from 'sharp'; import fs from 'fs';
-const { SK18 } = await import('../../shared/skills18.js');
+const { SK18 } = await import('../../shared/skills18.js'); const { SK19 } = await import('../../shared/alch19.js'); const ALL = { ...SK18, ...SK19 }; // v19: Simyacı ikonları
 const J = JSON.parse(fs.readFileSync(process.argv[2])), I = J.icons, names = Object.keys(I);
 const hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mixc = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255]; return A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => s * 256 + v, 0); };
-const CLSC = { b_: 0xd04020, s_: 0x4070e0, h_: 0x50b040, pl_: 0x80c030, n_: 0x3aa060, c_: 0xe0c050, m_: 0xffd070, bk_: 0xa01020, t_: 0x3090e0, d_: 0x50a030, p_: 0xa08060, k_: 0xc09040 };
+const CLSC = { b_: 0xd04020, s_: 0x4070e0, h_: 0x50b040, pl_: 0x80c030, n_: 0x3aa060, c_: 0xe0c050, m_: 0xffd070, bk_: 0xa01020, t_: 0x3090e0, d_: 0x50a030, al_: 0xa0d030, p_: 0xa08060, k_: 0xc09040 };
 const used = new Set(), miss = [];
 const pick = (gi) => { if (I[gi] && !used.has(gi)) return gi; const w = gi.split('-'); for (const n of names) if (!used.has(n) && w.every(x => n.includes(x))) return n; for (const n of names) if (!used.has(n) && n.includes(w[0])) return n; return names.find(n => !used.has(n)); };
-for (const [k, sk] of Object.entries(SK18)) {
+for (const [k, sk] of Object.entries(ALL)) {
   const n = pick(sk.gi || k); if (n !== sk.gi) miss.push(k + ':' + sk.gi + '→' + n); used.add(n);
   const g = I[n].body.replace(/fill="[^"]*"/g, '').replace(/<path d="M0 0h512v512H0z"\s*\/>/g, '');
   const pas = sk.type === 'passive', col = sk.color ?? CLSC[Object.keys(CLSC).find(p => k.startsWith(p))] ?? 0xc08040, dark = mixc(col, 0, .82), mid = mixc(col, 0, .45), hi = mixc(col, 0xffffff, .55);
@@ -27,4 +27,4 @@ for (const [k, sk] of Object.entries(SK18)) {
 <rect x="26" y="26" width="460" height="460" rx="${pas ? 230 : 36}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="6"/></svg>`;
   await sharp(Buffer.from(out)).png({ compressionLevel: 9 }).toFile(`public/assets/skillicons/${k}.png`);
 }
-console.log('ok', Object.keys(SK18).length, 'yedek:', miss.length); console.log(miss.join('\n'));
+console.log('ok', Object.keys(ALL).length, 'yedek:', miss.length); console.log(miss.join('\n'));

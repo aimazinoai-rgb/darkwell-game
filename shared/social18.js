@@ -48,4 +48,4 @@ export const clanNameOk = n => typeof n === 'string' && /^[0-9A-Za-zÇĞİÖŞÜ
 // v18.5 Kan Kalesi (MU Blood Castle): zamanlı olay — kapıyı açmak için öldür, Kale Kasabı'nı yen, Başmelek Heykeli'ne ilk dokunan kazanır
 export const BC = { run: 480, idle: 1500, first: 900, minLvl: 15, kills: p => 25 + p * 10 };
 // v18.6 PvP: oyuncu hasarı canavar ölçeğinde olduğu için azaltılır; düello tek ölümle biter, arenada yeniden doğulur ve puan sayılır
-export const PVP = { mul: .12, duelLvl: 5 };
+export const PVP = { mul: .12, duelLvl: 5, eq: .035 }; // eq: Eşitler Meydanı — temel vuruş rakip canının ~%3,5'i, güçlü beceri katı kadar

@@ -10,6 +10,7 @@ export const PB_LEGB = {
   necro: { n: 'Ruh Mührü', b: { dmgPct: 12, lifeSteal: 3 } }, crusader: { n: 'Kutsal Ant', b: { armorPct: 25, dmgPct: 10 } },
   monk: { n: 'Bin Avuç', b: { asPct: 12, dmgPct: 8 } }, bloodknight: { n: 'Kızıl Taht', b: { lifeSteal: 4, dmgPct: 10 } },
   tempest: { n: 'Göz', b: { dmgPct: 12, msPct: 8 } }, druid: { n: 'Kadim Kök', b: { hpPct: 12, dmgPct: 10 } },
+  alch: { n: 'Felsefe Taşı', b: { dmgPct: 12, cdr: 6 } },
 };
 const NORM = [{ dmgPct: .6 }, { hpPct: .8 }, { armorPct: 1 }, { dmgPct: .6 }];
 const MAGIC = [{ dmgPct: 1.5 }, { hpPct: 2 }, { crit: .5 }, { critDmg: 2.5 }, { asPct: 1 }, { eliteDmg: 3 }];

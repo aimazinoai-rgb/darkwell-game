@@ -91,6 +91,7 @@ function accName(o) { let n = o; for (let i = 0; i < 3 && n; i++, n = n.parent) 
 const CLASS_DEF = {
   barb: { model: 'Barbarian', show: ['Barbarian_Cape'], idle: '2H_Melee_Idle' },
   sorc: { model: 'Mage', show: ['Mage_Cape'] },
+  alch: { model: 'Mage', show: ['Mage_Cape'] },
   hunter: { model: 'Rogue_Hooded', show: ['Rogue_Cape'] },
   plague: { model: 'Knight', show: ['Knight_Cape'] },
 };
@@ -283,6 +284,7 @@ const CLASS_SIG = {
   necro: { cloth: 0x161c18, cape: 0x0a120c, hood: 1, eyes: 0x60ff90, sc: [.93, 1.04], orb: { n: 4, c: 0xf0ead8, k: 'bone', r: .75, y: 1.6, glow: 0x60ff90 } },
   crusader: { cloth: 0xe0d8c8, cape: 0xd0a030, halo: 0xffd870, sc: [1.08, 1.04] }, monk: { cloth: 0xe08a20, cape: 0xc06010, orb: { n: 8, c: 0xffd060, k: 'bead', r: .45, y: 1.05 } },
   bloodknight: { cloth: 0x4a0a10, cape: 0x8a0a14, eyes: 0xff2020, sc: [1.05, 1.03], orb: { n: 4, c: 0xc01010, k: 'drop', r: .7, y: 1.3 } },
+  alch: { cloth: 0x5a4a20, cape: 0x3a5a18, orb: { n: 3, c: 0xa0e040, k: 'orb', r: .7, y: 1.3, glow: 0xffc040 } },
   tempest: { cloth: 0x1a4a6a, cape: 0x2a8aa0, orb: { n: 3, c: 0x80d8ff, k: 'orb', r: .8, y: 1.2 } }, druid: { cloth: 0x4a5a2a, cape: 0x5a4020, sc: [1.04, 1], orb: { n: 6, c: 0x8ad050, k: 'leaf', r: .8, y: 1.4 } },
 };
 const ORB_GEO = { orb: () => new THREE.SphereGeometry(.12, 12, 10), bone: () => new THREE.ConeGeometry(.06, .4, 5), bead: () => new THREE.SphereGeometry(.065, 8, 6), drop: () => new THREE.SphereGeometry(.1, 10, 8), leaf: () => new THREE.PlaneGeometry(.24, .13) };
@@ -439,7 +441,7 @@ const SKILL_ANIM = {
 };
 // v18.0.6: kahraman modelinde yalnız ilk becerilerin animasyonu tanımlıydı; sonradan eklenenler 'Sword_Attack'a düşüyordu (okçu kılıç savuruyor gibiydi).
 // Sınıf + beceri türüne göre seç: okçu nişan alıp atar, büyücüler büyü atar, keşiş yumruk atar, yakın dövüşçüler kılıç savurur.
-const H_RANGED = new Set(['hunter']), H_CASTER = new Set(['sorc', 'necro', 'plague', 'tempest', 'druid']), H_FIST = new Set(['monk']);
+const H_RANGED = new Set(['hunter']), H_CASTER = new Set(['sorc', 'necro', 'plague', 'tempest', 'druid', 'alch']), H_FIST = new Set(['monk']);
 function heroSkAnim(key) {
   const sk = SKILLS[key]; if (!sk) return null; const t = sk.type, c = SKCLS[key] || '';
   if (t === 'dash' || t === 'blink' || t === 'rush') return 'Roll';

@@ -566,7 +566,7 @@ function explode(z, p, x, y, r, mul, c) { fx(z, { k: 'boom', x, y, r, c }); for 
 
 function damageMon(z, m, d, crit, p, o = {}) {
   if (!m.alive) return;
-  if (m.pvp) { if (p && p.stats && p !== m.pvp && !m.pvp.dead && !(m.pvp.party && m.pvp.party === p.party)) hurtPlayer(z, m.pvp, d * D.PVP.mul, p.lvl, p); return; } // v18.6 gölge hedef: hasar oyuncuya (parti dostu vurmaz)
+  if (m.pvp) { if (p && p.stats && p !== m.pvp && !m.pvp.dead && !(m.pvp.party && m.pvp.party === p.party)) { if (z.def.equal) { const base = Math.max(1, (p.stats.dmg[0] + p.stats.dmg[1]) / 2 * (1 + (p.stats.dmgPct || 0) / 100)), T = m.pvp; T.hp -= Math.min(T.stats.maxHp * .3, T.stats.maxHp * d / base * D.PVP.eq); fx(z, { k: 'dmg', x: T.x, y: T.y, v: Math.round(d / base * D.PVP.eq * 100) + '%', p: T.id }); if (T.hp <= 0) pvpDown(z, T, p); } else hurtPlayer(z, m.pvp, d * D.PVP.mul, p.lvl, p); } return; } // v19 Eşitler Meydanı: hasar ekipmandan bağımsız (beceri gücü × rakibin canı) // v18.6 gölge hedef: hasar oyuncuya (parti dostu vurmaz)
   if (p && p.cls) { d *= D.CLS_DMG[p.cls] || 1; if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
   if (m.shieldT > 0) { fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p && p.id, im: 1 }); return; }
   if (m.def.boss && p) { if (dist(p, m) > 6) m.rngD = (m.rngD || 0) + d; else m.melD = (m.melD || 0) + d;
@@ -917,7 +917,7 @@ function zoneTick(z, dt) {
     let dead = pr.life <= 0 || (!pr.ret && projBlocked(z, pr.x, pr.y));
     if (!dead && pr.from === 'p') {
       for (const m of z.mons.values()) {
-        if (!m.alive || pr.hit.has(m.id)) continue;
+        if (!m.alive || pr.hit.has(m.id) || m.pvp && (m.pvp === pr.owner || pr.owner && pr.owner.owner === m.pvp)) continue; // v19: kendi gölge hedefine çarpmaz
         if (segDist(m.x, m.y, ox, oy, pr.x, pr.y) < pr.size + m.size * .45) {
           pr.hit.add(m.id); pr.owner.combatT = 3;
           if (pr.sk.radius) { dead = true; break; }
@@ -1508,7 +1508,7 @@ function onMessage(p, m) {
     case 'duel_ok': { const q = players.get(p.duelInv); p.duelInv = null; if (!q || !q.zone || !q.zone.def.safe || !z || !z.def.safe) return; const key = `pvp:0:0:${EID++}`;
       enterZone(q, key); enterZone(p, key); const dz = zones.get(key); dz.duel = { a: q.id, b: p.id }; q.x = dz.spawn.x - 5; q.y = dz.spawn.y; p.x = dz.spawn.x + 5; p.y = dz.spawn.y; for (const x of [p, q]) { x.hp = x.stats.maxHp; x.res = x.stats.maxRes; }
       msgZone(dz, `⚔ Düello başladı: ${q.name} — ${p.name}! İlk düşen kaybeder.`, '#ff6040'); env.log(`DÜELLO ${q.name} — ${p.name}`); return; }
-    case 'arena': if (!z || !z.def.safe) return send(p, { t: 'msg', text: 'Arenaya kasabadan girilir', c: '#f88' }); enterZone(p, 'arena'); send(p, { t: 'msg', text: '⚔ Kan Arenası: herkes herkese karşı (parti dostları hariç). Çıkmak için kasabaya dön (T).', c: '#ff6040', big: 1 }); return;
+    case 'arena': if (!z || !z.def.safe) return send(p, { t: 'msg', text: 'Arenaya kasabadan girilir', c: '#f88' }); if (m.eq) { enterZone(p, 'equal'); send(p, { t: 'msg', text: '⚖ Eşitler Meydanı: ekipman sayılmaz, yalnız beceri ve ustalık. Çıkmak için T.', c: '#a0d0ff', big: 1 }); return; } enterZone(p, 'arena'); send(p, { t: 'msg', text: '⚔ Kan Arenası: herkes herkese karşı (parti dostları hariç). Çıkmak için kasabaya dön (T).', c: '#ff6040', big: 1 }); return;
     case 'cl_create': { const n = String(m.name || '').trim(), k = n.toLowerCase(); if (p.clan) return send(p, { t: 'msg', text: 'Zaten bir klandasın', c: '#f88' });
       if (!D.clanNameOk(n)) return send(p, { t: 'msg', text: 'Klan adı 3-16 harf/rakam olmalı', c: '#f88' }); if (CL.clans[k]) return send(p, { t: 'msg', text: 'Bu klan adı alınmış', c: '#f88' });
       if (p.lvl < D.CLAN.minLvl && !p.resets) return send(p, { t: 'msg', text: `Klan kurmak için en az ${D.CLAN.minLvl}. seviye gerekli`, c: '#f88' }); if (p.gold < D.CLAN.cost) return send(p, { t: 'msg', text: `Klan kurmak ${D.CLAN.cost.toLocaleString('tr-TR')} altın`, c: '#f88' });

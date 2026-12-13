@@ -1,4 +1,5 @@
 import { SK18, TREE18 } from './skills18.js';
+import { SK19, ALCH_CLASS } from './alch19.js';
 import { paragonBonus } from './endgame18.js';
 export * from './endgame18.js';
 export * from './social18.js';
@@ -37,13 +38,14 @@ export const ULT = {
   bloodknight: { n: 'Kan Bayramı', d: 'Kan Kesiği her vuruşta canının %3\'ünü yeniler, +%50 hasar.', fx: { dmg: 1.5, arc: 1.4 }, heal: .03 },
   tempest: { n: 'Dalga Kıran', d: 'Dalga Kesiği çevreni saran su dalgasına dönüşür.', set: { type: 'nova', radius: 4.4, color: 0x60c0ff }, fx: { dmg: 1.8 } },
   druid:  { n: 'Diken Sağanağı', d: 'Diken Kırbacı 5 zehirli diken atar.', fx: { count: 4, dmg: .65 }, set: { spread: .8 } },
+  alch:   { n: 'Kızıl İksir Seli', d: 'Asit Şişesi her atışta 5 şişe fırlatır.', fx: { count: 4, dmg: .65 }, set: { spread: .8 } },
   plague: { n: 'Korku Tırpanı', d: 'Çürük Kılıç yerine çevreni biçen dev tırpan: itip zehirler.', set: { type: 'nova', radius: 4.6, color: 0x9aff40 }, fx: { dmg: 1.9 } },
 };
 export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '18.7.0';
+export const VERSION = '19.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -385,6 +387,7 @@ export const ZONES = {
   ds:    { name: 'Şeytan Meydanı', type: 'dungeon', arena: 1, w: 34, h: 34, pool: ['demon', 'imp', 'bluedemon', 'orcskull', 'cultist', 'hound', 'ninja'], boss: 'warlord', minLvl: 8, req: 8, music: 'hell', theme: 2, hidden: 1 },
   bc:    { name: 'Kan Kalesi', type: 'dungeon', arena: 1, w: 36, h: 36, pool: ['skeleton', 'skelarcher', 'ghoul', 'orcskull', 'cultist', 'bluedemon'], boss: 'butcher', minLvl: 15, req: 15, music: 'hell', theme: 1, hidden: 1 },
   pvp:   { name: 'Düello Alanı', type: 'dungeon', arena: 1, pvp: 1, w: 22, h: 22, pool: [], minLvl: 1, music: 'hell', theme: 1, hidden: 1 },
+  equal: { name: 'Eşitler Meydanı', type: 'dungeon', arena: 1, pvp: 1, equal: 1, w: 26, h: 26, pool: [], minLvl: 1, music: 'hell', theme: 3, hidden: 1 },
   arena: { name: 'Kan Arenası', type: 'dungeon', arena: 1, pvp: 1, w: 30, h: 30, pool: [], minLvl: 1, music: 'hell', theme: 2, hidden: 1 },
   town:  { name: 'Son Kervan', type: 'town', w: 26, h: 26, safe: true, music: 'town' },
   wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal'], minLvl: 1, music: 'wild' },
@@ -494,11 +497,12 @@ function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) {
 // v14 element etiketleri + kombolar (Diablo Immortal: Scorch + Arcane Wind = Firestorm). Bir element canavarda iz bırakır (4 sn),
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
 Object.assign(SKILLS, SK18); for (const c in TREE18) if (CLASSES[c]) CLASSES[c].tree.push(...TREE18[c]); // v18: ağaçlar 2 kat
+Object.assign(SKILLS, SK19); CLASSES.alch = ALCH_CLASS; // v19: 11. sınıf Simyacı (MU Online S20 esinli)
 // v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
-export const CLS_DMG = { hunter: .8, necro: 1.2 };
+export const CLS_DMG = { hunter: .8, necro: 1.2, alch: .7 };
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
 // sınıf kaynak kuralı (sınıf seçim kartında gösterilir)
-export const RES_TIP = { barb: 'vurdukça ve darbe aldıkça dolar, savaş dışında söner', sorc: 'sürekli dolar', hunter: 'dururken 2 kat hızlı dolar, koşarken yavaşlar; uzaktan vuruş %15 güçlü, dipten %20 zayıf', plague: 'sürekli dolar', necro: 'cesetler patladıkça dolar', crusader: 'darbe aldıkça dolar', monk: 'kritik vuruşlar chi verir', bloodknight: 'her öldürme kan verir', tempest: 'koşarken 2 kat hızlı dolar', druid: 'her canlı çağrı doğa üretir' };
+export const RES_TIP = { alch: 'sürekli dolar; temel şişeler öz üretir', barb: 'vurdukça ve darbe aldıkça dolar, savaş dışında söner', sorc: 'sürekli dolar', hunter: 'dururken 2 kat hızlı dolar, koşarken yavaşlar; uzaktan vuruş %15 güçlü, dipten %20 zayıf', plague: 'sürekli dolar', necro: 'cesetler patladıkça dolar', crusader: 'darbe aldıkça dolar', monk: 'kritik vuruşlar chi verir', bloodknight: 'her öldürme kan verir', tempest: 'koşarken 2 kat hızlı dolar', druid: 'her canlı çağrı doğa üretir' };
 export const SKCLS = {};
 for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { SKCLS[k] ||= c; const s = SKILLS[k]; if (!s || s.el || s.type === 'passive') continue; const n = s.name.toLowerCase();
   if (c === 'necro') { s.el = s.poison ? 'poison' : s.slow ? 'cold' : 'death'; continue; } // v17.4: Nekromant ruhu/kemiği ölüm elementi (Ruh Ateşi ateş sayılıyordu)
@@ -519,7 +523,7 @@ export const COMBOS = {
   'blood+poison': { n: 'Kara Veba', mul: 1.4, r: 3.5, c: 0x6a2a10, cloud: 1 }, 'fire+phys': { n: 'Kor Darbesi', mul: 1.3, r: 3, c: 0xff9040 }, 'phys+poison': { n: 'Yarık', mul: 1.2, r: 2.8, c: 0x88aa44 },
 };
 // v14.1 element rünleri (Diablo 3 rünleri gibi): her becerinin 3. ve 4. güçlendirmesi elementini değiştirir → kombo hazırlar/patlatır
-export const CLS_EL = { barb: ['fire', 'blood', 'lightning'], sorc: ['lightning', 'cold', 'fire'], hunter: ['fire', 'cold', 'poison'], plague: ['poison', 'fire', 'death'], necro: ['death', 'cold', 'poison'],
+export const CLS_EL = { alch: ['poison', 'fire', 'lightning'], barb: ['fire', 'blood', 'lightning'], sorc: ['lightning', 'cold', 'fire'], hunter: ['fire', 'cold', 'poison'], plague: ['poison', 'fire', 'death'], necro: ['death', 'cold', 'poison'],
   crusader: ['fire', 'lightning', 'blood'], monk: ['lightning', 'cold', 'fire'], bloodknight: ['blood', 'death', 'fire'], tempest: ['lightning', 'cold', 'phys'], druid: ['poison', 'fire', 'cold'] };
 export const EL_COL = { fire: 0xff6a20, cold: 0x9ad8ff, poison: 0x8adf3a, lightning: 0xc0e0ff, blood: 0xc01020, death: 0x6aff9a, phys: 0xe8e0d0 };
 export const comboOf = (a, b) => a && b && a !== b ? COMBOS[[a, b].sort().join('+')] : null;
