@@ -22,7 +22,7 @@ import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 // Grim Dawn tarzı renk: hafif soluk, sıcak orta tonlar, soğuk-yeşilimsi gölgeler, film eğrisi, ince gren, belirgin vinyet
 const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .6 }, t: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig; uniform float t; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,.88); vec3 sh=vec3(.86,.95,.98), hi=vec3(1.07,1.0,.88); col*=mix(sh,hi,smoothstep(.05,.6,l)); col=col*col*(3.-2.*col)*.35+col*.65; float d=distance(vUv,vec2(.5)); col*=1.-smoothstep(.36,.85,d)*vig; float g=fract(sin(dot(vUv*1000.+t,vec2(12.9898,78.233)))*43758.5453)-.5; col+=g*.022; gl_FragColor=vec4(clamp(col,0.,1.),c.a); }' };
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig; uniform float t; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,.88); vec3 sh=vec3(.82,.93,1.03), hi=vec3(1.1,1.0,.84); col*=mix(sh,hi,smoothstep(.05,.6,l)); col=col*col*(3.-2.*col)*.35+col*.65; float d=distance(vUv,vec2(.5)); col*=1.-smoothstep(.36,.85,d)*vig; float g=fract(sin(dot(vUv*1000.+t,vec2(12.9898,78.233)))*43758.5453)-.5; col+=g*.022; gl_FragColor=vec4(clamp(col,0.,1.),c.a); }' };
 
 const $ = s => document.querySelector(s);
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;

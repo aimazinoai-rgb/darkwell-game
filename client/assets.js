@@ -485,7 +485,8 @@ function bowPose(u, k) { const w = k < .75 ? Math.min(1, k / .25) : Math.max(0, 
 
 // ---------- objeler ----------
 /** Objeyi istenen yüksekliğe ölçekleme katsayısı */
-export const propFit = (name, h) => { const b = A.propBox[name]; return b ? h / Math.max(.05, b.max.y - b.min.y) : 1; };
+// v18.7: yalnız yüksekliğe göre ölçek yassı modelleri (yatık kök, kütük, gövde) yatayda 10-50 m'ye şişirip dokuyu geriyordu → genişlik sınırı
+export const propFit = (name, h) => { const b = A.propBox[name]; if (!b) return 1; let sc = h / Math.max(.05, b.max.y - b.min.y); const wd = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), lim = h * 2.2 + 1.5; if (wd * sc > lim) sc = lim / Math.max(.05, wd); return sc; };
 export function propClone(name, scale = 1) { const p = A.props[name]; if (!p) return null; const c = p.clone(true); c.scale.setScalar(scale); return c; }
 /** Aynı objeyi çok sayıda yerleştirmek için InstancedMesh grubu. mats: Matrix4[] */
 const SHADOW_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });

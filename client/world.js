@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { npcModel, animate } from './models.js';
 import { TILE } from '../shared/data.js';
+import { buildAtmo, updateAtmo } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05'],
@@ -34,7 +35,7 @@ function splat(mat, t2) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
     const nz = 'float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}';
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; float sF; ' + nz)
-      .replace('#include <map_fragment>', 'sF = smoothstep(.42, .62, vn(vSW * .045) * .7 + vn(vSW * .19) * .3);\n#ifdef USE_MAP\n vec4 sampledDiffuseColor = mix(texture2D(map, vMapUv), texture2D(map2, vMapUv), sF); diffuseColor *= sampledDiffuseColor;\n#endif')
+      .replace('#include <map_fragment>', 'sF = smoothstep(.42, .62, vn(vSW * .045) * .7 + vn(vSW * .19) * .3);\n#ifdef USE_MAP\n vec2 uB = mat2(.8, -.6, .6, .8) * vMapUv * .43 + .17; float bN = vn(vSW * .07); vec4 sampledDiffuseColor = mix(mix(texture2D(map, vMapUv), texture2D(map, uB), bN * .55), mix(texture2D(map2, vMapUv), texture2D(map2, uB), bN * .55), sF); sampledDiffuseColor.rgb *= .86 + .28 * vn(vSW * .021); diffuseColor *= sampledDiffuseColor;\n#endif')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = mix(texture2D( normalMap, vNormalMapUv ).xyz, texture2D( nmap2, vNormalMapUv ).xyz, sF) * 2.0 - 1.0;')); };
   mat.customProgramCacheKey = () => 'splat'; mat.needsUpdate = true;
 }
@@ -236,6 +237,7 @@ export class World {
           float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
           void main(){ vec2 p = vW.xz * .08; float a = n(p + vec2(uT * .03, uT * .01)) * .6 + n(p * 2.3 - vec2(uT * .02, uT * .04)) * .4; a = clamp(smoothstep(.35, .85, a) * uA, 0., 1.); gl_FragColor = vec4(uC, a); }` });
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), fm); fp.position.set(W * TILE / 2, .45, H * TILE / 2); fp.renderOrder = 2; root.add(fp); this.fogLayer = fp; }
+    this._W = W; this._H = H; try { buildAtmo(this, z, tiles, W, H, root, q, renderer, WALK); } catch (e) { console.warn('atmo', e); }
     this.ashOn = !!th.ash || z.type === 'wilds'; this.ztype = z.type; this.fogBase = th.fogD; this.sunBase = this.sun.intensity; this.hemiBase = this.hemi.intensity; this.rain = 0; this.rainT = 60 + Math.random() * 120; this.raining = false;
     // mini harita
     const mc = this.mini = document.createElement('canvas'); mc.width = W * 3; mc.height = H * 3; const mg = mc.getContext('2d');
@@ -399,7 +401,7 @@ export class World {
   update(dt, px, pz, fx) {
     this.t += dt; const t = this.t;
     CUT.value.set(px, 0, pz);
-    this.sun.position.set(px - 18, 40, pz + 22); this.sun.target.position.set(px, 0, pz);
+    { const st = 52 / (this.sun.shadow.mapSize.x || 2048) * 2, sx = Math.round(px / st) * st, sz = Math.round(pz / st) * st; this.sun.position.set(sx - 18, 40, sz + 22); this.sun.target.position.set(sx, 0, sz); } // v18.7: gölge kamerası doku pikseline hizalı → hareket ederken gölge kenarı titremez
     this.torch.position.set(px, 3.2, pz); this.torch.intensity = 30 + Math.sin(t * 9) * 2 + Math.sin(t * 23) * 1.5;
     if (this.lava || this.fogLayer) LAVA_T.value = t;
     // en yakın ateşlere ışık ata
@@ -416,12 +418,14 @@ export class World {
     }
     if (this.ashOn && Math.random() < .9) fx.emit(px + (Math.random() - .5) * 40, 10, pz + (Math.random() - .5) * 30, { n: 1, c: Math.random() < .25 ? 0xff5511 : 0x777068, vy: -1.2, vx: .6, sp: .3, up: 0, life: 7, s: .12, drag: 0, shrink: 0, a: .8 });
     // hava durumu: ovalarda ara sıra fırtına (yağmur + şimşek), zindanlarda toz zerreleri ve yer sisi
+    if (this.ztype !== 'wilds') updateAtmo(this, dt, px, pz, fx, this._W, this._H);
     if (this.ztype === 'wilds') { this.rainT -= dt; if (this.rainT <= 0) { this.raining = !this.raining; this.rainT = this.raining ? 70 + Math.random() * 70 : 150 + Math.random() * 150; this.onWeather && this.onWeather(this.raining); }
       this.rain += ((this.raining ? 1 : 0) - this.rain) * Math.min(1, dt * .25);
       if (this.rain > .02) { const n = Math.round(this.rain * 7); for (let i = 0; i < n; i++) fx.emit(px + (Math.random() - .5) * 34, 12, pz + (Math.random() - .5) * 26, { n: 1, f: 3, c: 0xa8b8c8, vy: -26, vx: -3, sp: 0, up: 0, life: .5, s: .07, drag: 0, shrink: 0, a: .55 });
         if (Math.random() < this.rain * .3) fx.emit(px + (Math.random() - .5) * 24, .05, pz + (Math.random() - .5) * 18, { n: 2, f: 3, c: 0xc0d0e0, sp: 1.2, up: 1.2, life: .2, s: .05, grav: -10 });
         this.flash = Math.max(0, (this.flash || 0) - dt * 3); if (Math.random() < dt * .09 * this.rain) { this.flash = 1; this.onThunder && this.onThunder(); } }
       if (this.scene.fog) this.scene.fog.density = this.fogBase * (1 + this.rain * .7);
+      updateAtmo(this, dt, px, pz, fx, this._W, this._H);
       this.sun.intensity = this.sunBase * (1 - this.rain * .45) + (this.flash || 0) * this.sunBase * 2.5; this.hemi.intensity = this.hemiBase * (1 - this.rain * .3) + (this.flash || 0) * 1.5; }
     else if (this.ztype === 'dungeon' && Math.random() < dt * 6) { fx.emit(px + (Math.random() - .5) * 18, .5 + Math.random() * 2.5, pz + (Math.random() - .5) * 14, { n: 1, c: 0xd8c8a8, sp: .08, up: .1, vy: .02, life: 6, s: .05, drag: 0, a: .35 });
       if (Math.random() < .25) fx.emit(px + (Math.random() - .5) * 26, .25, pz + (Math.random() - .5) * 20, { n: 1, f: 2, blend: 'alpha', c: 0x9a948c, sp: .15, up: 0, life: 9, s: 2.2, grow: .6, drag: 0, a: .09 }); }
