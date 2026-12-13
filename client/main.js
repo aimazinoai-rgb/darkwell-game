@@ -147,6 +147,7 @@ class Game {
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
       case 'story': this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
       case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); if (m.big) this.sound.play('levelup'); break;
+      case 'duelinv': if (confirm(`${m.from} seni düelloya çağırıyor. Kabul ediyor musun?`)) this.send({ t: 'duel_ok' }); break;
       case 'clinv': if (confirm(`${m.from} seni «${m.clan}» klanına davet ediyor. Katılmak ister misin?`)) this.send({ t: 'cl_accept' }); break;
       case 'chat': this.log('SOHBET', `[${{ p: 'parti', w: 'fısıltı', c: 'klan' }[m.ch] || 'genel'}] ${m.from}: ${m.text}`); this.ui.chat(m.from, m.text, m.ch); this.sound.play('ui'); break;
       case 'party': this.party = m.list; this.ui.partyHud(m.list, this.myId); if (this.ui.panel === 'party') this.ui.render(); break;
@@ -539,7 +540,8 @@ class Game {
   }
   autoTarget(range = 16) {
     let best = null, bd = range;
-    for (const e of this.ents.values()) { if (e.k !== 'm' || e.dying) continue; const d = Math.hypot(e.x - this.pos.x, e.y - this.pos.y); const ang = Math.abs(((Math.atan2(e.y - this.pos.y, e.x - this.pos.x) - this.face + 9.42) % 6.283) - 3.14); const score = d + ang * 2.5; if (score < bd + 3 && d < range) { bd = score - 3; best = e; } }
+    const pvp = this.zone && D.ZONES[this.zone.zid]?.pvp, pt = new Set((this.party || []).map(q => q.id)); // v18.6 PvP alanında rakip oyuncular da hedeflenir
+    for (const e of this.ents.values()) { if (e.dying || !(e.k === 'm' || pvp && e.k === 'p' && e.id !== this.myId && !pt.has(e.id))) continue; const d = Math.hypot(e.x - this.pos.x, e.y - this.pos.y); const ang = Math.abs(((Math.atan2(e.y - this.pos.y, e.x - this.pos.x) - this.face + 9.42) % 6.283) - 3.14); const score = d + ang * 2.5; if (score < bd + 3 && d < range) { bd = score - 3; best = e; } }
     return best;
   }
   aimPoint(slot) {

@@ -37,7 +37,7 @@ export const loginReward = (s, lvl) => ({ gold: Math.round(150 * s * (1 + lvl / 
 // sıralama kategorileri (kayıt alanından okunur; güç D.computeStats ile hesaplanır)
 export const RANK_CATS = [
   { k: 'lvl', n: 'Seviye' }, { k: 'power', n: 'Güç' }, { k: 'riftMax', n: 'En derin yarık' },
-  { k: 'kills', n: 'Öldürme' }, { k: 'bossKills', n: 'Boss' }, { k: 'playSec', n: 'Oyun süresi' },
+  { k: 'kills', n: 'Öldürme' }, { k: 'bossKills', n: 'Boss' }, { k: 'playSec', n: 'Oyun süresi' }, { k: 'pvpW', n: 'PvP galibiyet' },
 ];
 
 // v18.5 klan (DI/MU): en çok 20 üye, kurma bedeli, klan seviyesi üyelere XP bonusu verir
@@ -47,3 +47,5 @@ export const clanLevel = xp => { let l = 1; while (l < CLAN_LV.length && xp >= C
 export const clanNameOk = n => typeof n === 'string' && /^[0-9A-Za-zÇĞİÖŞÜçğıöşü ]{3,16}$/.test(n.trim());
 // v18.5 Kan Kalesi (MU Blood Castle): zamanlı olay — kapıyı açmak için öldür, Kale Kasabı'nı yen, Başmelek Heykeli'ne ilk dokunan kazanır
 export const BC = { run: 480, idle: 1500, first: 900, minLvl: 15, kills: p => 25 + p * 10 };
+// v18.6 PvP: oyuncu hasarı canavar ölçeğinde olduğu için azaltılır; düello tek ölümle biter, arenada yeniden doğulur ve puan sayılır
+export const PVP = { mul: .12, duelLvl: 5 };

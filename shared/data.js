@@ -43,7 +43,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '18.5.0';
+export const VERSION = '18.6.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -384,6 +384,8 @@ export const ZONES = {
   raid:  { name: 'Kanlı Kuyu', type: 'dungeon', arena: 1, raid: 1, w: 32, h: 32, pool: ['demon', 'imp', 'dragonling', 'dino'], boss: 'raidboss', minLvl: 20, req: 20, music: 'hell', theme: 2, hidden: 1 },
   ds:    { name: 'Şeytan Meydanı', type: 'dungeon', arena: 1, w: 34, h: 34, pool: ['demon', 'imp', 'bluedemon', 'orcskull', 'cultist', 'hound', 'ninja'], boss: 'warlord', minLvl: 8, req: 8, music: 'hell', theme: 2, hidden: 1 },
   bc:    { name: 'Kan Kalesi', type: 'dungeon', arena: 1, w: 36, h: 36, pool: ['skeleton', 'skelarcher', 'ghoul', 'orcskull', 'cultist', 'bluedemon'], boss: 'butcher', minLvl: 15, req: 15, music: 'hell', theme: 1, hidden: 1 },
+  pvp:   { name: 'Düello Alanı', type: 'dungeon', arena: 1, pvp: 1, w: 22, h: 22, pool: [], minLvl: 1, music: 'hell', theme: 1, hidden: 1 },
+  arena: { name: 'Kan Arenası', type: 'dungeon', arena: 1, pvp: 1, w: 30, h: 30, pool: [], minLvl: 1, music: 'hell', theme: 2, hidden: 1 },
   town:  { name: 'Son Kervan', type: 'town', w: 26, h: 26, safe: true, music: 'town' },
   wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal'], minLvl: 1, music: 'wild' },
   d1:    { name: 'Çürük Mahzen', type: 'dungeon', w: 50, h: 50, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'ghost'], boss: 'butcher', minLvl: 3, req: 1, music: 'dungeon', theme: 0 },

@@ -352,8 +352,8 @@ export class UI {
       h += '<div class="acts"><button data-pa="pleave">Partiden ayrıl</button><button data-pa="pchat">Parti sohbeti</button></div>';
     }
     const others = list.filter(p => !p.me && !pt.some(q => q.name === p.name));
-    h += '<h3>Çevrimiçi oyuncular</h3>' + (others.length ? others.map(p => `<div class="zl"><div><b>${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}${p.party ? ' • partide' : ''}</small></div><div>${!p.party && (!pt.length || lead) ? `<button data-pa="pinv" data-n="${esc(p.name)}">Davet et</button>` : ''}<button data-pa="tr_req" data-n="${esc(p.name)}">🤝 Takas</button><button data-pa="whisper" data-n="${esc(p.name)}">Fısılda</button></div></div>`).join('') : '<p style="color:#998">Başka oyuncu yok.</p>');
-    return h + '<div class="acts"><button data-pa="refresh">Yenile</button></div>' + this.htmlClan();
+    h += '<h3>Çevrimiçi oyuncular</h3>' + (others.length ? others.map(p => `<div class="zl"><div><b>${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}${p.party ? ' • partide' : ''}</small></div><div>${!p.party && (!pt.length || lead) ? `<button data-pa="pinv" data-n="${esc(p.name)}">Davet et</button>` : ''}<button data-pa="duel" data-n="${esc(p.name)}">⚔ Düello</button><button data-pa="tr_req" data-n="${esc(p.name)}">🤝 Takas</button><button data-pa="whisper" data-n="${esc(p.name)}">Fısılda</button></div></div>`).join('') : '<p style="color:#998">Başka oyuncu yok.</p>');
+    return h + '<div class="acts"><button data-pa="refresh">Yenile</button><button data-pa="arena">⚔ Kan Arenası (herkes herkese)</button></div>' + this.htmlClan();
   }
   selItem() { const s = this.sel; if (!s) return null; const t = s[0], k = s.slice(1); return t === 'i' ? this.inv.inv[k] : t === 'e' ? this.inv.eq[k] : t === 'v' ? this.inv.vendor?.[k] : t === 'k' ? this.inv.stash?.[k] : null; }
   bind(B) {
@@ -418,6 +418,8 @@ export class UI {
       const a = el.dataset.pa, n = el.dataset.n;
       if (a === 'refresh') return g.send({ t: 'plist' });
       if (a === 'pchat') { this.close(); return g.openChat('p'); }
+      if (a === 'duel') return g.send({ t: 'duel', to: n });
+      if (a === 'arena') { this.close(); return g.send({ t: 'arena' }); }
       if (a === 'whisper') { this.close(); g.openChat('w'); $('#chatto').value = n; return; }
       g.send({ t: a, name: n }); if (a === 'ptp') this.close(); setTimeout(() => g.send({ t: 'plist' }), 300);
     });

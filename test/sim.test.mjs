@@ -692,3 +692,16 @@ test('v18.5: klan kur/davet/katıl/ayrıl, klan XP bonusu, kayıt; Kan Kalesi ak
   while (z.props.every(p => p.k !== 'bcstatue') && guard++ < 400) { for (const m of [...z.mons.values()]) if (m.alive) killMon(z, m, a); w.sim.tick(.1); for (let i = 0; i < 45; i++) w.sim.tick(.1); }
   const st = z.props.find(p => p.k === 'bcstatue'); assert.ok(st, 'heykel çıktı'); const c0 = a.jw.chaos; a.x = st.x; a.y = st.y; s1({ t: 'use', i: st.i }); assert.equal(a.jw.chaos, c0 + 2, 'kazanan ödülü');
 });
+
+test('v18.6 PvP: düello daveti → alan, beceri rakibe hasar verir (azaltılmış), ilk düşen kaybeder, altın kaybı yok; arena', () => {
+  const w = world(true), s1 = o => w.sim.message(1, JSON.stringify(o)), s2 = o => w.sim.message(2, JSON.stringify(o));
+  w.join(1, { name: 'Dovus', pass: '1234', cls: 'sorc', race: 'elf' }); w.join(2, { name: 'Rakip', pass: '1234', cls: 'barb', race: 'orc' });
+  const { players } = w.sim._dbg, [a, b] = [...players.values()]; a.lvl = b.lvl = 20; a.res = 999;
+  s1({ t: 'duel', to: 'Rakip' }); assert.ok(last(w.out.get(2), 'duelinv')); s2({ t: 'duel_ok' });
+  assert.ok(a.zone.def.pvp && a.zone === b.zone, 'ikisi düello alanında'); for (let i = 0; i < 3; i++) w.sim.tick(.05);
+  a.x = b.x - 4; a.y = b.y; const h0 = b.hp, g0 = b.gold; s1({ t: 'cast', s: 0, x: b.x, y: b.y }); for (let i = 0; i < 15; i++) w.sim.tick(.05);
+  assert.ok(b.hp < h0, 'rakip hasar aldı'); assert.ok(h0 - b.hp < b.stats.maxHp * .9, 'hasar azaltılmış');
+  w.sim._dbg.hurtPlayer(b.zone, b, 1e9, a.lvl, a); assert.ok(!b.dead && b.gold === g0, 'ölmedi, altın gitmedi'); assert.equal(a.pvpW, 1); assert.equal(b.pvpL, 1);
+  for (let i = 0; i < 80; i++) w.sim.tick(.05); assert.equal(a.zone.key, 'town', 'düello bitince kasabaya');
+  s1({ t: 'arena' }); assert.equal(a.zone.key, 'arena');
+});

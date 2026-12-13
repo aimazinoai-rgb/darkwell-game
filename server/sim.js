@@ -471,8 +471,9 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) {
   if (src && src.aff && src.aff.includes('vampire')) src.hp = Math.min(src.mhp, src.hp + d * .3);
   if (p.hp <= 0) killPlayer(z, p, src);
 }
-function killPlayer(z, p) {
+function killPlayer(z, p, src) {
   if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
+  if (z.def.pvp) { pvpDown(z, p, src && src.stats ? src : null); return; } // v18.6 PvP'de ölüm altın/XP kaybettirmez
   p.hp = 0; p.dead = true; p.deathT = 5; p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
   env.log(`ÖLÜM ${p.name} (${z.def.name})`); const killer = arguments[2]; if (killer && killer.alive) { if (killer.def.boss) bossLine(z, killer, 'kill'); else bark(z, killer, 'kill', .8); } fx(z, { k: 'pdie', id: p.id }); msgZone(z, `${p.name} düştü!` + (lost ? ` (-${lost} altın)` : ''), '#ff5050'); sendInv(p);
 }
@@ -565,6 +566,7 @@ function explode(z, p, x, y, r, mul, c) { fx(z, { k: 'boom', x, y, r, c }); for 
 
 function damageMon(z, m, d, crit, p, o = {}) {
   if (!m.alive) return;
+  if (m.pvp) { if (p && p.stats && p !== m.pvp && !m.pvp.dead && !(m.pvp.party && m.pvp.party === p.party)) hurtPlayer(z, m.pvp, d * D.PVP.mul, p.lvl, p); return; } // v18.6 gölge hedef: hasar oyuncuya (parti dostu vurmaz)
   if (p && p.cls) { d *= D.CLS_DMG[p.cls] || 1; if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
   if (m.shieldT > 0) { fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p && p.id, im: 1 }); return; }
   if (m.def.boss && p) { if (dist(p, m) > 6) m.rngD = (m.rngD || 0) + d; else m.melD = (m.melD || 0) + d;
@@ -585,6 +587,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 }
 
 function killMon(z, m, killer) {
+  if (m.pvp) return;
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
@@ -1149,6 +1152,18 @@ function bcEnd(win) { const z = BCS.z; BCS.state = 'idle'; BCS.t = D.BC.idle; BC
   for (const q of z.players) { const sc = BCS.score.get(q.id) || 0; if (!sc && q !== win) continue; q.jw.bless += 2; if (BCS.phase >= 0 && win) q.jw.soul += 1; giveXp(q, Math.round(D.xpFor(q.lvl) * (win ? .35 : .15)));
     if (q === win) { q.jw.chaos += 2; q.jw.life = (q.jw.life || 0) + 1; q.jw.creation = (q.jw.creation || 0) + 1; send(q, { t: 'msg', text: '👼 Başmelek Silahı senin! +2 Kaos, +1 Yaşam, +1 Yaratılış', c: '#ffd040', big: 1 }); } sendInv(q); }
   for (const m of [...z.mons.values()]) { m.alive = false; z.mons.delete(m.id); } for (const q of [...z.players]) later(6, () => { if (q.zone === z) enterZone(q, 'town'); }); }
+// ---------- v18.6 PvP: düello + Kan Arenası (gölge hedef: becerilerin hepsi canavar tarar; oyuncunun yerinde görünmez bir hedef durur) ----------
+function pvpTick(z) {
+  for (const p of z.players) { let m = p._pvpM; if (!m || !z.mons.has(m.id)) { m = spawnMon(z, 'zombie', p.x, p.y, p.lvl); if (!m) continue; Object.assign(m, { pvp: p, noRespawn: 1, mhp: 1e12, hp: 1e12, stunT: 1e9, dmg: 0, aggro: 0, size: .9 }); p._pvpM = m; }
+    m.x = p.x; m.y = p.y; m.hp = m.mhp; m.alive = !p.dead; }
+  for (const m of [...z.mons.values()]) if (m.pvp && m.pvp.zone !== z) { z.mons.delete(m.id); if (m.pvp._pvpM === m) m.pvp._pvpM = null; }
+}
+function pvpDown(z, p, k) {
+  p.hp = p.stats.maxHp; p.res = p.stats.maxRes; p.invuln = 2; p.pvpL = (p.pvpL || 0) + 1; if (k) k.pvpW = (k.pvpW || 0) + 1;
+  if (z.duel) { msgAll(`⚔ Düello bitti: ${k ? k.name : '?'} kazandı, ${p.name} yenildi.`, '#ffd040'); env.log(`DÜELLO SONUÇ ${k ? k.name : '?'} > ${p.name}`); const all = [...z.players]; z.duel = null; for (const q of all) later(3, () => { if (q.zone === z) enterZone(q, 'town'); }); return; }
+  const a = R() * 6.28; for (let i = 0; i < 20; i++) { const x = z.spawn.x + Math.cos(a + i) * (4 + R() * 10), y = z.spawn.y + Math.sin(a + i) * (4 + R() * 10); if (canStand(z, x, y)) { p.x = x; p.y = y; break; } }
+  msgZone(z, `⚔ ${k ? k.name : '?'} → ${p.name} (${k ? k.pvpW : 0} galibiyet)`, '#ff8060');
+}
 // ---------- v18.3 giriş serisi, başarımlar + unvanlar, sıralama ----------
 function loginBonus(p) { const d = today(); if (p.lr && p.lr.d === d) return;
   const y = new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), s = p.lr && p.lr.d === y ? Math.min(D.LOGIN_MAX, (p.lr.s || 0) + 1) : 1;
@@ -1163,10 +1178,10 @@ function achCheck(p) { p.ach ||= {}; let got = 0;
 function rankList() { const rows = new Map();
   for (const raw of env.list ? env.list() : []) { try { const o = JSON.parse(raw); if (o && o.name) rows.set(o.name.toLowerCase(), o); } catch { } }
   for (const q of players.values()) rows.set(q.name.toLowerCase(), q); // çevrimiçi olanın güncel hâli
-  const all = [...rows.values()].map(o => { let power = 0; try { power = o.stats?.power ?? D.computeStats(o).power; } catch { } return { name: o.name, cls: o.cls, title: o.title ? (D.ACH.find(a => a.id === o.title) || {}).title || '' : '', lvl: (o.lvl || 0) + (o.para || 0) / 1000, para: o.para || 0, power: Math.round(power || 0), riftMax: o.riftMax || 0, kills: o.kills || 0, bossKills: o.bossKills || 0, playSec: Math.round(o.playSec || 0) }; });
+  const all = [...rows.values()].map(o => { let power = 0; try { power = o.stats?.power ?? D.computeStats(o).power; } catch { } return { name: o.name, cls: o.cls, title: o.title ? (D.ACH.find(a => a.id === o.title) || {}).title || '' : '', lvl: (o.lvl || 0) + (o.para || 0) / 1000, para: o.para || 0, power: Math.round(power || 0), riftMax: o.riftMax || 0, pvpW: o.pvpW || 0, kills: o.kills || 0, bossKills: o.bossKills || 0, playSec: Math.round(o.playSec || 0) }; });
   const out = {}; for (const c of D.RANK_CATS) out[c.k] = all.filter(r => r[c.k] > 0).sort((a, b) => b[c.k] - a[c.k]).slice(0, 10).map(r => ({ name: r.name, cls: r.cls, title: r.title, v: r[c.k], para: r.para })); return out; }
 function savePlayer(p) {
-  const o = { clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { pvpW: p.pvpW || 0, pvpL: p.pvpL || 0, clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1487,6 +1502,13 @@ function onMessage(p, m) {
     case 'autosell': p.autoSell = Math.max(-1, Math.min(2, m.r | 0)); p.dirty = true; sendInv(p); break;
     case 'setlook': p.look = cleanLook(m.look); p.dirty = true; send(p, { t: 'msg', text: 'Görünüm güncellendi', c: '#8f8' }); break;
     case 'lrclaim': loginClaim(p); return;
+    case 'duel': { const q = [...players.values()].find(x => x.name.toLowerCase() === String(m.to || '').toLowerCase()); if (!q || q === p) return send(p, { t: 'msg', text: 'Oyuncu çevrimiçi değil', c: '#f88' });
+      if (!z || !z.def.safe || !q.zone || !q.zone.def.safe) return send(p, { t: 'msg', text: 'Düello için ikiniz de kasabada olmalısınız', c: '#f88' }); if (p.lvl < D.PVP.duelLvl || q.lvl < D.PVP.duelLvl) return send(p, { t: 'msg', text: `Düello için en az ${D.PVP.duelLvl}. seviye`, c: '#f88' });
+      q.duelInv = p.id; send(q, { t: 'duelinv', from: p.name }); send(p, { t: 'msg', text: `${q.name} düelloya davet edildi`, c: '#ffcc66' }); return; }
+    case 'duel_ok': { const q = players.get(p.duelInv); p.duelInv = null; if (!q || !q.zone || !q.zone.def.safe || !z || !z.def.safe) return; const key = `pvp:0:0:${EID++}`;
+      enterZone(q, key); enterZone(p, key); const dz = zones.get(key); dz.duel = { a: q.id, b: p.id }; q.x = dz.spawn.x - 5; q.y = dz.spawn.y; p.x = dz.spawn.x + 5; p.y = dz.spawn.y; for (const x of [p, q]) { x.hp = x.stats.maxHp; x.res = x.stats.maxRes; }
+      msgZone(dz, `⚔ Düello başladı: ${q.name} — ${p.name}! İlk düşen kaybeder.`, '#ff6040'); env.log(`DÜELLO ${q.name} — ${p.name}`); return; }
+    case 'arena': if (!z || !z.def.safe) return send(p, { t: 'msg', text: 'Arenaya kasabadan girilir', c: '#f88' }); enterZone(p, 'arena'); send(p, { t: 'msg', text: '⚔ Kan Arenası: herkes herkese karşı (parti dostları hariç). Çıkmak için kasabaya dön (T).', c: '#ff6040', big: 1 }); return;
     case 'cl_create': { const n = String(m.name || '').trim(), k = n.toLowerCase(); if (p.clan) return send(p, { t: 'msg', text: 'Zaten bir klandasın', c: '#f88' });
       if (!D.clanNameOk(n)) return send(p, { t: 'msg', text: 'Klan adı 3-16 harf/rakam olmalı', c: '#f88' }); if (CL.clans[k]) return send(p, { t: 'msg', text: 'Bu klan adı alınmış', c: '#f88' });
       if (p.lvl < D.CLAN.minLvl && !p.resets) return send(p, { t: 'msg', text: `Klan kurmak için en az ${D.CLAN.minLvl}. seviye gerekli`, c: '#f88' }); if (p.gold < D.CLAN.cost) return send(p, { t: 'msg', text: `Klan kurmak ${D.CLAN.cost.toLocaleString('tr-TR')} altın`, c: '#f88' });
@@ -1611,12 +1633,12 @@ function tick(dt) {
       if (z.def.type === 'dungeon' && z.emptyT > 90) zones.delete(key);
       continue;
     }
-    zoneTick(z, dt); if (z.rift) riftTick(z, dt);
+    zoneTick(z, dt); if (z.rift) riftTick(z, dt); if (z.def.pvp) pvpTick(z);
     // snapshot
     const e = [], me = [];
     for (const p of z.players) e.push([p.id, 'p', +p.x.toFixed(2), +p.y.toFixed(2), +p.face.toFixed(2), Math.round(p.hp / p.stats.maxHp * 1000), (p.dead ? 1 : 0) | (p.buffs.length ? 32 : 0), p.cls, p.race, p.name, p.lvl, D.lookStr(p.eq, p.look)]);
     for (const al of z.allies || []) me.push([al.x, al.y, false, [al.id, 'a', +al.x.toFixed(2), +al.y.toFixed(2), +al.face.toFixed(2), 1000, 0, al.type, al.owner.lvl, 0, al.nm + ' (' + al.owner.name + ')', al.sz || 1]]);
-    for (const m of z.mons.values()) me.push([m.x, m.y, m.elite === 3, [m.id, 'm', +m.x.toFixed(2), +m.y.toFixed(2), +m.face.toFixed(2), Math.round(m.hp / m.mhp * 1000), (m.stunT > 0 ? 2 : 0) | (m.slowT > 0 ? 4 : 0) | (m.shieldT > 0 ? 8 : 0) | (m.dots.length ? 16 : 0), m.type, m.lvl, m.elite, m.elite ? monName(m) : 0, +m.size.toFixed(2)]]);
+    for (const m of z.mons.values()) if (!m.pvp) me.push([m.x, m.y, m.elite === 3, [m.id, 'm', +m.x.toFixed(2), +m.y.toFixed(2), +m.face.toFixed(2), Math.round(m.hp / m.mhp * 1000), (m.stunT > 0 ? 2 : 0) | (m.slowT > 0 ? 4 : 0) | (m.shieldT > 0 ? 8 : 0) | (m.dots.length ? 16 : 0), m.type, m.lvl, m.elite, m.elite ? monName(m) : 0, +m.size.toFixed(2)]]);
     const pStr = JSON.stringify(e).slice(1, -1);
     const tail = ',"fx":' + JSON.stringify(z.fx) + ',"ev":' + JSON.stringify(z.event ? { x: z.event.x | 0, y: z.event.y | 0, s: z.event.state, w: z.event.type && z.event.type !== 'curse' ? z.event.w || 0 : z.event.wave, ty: z.event.type || 'curse', t: Math.max(0, z.event.t | 0), n: z.event.name } : 0) + (z.rift ? ',"rf":' + JSON.stringify({ L: z.rift.L, p: Math.round(z.rift.prog / z.rift.need * 100), t: Math.ceil(z.rift.t), s: z.rift.state }) : '') + ',"me":';
     z.fx = [];
