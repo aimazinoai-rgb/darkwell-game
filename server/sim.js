@@ -1119,7 +1119,7 @@ function respawn(p) {
 }
 
 // ---------------- Oyuncu yönetimi ----------------
-const saneName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Gezgin';
+const saneName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/^[\s_]+/, '').trim().slice(0, 16) || 'Gezgin'; // baştaki _ yasak: '__clans' gibi sistem kayıtlarıyla çakışmasın
 const saveKey = n => n.toLowerCase().replace(/[^a-z0-9ğüşıöç_-]/gi, '_');
 // ---------- v18.5 klan ----------
 const CL = (() => { try { const o = JSON.parse(env.load('__clans') || 'null'); return { clans: o && o.clans && typeof o.clans === 'object' ? o.clans : {} }; } catch { return { clans: {} }; } })();
@@ -1198,6 +1198,7 @@ function acctChange(oldName, nn, np) {
   const old = d.name, pw = np != null ? String(np) : d.pw;
   d.name = name; d.pass = pw ? passHash(name, pw) : null; d.pw = pw || undefined;
   if (q) savePlayer(q); else env.save(saveKey(name), JSON.stringify(d));
+  const cl = d.clan && CL.clans[d.clan]; if (cl && old !== name) { cl.members = cl.members.map(n => n === old ? name : n); if (cl.lead === old) cl.lead = name; clanDirty(); } // ad değişince klandan düşmesin
   if (keyChange && env.remove) env.remove(saveKey(old)); // önce yeni kayıt, sonra eskisini sil (kayıp olmasın)
   if (q) { send(q, { t: 'acct', name, pw: pw || '' }); if (q.party) partySync(parties.get(q.party) || { members: new Set() }); if (old !== name) msgAll(`${old} artık ${name} adını kullanıyor.`, '#a0d0ff'); }
   env.log(`HESAP ${old}${old !== name ? ' → ' + name : ''}${np != null ? ' (şifre)' : ''}`);
@@ -1575,7 +1576,7 @@ function message(conn, raw) {
     p = { ...data, id: EID++, conn, admin: admOk, x: 0, y: 0, face: 0, hp: 1, res: 0, cds: {}, buffs: [], atkT: 0, lockT: 0, invuln: 0, combatT: 0, slowT: 0, pot: data.mpot, lgT: {}, lgShield: 0, ug: 0, ultT: 0, chg: {}, chgT: {}, dead: false, moveMul: 1, tiers: data.tiers || {} };
     // v4 göç: MU istatistikleri, mücevher cüzdanı, sıfırlama sayısı
     if (!p.st) { p.st = { ...CLASSES[p.cls].st }; p.spts = (p.lvl - 1) * D.STAT_PER_LVL; }
-    p.wx = Object.assign({ disc: [], notes: [], camps: [], side: {}, rep: {} }, p.wx && typeof p.wx === 'object' ? p.wx : {}); p.jw = Object.assign({ bless: 0, soul: 0, chaos: 0, life: 0, creation: 0, rift: 1 }, p.jw || {}); p.cp = p.cp || {}; p.dev = p.dev || {}; p.stash = Array.isArray(p.stash) ? p.stash : []; p.lg = p.lg || {}; p.lgs = Array.isArray(p.lgs) ? p.lgs.filter(k => Object.hasOwn(D.LGEMS, k)).slice(0, D.LG_SLOTS) : []; p.resets = p.resets || 0; if (p.spts == null) p.spts = 0;
+    p.wx = Object.assign({ disc: [], notes: [], camps: [], side: {}, rep: {} }, p.wx && typeof p.wx === 'object' ? p.wx : {}); p.jw = Object.assign(Object.fromEntries(Object.keys(D.JEWELS).map(k => [k, 0])), { rift: 1 }, p.jw || {}); // tüm mücevherler 0'dan: takasta undefined+0 = NaN olmasın p.cp = p.cp || {}; p.dev = p.dev || {}; p.stash = Array.isArray(p.stash) ? p.stash : []; p.lg = p.lg || {}; p.lgs = Array.isArray(p.lgs) ? p.lgs.filter(k => Object.hasOwn(D.LGEMS, k)).slice(0, D.LG_SLOTS) : []; p.resets = p.resets || 0; if (p.spts == null) p.spts = 0;
     recalc(p); p.hp = p.stats.maxHp; p.res = CLASSES[p.cls].resRegen < 0 ? 0 : p.stats.maxRes; qInit(p);
     players.set(p.id, p); conns.set(conn, p);
     send(p, { t: 'welcome', id: p.id, name: p.name, cls: p.cls, race: p.race, admin: p.admin, ver: env.version ? env.version() : D.VERSION });

@@ -721,3 +721,16 @@ test('v19 Eşitler Meydanı: güçlü ekipmanlı ile zayıf oyuncu aynı beceriy
   const hit = q => { const o = q === a ? b : a; o.x = t.x + 12; o.y = t.y + 12; q.x = t.x - 4; q.y = t.y; w.sim.tick(.05); t.hp = t.stats.maxHp; q.atkT = 0; q.lockT = 0; q.res = 999; s(q === a ? 1 : 2, { t: 'cast', s: 0, x: t.x, y: t.y }); for (let i = 0; i < 15; i++) w.sim.tick(.05); return t.stats.maxHp - t.hp; };
   const da = hit(a), db = hit(b); assert.ok(da > 0 && db > 0, `ikisi de vurdu ${da} ${db}`); assert.ok(Math.abs(da - db) / Math.max(da, db) < .35, `eşit hasar ${da} ≈ ${db}`);
 });
+
+test('v19.0.1 denetim: __ ile başlayan ad sistem kaydına girmez, takasta mücevher NaN olmaz, ad değişince klan korunur', () => {
+  const w = world(true), s1 = o => w.sim.message(1, JSON.stringify(o)), s2 = o => w.sim.message(2, JSON.stringify(o));
+  w.saves.__clans = JSON.stringify({ clans: {} });
+  assert.ok(last(w.join(9, { name: '__clans', pass: '1234', cls: 'barb', race: 'orc' }), 'welcome')); assert.ok(JSON.parse(w.saves.__clans).clans, 'klan dosyası bozulmadı');
+  w.join(1, { name: 'Lider', pass: '1234', cls: 'barb', race: 'orc' }); w.join(2, { name: 'Uye', pass: '1234', cls: 'sorc', race: 'elf' });
+  const [, a, b] = [...w.sim._dbg.players.values()]; a.lvl = 20; a.gold = 1e5;
+  s1({ t: 'tr_req', name: 'Uye' }); s2({ t: 'tr_acc' }); s1({ t: 'tr_set', items: [], gold: 1 }); s1({ t: 'tr_lock' }); s2({ t: 'tr_lock' }); s1({ t: 'tr_conf' }); s2({ t: 'tr_conf' });
+  for (const j in D.JEWELS) { assert.ok(Number.isFinite(a.jw[j]), j); assert.ok(Number.isFinite(b.jw[j]), j); }
+  s1({ t: 'cl_create', name: 'Kervan' }); s1({ t: 'cl_invite', to: 'Uye' }); s2({ t: 'cl_accept' });
+  s2({ t: 'acct', old: '1234', name: 'Uye2' }); s1({ t: 'acct', old: '1234', name: 'Lider2' });
+  for (let i = 0; i < 260; i++) w.sim.tick(.05); const cl = JSON.parse(w.saves.__clans).clans.kervan; assert.equal(cl.lead, 'Lider2'); assert.deepEqual(cl.members.sort(), ['Lider2', 'Uye2']);
+});

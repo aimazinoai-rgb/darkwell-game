@@ -78,7 +78,7 @@ async function host() {
     remove: k => { try { fs.unlinkSync(path.join(SAVES, k + '.json')); } catch { } },
   });
   const server = http.createServer((req, res) => {
-    let u = decodeURIComponent(req.url.split('?')[0]);
+    let u; try { u = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); } // bozuk %xx sunucuyu düşürmesin
     if (u === '/info') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify({ g: 'kul', ips: lanIPs(), port: PORT, online: sim.count(), name: os.hostname(), ver: D.VERSION })); }
     if (u === '/sounds/manifest.json') { let files = []; try { files = fs.readdirSync(SND).filter(f => /\.(ogg|mp3|wav|m4a)$/i.test(f)); } catch { } res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(files)); }
     let base = PUB; if (u.startsWith('/sounds/')) { base = SND; u = u.slice(7); }
@@ -87,10 +87,10 @@ async function host() {
     if (!fp.startsWith(base)) { res.writeHead(403); return res.end(); }
     fs.readFile(fp, (err, data) => { if (err) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(data); });
   });
-  const wss = new WebSocketServer({ server, perMessageDeflate: false }); wss.on('error', () => { });
-  wss.on('connection', ws => { sim.open(ws); ws.on('message', raw => sim.message(ws, String(raw))); ws.on('close', () => sim.close(ws)); });
+  const wss = new WebSocketServer({ server, perMessageDeflate: false, maxPayload: 1 << 20 }); wss.on('error', () => { });
+  wss.on('connection', ws => { sim.open(ws); ws.on('message', raw => { try { sim.message(ws, String(raw)); } catch (e) { console.log('  Mesaj hatası', e); } }); ws.on('close', () => sim.close(ws)); });
   let last = Date.now();
-  setInterval(() => { const now = Date.now(); sim.tick((now - last) / 1000); last = now; }, 1000 / D.TICK);
+  setInterval(() => { const now = Date.now(); try { sim.tick((now - last) / 1000); } catch (e) { console.log('  Tick hatası', e); } last = now; }, 1000 / D.TICK);
   // yayın (diğer cihazlar oyunu otomatik bulsun)
   const bs = dgram.createSocket('udp4'); bs.bind(() => { bs.setBroadcast(true); setInterval(() => {
     const msg = Buffer.from(JSON.stringify({ g: 'kul', port: PORT, name: os.hostname(), n: sim.count() }));
