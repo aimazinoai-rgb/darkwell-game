@@ -1,6 +1,7 @@
 import { SK18, TREE18 } from './skills18.js';
 import { paragonBonus } from './endgame18.js';
 export * from './endgame18.js';
+export * from './social18.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -42,7 +43,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '18.2.0';
+export const VERSION = '18.3.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],

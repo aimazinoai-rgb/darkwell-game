@@ -149,6 +149,7 @@ class Game {
       case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); if (m.big) this.sound.play('levelup'); break;
       case 'chat': this.log('SOHBET', `[${{ p: 'parti', w: 'fısıltı' }[m.ch] || 'genel'}] ${m.from}: ${m.text}`); this.ui.chat(m.from, m.text, m.ch); this.sound.play('ui'); break;
       case 'party': this.party = m.list; this.ui.partyHud(m.list, this.myId); if (this.ui.panel === 'party') this.ui.render(); break;
+      case 'rank': this.ui.rank = m.cats; if (this.ui.panel === 'ach') this.ui.render(); break;
       case 'plist': this.ui.plist = m.list; if (this.ui.panel === 'party') this.ui.render(); break;
       case 'pinvite': { const b = $('#pinv'); b.classList.remove('hidden'); b.querySelector('span').textContent = `👥 ${m.from} seni partiye davet ediyor`; b.querySelectorAll('button').forEach(x => x.onclick = () => { this.send({ t: x.dataset.a === '1' ? 'pacc' : 'pdec' }); b.classList.add('hidden'); }); this.sound.play('rare'); this.log('PARTİ', m.from + ' davet etti'); break; }
       case 'tr_invite': { const b = $('#trinv'); b.classList.remove('hidden'); b.querySelector('span').textContent = `🤝 ${m.from} seninle takas yapmak istiyor`; b.querySelectorAll('button').forEach(x => x.onclick = () => { this.send({ t: x.dataset.a === '1' ? 'tr_acc' : 'tr_dec' }); b.classList.add('hidden'); }); this.sound.play('rare'); break; }
@@ -464,6 +465,7 @@ class Game {
       else if (k === 'z') this.toggleAuto();
       else if (k === 'i' || k === 'b') this.ui.toggle('inv');
       else if (k === 'c') this.ui.toggle('char');
+      else if (k === 'h') this.ui.toggle('ach');
       else if (k === 'k' || k === 's' && e.shiftKey) this.ui.toggle('skills');
       else if (k === 'escape') { if (this.ui.panel) this.ui.close(); else this.ui.open('settings'); }
       else if (k === 'e') this.interactNearest();

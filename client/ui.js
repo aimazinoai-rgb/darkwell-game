@@ -63,13 +63,14 @@ export class UI {
     if (p === 'vendor') this.g.send({ t: 'vendor' });
     if (p === 'admin') { this.admSel = null; this.admLog = null; this.g.send({ t: 'adm_list' }); }
     if (p === 'party') this.g.send({ t: 'plist' });
+    if (p === 'ach') { this.achTab ||= 'ach'; this.g.send({ t: 'rank' }); }
     this.render();
   }
   close(silent) { if (this.panel === 'trade' && this.g.trade && !silent) { if (!confirm('Takas iptal edilsin mi?')) return; this.g.send({ t: 'tr_cancel' }); } this.panel = null; $('#panel').classList.add('hidden'); this.hideTip(); }
   setInv(d) { const old = this.inv; this.inv = d; if (this.panel) this.render(); this.questHud(); $('#ptsdot').classList.toggle('hidden', !d.pts); if (old && d.lvl > old.lvl || D.barOf(d, this.g.cls).join() !== this._bar) { this.buildSkillbar(); if (this.g.buildMobile && D.barOf(d, this.g.cls).join() !== this.g._mbBar) this.g.buildMobile(); } }
   render() {
     const p = this.panel, inv = this.inv; if (!p || !inv) return;
-    const T = { paragon: '✦ Paragon Tahtası', quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏️ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙️ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
+    const T = { ach: '🏆 Başarım ve Sıralama', paragon: '✦ Paragon Tahtası', quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏️ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙️ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
     if (p === 'pop') T.pop = this.popT; if (p === 'side') T.side = '📜 ' + (D.SIDEQ[this.parg]?.wn || 'Yan görev');
     $('#ptitle').textContent = T[p] || ''; const B = $('#pbody');
     if (p === 'inv' || p === 'vendor' || p === 'smith' || p === 'chaos') B.innerHTML = this.htmlInv(p);
@@ -86,6 +87,7 @@ export class UI {
     else if (p === 'lore') B.innerHTML = this.htmlLore();
     else if (p === 'admin') B.innerHTML = this.htmlAdmin();
     else if (p === 'party') B.innerHTML = this.htmlParty();
+    else if (p === 'ach') B.innerHTML = this.htmlAch();
     else if (p === 'trade') B.innerHTML = this.htmlTrade();
     else if (p === 'look') { this.editLook ||= { ...D.LOOK_DEF, ...(this.inv.look || {}) }; const L = this.editLook, pu = portraitURL(this.g.cls, this.g.race, D.RACES[this.g.race], D.lookStr(this.inv.eq, L));
       B.innerHTML = `<div class="cols"><div style="flex:0 0 220px;text-align:center">${pu ? `<img src="${pu}" style="width:200px;border:1px solid #4a3020;border-radius:6px;background:#0a0604">` : '<p>Önizleme yükleniyor…</p>'}</div><div><div id="lkb">${this.lookEditorHTML(L)}</div><div class="acts" style="margin-top:12px"><button data-lk="save" class="big" style="font-size:16px;padding:8px 20px">Kaydet</button><button data-lk="reset">Sıfırla</button></div></div></div>`;
@@ -316,6 +318,21 @@ export class UI {
       <div class="acts" style="margin-top:10px"><button data-tr="lock">${T.lockMe ? 'Kilidi aç' : '✔ Hazırım'}</button>
       ${T.lockMe && T.lockThem ? `<button data-tr="conf" ${T.confMe ? 'disabled' : ''} style="border-color:#7f7">${T.confMe ? 'Karşı taraf bekleniyor…' : '🤝 Takası Onayla'}</button>` : ''}<button data-tr="cancel">İptal</button></div>`;
   }
+  // v18.3 başarımlar + unvanlar, sıralama, giriş serisi
+  htmlAch() {
+    const inv = this.inv, own = inv.ach || {}, tab = this.achTab || 'ach', tb = (k, n) => `<button data-acht="${k}" style="${tab === k ? 'background:#6a3a14;color:#ffd070' : ''}">${n}</button>`;
+    let h = `<div class="acts" style="margin-bottom:8px">${tb('ach', '🏆 Başarımlar')}${tb('rank', '📊 Sıralama')}${tb('login', '🎁 Giriş serisi')}</div>`;
+    if (tab === 'ach') { const n = D.ACH.filter(a => own[a.id]).length, cur = inv.title ? D.ACH.find(a => a.id === inv.title) : null;
+      h += `<p style="color:#cdb">Açılan: <b style="color:#ffcc33">${n}/${D.ACH.length}</b> • Unvanın: <b style="color:#ffcc33">${cur ? '«' + cur.title + '»' : 'yok'}</b> ${cur ? '<button data-ttl="">Kaldır</button>' : ''}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px">`;
+      for (const a of D.ACH) { const ok = !!own[a.id], r = D.achReward(a); h += `<div style="border:1px solid ${ok ? '#a07820' : '#3a2a1a'};background:${ok ? 'rgba(90,60,10,.35)' : 'rgba(20,12,8,.6)'};padding:6px 8px;border-radius:5px;opacity:${ok ? 1 : .65}"><b style="color:${ok ? '#ffd060' : '#bba'}">${ok ? '🏆' : '🔒'} ${a.name}</b><br><small>${a.d} • Unvan: «${a.title}» • Ödül: ${r.bless} Kutsama${r.soul ? ' +Ruh' : ''}${r.chaos ? ' +Kaos' : ''}${r.creation ? ' +Yaratılış' : ''}</small>${ok && inv.title !== a.id ? `<br><button data-ttl="${a.id}" style="margin-top:4px">Unvanı tak</button>` : ''}</div>`; }
+      h += '</div>'; }
+    else if (tab === 'rank') { const R = this.rank; if (!R) h += '<p>Yükleniyor…</p>'; else { const fmt = (k, v) => k === 'playSec' ? `${Math.floor(v / 3600)} sa ${Math.floor(v % 3600 / 60)} dk` : k === 'lvl' ? Math.floor(v) : v.toLocaleString('tr-TR');
+      h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">' + D.RANK_CATS.map(c => `<div style="border:1px solid #4a3020;padding:6px 8px;border-radius:5px"><b style="color:#ffcc33">${c.n}</b>${(R[c.k] || []).map((r, i) => `<div style="display:flex;justify-content:space-between;font-size:13px;${r.name === this.g.name ? 'color:#8f8' : ''}"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(r.name)}${r.title ? ` <small style="color:#cb8">«${esc(r.title)}»</small>` : ''}</span><b>${fmt(c.k, r.v)}${c.k === 'lvl' && r.para ? ' P' + r.para : ''}</b></div>`).join('') || '<small>—</small>'}</div>`).join('') + '</div>'; } }
+    else { const L = inv.lr || { s: 0 }; h += `<p>Her gün giriş yap, ödül büyüsün. Bir gün kaçırırsan seri 1'e döner. Bugünkü seri: <b style="color:#ffcc33">${L.s}/${D.LOGIN_MAX}</b> ${L.s && !L.got ? '<button data-lrc="1" style="background:#7a4a10;color:#ffe080">🎁 Ödülü al</button>' : L.s ? '<small style="color:#8f8">✔ bugün alındı</small>' : ''}</p><div style="display:flex;gap:6px;flex-wrap:wrap">`;
+      for (let s = 1; s <= D.LOGIN_MAX; s++) { const r = D.loginReward(s, inv.lvl), on = s <= L.s; h += `<div style="flex:1;min-width:90px;text-align:center;border:1px solid ${on ? '#a07820' : '#3a2a1a'};background:${on ? 'rgba(90,60,10,.4)' : 'rgba(20,12,8,.6)'};padding:6px;border-radius:5px"><b>${s}. gün</b><br><small>${r.gold.toLocaleString('tr-TR')} altın<br>${r.jw.bless} Kutsama${r.jw.soul ? '<br>+Ruh' : ''}${r.jw.chaos ? '<br>+Kaos' : ''}${r.jw.creation ? '<br>+Yaratılış' : ''}</small></div>`; }
+      h += '</div>'; }
+    return h;
+  }
   htmlParty() {
     const g = this.g, pt = g.party || [], me = pt.find(p => p.id === g.myId), lead = me && me.leader, list = this.plist || [];
     let h = '<p style="color:#998;font-size:13px">Partide en fazla 4 kişi. Parti üyeleri birlikte savaşınca +%20 XP (kişi başı) kazanır, haritada yeşil görünür ve birbirinin yanına ışınlanabilir. Parti sohbeti: /p mesaj</p>';
@@ -330,6 +347,9 @@ export class UI {
   selItem() { const s = this.sel; if (!s) return null; const t = s[0], k = s.slice(1); return t === 'i' ? this.inv.inv[k] : t === 'e' ? this.inv.eq[k] : t === 'v' ? this.inv.vendor?.[k] : t === 'k' ? this.inv.stash?.[k] : null; }
   bind(B) {
     const g = this.g;
+    B.querySelectorAll('[data-acht]').forEach(el => el.onclick = () => { this.achTab = el.dataset.acht; if (this.achTab === 'rank') g.send({ t: 'rank' }); this.render(); });
+    B.querySelectorAll('[data-lrc]').forEach(el => el.onclick = () => g.send({ t: 'lrclaim' }));
+    B.querySelectorAll('[data-ttl]').forEach(el => el.onclick = () => g.send({ t: 'settitle', id: el.dataset.ttl || null }));
     B.querySelectorAll('[data-pb]').forEach(el => el.onclick = () => g.send({ t: 'pb', i: +el.dataset.pb }));
     B.querySelectorAll('[data-gs]').forEach(el => el.onchange = () => g.send({ t: 'gsock', s: +el.dataset.gs, g: el.value || null }));
     B.querySelectorAll('[data-i],[data-eq],[data-v],[data-k]').forEach(el => {

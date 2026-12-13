@@ -652,3 +652,15 @@ test('v18.1.1: Kanlı Gelgit ekran mesajı türünü korur (t: tide, süre sec)'
   for (let i = 0; i < 30; i++) w.sim.tick(.05);
   const m = last(w.out.get(1), 'tide'); assert.ok(m && m.sec > 0 && m.kor === 7);
 });
+
+test('v18.3: giriş serisi ödülü, başarım açılır + unvan takılır, sıralama listesi', () => {
+  const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
+  w.join(1, { name: 'Basarim', pass: '1234', cls: 'barb', race: 'orc' });
+  const p = [...w.sim._dbg.players.values()][0];
+  assert.equal(p.lr.s, 1, 'ilk giriş serisi 1'); const g0 = p.gold; send({ t: 'lrclaim' }); assert.ok(p.gold > g0, 'ödül alındı'); const g1 = p.gold; send({ t: 'lrclaim' }); assert.equal(p.gold, g1, 'bir günde bir kez');
+  p.kills = 150; for (let i = 0; i < 120; i++) w.sim.tick(.05);
+  assert.ok(p.ach.k1, 'İlk Kan açıldı'); send({ t: 'settitle', id: 'k1' }); assert.equal(p.title, 'k1');
+  send({ t: 'settitle', id: 'k4' }); assert.equal(p.title, 'k1', 'açılmamış unvan takılmaz');
+  send({ t: 'rank' }); const r = last(w.out.get(1), 'rank'); assert.ok(r.cats.kills[0].name === 'Basarim' && r.cats.kills[0].title === 'Çaylak');
+  w.sim.close(1); const sv = JSON.parse(w.saves.basarim); assert.ok(sv.ach.k1 && sv.title === 'k1' && sv.lr.s === 1, 'kayıtta');
+});
