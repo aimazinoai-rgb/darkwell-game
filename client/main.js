@@ -147,7 +147,8 @@ class Game {
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
       case 'story': this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
       case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); if (m.big) this.sound.play('levelup'); break;
-      case 'chat': this.log('SOHBET', `[${{ p: 'parti', w: 'fısıltı' }[m.ch] || 'genel'}] ${m.from}: ${m.text}`); this.ui.chat(m.from, m.text, m.ch); this.sound.play('ui'); break;
+      case 'clinv': if (confirm(`${m.from} seni «${m.clan}» klanına davet ediyor. Katılmak ister misin?`)) this.send({ t: 'cl_accept' }); break;
+      case 'chat': this.log('SOHBET', `[${{ p: 'parti', w: 'fısıltı', c: 'klan' }[m.ch] || 'genel'}] ${m.from}: ${m.text}`); this.ui.chat(m.from, m.text, m.ch); this.sound.play('ui'); break;
       case 'party': this.party = m.list; this.ui.partyHud(m.list, this.myId); if (this.ui.panel === 'party') this.ui.render(); break;
       case 'rank': this.ui.rank = m.cats; if (this.ui.panel === 'ach') this.ui.render(); break;
       case 'plist': this.ui.plist = m.list; if (this.ui.panel === 'party') this.ui.render(); break;
@@ -497,7 +498,7 @@ class Game {
   closeChat() { $('#chatbar').classList.add('hidden'); $('#chatin').blur(); }
   sendChat() {
     let v = $('#chatin').value.trim(), ch = $('#chatch').value, to = $('#chatto').value.trim();
-    if (v.startsWith('/p ')) { ch = 'p'; v = v.slice(3); } else if (v.startsWith('/w ')) { const sp = v.slice(3).split(' '); ch = 'w'; to = sp.shift(); v = sp.join(' '); } else if (v.startsWith('/g ')) { ch = 'g'; v = v.slice(3); }
+    if (v.startsWith('/p ')) { ch = 'p'; v = v.slice(3); } else if (v.startsWith('/k ')) { ch = 'c'; v = v.slice(3); } else if (v.startsWith('/w ')) { const sp = v.slice(3).split(' '); ch = 'w'; to = sp.shift(); v = sp.join(' '); } else if (v.startsWith('/g ')) { ch = 'g'; v = v.slice(3); }
     if (v) this.send({ t: 'chat', text: v, ch, to }); $('#chatin').value = ''; this.closeChat();
   }
   clickAction(sx, sy, force) {
@@ -512,12 +513,12 @@ class Game {
   labelAt(x, y) { for (const r of this.labelRects || []) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.tg; return null; }
   propNear(x, y, r) {
     let best = null, bd = r;
-    for (const o of Object.values(this.world.props || {})) { const p = o.p; if (!/^(npc_|waypoint|chest|portal|exitportal|chaosmachine|evportal|shrine|stairs|cave)/.test(p.k) || ((p.k === 'chest' || p.k === 'shrine') && p.open)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
+    for (const o of Object.values(this.world.props || {})) { const p = o.p; if (!/^(npc_|waypoint|chest|portal|exitportal|chaosmachine|evportal|bcportal|bcstatue|shrine|stairs|cave)/.test(p.k) || ((p.k === 'chest' || p.k === 'shrine') && p.open)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
     return best;
   }
   interact(p) {
     if (!p) return;
-    if (p.k === 'evportal') { this.send({ t: 'use', i: p.i }); return; }
+    if (p.k === 'evportal' || p.k === 'bcportal' || p.k === 'bcstatue') { this.send({ t: 'use', i: p.i }); return; }
     const map = { npc_quest: 'quest', npc_bard: 'lore', npc_vendor: 'vendor', npc_smith: 'smith', npc_gamble: 'gamble', npc_healer: 'healer', npc_goblin: 'chaos', chaosmachine: 'chaos', waypoint: 'waypoint' };
     if (p.k.startsWith('npc_side') && p.sq != null) { this.ui.open('side', p.sq); return; }
     if (map[p.k]) { this.ui._gres = null; this.ui.open(map[p.k]); } else this.send({ t: 'use', i: p.i });
@@ -690,7 +691,7 @@ class Game {
     e.mesh.position.x = this.pos.x; e.mesh.position.z = this.pos.y; e.mesh.rotation.y = Math.PI / 2 - this.face;
     if (performance.now() - this.lastSend > 50) { this.lastSend = performance.now(); this.send({ t: 'pos', x: +this.pos.x.toFixed(2), y: +this.pos.y.toFixed(2), f: +this.face.toFixed(2), mv: !!(vx || vy) }); }
     // dokunmatik etkileşim butonu
-    if (TOUCH) { const it = this.nearestDrop(3), p = !it && this.propNear(this.pos.x, this.pos.y, 3.5), ub = $('#usebtn'); const txt = it ? 'Al: ' + it.d.item.name : p ? ({ waypoint: 'Yol Taşı', chaosmachine: 'Kaos Makinesi', evportal: 'Şeytan Meydanı', chest: 'Sandığı Aç', portal: 'Portala Gir', exitportal: 'Kasabaya Dön' }[p.k] || 'Konuş: ' + (p.name || '')) : ''; ub.classList.toggle('hidden', !txt); if (txt && ub.textContent !== txt) ub.textContent = txt; }
+    if (TOUCH) { const it = this.nearestDrop(3), p = !it && this.propNear(this.pos.x, this.pos.y, 3.5), ub = $('#usebtn'); const txt = it ? 'Al: ' + it.d.item.name : p ? ({ waypoint: 'Yol Taşı', chaosmachine: 'Kaos Makinesi', evportal: 'Şeytan Meydanı', bcportal: 'Kan Kalesi', bcstatue: 'Başmelek Heykeli', chest: 'Sandığı Aç', portal: 'Portala Gir', exitportal: 'Kasabaya Dön' }[p.k] || 'Konuş: ' + (p.name || '')) : ''; ub.classList.toggle('hidden', !txt); if (txt && ub.textContent !== txt) ub.textContent = txt; }
   }
   basic(p) { if (!this.me || this.me.at > 0 || performance.now() - (this._bt || 0) < 90) return; this._bt = performance.now(); this.cast(0, p); }
   updateEnts(dt) {

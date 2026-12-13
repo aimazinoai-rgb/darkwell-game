@@ -337,6 +337,13 @@ export class UI {
       h += '</div>'; }
     return h;
   }
+  htmlClan() { // v18.5 klan bölümü (parti panelinin altında)
+    const c = this.inv.clan; if (!c) return `<h3 style="margin-top:14px">🏰 Klan</h3><p style="color:#998;font-size:13px">Klan üyeleri seviye başına +%${D.CLAN.xpPct} XP kazanır (en çok Sv${D.CLAN_LV.length}), klan sohbeti: /k mesaj. Kurmak: Sv${D.CLAN.minLvl}+ ve ${D.CLAN.cost.toLocaleString('tr-TR')} altın.</p><div class="acts"><input id="clname" maxlength="16" placeholder="Klan adı" style="width:160px"><button data-cl="create">Klan kur</button></div>`;
+    const me = this.g.name, isLead = c.lead === me;
+    return `<h3 style="margin-top:14px">🏰 ${esc(c.name)} <small style="color:#ffcc33">Sv${c.lvl}</small></h3><p style="font-size:13px">Lider: <b>${esc(c.lead)}</b> • Üye: ${c.members.length}/${D.CLAN.max} • XP bonusu: <b style="color:#8f8">+%${c.bonus}</b> • Klan XP: ${c.xp.toLocaleString('tr-TR')}${c.next ? ' / ' + c.next.toLocaleString('tr-TR') : ' (en yüksek)'} • Sohbet: /k mesaj</p>` +
+      c.members.map(m => `<div style="display:flex;justify-content:space-between;font-size:13px"><span>${m.on ? '🟢' : '⚫'} ${esc(m.name)}${m.name === c.lead ? ' 👑' : ''}</span>${isLead && m.name !== me ? `<button data-cl="kick" data-n="${esc(m.name)}">Çıkar</button>` : ''}</div>`).join('') +
+      `<div class="acts" style="margin-top:6px">${isLead ? '<input id="clinv" maxlength="16" placeholder="Davet edilecek oyuncu" style="width:170px"><button data-cl="invite">Davet et</button>' : ''}<button data-cl="leave">Klandan ayrıl</button></div>`;
+  }
   htmlParty() {
     const g = this.g, pt = g.party || [], me = pt.find(p => p.id === g.myId), lead = me && me.leader, list = this.plist || [];
     let h = '<p style="color:#998;font-size:13px">Partide en fazla 4 kişi. Parti üyeleri birlikte savaşınca +%20 XP (kişi başı) kazanır, haritada yeşil görünür ve birbirinin yanına ışınlanabilir. Parti sohbeti: /p mesaj</p>';
@@ -346,11 +353,12 @@ export class UI {
     }
     const others = list.filter(p => !p.me && !pt.some(q => q.name === p.name));
     h += '<h3>Çevrimiçi oyuncular</h3>' + (others.length ? others.map(p => `<div class="zl"><div><b>${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}${p.party ? ' • partide' : ''}</small></div><div>${!p.party && (!pt.length || lead) ? `<button data-pa="pinv" data-n="${esc(p.name)}">Davet et</button>` : ''}<button data-pa="tr_req" data-n="${esc(p.name)}">🤝 Takas</button><button data-pa="whisper" data-n="${esc(p.name)}">Fısılda</button></div></div>`).join('') : '<p style="color:#998">Başka oyuncu yok.</p>');
-    return h + '<div class="acts"><button data-pa="refresh">Yenile</button></div>';
+    return h + '<div class="acts"><button data-pa="refresh">Yenile</button></div>' + this.htmlClan();
   }
   selItem() { const s = this.sel; if (!s) return null; const t = s[0], k = s.slice(1); return t === 'i' ? this.inv.inv[k] : t === 'e' ? this.inv.eq[k] : t === 'v' ? this.inv.vendor?.[k] : t === 'k' ? this.inv.stash?.[k] : null; }
   bind(B) {
     const g = this.g;
+    B.querySelectorAll('[data-cl]').forEach(el => el.onclick = () => { const a = el.dataset.cl; if (a === 'create') g.send({ t: 'cl_create', name: B.querySelector('#clname').value }); else if (a === 'invite') g.send({ t: 'cl_invite', to: B.querySelector('#clinv').value }); else if (a === 'kick') { if (confirm(el.dataset.n + ' klandan çıkarılsın mı?')) g.send({ t: 'cl_kick', name: el.dataset.n }); } else if (a === 'leave') { if (confirm('Klandan ayrılmak istiyor musun?')) g.send({ t: 'cl_leave' }); } });
     B.querySelectorAll('[data-acht]').forEach(el => el.onclick = () => { this.achTab = el.dataset.acht; if (this.achTab === 'rank') g.send({ t: 'rank' }); this.render(); });
     B.querySelectorAll('[data-lrc]').forEach(el => el.onclick = () => g.send({ t: 'lrclaim' }));
     B.querySelectorAll('[data-ttl]').forEach(el => el.onclick = () => g.send({ t: 'settitle', id: el.dataset.ttl || null }));

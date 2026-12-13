@@ -624,6 +624,8 @@ function killMon(z, m, killer) {
     if (s.legs.corpseboom) explode(z, killer, m.x, m.y, 3, 1.5, 0xaa2200);
   }
   if (z.event && z.event.state === 'run' && dist(m, z.event) < 25) z.event.kills++;
+  if (killer && killer.clan && CL.clans[killer.clan]) { CL.clans[killer.clan].xp += m.def.boss ? 20 : m.elite ? 3 : 1; clanDirty(); }
+  if (m.bc && BCS.state === 'run') { BCS.kills++; if (killer && killer.id) BCS.score.set(killer.id, (BCS.score.get(killer.id) || 0) + (m.def.boss ? 30 : 1)); if (m.def.boss) bcBossDown(); }
   if (m.ds && killer && killer.id) DS.score.set(killer.id, (DS.score.get(killer.id) || 0) + (m.def.boss ? 50 : m.elite ? 5 : 1));
   // ganimet: yakındakiler + aynı bölgedeki parti üyeleri (uzakta ya da ölü olsalar da) kendi kişisel ganimetini alır
   { const lr = new Set(near); for (const p of z.players) if (p.party && pset.has(p.party)) lr.add(p); for (const p of lr) dropLoot(z, p, m); }
@@ -636,7 +638,7 @@ function killMon(z, m, killer) {
 }
 
 function giveXp(p, xp) {
-  xp *= 1 + (RACES[p.race].mods.xp || 0); if (p.zone && p.zone.nm && p.zone.nm.xp) xp *= p.zone.nm.xp;
+  xp *= 1 + (RACES[p.race].mods.xp || 0); const cl = p.clan && CL.clans[p.clan]; if (cl) xp *= 1 + D.clanLevel(cl.xp) * D.CLAN.xpPct / 100; // v18.5 klan XP bonusu if (p.zone && p.zone.nm && p.zone.nm.xp) xp *= p.zone.nm.xp;
   if (p.lvl >= 50 && !p.gl) { p.gl = { hiddet: { l: 1, x: 0 } }; send(p, { t: 'msg', text: '✦ Paragon tahtası açıldı! İlk glifin: Hiddet (Karakter → Paragon)', c: '#ffb040', big: 1 }); }
   p.xp += Math.round(xp);
   let up = false;
@@ -1116,6 +1118,37 @@ function respawn(p) {
 // ---------------- Oyuncu yönetimi ----------------
 const saneName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Gezgin';
 const saveKey = n => n.toLowerCase().replace(/[^a-z0-9ğüşıöç_-]/gi, '_');
+// ---------- v18.5 klan ----------
+const CL = (() => { try { const o = JSON.parse(env.load('__clans') || 'null'); return { clans: o && o.clans && typeof o.clans === 'object' ? o.clans : {} }; } catch { return { clans: {} }; } })();
+function clanDirty() { CL.dirty = 1; for (const q of players.values()) if (q.clan) q._clDirty = 1; }
+function clanMsg(k, text) { for (const q of players.values()) if (q.clan === k) { send(q, { t: 'msg', text, c: '#ffcc66' }); sendInv(q); } }
+function clanInfo(k) { const cl = CL.clans[k]; if (!cl) return null; const lv = D.clanLevel(cl.xp), on = new Set([...players.values()].map(q => q.name));
+  return { name: cl.name, lead: cl.lead, lvl: lv, xp: cl.xp, next: D.CLAN_LV[lv] ?? null, bonus: lv * D.CLAN.xpPct, members: cl.members.map(n => ({ name: n, on: on.has(n) })) }; }
+// ---------- v18.5 Kan Kalesi (MU Blood Castle) ----------
+const BCS = { t: D.BC.first, state: 'idle', z: null, kills: 0, need: 0, phase: 0, score: new Map(), spT: 0 };
+function addBcPortal(z) { if (z.props.some(p => p.k === 'bcportal')) return; const p = { i: z.props.length, k: 'bcportal', x: z.spawn.x - 6, y: z.spawn.y + 6 }; z.props.push(p); fx(z, { k: 'prop', p }); }
+function remBcPortal(z) { const i = z.props.findIndex(p => p.k === 'bcportal'); if (i >= 0) { const p = z.props[i]; p.k = 'none'; fx(z, { k: 'propgone', i: p.i }); } }
+function bcTick(dt) {
+  BCS.t -= dt; const ann = s => msgAll(s, '#ff4060');
+  if (BCS.state === 'idle') { if (BCS.t <= 120 && !BCS.warned) { BCS.warned = 1; ann(`🏰 Kan Kalesi 2 dakika sonra açılıyor! (Sv ${D.BC.minLvl}+)`); }
+    if (BCS.t <= 0 && DS.state === 'idle') { BCS.warned = 0; BCS.state = 'open'; BCS.t = 120; BCS.score = new Map(); zones.delete('bc'); for (const z of zones.values()) if (z.def.safe) addBcPortal(z); ann('🏰 Kan Kalesi kapısı kasabada açıldı! 2 dakika içinde gir.'); } return; }
+  if (BCS.state === 'open') { if (BCS.t > 0) return; for (const z of zones.values()) if (z.def.safe) remBcPortal(z); const z = zones.get('bc');
+    if (!z || !z.players.size) { BCS.state = 'idle'; BCS.t = D.BC.idle; ann('Kan Kalesi kimse girmediği için kapandı.'); return; }
+    BCS.state = 'run'; BCS.z = z; BCS.t = D.BC.run; BCS.kills = 0; BCS.need = D.BC.kills(z.players.size); BCS.phase = 1; BCS.spT = 0; msgZone(z, `🏰 Kapıyı kırmak için ${BCS.need} düşman öldür! Süre ${Math.round(D.BC.run / 60)} dk`, '#ff4060'); return; }
+  if (BCS.state !== 'run') return; const z = BCS.z; if (!z || !z.players.size || BCS.t <= 0) { bcEnd(null); return; }
+  if (BCS.phase === 1) { if (BCS.kills >= BCS.need) { BCS.phase = 2; for (const m of [...z.mons.values()]) if (m.bc) { m.alive = false; z.mons.delete(m.id); fx(z, { k: 'gone', id: m.id }); }
+      const lv = Math.max(...[...z.players].map(q => q.lvl)) + 3, b = spawnMon(z, 'butcher', z.spawn.x, z.spawn.y - 10, lv); if (b) { b.noRespawn = 1; b.bc = 1; b.aggro = 40; b.name = 'Kale Kasabı'; } msgZone(z, '🏰 Kapı kırıldı! Kale Kasabı geliyor — onu yen!', '#ff2040'); return; }
+    BCS.spT -= dt; if (BCS.spT > 0) return; BCS.spT = 4; const live = [...z.mons.values()].filter(o => o.bc).length, cap = 12 + z.players.size * 4, lv = Math.max(...[...z.players].map(q => q.lvl)) + 1;
+    for (let i = live; i < cap; i++) { const a = R() * 6.28, r = 7 + R() * 14, x = z.spawn.x + Math.cos(a) * r, y = z.spawn.y + Math.sin(a) * r; if (!canStand(z, x, y)) continue; const mm = spawnMon(z, D.pick(z.def.pool), x, y, lv); if (mm) { mm.noRespawn = 1; mm.bc = 1; mm.aggro = 30; } }
+    if (!BCS.kAnn || BCS.kAnn !== Math.floor(BCS.kills / 10)) { BCS.kAnn = Math.floor(BCS.kills / 10); if (BCS.kills) msgZone(z, `Kapı: ${BCS.kills}/${BCS.need}`, '#ff8060'); } }
+}
+function bcBossDown() { const z = BCS.z; if (!z || BCS.phase !== 2) return; BCS.phase = 3; const p = { i: z.props.length, k: 'bcstatue', x: z.spawn.x, y: z.spawn.y - 6 }; z.props.push(p); fx(z, { k: 'prop', p }); msgZone(z, '🏰 Kasap düştü! Başmelek Heykeli\'ne İLK dokunan kazanır!', '#ffd040'); }
+function bcWin(p) { bcEnd(p); }
+function bcEnd(win) { const z = BCS.z; BCS.state = 'idle'; BCS.t = D.BC.idle; BCS.z = null; BCS.phase = 0; if (!z) return;
+  msgAll(win ? `🏰 Kan Kalesi tamamlandı! Başmelek Silahı: ${win.name}` : '🏰 Kan Kalesi süresi doldu.', '#ffd040');
+  for (const q of z.players) { const sc = BCS.score.get(q.id) || 0; if (!sc && q !== win) continue; q.jw.bless += 2; if (BCS.phase >= 0 && win) q.jw.soul += 1; giveXp(q, Math.round(D.xpFor(q.lvl) * (win ? .35 : .15)));
+    if (q === win) { q.jw.chaos += 2; q.jw.life = (q.jw.life || 0) + 1; q.jw.creation = (q.jw.creation || 0) + 1; send(q, { t: 'msg', text: '👼 Başmelek Silahı senin! +2 Kaos, +1 Yaşam, +1 Yaratılış', c: '#ffd040', big: 1 }); } sendInv(q); }
+  for (const m of [...z.mons.values()]) { m.alive = false; z.mons.delete(m.id); } for (const q of [...z.players]) later(6, () => { if (q.zone === z) enterZone(q, 'town'); }); }
 // ---------- v18.3 giriş serisi, başarımlar + unvanlar, sıralama ----------
 function loginBonus(p) { const d = today(); if (p.lr && p.lr.d === d) return;
   const y = new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), s = p.lr && p.lr.d === y ? Math.min(D.LOGIN_MAX, (p.lr.s || 0) + 1) : 1;
@@ -1133,7 +1166,7 @@ function rankList() { const rows = new Map();
   const all = [...rows.values()].map(o => { let power = 0; try { power = o.stats?.power ?? D.computeStats(o).power; } catch { } return { name: o.name, cls: o.cls, title: o.title ? (D.ACH.find(a => a.id === o.title) || {}).title || '' : '', lvl: (o.lvl || 0) + (o.para || 0) / 1000, para: o.para || 0, power: Math.round(power || 0), riftMax: o.riftMax || 0, kills: o.kills || 0, bossKills: o.bossKills || 0, playSec: Math.round(o.playSec || 0) }; });
   const out = {}; for (const c of D.RANK_CATS) out[c.k] = all.filter(r => r[c.k] > 0).sort((a, b) => b[c.k] - a[c.k]).slice(0, 10).map(r => ({ name: r.name, cls: r.cls, title: r.title, v: r[c.k], para: r.para })); return out; }
 function savePlayer(p) {
-  const o = { ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1385,6 +1418,8 @@ function onMessage(p, m) {
       } else if (pr.k === 'cave' && z.def.type === 'wilds') { enterZone(p, dungeonKey(p, 'cave', 0)); send(p, { t: 'msg', text: '🕳 Gizli bir mağaraya indin!', c: '#ffd080', big: 1 });
       } else if (pr.k === 'stairs' && z.def.type === 'dungeon' && z.floor < D.FLOORS - 1) { enterZone(p, `${z.zid}:${z.tier}:${z.floor + 1}:${z.key.split(':')[3] || instOf(p)}`); send(p, { t: 'msg', text: `⬇️ ${z.def.name} — Kat ${z.floor + 2}`, c: '#ffd080', big: 1 });
       } else if (pr.k === 'portal' || pr.k === 'exitportal') { p.ret = null; enterZone(p, 'town'); }
+      else if (pr.k === 'bcportal' && BCS.state === 'open') { if (p.lvl < D.BC.minLvl && !p.resets) { send(p, { t: 'msg', text: `Kan Kalesi için en az ${D.BC.minLvl}. seviye gerekli`, c: '#f88' }); return; } enterZone(p, 'bc'); send(p, { t: 'msg', text: `🏰 Kan Kalesi ${Math.ceil(BCS.t)} sn sonra başlıyor!`, c: '#ff4060', big: 1 }); }
+      else if (pr.k === 'bcstatue' && BCS.state === 'run' && z === BCS.z && BCS.phase === 3) bcWin(p);
       else if (pr.k === 'evportal' && DS.state === 'open') { if (p.lvl < 8 && !p.resets) { send(p, { t: 'msg', text: 'Şeytan Meydanı için en az 8. seviye gerekli', c: '#f88' }); return; } enterZone(p, 'ds'); send(p, { t: 'msg', text: `Şeytan Meydanı ${Math.ceil(DS.t)} sn sonra başlıyor!`, c: '#ff6040', big: 1 }); }
       break;
     }
@@ -1403,6 +1438,7 @@ function onMessage(p, m) {
     case 'chat': {
       const txt = String(m.text || '').trim().slice(0, 160); if (!txt) return; const ch = m.ch || 'g';
       const now = Date.now(); p.chatT = (p.chatT || []).filter(t => now - t < 4000); if (p.chatT.length >= 5) { send(p, { t: 'msg', text: 'Çok hızlı yazıyorsun, biraz bekle', c: '#f88' }); return; } p.chatT.push(now);
+      if (ch === 'c') { const cl = p.clan && CL.clans[p.clan]; if (!cl) { send(p, { t: 'msg', text: 'Bir klanda değilsin', c: '#f88' }); return; } for (const q of players.values()) if (q.clan === p.clan) send(q, { t: 'chat', from: p.name, text: txt, ch: 'c' }); return; }
       if (ch === 'p') { const pt = parties.get(p.party); if (!pt) { send(p, { t: 'msg', text: 'Bir partide değilsin', c: '#f88' }); return; } for (const id of pt.members) { const q = players.get(id); if (q) send(q, { t: 'chat', from: p.name, text: txt, ch: 'p' }); } }
       else if (ch === 'w') { const q = [...players.values()].find(q => q.name.toLowerCase() === String(m.to || '').toLowerCase()); if (!q) { send(p, { t: 'msg', text: 'Oyuncu çevrimiçi değil', c: '#f88' }); return; } send(q, { t: 'chat', from: p.name, text: txt, ch: 'w' }); send(p, { t: 'chat', from: '→ ' + q.name, text: txt, ch: 'w' }); }
       else for (const q of players.values()) send(q, { t: 'chat', from: p.name, text: txt, ch: 'g' });
@@ -1451,6 +1487,20 @@ function onMessage(p, m) {
     case 'autosell': p.autoSell = Math.max(-1, Math.min(2, m.r | 0)); p.dirty = true; sendInv(p); break;
     case 'setlook': p.look = cleanLook(m.look); p.dirty = true; send(p, { t: 'msg', text: 'Görünüm güncellendi', c: '#8f8' }); break;
     case 'lrclaim': loginClaim(p); return;
+    case 'cl_create': { const n = String(m.name || '').trim(), k = n.toLowerCase(); if (p.clan) return send(p, { t: 'msg', text: 'Zaten bir klandasın', c: '#f88' });
+      if (!D.clanNameOk(n)) return send(p, { t: 'msg', text: 'Klan adı 3-16 harf/rakam olmalı', c: '#f88' }); if (CL.clans[k]) return send(p, { t: 'msg', text: 'Bu klan adı alınmış', c: '#f88' });
+      if (p.lvl < D.CLAN.minLvl && !p.resets) return send(p, { t: 'msg', text: `Klan kurmak için en az ${D.CLAN.minLvl}. seviye gerekli`, c: '#f88' }); if (p.gold < D.CLAN.cost) return send(p, { t: 'msg', text: `Klan kurmak ${D.CLAN.cost.toLocaleString('tr-TR')} altın`, c: '#f88' });
+      p.gold -= D.CLAN.cost; CL.clans[k] = { name: n, lead: p.name, members: [p.name], xp: 0, created: Date.now() }; p.clan = k; clanDirty(); msgAll(`🏰 ${p.name} «${n}» klanını kurdu!`, '#ffcc66'); env.log(`KLAN KURULDU ${n} (${p.name})`); sendInv(p); return; }
+    case 'cl_invite': { const cl = p.clan && CL.clans[p.clan]; if (!cl || cl.lead !== p.name) return send(p, { t: 'msg', text: 'Yalnız klan lideri davet eder', c: '#f88' });
+      const q = [...players.values()].find(x => x.name.toLowerCase() === String(m.to || '').toLowerCase()); if (!q) return send(p, { t: 'msg', text: 'Oyuncu çevrimiçi değil', c: '#f88' }); if (q.clan) return send(p, { t: 'msg', text: `${q.name} zaten bir klanda`, c: '#f88' });
+      if (cl.members.length >= D.CLAN.max) return send(p, { t: 'msg', text: 'Klan dolu', c: '#f88' }); q.clInv = p.clan; send(q, { t: 'clinv', from: p.name, clan: cl.name }); send(p, { t: 'msg', text: `${q.name} davet edildi`, c: '#8f8' }); return; }
+    case 'cl_accept': { const cl = p.clInv && CL.clans[p.clInv]; if (!cl || p.clan) return; if (cl.members.length >= D.CLAN.max) return send(p, { t: 'msg', text: 'Klan dolu', c: '#f88' });
+      cl.members.push(p.name); p.clan = p.clInv; p.clInv = null; clanDirty(); clanMsg(p.clan, `🏰 ${p.name} klana katıldı!`); sendInv(p); return; }
+    case 'cl_leave': { const cl = p.clan && CL.clans[p.clan]; if (!cl) return; const k = p.clan; cl.members = cl.members.filter(n => n !== p.name); p.clan = null;
+      if (!cl.members.length) { delete CL.clans[k]; msgAll(`🏰 «${cl.name}» klanı dağıldı.`, '#aaa'); } else { if (cl.lead === p.name) cl.lead = cl.members[0]; clanMsg(k, `${p.name} klandan ayrıldı. Lider: ${cl.lead}`); }
+      clanDirty(); sendInv(p); return; }
+    case 'cl_kick': { const cl = p.clan && CL.clans[p.clan]; const n = String(m.name || ''); if (!cl || cl.lead !== p.name || n === p.name || !cl.members.includes(n)) return;
+      cl.members = cl.members.filter(x => x !== n); const q = [...players.values()].find(x => x.name === n); if (q) { q.clan = null; sendInv(q); } clanDirty(); clanMsg(p.clan, `${n} klandan çıkarıldı.`); return; }
     case 'rank': { const n = Date.now(); if (n - (p.rankT || 0) < 2000) return; p.rankT = n; send(p, { t: 'rank', cats: rankList() }); return; }
     case 'settitle': { const id = m.id == null ? null : String(m.id); if (id && !(p.ach && p.ach[id])) return; p.title = id; sendInv(p); send(p, { t: 'msg', text: id ? `Unvanın: «${D.ACH.find(a => a.id === id).title}»` : 'Unvan kaldırıldı', c: '#ffcc33' }); return; }
     case 'plist': send(p, { t: 'plist', list: [...players.values()].map(q => ({ name: q.name, title: q.title ? (D.ACH.find(x => x.id === q.title) || {}).title || '' : '', lvl: q.lvl, cls: q.cls, zone: q.zone ? q.zone.def.name : '', party: !!q.party, me: q === p })) }); break;
@@ -1465,7 +1515,7 @@ function onMessage(p, m) {
   }
 }
 function afterGear(p) { if (p.trade) { p.trade.lock = {}; p.trade.conf = {}; trSync(p.trade); } const r = p.hp / p.stats.maxHp; recalc(p); p.hp = Math.max(1, p.stats.maxHp * r); p.res = Math.min(p.res, p.stats.maxRes); send(p, { t: 'sfx', n: 'equip' }); sendInv(p); }
-function sendInv(p) { p.dirty = true; send(p, { t: 'inv', ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl || null, pbPts: D.pbPts(p), tide: p.tide || null, wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
+function sendInv(p) { p.dirty = true; send(p, { t: 'inv', clan: p.clan ? clanInfo(p.clan) : null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl || null, pbPts: D.pbPts(p), tide: p.tide || null, wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
 
 const conns = new Map(), fails = new Map();
 function open(conn) { conns.set(conn, null); }
@@ -1474,7 +1524,7 @@ function message(conn, raw) {
   if (!m || typeof m !== 'object' || typeof m.t !== 'string') return; // "null" ya da {t:5} sunucuyu düşürmesin
   let p = conns.get(conn);
   if (!p) {
-    if (m.t === 'list') { let files = []; const ad = env.admin && env.admin(), ap = ad && ad.name && loadPlayer(ad.name); if (!(ap && ap.srvDvc && m.dvc === ap.srvDvc)) { env.send(conn, JSON.stringify({ t: 'list', chars: [], online: [] })); return; } /* v17.2: kayıtlı kahraman listesi yalnız sunucu cihazında */ try { files = env.list().map(s => { try { const o = JSON.parse(s); return { name: o.name, cls: o.cls, race: o.race, lvl: o.lvl, para: o.para || 0 }; } catch { return null; } }).filter(Boolean); } catch { } env.send(conn, JSON.stringify({ t: 'list', chars: files, online: [...players.values()].map(q => q.name) })); return; }
+    if (m.t === 'list') { let files = []; const ad = env.admin && env.admin(), ap = ad && ad.name && loadPlayer(ad.name); if (!(ap && ap.srvDvc && m.dvc === ap.srvDvc)) { env.send(conn, JSON.stringify({ t: 'list', chars: [], online: [] })); return; } /* v17.2: kayıtlı kahraman listesi yalnız sunucu cihazında */ try { files = env.list().map(s => { try { const o = JSON.parse(s); if (!o.name || !o.cls) return null; return { name: o.name, cls: o.cls, race: o.race, lvl: o.lvl, para: o.para || 0 }; } catch { return null; } }).filter(Boolean); } catch { } env.send(conn, JSON.stringify({ t: 'list', chars: files, online: [...players.values()].map(q => q.name) })); return; }
     if (m.t !== 'join') return;
     const name = saneName(m.name), pass = String(m.pass || '');
     if (pass.length < 4) { env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Şifre en az 4 karakter olmalı' })); return; }
@@ -1507,6 +1557,7 @@ function message(conn, raw) {
     recalc(p); p.hp = p.stats.maxHp; p.res = CLASSES[p.cls].resRegen < 0 ? 0 : p.stats.maxRes; qInit(p);
     players.set(p.id, p); conns.set(conn, p);
     send(p, { t: 'welcome', id: p.id, name: p.name, cls: p.cls, race: p.race, admin: p.admin, ver: env.version ? env.version() : D.VERSION });
+    if (p.clan && !(CL.clans[p.clan] && CL.clans[p.clan].members.includes(p.name))) p.clan = null;
     loginBonus(p); sendInv(p); enterZone(p, 'town'); savePlayer(p);
     msgAll(`${p.name} (${CLASSES[p.cls].name}) kampa katıldı.`, '#a0d0ff');
     env.log(`+ ${p.name} bağlandı (${players.size} oyuncu)`);
@@ -1576,7 +1627,7 @@ function tick(dt) {
       send(p, head + JSON.stringify({ hp: Math.round(p.hp), mhp: p.stats.maxHp, res: Math.round(p.res), mres: p.stats.maxRes, xp: p.xp, xpn: D.xpFor(p.lvl), lvl: p.lvl, gold: p.gold, pot: p.pot, mpot: p.mpot, cds, at: p.atkT > 0 ? +p.atkT.toFixed(2) : 0, buffs: p.buffs.map(b => [b.id, +b.t.toFixed(1)]), dead: p.dead ? +p.deathT.toFixed(1) : 0, ug: Math.round(p.ug || 0), ut: p.ultT > 0 ? +p.ultT.toFixed(1) : 0, chg: p.chg, ms: +(p.stats.moveSpeed * p.moveMul * (p.slowT > 0 ? 1 - p.slowP / 100 : 1)).toFixed(2) }) + '}');
     }
   }
-  dsTick(dt);
+  dsTick(dt); bcTick(dt); if (CL.dirty && (CL.saveT = (CL.saveT || 0) - dt) <= 0) { CL.saveT = 10; CL.dirty = 0; env.save('__clans', JSON.stringify({ clans: CL.clans })); }
   // Altın İstila: her 12 dakikada ovalarda altın canavarlar (bol mücevher ve mükemmel eşya)
   goldT += dt; if (goldT > 720) { goldT = 0; let any = false;
     for (const z of zones.values()) { if (z.def.type !== 'wilds' || !z.players.size) continue; any = true; const pl = [...z.players];

@@ -39,3 +39,11 @@ export const RANK_CATS = [
   { k: 'lvl', n: 'Seviye' }, { k: 'power', n: 'Güç' }, { k: 'riftMax', n: 'En derin yarık' },
   { k: 'kills', n: 'Öldürme' }, { k: 'bossKills', n: 'Boss' }, { k: 'playSec', n: 'Oyun süresi' },
 ];
+
+// v18.5 klan (DI/MU): en çok 20 üye, kurma bedeli, klan seviyesi üyelere XP bonusu verir
+export const CLAN = { max: 20, cost: 50000, minLvl: 10, xpPct: 1 };
+export const CLAN_LV = [0, 500, 2000, 6000, 15000, 35000, 70000, 120000, 200000, 320000];
+export const clanLevel = xp => { let l = 1; while (l < CLAN_LV.length && xp >= CLAN_LV[l]) l++; return l; };
+export const clanNameOk = n => typeof n === 'string' && /^[0-9A-Za-zÇĞİÖŞÜçğıöşü ]{3,16}$/.test(n.trim());
+// v18.5 Kan Kalesi (MU Blood Castle): zamanlı olay — kapıyı açmak için öldür, Kale Kasabı'nı yen, Başmelek Heykeli'ne ilk dokunan kazanır
+export const BC = { run: 480, idle: 1500, first: 900, minLvl: 15, kills: p => 25 + p * 10 };

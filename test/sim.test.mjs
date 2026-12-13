@@ -675,3 +675,20 @@ test('v18.4 zanaat: yeniden döküm yalnız ilk özellikte, güçlendirme sını
   for (let n = 0; n < 8; n++) send({ t: 'craft', op: 'refine', i, a: 0 }); assert.equal(it.ref, D.CRAFT.refMax); assert.equal(p.jw.bless, 50 - 2 * D.CRAFT.refMax);
   send({ t: 'portal', zone: 'wilds' }); const g = p.gold; send({ t: 'craft', op: 'reroll', i, a: 1 }); assert.equal(p.gold, g, 'kasaba dışında zanaat yok');
 });
+
+test('v18.5: klan kur/davet/katıl/ayrıl, klan XP bonusu, kayıt; Kan Kalesi akışı (kapı → kasap → heykel)', () => {
+  const w = world(true), s1 = o => w.sim.message(1, JSON.stringify(o)), s2 = o => w.sim.message(2, JSON.stringify(o));
+  w.join(1, { name: 'Lider', pass: '1234', cls: 'barb', race: 'orc' }); w.join(2, { name: 'Uye', pass: '1234', cls: 'sorc', race: 'elf' });
+  const { players, killMon } = w.sim._dbg, [a, b] = [...players.values()]; a.lvl = 20; a.gold = 1e5;
+  s1({ t: 'cl_create', name: 'Kervan' }); assert.equal(a.clan, 'kervan'); assert.equal(a.gold, 1e5 - D.CLAN.cost);
+  s1({ t: 'cl_invite', to: 'Uye' }); assert.ok(last(w.out.get(2), 'clinv')); s2({ t: 'cl_accept' }); assert.equal(b.clan, 'kervan');
+  const inv = last(w.out.get(2), 'inv'); assert.equal(inv.clan.members.length, 2);
+  s2({ t: 'cl_leave' }); assert.equal(b.clan, null);
+  for (let i = 0; i < 260; i++) w.sim.tick(.05); assert.ok(w.saves.__clans && JSON.parse(w.saves.__clans).clans.kervan, 'klan kaydedildi');
+  // Kan Kalesi
+  a.lvl = 30; for (let i = 0; i < 20000 && !a.zone.props.some(p => p.k === 'bcportal'); i++) w.sim.tick(.1);
+  const pr = a.zone.props.find(p => p.k === 'bcportal'); assert.ok(pr, 'kapı açıldı'); a.x = pr.x; a.y = pr.y; s1({ t: 'use', i: pr.i }); assert.equal(a.zone.key, 'bc');
+  for (let i = 0; i < 1300; i++) w.sim.tick(.1); const z = a.zone; let guard = 0;
+  while (z.props.every(p => p.k !== 'bcstatue') && guard++ < 400) { for (const m of [...z.mons.values()]) if (m.alive) killMon(z, m, a); w.sim.tick(.1); for (let i = 0; i < 45; i++) w.sim.tick(.1); }
+  const st = z.props.find(p => p.k === 'bcstatue'); assert.ok(st, 'heykel çıktı'); const c0 = a.jw.chaos; a.x = st.x; a.y = st.y; s1({ t: 'use', i: st.i }); assert.equal(a.jw.chaos, c0 + 2, 'kazanan ödülü');
+});
