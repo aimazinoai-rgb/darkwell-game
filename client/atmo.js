@@ -3,6 +3,16 @@
 import * as THREE from 'three';
 import { TILE } from '../shared/data.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+
+// v19 ortam ışığı (Poly Haven HDRI, CC0): PBR yüzeyler gerçek gök/ateş ışığını yansıtır. Bölge türüne göre bir tane yüklenir, öncekisi bırakılır.
+const HDRI = { town: 'kloppenheim_02', wilds: 'overcast_soil_puresky', d0: 'fireplace', d1: 'dikhololo_night', d2: 'the_sky_is_on_fire', d3: 'snowy_park_01', d4: 'mud_road_puresky', d5: 'the_sky_is_on_fire' };
+let ENVZ = null, ENVK = '';
+export function zoneEnv(scene, z, renderer, q) {
+  if (!renderer || q < 1) { scene.environment = null; return; }
+  const k = HDRI[z.type === 'dungeon' ? 'd' + (z.theme || 0) : z.type] || HDRI.wilds; if (k === ENVK && ENVZ) { scene.environment = ENVZ; return; }
+  new HDRLoader().load(`assets/hdri/${k}.hdr`, t => { const pm = new THREE.PMREMGenerator(renderer), e = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); if (ENVZ) ENVZ.dispose(); ENVZ = e; ENVK = k; scene.environment = e; scene.environmentIntensity = z.type === 'dungeon' ? .22 : .32; }, undefined, () => { scene.environment = null; });
+}
 
 // bölge sırası world.regionGround ile aynı (merkez=0, sonra açıya göre 1..6)
 // 1 Yanık Değirmen: kül, 2 Kemik Tarlası: toz fırtınası, 3 Leş Çukuru: bataklık sisi + gölcük, 4 Kurt Sırtı: kar, 5 Kırık Kale: sık yağmur, 6 Kül Tapınağı: yükselen kor

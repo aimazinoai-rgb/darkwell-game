@@ -23,6 +23,8 @@ const sane = n => n.replace(/[\s.\[\]:\/]/g, '');
 
 // Poly Haven (CC0) doğa/eşya modelleri ve Leonhart kale eşyaları (CC0)
 export const PH18 = ['Barrel_01', 'Barrel_02', 'barrel_03', 'wooden_military_crate', 'GothicBed_01', 'gothic_statue', 'gothic_coffee_table', 'ornate_medieval_dagger', 'hatchet', 'wooden_axe_02', 'wooden_axe_03', 'wooden_handle_saber', 'wooden_lantern_01', 'wooden_ladder', 'wooden_bowl_01', 'wooden_hammer_01', 'rusted_spade_01', 'drawer_cabinet', 'coast_rocks_05', 'moon_rock_02', 'moon_rock_03', 'moon_rock_05', 'moon_rock_06', 'moon_rock_07', 'namaqualand_stones_01', 'tree_small_02', 'dead_quiver_branch_02', 'searsia_burchellii', 'searsia_lucida', 'island_tree_02']; // v18 Poly Haven (CC0)
+export const PH19 = []; // v19 Poly Haven modelleri (CC0) — tembel yüklenir (ensurePH)
+export const PH19_WILD = [];
 export const PH = [...PH18, 'boulder_01', 'namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_05', 'namaqualand_cliff_01', 'namaqualand_cliff_02', 'coastal_cliff_02', 'rock_face_01', 'rock_face_02', 'rock_07', 'rock_09', 'stone_01', 'dead_tree_trunk', 'dead_tree_trunk_02', 'tree_stump_01', 'quiver_tree_01', 'quiver_tree_02', 'root_cluster_02', 'dry_branches_medium_01', 'shrub_02', 'shrub_04', 'wild_rooibos_bush', 'nettle_plant', 'treasure_chest', 'stone_fire_pit', 'Lantern_01', 'wooden_crate_01', 'wooden_crate_02', 'wooden_bucket_01', 'wicker_basket_01', 'wooden_stool_01', 'ceramic_vase_01', 'ceramic_vase_03', 'antique_ceramic_vase_01', 'brass_candleholders', 'brass_goblets', 'brass_pot_01', 'planter_pot_clay', 'jug_01', 'island_tree_01', 'island_tree_03', 'pine_sapling_small', 'grass_medium_01', 'wooden_candlestick', 'vintage_oil_lamp', 'wooden_barrels_01', 'wooden_bucket_02', 'wicker_basket_02', 'GothicCabinet_01', 'GothicCommode_01', 'wooden_bookshelf_worn', 'Shelf_01', 'WoodenTable_01', 'WoodenTable_02', 'round_wooden_table_01', 'wooden_stool_02', 'folding_wooden_stool', 'painted_wooden_bench', 'bull_head', 'horse_head', 'lion_head', 'marble_bust_01', 'horse_statue_01', 'kite_shield', 'ornate_medieval_mace', 'ornate_war_hammer', 'antique_estoc', 'wooden_axe', 'brass_vase_01', 'brass_vase_02', 'metal_jug', 'wine_bottles_01', 'rock_moss_set_01', 'rock_moss_set_02', 'tree_stump_02', 'root_cluster_01', 'moss_01', 'fern_02', 'coast_rocks_01', 'namaqualand_boulder_04', 'namaqualand_boulder_06', 'namaqualand_rocks_01', 'dead_quiver_trunk', 'dead_quiver_branch_01', 'shrub_01', 'shrub_03', 'single_root', 'pine_roots', 'grass_medium_02', 'celandine_01', 'dandelion_01', 'wine_barrel_01'];
 const PH_VL = ['boulder_01', 'coastal_cliff_02', 'dead_tree_trunk', 'dead_tree_trunk_02', 'dry_branches_medium_01', 'namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_05', 'namaqualand_cliff_01', 'namaqualand_cliff_02', 'nettle_plant', 'quiver_tree_01', 'quiver_tree_02', 'rock_07', 'rock_09', 'rock_face_01', 'rock_face_02', 'root_cluster_02', 'shrub_02', 'shrub_04', 'stone_01', 'tree_stump_01', 'wild_rooibos_bush'];
 export const CASTLE = ['pottery_updraft_kiln', 'dairy_lever_cheese_press', 'laundry_wash_tub', 'courtyard_post_dovecote', 'pantry_rotary_quern', 'spinning_great_wheel', 'apiary_straw_skep', 'bakery_kneading_trough'];
@@ -42,7 +44,7 @@ export async function loadAssets(onProg, R, hd, lean) {
   if (A.ok || A.loading) return A.loading;
   initLoaders(R); A.hd = !!hd; // Ultra: 2K dokular, HD kahraman, sadeleştirilmemiş eşyalar
   const HD = A.hd ? '_hd' : '', PHD = A.hd && !lean ? '_hd' : ''; // telefon: eşya/kale modelleri 1K (bellek ~1 GB → ~0,3 GB); zemin 2K ve kahraman HD kalır
-  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX);
+  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX); LZL = L; LZD = PHD;
   for (const n of PH) jobs.push(['p', 'ph_' + n, `assets/ph${PHD}/${n}.glb`]);
   if (A.hd && !lean) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]); // telefonda yok: HD model gölgeyi de çizer (bellek)
   for (const n of PH_VL) jobs.push(['p', 'phvl_' + n, `assets/ph_lo/${n}.glb`]); // çok kopyalı dağıtım için sadeleştirilmiş (%20 üçgen) sürüm // Ultra: gölge için hafif kopya (gölge geçişi 3-4 kat ucuz)
@@ -85,6 +87,12 @@ export async function loadAssets(onProg, R, hd, lean) {
   }).then(() => clipsP).then(() => { A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = Object.keys(A.chars).length >= 5; return A.ok; });
   return A.loading;
 }
+// v19 tembel model yükleme: yeni Poly Haven modelleri açılışta değil, yalnız gerektiği bölgeye girerken yüklenir; o bölgede gerekmeyenler bellekten atılır
+// (telefon belleği: açılışta topluca yüklemek ~90 MB ek ekran belleği demekti)
+let LZL = null, LZD = ''; const LZ = {};
+export function ensurePH(names) { if (!LZL) return Promise.resolve(); const need = new Set(names.filter(n => PH19.includes(n)));
+  for (const n of PH19) if (!need.has(n) && A.props['ph_' + n]) { A.props['ph_' + n].traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } } }); delete A.props['ph_' + n]; delete A.propBox['ph_' + n]; delete LZ[n]; }
+  return Promise.all([...need].map(n => LZ[n] ||= LZL.loadAsync(`assets/ph${LZD}/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } }); g.scene.updateMatrixWorld(true); A.props['ph_' + n] = g.scene; A.propBox['ph_' + n] = new THREE.Box3().setFromObject(g.scene); }).catch(e => console.warn('model yüklenemedi', n, e)))); }
 function accName(o) { let n = o; for (let i = 0; i < 3 && n; i++, n = n.parent) if (ACC.has(n.name)) return n.name; return ''; }
 
 // ---------- karakter tanımları ----------

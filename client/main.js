@@ -13,7 +13,7 @@ import { FX } from './fx.js';
 import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
-import { A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, srcNode, WEAPON_VIS, HELM_VIS } from './assets.js';
+import { A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, srcNode, WEAPON_VIS, HELM_VIS, ensurePH, PH19_WILD } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { forgeWeapon } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -216,7 +216,7 @@ class Game {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
     for (const e of this.ents.values()) this.scene.remove(e.mesh); this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
-    $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; this.zoneReady = true; this.fx.clear(); this.nums = [];
+    $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { await ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : [])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     $('#zname').textContent = z.name; $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
     this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
