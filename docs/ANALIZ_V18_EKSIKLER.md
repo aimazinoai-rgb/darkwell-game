@@ -26,3 +26,17 @@ Hikâye + açık dünya, Paragon + glif (D4), Kanlı Gelgit (D4 Helltide), Kabus
 - D4: her sezon öğrenme eğrisini sıfırlamak, sezon başı hatalar, "çok kolay ve sıkıcı" ilerleme şikâyeti.
 - PoE2: düşmanların çok geç ölmesi (yavaş temizleme) oyuncu kaybettirdi.
 - TLI: otomatik savaşı bot önlemi için kaldırdı — bizim LAN oyununda otomatik av kalabilir.
+
+## Grafik ve atmosfer
+Bizde VAR (kodda doğrulandı): yağmur, gün-gece döngüsü, sis, renk düzenleme (grade/vinyet), meşale titremesi, toz ve kor parçacıkları, rüzgâr, şimşek, çıkartmalar (decal), ortam gölgelemesi, PBR dokular, bloom, gölgeler.
+
+| # | Eksik | Kimde | Açıklama | Telefon maliyeti |
+|---|---|---|---|---|
+| G1 | Islak zemin + su birikintileri (yağmurda) | D4 | Yağmurda zemin koyulaşır, parlaklaşır; birikintiler ışığı yansıtır | Düşük (malzeme pürüzlülüğü + decal) |
+| G2 | Bölgeye özel hava (kar, kum fırtınası, bataklık sisi) | D4 bölgeleri | Her bölge kendi havasıyla tanınır; kar hiç yok | Düşük-orta (parçacık) |
+| G3 | Işık huzmeleri (god rays) ve hacimsel sis | D4, DI | Zindan girişlerinde, pencerelerden süzülen ışık | Orta; yarım/çeyrek çözünürlükte yapılmalı |
+| G4 | Sıcak-soğuk ışık kontrastı ("eski ustalar" — Caravaggio) | D4 sanat yönü | Meşale sıcağı + ay ışığı soğuğu, derin gölgeler | Düşük (ışık rengi + grade ayarı) |
+| G5 | Okunabilirlik: telefonda biraz daha aydınlık mod | DI (telefon için aydınlatıldı) | Karanlık atmosfer korunur ama telefonda düşman/eşya seçilir | Düşük (ayar) |
+| G6 | Su yansıması | DI (ışın izleme) | Kasaba/bataklık suyunda yansıma | Orta-yüksek; telefonda düşük kalite seçeneği |
+
+Kaynak notu: D4 "eski ustalar + karanlığa dönüş" sanat ilkeleri, bölgesel hava ve ıslak zemin; DI telefonda çoklu dinamik ışık/gölge ve okunabilirlik için aydınlatma; Three.js'te yarım çözünürlüklü ışık huzmesi yöntemleri.
