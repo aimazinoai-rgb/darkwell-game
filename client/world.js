@@ -106,29 +106,37 @@ function floorTex(kind) {
 function wallTex() { if (TEX.wall) return TEX.wall; return TEX.wall = canvasTex(256, (g, s) => { g.fillStyle = '#4a4540'; g.fillRect(0, 0, s, s); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 55 + Math.random() * 30; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28); } speckle(g, s, 1500, ['#2a2520', '#6a6560']); }); }
 /** v10.3 lav: akan, çatlaklı, nefes alan magma (dünya koordinatlı gürültü; karo sınırında desen tekrar etmez) */
 const LAVA_T = { value: 0 };
-function lavaMat() {
+// v22.1: lav gürültüsü önceden hesaplanmış tekrarlı doku (telefon GPU'sunda gölgelendirici içi fbm farklı sonuç verip büyük krem yamalar üretiyordu)
+let LAVA_N = null; function lavaNoise() { if (LAVA_N) return LAVA_N; const S = 256, G = 32, d = new Uint8Array(S * S * 4), rnd = [];
+  for (let c = 0; c < 2; c++) { const g = []; for (let i = 0; i < G * G; i++) g.push(Math.random()); rnd.push(g); }
+  const vn = (g, x, y, per) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), at = (a, b) => g[(((yi + b) % per + per) % per) * G + (((xi + a) % per + per) % per)];
+    return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v; };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (let c = 0; c < 2; c++) { let s = 0, a = .5, per = 4; for (let o = 0; o < 4; o++) { s += a * vn(rnd[c], x / S * per, y / S * per, per); a *= .5; per *= 2; } d[(y * S + x) * 4 + c] = Math.min(255, s * 270); }
+  for (let c = 0; c < 2; c++) { let lo = 255, hi = 0; for (let i = c; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } for (let i = c; i < d.length; i += 4) d[i] = (d[i] - lo) * 255 / Math.max(1, hi - lo); } // tam aralık (kontrast)
+  LAVA_N = new THREE.DataTexture(d, S, S); LAVA_N.wrapS = LAVA_N.wrapT = THREE.RepeatWrapping; LAVA_N.magFilter = THREE.LinearFilter; LAVA_N.minFilter = THREE.LinearMipmapLinearFilter; LAVA_N.generateMipmaps = true; LAVA_N.needsUpdate = true; return LAVA_N; }
+function lavaMat(mask, W, H) {
   const m = new THREE.MeshStandardMaterial({ color: 0x120604, roughness: .85, metalness: 0 });
-  m.onBeforeCompile = sh => { sh.uniforms.uT = LAVA_T;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLW;').replace('#include <project_vertex>', `#include <project_vertex>
+  m.onBeforeCompile = sh => { sh.uniforms.uT = LAVA_T; sh.uniforms.uLN = { value: lavaNoise() }; sh.uniforms.uLM = { value: mask }; sh.uniforms.uLS = { value: new THREE.Vector2(W * TILE, H * TILE) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLW; varying vec2 vLP;').replace('#include <project_vertex>', `#include <project_vertex>
+      vLP = position.xz;
       vec4 lw = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         lw = instanceMatrix * lw;
       #endif
       vLW = (modelMatrix * lw).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vLW; uniform float uT;
-      float lh(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
-      float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}
-      float lf(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ln(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}`)
+      varying vec3 vLW; varying vec2 vLP; uniform float uT; uniform sampler2D uLN; uniform sampler2D uLM; uniform vec2 uLS;
+      float lf(vec2 p){return texture2D(uLN,p*.125).r;} float lg(vec2 p){return texture2D(uLN,p*.125+vec2(.37,.61)).g;}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec2 p = vLW.xz * .22; vec2 w = vec2(lf(p + vec2(uT * .04, 0.)), lf(p + vec2(5.2, 1.3) - vec2(0., uT * .03)));
-        float n = lf(p * 1.6 + w * 1.8 + vec2(uT * .02)), crust = smoothstep(.42, .58, n), molten = 1. - crust;
-        float vein = 1. - smoothstep(0., .06, abs(n - .5)); float pulse = .85 + .15 * sin(uT * 1.7 + n * 12.);
-        diffuseColor.rgb = mix(vec3(.35, .07, .01), vec3(.05, .03, .025), crust);
-        vec3 hot = mix(vec3(.9, .18, .01), vec3(1., .72, .25), pow(clamp(molten, 0., 1.), 2.5));
-        totalEmissiveRadiance = max(hot * (molten * .55 + vein * .45) * pulse, vec3(0.)); }`);
+      { vec2 p = vLW.xz * .22; vec2 w = vec2(lf(p + vec2(uT * .04, 0.)), lg(p + vec2(5.2, 1.3) - vec2(0., uT * .03)));
+        float mk = texture2D(uLM, vLW.xz / uLS + (vec2(lf(p * 2.3), lg(p * 2.3)) - .5) * (2.6 / uLS)).r; if (mk < .5) discard; float rim = smoothstep(.5, .78, mk); /* v22.1: tek yüzey + maske: yuvarlak düzensiz göl kenarı, ızgara yok */
+        float n = lf(p * 1.6 + w * 1.8 + vec2(uT * .02)), crust = max(smoothstep(.22, .38, n), 1. - rim), molten = 1. - crust;
+        float vein = 1. - smoothstep(0., .05, abs(n - .48)); float pulse = .85 + .15 * sin(uT * 1.7 + n * 12.);
+        diffuseColor.rgb = mix(vec3(.3, .06, .01), vec3(.045, .028, .022), crust);
+        vec3 hot = mix(vec3(.75, .12, .01), vec3(1., .46, .08), pow(clamp(molten, 0., 1.), 2.));
+        totalEmissiveRadiance = max(hot * (molten * .45 + vein * .5 * rim) * pulse, vec3(0.)); }`);
   };
-  m.customProgramCacheKey = () => 'lava2'; return m;
+  m.customProgramCacheKey = () => 'lava5'; return m;
 }
 
 const THEMES = {
@@ -223,7 +231,8 @@ export class World {
     const branches = [new THREE.CylinderGeometry(.1, .22, 3.5, 5).translate(0, 1.75, 0)];
     for (let i = 0; i < 4; i++) { const b = new THREE.CylinderGeometry(.03, .08, 1.6, 4).translate(0, .8, 0); b.rotateZ(.7 + Math.random() * .4); b.rotateY(i * 1.6); b.translate(0, 1.8 + i * .4, 0); branches.push(b); }
     inst(mergeGeometries(branches), new THREE.MeshStandardMaterial({ color: 0x221a14, roughness: 1 }), treePos, d => { d.rotation.y = Math.random() * 6; d.rotation.z = (Math.random() - .5) * .2; d.scale.setScalar(.8 + Math.random() * .5); });
-    if (lavaPos.length) { this.lava = 1; inst(new THREE.PlaneGeometry(TILE, TILE).rotateX(-Math.PI / 2), lavaMat(), lavaPos, d => { d.position.y = .03; }); }
+    if (lavaPos.length) { this.lava = 1; const md = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) md[i * 4] = tiles[i] === 3 ? 255 : 0; const mt = new THREE.DataTexture(md, W, H); mt.magFilter = mt.minFilter = THREE.LinearFilter; mt.needsUpdate = true;
+      const lm = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), lavaMat(mt, W, H)); lm.position.set(W * TILE / 2, .03, H * TILE / 2); lm.receiveShadow = true; root.add(lm); }
     // objeler
     this.props = {}; this.fires = [];
     const op = new Set(z.op || []); this.urns = []; for (const p of z.props) { if (p.k === 'urn' && op.has(p.i)) continue; this.addProp(p); if (p.k === 'urn') this.urns.push(p); }

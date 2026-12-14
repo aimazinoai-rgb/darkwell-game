@@ -1546,6 +1546,7 @@ function onMessage(p, m) {
     case 'dbg_rift': if (env.debug && z && z.rift) { z.rift.prog = z.rift.need - 1; const mm = [...z.mons.values()].find(x => !x.riftG); if (mm) killMon(z, mm, p); if (m.win) { const g = z.mons.get(z.rift.guard); if (g) killMon(z, g, p); } } break;
     case 'dbg_kill': if (env.debug && z) { let n = m.n || 99; for (const mm of [...z.mons.values()].sort((a, b) => dist(a, p) - dist(b, p))) { if (n-- <= 0) break; killMon(z, mm, p); } } break;
     case 'dbg_tp': if (env.debug && z) { p.x = +m.x; p.y = +m.y; } break;
+    case 'dbg_lvl': if (env.debug) { p.lvl = Math.max(1, Math.min(D.MAX_LVL, m.lvl | 0)); recalc(p); sendInv(p); } break;
     case 'dbg_cast': if (env.debug && z && Object.hasOwn(SKILLS, m.k) && CLASSES[p.cls].tree.includes(m.k)) { p.skills[m.k] = Math.max(5, p.skills[m.k] || 0); p.bar = [...D.barOf(p, p.cls)]; p.bar[1] = m.k; p.cds = {}; p.chg = {}; p.lockT = 0; p.res = p.stats.maxRes; castSkill(p, 1, +m.x, +m.y); } break; // v20 görsel inceleme: herhangi bir beceriyi dene
     case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { type: ['curse', 'goblin', 'hero', 'ritual', 'wboss'].includes(m.ty) ? m.ty : 'curse', x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
     case 'dbg_spawn': if (env.debug && z && !z.def.safe) { const t = m.type; if (t && MONSTERS[t]) spawnMon(z, t, p.x + (m.dx ?? 4), p.y + (m.dy ?? 2), p.lvl, m.elite | 0, m.elite ? ['fast'] : []); else spawnPack(z, p.x + 5, p.y + 3, zoneLevel(z)); } break;
