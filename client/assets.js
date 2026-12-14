@@ -353,6 +353,7 @@ function heroLook(w, L) {
   root.traverse(o => { if (!o.isMesh || !u.baseCol.has(o)) return; let p = o; while (p && !/^(Male|Female)_(Ranger|Peasant)/.test(p.name)) p = p.parent; if (!p) return; const pn = hpart(p.name);
     const lv = /Body|Belt|Pauldron/.test(pn) ? L.cu : /Arms/.test(pn) ? L.gu : /Feet|Legs/.test(pn) ? L.bu : /Hood/.test(pn) ? L.hu : 0; if (lv >= 7) { o.material.emissive = canEm(o.material) && new THREE.Color(GLOW_COL(lv)); o.material.emissiveIntensity = .05 + (lv - 7) * .02; u.glow.push({ m: o.material, lv }); } });
   for (const h of u.attached) h.traverse(o => { if (o.isMesh && L.wu >= 7) { o.material.emissive = canEm(o.material) && new THREE.Color(GLOW_COL(L.wu)); o.material.emissiveIntensity = .15 + (L.wu - 7) * .05; u.glow.push({ m: o.material, lv: L.wu, wpn: 1 }); } });
+  if (L.wr >= 3 && L.wu < 13 && u.attached[0] && !u.mon) { const gc = L.wr === 3 ? 0xff7a20 : 0xe0b860, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: gc, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(1.05); u.attached[0].children[0]?.add(sp); u.glow.push({ sp, lv: 10 }); u.attached[0].traverse(o => { if (o.isMesh && canEm(o.material)) { o.material.emissive = new THREE.Color(gc); o.material.emissiveIntensity = .22; } }); } // v21: efsanevi/eşsiz silah kuşanınca kendi renginde parlar (DI)
   if (L.wu >= 13 && u.attached[0]) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: GLOW_COL(L.wu), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .22 })); sp.scale.setScalar(.9); u.attached[0].children[0]?.add(sp); u.glow.push({ sp, lv: L.wu }); }
   // kanatlar: sırt kemiğine, karakter uzayına hizalı
   const bk = u.bones.spine_03 || u.bones.spine_02;
@@ -400,11 +401,16 @@ const MON_HERO = {
   golem: { g: 'm', L: { skinHex: 0x6a6660, clothHex: 0x3a3834, y: 3, hc: 1, w: 4, eyes: 0xff8020 }, wb: 'Topuz', scale: 1.45 },
   ninja: { g: 'f', L: { skinHex: 0xc8a888, clothHex: 0x1c1c22, capeHex: 0x101014, hr: 0, cr: 1, gr: 0, br: 0, eyes: 0xa0e0ff }, wb: 'Hançer' },
   tribal: { g: 'f', L: { skinHex: 0x8a6448, clothHex: 0x6a2a18, capeHex: 0x4a1a10, hr: 0, cr: 0, y: 0, hc: 1, eyes: 0x60ff90 }, wb: 'Asa' },
+  mushking: { g: 'm', L: { skinHex: 0x5a6a3a, clothHex: 0x1a2010, capeHex: 0x2a3018, y: 3, hc: 1, w: 4, eyes: 0xc0ff40 }, wb: 'Savaş Baltası', scale: 1.55 }, // v21: çürümüş insansı (sevimli mantar modeli değil)
+  azgarath: { g: 'm', L: { skinHex: 0x5a0a06, clothHex: 0x0a0202, capeHex: 0x2a0404, cr: 3, gr: 3, br: 3, y: 3, hc: 1, w: 4, eyes: 0xff5010, wing: 'Kıyamet Kanatları', wingU: 0 }, wb: 'Savaş Baltası', scale: 1.75 }, // v21: kızıl tenli, kanatlı öfke iblisi
   butcher: { g: 'm', L: { skinHex: 0xb88a70, clothHex: 0x5a2a20, cr: 0, gr: 2, br: 0, y: 3, hc: 1, w: 4, eyes: 0xff3010 }, wb: 'Savaş Baltası' },
   ashking: { g: 'm', L: { skinHex: 0x3a1a14, clothHex: 0x0a0202, capeHex: 0xff3a10, hr: 3, cr: 3, gr: 3, br: 3, w: 4, eyes: 0xffd040 }, wb: 'Tırpan' },
   warlord: { g: 'm', L: { skinHex: 0x7a6a60, clothHex: 0x2a2a2a, capeHex: 0x3a3a3a, hr: 2, cr: 2, gr: 2, br: 2, w: 4, eyes: 0xffaa20 }, wb: 'Savaş Baltası' },
 };
-export function gltfMonster(type, size) {
+// v21 Grim Dawn/Diablo görünümü: canavar malzemeleri soldurulur, koyulaşır, matlaşır (oyuncak/çizgi film doygunluğu yerine) — malzemeler kopyaya özel
+const _gc = new THREE.Color(); function grimify(o) { o.traverse(c => { if (!c.isMesh || !c.material) return; for (const m of [].concat(c.material)) { if (m.userData.grim || !m.color) continue; m.userData.grim = 1; const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(_gc.setRGB(l, l, l), .35).multiplyScalar(.82); if (m.roughness != null) m.roughness = Math.max(m.roughness, .72); } }); return o; }
+export function gltfMonster(type, size) { const r = gltfMonster0(type, size); return r && grimify(r); }
+function gltfMonster0(type, size) {
   const h = MON_HERO[type];
   if (h && A.hero && A.heroMon) { const w = heroBuild(h.g, { cls: h.wb === 'Asa' ? 'sorc' : 'barb' }); if (w) { const L = Object.assign({ s: 0, c: 0, k: 0, h: 2, w: 2, g: h.g === 'f' ? 1 : 0, y: 0, hc: 0, wb: h.wb || '', wr: 0, wu: 0, hb: '', hr: -1, cr: -1, gr: -1, br: -1 }, h.L); w.userData.mon = 1; applyLook(w, L); if (h.scale) w.userData.root.scale.multiplyScalar(h.scale); w.userData.mon = 1; if (h.wb === 'Asa' || type === 'cultist') { w.userData.def.atk = 'Spell_Simple_Shoot'; w.userData.def.idle = 'Spell_Simple_Idle_Loop'; } if (type === 'zombie' || type === 'ghoul') w.userData.def.atk = 'Punch_Cross'; return w; } }
   const d = MON_DEF[type]; return d.um ? umBuild(d, d.h || 1.9) : build(d, 1.9); }
