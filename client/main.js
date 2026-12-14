@@ -214,7 +214,7 @@ class Game {
   // ---------- bölge ----------
   async enterZone(z) {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
-    for (const e of this.ents.values()) this.scene.remove(e.mesh); this.ents.clear();
+    for (const e of this.ents.values()) this.freeEnt(e.mesh); this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
     $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { await ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : [])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
@@ -232,7 +232,7 @@ class Game {
   }
   myLook() { return D.lookStr(this.inv.eq, this.inv.look); }
   updateMyModel() { const e = this.ents.get(this.myId); if (e) this.setLook(e, this.myLook()); }
-  setLook(e, str) { if (e.wr === str) return; e.wr = str; if (e.mesh.userData.gltf) applyLook(e.mesh, D.parseLook(str)); else if (e.id === this.myId) { this.scene.remove(e.mesh); this.ents.delete(e.id); } }
+  setLook(e, str) { if (e.wr === str) return; e.wr = str; if (e.mesh.userData.gltf) applyLook(e.mesh, D.parseLook(str)); else if (e.id === this.myId) { this.freeEnt(e.mesh); this.ents.delete(e.id); } }
   // yeni gelen oyuncu/canavar: gölgelendiricisi arka planda (paralel) derlenene kadar gizli kalsın → oyun donmasın
   warmMesh(mesh) {
     const R = this.renderer; if (!R.compileAsync || !R.extensions.has('KHR_parallel_shader_compile')) return;
@@ -254,7 +254,7 @@ class Game {
     // v18 akıcılık: kare başına model kopyalama bütçesi 6 ms (3 ağır kopya tek karede ~100 ms takılma yapıyordu — günlük 11); ilk kopya her zaman
     if (!force && ((this._mkN = (this._mkN || 0) + 1) > 3 || this._mkN > 1 && (this._mkMs || 0) > 6)) { const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; }
     const t0 = performance.now(); const m = gltfMonster(type); this._mkMs = (this._mkMs || 0) + performance.now() - t0;
-    if (elite) { const col = elite === 1 ? 0x3366ff : elite === 2 ? 0xffcc00 : 0xff3300; const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .7, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .7, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; m.add(ring); m.userData.ring = ring; }
+    if (elite) { const col = elite === 1 ? 0x3366ff : elite === 2 ? 0xffcc00 : 0xff3300; const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .7, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .7, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; ring.userData.own = 1; m.add(ring); m.userData.ring = ring; }
     return m;
   }
   // ---------- snapshot ----------
@@ -276,7 +276,7 @@ class Game {
       e.buf.push({ t: now, x: a[2], y: a[3], f: a[4] }); if (e.buf.length > 6) e.buf.shift();
       e.hp = a[5]; e.flags = a[6]; if (a[1] === 'p') { e.info.lvl = a[10]; if (e.id !== this.myId) this.setLook(e, a[11]); if (a[6] & 1 && !e.s.dead) e.s.dead = true; if (!(a[6] & 1) && e.s.dead) { e.s.dead = false; e.s.dt = 0; if (e.mesh.userData.body) { e.mesh.userData.body.rotation.x = 0; e.mesh.userData.body.position.y = 0; } } }
     }
-    for (const [id, e] of this.ents) if (!seen.has(id) && !e.dying) { this.scene.remove(e.mesh); this.ents.delete(id); }
+    for (const [id, e] of this.ents) if (!seen.has(id) && !e.dying) { this.freeEnt(e.mesh); this.ents.delete(id); }
     for (const f of m.fx) { if (this._evN) this._evN[f.k] = (this._evN[f.k] || 0) + 1; this.event(f); }
     this.me = m.me; this.ui.hud(m.me); this.ev = m.ev;
     // parti, boss, olay
@@ -343,7 +343,7 @@ class Game {
       case 'chest': this.world.openChest(f.i); S.play('chest', f.x, f.y); fx.emit(f.x, 1, f.y, { n: 30, c: 0xffcc44, sp: 2, up: 5, life: 1, s: .25, grav: -6 }); break;
       case 'prop': this.world.addProp(f.p); S.play('portal', f.p.x, f.p.y); break;
       case 'propgone': this.world.removeProp(f.i); break;
-      case 'gone': if (E) { this.scene.remove(E.mesh); this.ents.delete(f.id); } break;
+      case 'gone': if (E) { this.freeEnt(E.mesh); this.ents.delete(f.id); } break;
       case 'snd': S.play(f.n, f.x, f.y); break;
     }
   }
@@ -453,6 +453,8 @@ class Game {
   }
   removeDrop(id) { const o = this.drops.get(id); if (o) { this.freeDrop(o.mesh); this.drops.delete(id); } }
   // ganimet modelinin kendi geometri/malzemesini GPU'dan sil (silah kopyalarının geometrisi paylaşımlı: dokunma)
+  // varlık modelini sahneden çıkar: iskelet doku (her kopyada ayrı GPU dokusu) ve varlığa özel halka bellekten silinir; paylaşılan model geometrisi/malzemesi kalır
+  freeEnt(g) { this.scene.remove(g); g.traverse(o => { if (o.skeleton) o.skeleton.dispose(); if (o.userData.own) { o.geometry.dispose(); o.material.dispose(); } }); }
   freeDrop(g) { this.scene.remove(g); g.traverse(c => { if (c.material && !c.userData.forged) for (const m of [].concat(c.material)) m.dispose(); if (c.geometry && !c.userData.shared) c.geometry.dispose(); }); }
   // ---------- girdi ----------
   initInput() {
@@ -702,9 +704,9 @@ class Game {
     const rt = performance.now() - 100;
     for (const [id, e] of this.ents) {
       if (id === this.myId) { this.anim(e, dt); continue; }
-      if (e.mesh.userData.pending && e.dying) { this.scene.remove(e.mesh); this.ents.delete(id); continue; } // modeli hiç yüklenmeden öldü: ayakta ceset kalmasın
+      if (e.mesh.userData.pending && e.dying) { this.freeEnt(e.mesh); this.ents.delete(id); continue; } // modeli hiç yüklenmeden öldü: ayakta ceset kalmasın
       if (e.mesh.userData.pending && (this._mkN = (this._mkN || 0) + 1) <= 3 && (this._mkN === 1 || (this._mkMs || 0) < 6)) { const P = e.mesh.userData.pending, old = e.mesh, nm = this.mkMonster(P.type, P.def, P.elite, true); nm.scale.copy(old.scale); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if (/^Altın /.test(e.info.name)) this.goldify(nm); this.scene.remove(old); this.scene.add(nm); e.mesh = nm; }
-      if (e.dying) { e.dieT += dt; if (e.dieT > 14 || (e.gib && e.dieT > .05) || (e.dieT > 2 && this.corpses() > 36)) { this.scene.remove(e.mesh); this.ents.delete(id); continue; }
+      if (e.dying) { e.dieT += dt; if (e.dieT > 14 || (e.gib && e.dieT > .05) || (e.dieT > 2 && this.corpses() > 36)) { this.freeEnt(e.mesh); this.ents.delete(id); continue; }
         if (e.dieT > 12) { e.mesh.position.y = -(e.dieT - 12) * .6 * (e.info.size || 1); continue; } // ceset yavaşça toprağa gömülür
         if (e.fl) { const F = e.fl, P = e.mesh.position; F.vy -= 22 * dt; /* v10.2 duvardan sekme */ if (this.world.blocked(P.x + F.vx * dt, P.z, .3)) { F.vx *= -.45; F.sp *= -.6; if (Math.abs(F.vx) > 1.5) this.fx.emit(P.x, .6, P.z, { n: 5, f: 2, blend: 'alpha', c: 0x6a5a48, sp: 1.2, up: .5, life: .6, s: .4, a: .5 }); } if (this.world.blocked(P.x, P.z + F.vz * dt, .3)) { F.vz *= -.45; F.sp *= -.6; } P.x += F.vx * dt; P.z += F.vz * dt; P.y += F.vy * dt; e.mesh.rotation.y += F.sp * dt; F.tilt = Math.min(1.3, F.tilt + dt * 3); e.mesh.rotation.x = -F.tilt;
           if (P.y <= 0) { P.y = 0; if (F.vy < -4) { F.vy *= -.28; F.vx *= .5; F.vz *= .5; F.sp *= .4; if (e.dieT < 1.5) this.fx.emit(P.x, .1, P.z, { n: 6, f: 2, blend: 'alpha', c: 0x6a5a48, sp: 1.5, up: .8, life: .8, s: .5, a: .5 }); } else { e.fl = null; e.x = P.x; e.y = P.z; } } }

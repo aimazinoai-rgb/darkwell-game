@@ -6,6 +6,8 @@
 - Minimum token, maksimum verim; kısa ve düzenli raporla. Teslimat = çalışan APK (`out/BabaMasallari_Sunucu.apk`).
 - Her araştırma kaynağını `docs/ARASTIRMA_KAYDI.md`'ye yaz; aramadan önce oraya bak, aynı yere tekrar bakma.
 - Hedef: Diablo / Grim Dawn / MU kalitesi, en az 60 FPS. Parti XP paylaşımı korunur. Boyut sorun değil (hedef ~750 MB; dolgu değil, gerçek içerik).
+- **Etkileşimli çalış:** her karar noktasında seçmeli soru (Önerilen ilk); her geliştirmeden sonra **`./tools/qa.sh`** (derleme + testler + sunucu hata günlüğü + tarayıcıda çökme/kopma/GPU sızıntısı/telefon bütçesi) çalıştır, sonucu raporun başına TAMAM/UYARI/HATA olarak yaz; HATA varsa teslim etme, önce düzelt. Ölçüt: Poco F8 Ultra'da kasma ya da kopma varsa sorun bizdedir.
+- **Hiçbir geliştirme oyunun görsel ve oynanış zevkini/kalitesini bozmamalı** (performans/bellek düzeltmesi dahil: görüntü ve his aynı kalır).
 - Kalite ayarı yalnızca çözünürlüğü ve efekt yoğunluğunu değiştirir; görünüm (model, doku, renk) her cihazda aynı kalmalı.
 
 ## Ana hedef (Emre Bey)
@@ -53,6 +55,7 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 **v19.0.0 (2026-12-13):** 11. sınıf Simyacı (shared/alch19.js, 39 beceri, CLS_DMG alch .7), Eşitler Meydanı (ZONES.equal, PVP.eq), içerik ~1,9 GB: +60 Poly Haven doku (PBR_FLOOR/WALL), +45 model (PH19 tembel yükleme: assets.ensurePH, bölgeye girerken), 7 HDRI (public/assets/hdri), 18 OpenGameArt müzik (CREDITS.md). Paket: tools/pack4.py (parça ≤370 MiB, sayısı otomatik). Hafif sunucu APK **41** (sıradaki 42). İkon: tools/gt/icons18.mjs <icons.json> (npm pack @iconify-json/game-icons).
 **v19.0.1:** denetim düzeltmeleri: saneName baştaki _ yasak ('__clans' kaydıyla çakışma → çökme), join tüm D.JEWELS 0'dan (takasta NaN), acctChange klan üyeliğini taşır, node.js bozuk URL/mesaj/tick çökmesin + ws maxPayload 1 MiB. Teslim: out/BabaMasallari_guncelleme_19.0.1.zip (APK gerekmez).
 **v19.1.0:** uyarlanır zorluk (p.adapt: sıradan canavar öldürme süresi simT ile ölçülür, hedef D.ADAPT 1,2–3,5 sn, ×14'e kadar can, hasar ×^.3, ödül m.rw ×(1+(a-1)·.4); bölgede en düşük adapt; HUD 'Güç ×'), Katliam serisi (D.MASSACRE, massacreEnd), isabette ezilme (E.pop) + öldürmede kısa donma; bozuk görseller: yan görev NPC adı undefined (addProp name), lore notu Sprite haritasız → krem kare (glowTex), bölge zemini kıvrımlı sınır (world.regionGround + atmo.regionAt aynı formül), merkez zemin dry_ground_rocks.
+**v19.1.1:** GPU sızıntısı: ölen/silinen her canavarın iskelet dokusu (SkinnedMesh boneTexture), elit halkası ve insansı canavarların ırk süsü konileri (raceBody add → userData.own) bellekte kalıyordu → main.freeEnt (tüm varlık silme yerleri). tools/qa.sh + qa.cjs (geliştirme sonrası hata kontrolü).
 **Sırada:** boss modelleri (insansı bosslar hero modelinde), ses: kombo/kamp özel sesleri, gerçek GPU'da FPS ölçümü.
 1. Görsel geliştirmeler; skill dinamikleri ve çeşitliliği; sınıf dengesi (Sv60 tek hedef ~94-123k DPS, 8'li paket ~334-363k).
 2. ✅ v9.6: bileşenler (COMPS) + adanmışlık (DEVOTION). Kalan: item kombinasyonları ve çeşitliliği (Grim Dawn bileşen fikri); Grim Dawn devotion benzeri ikinci gelişim ağacı.

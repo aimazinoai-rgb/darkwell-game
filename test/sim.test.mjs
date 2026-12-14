@@ -412,7 +412,7 @@ test('ova seviye eşitleme: Sv1 oyuncunun yakınındaki canavarlar en fazla Sv2'
   w.join(1, { name: 'Yeni', pass: '1234', cls: 'sorc', race: 'elf' }); send({ t: 'portal', zone: 'wilds' });
   const { players } = w.sim._dbg, p = [...players.values()][0], z = p.zone;
   for (let i = 0; i < 200; i++) w.sim.tick(.05);
-  const near = [...z.mons.values()].filter(m => !m.def.boss && !m.noRespawn && Math.hypot(m.x - p.x, m.y - p.y) < 60);
+  const near = [...z.mons.values()].filter(m => !m.def.boss && !m.noRespawn && Math.hypot(m.home.x - p.x, m.home.y - p.y) < 55); // eşitleme doğduğu yere göre (60 m dışında doğup yaklaşan canavar sayılmaz)
   assert.ok(near.length > 5); assert.ok(near.every(m => m.lvl <= 2), 'en yüksek: ' + Math.max(...near.map(m => m.lvl)));
 });
 
