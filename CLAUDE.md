@@ -1,6 +1,7 @@
 # Baba Masalları — proje rehberi (Claude Code)
 
 ## Kullanıcı kuralları (istisnasız)
+- **MOTTO: Çözüm yollarını bul ve yap — bu senin görevin.** Engelle karşılaşınca kullanıcıya iş bırakma; ücretsiz ve erişilebilir alternatifi kendin bul, uygula, doğrula. (Ayrıca: "Sınırlarını zorla".)
 - Kullanıcıya **"Emre Bey"** diye hitap et, **Türkçe** yaz.
 - Soru sorman gerekirse **yalnızca seçmeli** sor (AskUserQuestion aracı; "Önerilen" seçenek ilk sırada).
 - Minimum token, maksimum verim; kısa ve düzenli raporla. Teslimat = çalışan APK (`out/BabaMasallari_Sunucu.apk`).
