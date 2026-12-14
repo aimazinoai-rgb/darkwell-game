@@ -46,7 +46,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '23.0.0';
+export const VERSION = '24.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -500,6 +500,7 @@ function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) {
 Object.assign(SKILLS, SK18); for (const c in TREE18) if (CLASSES[c]) CLASSES[c].tree.push(...TREE18[c]); // v18: ağaçlar 2 kat
 Object.assign(SKILLS, SK19); CLASSES.alch = ALCH_CLASS; // v19: 11. sınıf Simyacı (MU Online S20 esinli)
 for (const k of ['stonefist', 'earthspike', 'd_boulder', 'd_roots', 'cataclysm', 'd_pulse', 'd_stampede', 'quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', color: k === 'quake' ? 0xd08a40 : 0xb08850 }; // v20.1 toprak elementi (Druid, Barbar Deprem)
+for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight', 'fallingsword', 'pl_quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', ...(k[1] === '_' || k === 'seismic' ? { color: 0xc09060 } : {}) }; // v24 toprak: Barbar 5, Keşiş/Haçlı/Veba 1
 // v20.1 sınıf efsanevileri (DI: her sınıfa kendi becerisini değiştiren efsaneviler): her sınıfa toplam 6 olacak şekilde, becerinin türüne göre
 // anlamlı bir değiştirici. Adlar "<sıfat> <beceri>" (ör. Çoğalan Ateş Topu); düşen efsaneviler artık hiç başka sınıfın gücünü getirmez (genItem).
 { const T = { proj: ['Çoğalan', { count: 2, dmg: .85 }, n => `${n} 3 mermi birden atar.`], ground: ['Yıkıcı', { radius: 1.35, dmg: 1.2 }, n => `${n} %35 daha geniş, %20 daha güçlü.`],
@@ -510,9 +511,9 @@ for (const k of ['stonefist', 'earthspike', 'd_boulder', 'd_roots', 'cataclysm',
     melee: ['Yankılanan', null, n => `${n} bir kez daha yankılanır (%80 hasar).`], summon: ['Sadık', { dur: 1.6, dmg: 1.3 }, n => `${n} %60 daha uzun kalır, %30 daha güçlü.`] };
   for (const t of ['turret', 'totem']) T[t] = T.summon; for (const t of ['leap', 'dash', 'blink', 'rush']) T[t] = ['Çevik', { cd: .5, dmg: 1.3 }, n => `${n} bekleme süresi yarıya iner, %30 daha güçlü.`];
   for (const t of ['wall', 'mark', 'trap']) T[t] = ['Kalıcı', { dur: 1.5, dmg: 1.25 }, n => `${n} %50 daha uzun, %25 daha güçlü.`];
-  for (const [cls, C] of Object.entries(CLASSES)) { const have = new Set(Object.values(LEGENDS).filter(L => L.cls === cls).map(L => L.sk)); let need = 6 - have.size;
+  for (const [cls, C] of Object.entries(CLASSES).reverse()) { const have = new Set(Object.values(LEGENDS).filter(L => L.cls === cls).map(L => L.sk)); let need = 6 - have.size;
     for (const k of C.tree) { if (need <= 0) break; const sk = SKILLS[k]; if (!sk || sk.type === 'passive' || sk.basic || have.has(k) || !T[sk.type]) continue; const [adj, fx, d] = T[sk.type];
-      LEGENDS['c_' + k] = fx ? { cls, sk: k, fx, n: `${adj} ${sk.name}`, d: d(sk.name) } : { cls, sk: k, rep: { n: 1, delay: .25, mul: .8 }, n: `${adj} ${sk.name}`, d: d(sk.name) }; have.add(k); need--; } } }
+      const key = LEGENDS['c_' + k] ? 'c_' + cls + '_' + k : 'c_' + k; LEGENDS[key] = fx ? { cls, sk: k, fx, n: `${adj} ${sk.name}`, d: d(sk.name) } : { cls, sk: k, rep: { n: 1, delay: .25, mul: .8 }, n: `${adj} ${sk.name}`, d: d(sk.name) }; have.add(k); need--; } } }
 // v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
 export const CLS_DMG = { hunter: .8, necro: 1.2, alch: .7 };
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
@@ -541,7 +542,7 @@ export const COMBOS = {
   'blood+poison': { n: 'Kara Veba', mul: 1.4, r: 3.5, c: 0x6a2a10, cloud: 1 }, 'fire+phys': { n: 'Kor Darbesi', mul: 1.3, r: 3, c: 0xff9040 }, 'phys+poison': { n: 'Yarık', mul: 1.2, r: 2.8, c: 0x88aa44 },
 };
 // v14.1 element rünleri (Diablo 3 rünleri gibi): her becerinin 3. ve 4. güçlendirmesi elementini değiştirir → kombo hazırlar/patlatır
-export const CLS_EL = { alch: ['poison', 'fire', 'lightning'], barb: ['fire', 'blood', 'lightning'], sorc: ['lightning', 'cold', 'fire'], hunter: ['fire', 'cold', 'poison'], plague: ['poison', 'fire', 'death'], necro: ['death', 'cold', 'poison'],
+export const CLS_EL = { alch: ['poison', 'fire', 'lightning'], barb: ['earth', 'fire', 'blood'], sorc: ['lightning', 'cold', 'fire'], hunter: ['fire', 'cold', 'poison'], plague: ['poison', 'fire', 'death'], necro: ['death', 'cold', 'poison'],
   crusader: ['fire', 'lightning', 'blood'], monk: ['lightning', 'cold', 'fire'], bloodknight: ['blood', 'death', 'fire'], tempest: ['lightning', 'cold', 'phys'], druid: ['poison', 'earth', 'fire'] };
 export const EL_COL = { earth: 0xb08850, fire: 0xff6a20, cold: 0x9ad8ff, poison: 0x8adf3a, lightning: 0xc0e0ff, blood: 0xc01020, death: 0x6aff9a, phys: 0xe8e0d0 };
 export const comboOf = (a, b) => a && b && a !== b ? COMBOS[[a, b].sort().join('+')] : null;

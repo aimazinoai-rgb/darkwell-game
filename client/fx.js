@@ -330,9 +330,25 @@ export class FX {
   }
   /** v13 sınıf imzası: aynı türdeki beceriler sınıfına göre farklı malzemeyle görünür; anahtar özeti her beceriye ayrı ritim/yoğunluk verir */
   motif(cls, key, sk, x, z, tx, tz, a, c) {
+    if (sk.basic) { const t = performance.now(); if (t - (this._mbT || 0) < 450) return; this._mbT = t; } // v24 temel saldırıda imza seyrek
     let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const v = (h % 5) / 4, r = sk.radius || sk.range || 3, far = sk.type === 'ground' || sk.type === 'cloud' || sk.type === 'leap', px = far ? tx : x, pz = far ? tz : z;
     const fx = x + Math.cos(a) * 1.6, fz = z + Math.sin(a) * 1.6;
     switch (cls) {
+      case 'barb': // v24 öfke: toz + taş kıymığı + kızıl kıvılcım
+        this.dust(px, pz, r * .35, 10); this.emit(fx, 1, fz, { n: 10 + v * 8, f: T.rock, blend: 'alpha', c: 0x8a7a68, c2: 0x4a3a2a, sp: 5, up: 4, life: .7, s: .22, grav: -14 });
+        this.emit(fx, 1.1, fz, { n: 12, f: T.ember, c: 0xffa040, c2: 0xc02000, sp: 5, up: 2, life: .35, s: .14 }); if (v > .5) this.decal(px, pz, r * .5, T.crack, { dur: 3, color: 0x2a1a10, opacity: .7 }); break;
+      case 'sorc': // v24 kadim: dönen rün halkası + uçuşan ark kıvılcımı
+        this.decal(x, z, 1.8, T.rune, { dur: .7, color: lt(c, .25), add: true, spin: 3, opacity: .9 }); this.emit(x, 1.4, z, { n: 14 + v * 10, f: T.star, c: 0xffffff, c2: c, sp: 2.5, up: 2.5, life: .6, s: .2, drag: 2 });
+        this.emit(px, 1, pz, { n: 1, f: T.glow, c: lt(c, .4), sp: 0, up: 0, life: .25, s: 2.6, grow: 1.5, spin: 0, a: .8 }); break;
+      case 'hunter': // v24 isabet: rüzgâr çizgisi + yaprak/toz
+        for (let i = 0; i < 3; i++) this.emit(x + Math.cos(a) * (1 + i), 1.2, z + Math.sin(a) * (1 + i), { n: 1, f: T.wave, c: 0xe8f0e0, sp: 0, up: 0, life: .18 + i * .04, s: 1.1 - i * .2, grow: 1.6, spin: 0, a: .55 });
+        this.emit(x, .3, z, { n: 8, f: T.shard, c: 0xa0b070, c2: 0x5a6a30, sp: 2.5, up: 2, life: .8, s: .14, grav: -4, drag: 1.5 }); break;
+      case 'plague': // v24 çürüme: yeşil sinek bulutu + zehir damlası
+        this.emit(px, .5, pz, { n: 16 + v * 10, f: T.smoke, blend: 'alpha', c: 0x4a6a18, c2: 0x101a04, sp: 1.6, up: 1.2, life: 1.4, s: 1, a: .5, spread: r * .45 });
+        this.emit(px, 1.3, pz, { n: 18, f: T.spark, c: 0x202010, c2: 0x6a8a20, sp: 3, up: .6, life: 1.1, s: .09, drag: .4, spread: r * .3 }); this.decal(px, pz, r * .55, T.scorch, { dur: 4, color: 0x2a3a0a, opacity: .75 }); break;
+      case 'alch': // v24 simya: şişe parçası + köpüren damla
+        this.emit(px, 1, pz, { n: 10 + v * 6, f: T.shard, c: 0xd8f0ff, c2: c, sp: 4, up: 3, life: .6, s: .16, grav: -12 });
+        this.emit(px, .3, pz, { n: 14, f: T.glow, c: lt(c, .3), c2: c, sp: 1.2, up: 2.5, life: .9, s: .26, grav: 1, spread: r * .35 }); break;
       case 'necro': // kemik kıymıkları + ruh dumanı
         this.emit(px, 1, pz, { n: 10 + v * 14, f: T.shard, c: 0xf0ead8, c2: 0x9adf9a, sp: 4 + r, up: 3, life: .7, s: .22, grav: -9 });
         this.emit(px, .4, pz, { n: 14, f: T.smoke, blend: 'alpha', c: 0x203a24, c2: 0x050a06, sp: 1.5, up: 1.5, life: 1.3, s: .9, a: .55, spread: r * .5 });
