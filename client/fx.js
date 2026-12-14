@@ -111,7 +111,7 @@ export class FX {
     this.ringGeo = new THREE.RingGeometry(.92, 1, 48); this.discGeo = new THREE.CircleGeometry(1, 40); this.plane = new THREE.PlaneGeometry(2, 2);
     this.sph = new THREE.SphereGeometry(1, 12, 10); this.cone = new THREE.OctahedronGeometry(.3, 0); this.cone.scale(.75, 2.8, .75); this.cone.translate(0, .55, 0); this.cone.computeVertexNormals(); /* buz kristali (koni değil) */
     this.pil = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true); this.pil.translate(0, .5, 0);
-    this.iceMat = new THREE.MeshStandardMaterial({ color: 0x8fc8ee, emissive: 0x1a4a8a, emissiveIntensity: .55, roughness: .05, metalness: .2, transparent: true, opacity: .72, flatShading: true, depthWrite: false });
+    this.iceMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x3a8ae0, emissiveIntensity: .9, /* v20: karanlıkta gri değil, buz parıltısı */ roughness: .05, metalness: .2, transparent: true, opacity: .72, flatShading: true, depthWrite: false });
     this.rockMat = new THREE.MeshStandardMaterial({ color: 0x4a3c30, roughness: 1, flatShading: true });
     this.rockGeo = new THREE.DodecahedronGeometry(.25, 0);
   }
@@ -228,7 +228,7 @@ export class FX {
   proj(id, x, z, vx, vz, color, size, life, kind, el) {
     let mesh; const arrow = kind === 'arrow' || kind === 'multishot' || size <= .25;
     if (arrow) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 4), new THREE.MeshBasicMaterial({ color: 0xffeedd })); mesh.rotation.order = 'YXZ'; mesh.rotation.y = -Math.atan2(vz, vx) + Math.PI / 2; mesh.rotation.x = Math.PI / 2; }
-    else { mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.glow), color, blending: THREE.AdditiveBlending, depthWrite: false })); mesh.scale.setScalar(size * 4); const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.star), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .5), blending: THREE.AdditiveBlending, depthWrite: false })); core.scale.setScalar(.45); mesh.add(core); }
+    else { mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.glow), color, blending: THREE.AdditiveBlending, depthWrite: false })); mesh.scale.setScalar(size * 3.2); mesh.material.opacity = .85; const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.star), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), .28), /* v20: beyaz leke değil, renkli çekirdek */ blending: THREE.AdditiveBlending, depthWrite: false })); core.scale.setScalar(.45); mesh.add(core); }
     if (!arrow && mesh.isSprite && (kind === 'fireball' || kind === 'firebolt' || ((color >> 16) & 255) > 0xc0 && (color & 255) < 0x60)) { const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tile(T.flame), color: 0xff7a30, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .8 })); fl.scale.setScalar(.75); mesh.add(fl); mesh.userData.fl = fl; } // v11 dönen alev çekirdeği
     mesh.position.set(x, 1.2, z); this.scene.add(mesh);
     const fire = el ? el === 'fire' && !arrow : kind === 'firebolt' || kind === 'fireball' || (!arrow && (color & 0xff0000) >> 16 > 0xc0 && (color & 0xff) < 0x60), frost = el ? el === 'cold' && !arrow : !arrow && (color & 0xff) > 0xd0 && (color >> 16) < 0xb0;
@@ -274,7 +274,7 @@ export class FX {
   }
   chain(pts, c, el) { for (let i = 1; i < pts.length; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i]; const ps = this.arcLine(x0, z0, x1, z1, c, 1.2, el === 'lightning' ? .9 : .4, .06); this.arcLine(x0, z0, x1, z1, c, 1.2, .3, .03, .2); this.elemFx(x1, 1, z1, el, .8); this.emit(x1, 1.1, z1, { n: 1, f: T.glow, c, sp: 0, up: 0, life: .2, s: 1.8, grow: 1.3 }); if (i === 1) this.light(x0, z0, c, 4, 8, .2); } }
   beam(x, z, a, l, w, c, el, dur = .25) { const ex = x + Math.cos(a) * l, ez = z + Math.sin(a) * l;
-    this.arcLine(x + Math.cos(a) * .6, z + Math.sin(a) * .6, ex, ez, c, 1.15, .15, Math.min(.5, w * .35), dur + .05); this.arcLine(x, z, ex, ez, 0xffffff, 1.15, .05, Math.min(.18, w * .12), dur);
+    this.arcLine(x + Math.cos(a) * .6, z + Math.sin(a) * .6, ex, ez, c, 1.15, .15, Math.min(.5, w * .35), dur + .05); this.arcLine(x, z, ex, ez, lt(c, .6), 1.15, .05, Math.min(.14, w * .1), dur); /* v20: çekirdek beyaz değil, rengin açığı (ışın rengini korur) */
     for (let i = 0; i < 10 * this.mul; i++) { const t = Math.random(); this.emit(x + (ex - x) * t, 1.15, z + (ez - z) * t, { n: 1, f: T.glow, c: lt(c, .3), c2: c, sp: .8, up: .5, life: .3, s: w * .7, a: .8 }); }
     this.elemFx(ex, 1, ez, el, .6); this.light((x + ex) / 2, (z + ez) / 2, c, 4, l * .8, dur); }
   coneFx(x, z, a, r, arc, c, el) { this.slash(x, z, a, r, arc, c, { tilt: 0, dur: .3 });
