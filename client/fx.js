@@ -26,7 +26,7 @@ function makeAtlas() {
   put(T.ring, (u, v) => { const d = Math.hypot(u, v); return W(Math.exp(-Math.pow((d - .82) * 14, 2))); });
   put(T.rune, (u, v) => { const d = Math.hypot(u, v), an = Math.atan2(v, u); let a = Math.exp(-Math.pow((d - .9) * 40, 2)) + Math.exp(-Math.pow((d - .74) * 50, 2)) * .8 + Math.exp(-Math.pow((d - .42) * 50, 2)) * .7;
     const s = Math.floor((an + Math.PI) / (Math.PI * 2) * 12), sa = (an + Math.PI) / (Math.PI * 2) * 12 - s; if (d > .76 && d < .88 && hash(s, 3) > .3 && Math.abs(sa - .5) < .3 && ((hash(s, Math.floor(d * 30)) > .5) || Math.abs(sa - .5) < .06)) a += .9;
-    for (let k = 0; k < 6; k++) { const t = k / 6 * Math.PI * 2, x1 = Math.cos(t) * .74, y1 = Math.sin(t) * .74, t2 = (k + 2) / 6 * Math.PI * 2, x2 = Math.cos(t2) * .74, y2 = Math.sin(t2) * .74; const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); const pr = Math.max(0, Math.min(1, ((u - x1) * dx + (v - y1) * dy) / (L * L))); const q = Math.hypot(u - x1 - dx * pr, v - y1 - dy * pr); a += Math.exp(-q * q * 2500) * .8; }
+    { const tk = (an + Math.PI) / (Math.PI * 2) * 24; if (d > .47 && d < .6 && Math.abs(tk - Math.round(tk)) < .07) a += .75; const t8 = (an + Math.PI) / (Math.PI * 2) * 8; if (d > .2 && d < .42 && Math.abs(t8 - Math.round(t8)) < .03) a += .5; } // v22: pentagram/heksagram yerine kadim rün çemberi (çentikler + ışınsal çizgiler)
     return W(Math.min(1, a) * (d < 1 ? 1 : 0)); });
   put(T.slash, (u, v) => { const d = Math.hypot(u, v), an = Math.atan2(v, u); const band = Math.exp(-Math.pow((d - .78) * 9, 2)), along = Math.max(0, Math.sin(Math.min(Math.PI, Math.max(0, an + Math.PI * .9)))); return W(band * along); });
   put(T.scorch, (u, v) => { const n = fbm(u * 3 + 20, v * 3 + 7, 5), d = Math.hypot(u, v); const a = Math.max(0, 1 - d * (1.3 - n * .8)); return [.05, .035, .025, Math.min(1, a * 1.6) * .9]; });
@@ -200,6 +200,7 @@ export class FX {
     this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => {
       acc += dt;
       if (acc > .05) { acc = 0; const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r;
+        if (kind === 'fire' && Math.random() < .18) this.flip('fire', x + Math.cos(a) * rr, .9, z + Math.sin(a) * rr, 1.6 + Math.random(), 1.2, { tall: 1.3 });
         if (kind === 'fire') { this.emit(x + Math.cos(a) * rr, 9, z + Math.sin(a) * rr, { n: 1, f: T.flame, c: 0xffd080, c2: 0xff3300, vy: -22, sp: 0, up: 0, life: .4, s: .8, drag: 0 }); if (Math.random() < .5) { this.fire(x + Math.cos(a) * rr, .2, z + Math.sin(a) * rr, .6); this.decal(x + Math.cos(a) * rr, z + Math.sin(a) * rr, .6, T.scorch, { dur: 3, opacity: .6 }); } }
         else if (kind === 'rain') { this.emit(x + Math.cos(a) * rr, 7, z + Math.sin(a) * rr, { n: 2, f: T.spark, rot: Math.PI / 2, spin: 0, c: 0xffffff, c2: color, vy: -30, sp: 0, up: 0, life: .24, s: .5, drag: 0 }); if (Math.random() < .4) this.sparks(x + Math.cos(a) * rr, .2, z + Math.sin(a) * rr, color, 3, 3); }
         else { this.emit(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, { n: 2, f: T.smoke, blend: 'alpha', c: color, c2: 0x203010, sp: .3, up: .6, life: 1.6, s: .9, drag: .5, a: .55, fin: .25 }); if (Math.random() < .3) this.emit(x + Math.cos(a) * rr, .3, z + Math.sin(a) * rr, { n: 1, f: T.ember, c: color, sp: .2, up: 1.5, life: 1, s: .12 }); }
@@ -244,11 +245,17 @@ export class FX {
     else if (p.el && p.el !== 'phys') this.elemFx(x, 1.1, z, p.el, 1.5); else this.sparks(x, 1.1, z, p.color, 10, 4);
     this.emit(x, 1.1, z, { n: 1, f: T.glow, c: p.color, sp: 0, up: 0, life: .2, s: 2.5, grow: 1.4 }); this.light(x, z, p.color, 5, 7, .2, 1.2); this.emit(x, .9, z, { n: 6, f: T.ember, c: p.color, sp: 3, up: 3.5, life: .7, s: .14, grav: -9, drag: .8 });
   }
+  // v22 kendi flipbook dokularımız (tools/gt/flipbook.py; 8x8 kare): 'fire' döngülü alev, 'boom' patlama, 'smoke' duman
+  flip(name, x, y, z, size, dur, o = {}) { if (this.q < 1 && name !== 'boom') return; const FB = this.fb ||= {}; if (!FB[name]) { FB[name] = new THREE.TextureLoader().load(`assets/vfx/fb_${name}.png`); FB[name].colorSpace = THREE.SRGBColorSpace; }
+    const tex = FB[name].clone(); tex.repeat.set(1 / 8, 1 / 8); const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, color: o.color ?? 0xffffff, opacity: o.opacity ?? 1, blending: name === 'fire' ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    m.scale.set(size, size * (o.tall || 1), 1); m.position.set(x, y, z); m.material.rotation = o.rot ?? (name === 'fire' ? 0 : Math.random() * 6.28); this.scene.add(m); const loop = name === 'fire', f0 = Math.random() * 64 | 0;
+    this.objs.push({ m, t: 0, d: dur, tex, upd: (ob, k) => { const fr = loop ? (f0 + Math.floor(ob.t * 30)) % 64 : Math.min(63, Math.floor(k * 64)); tex.offset.set((fr % 8) / 8, 1 - (Math.floor(fr / 8) + 1) / 8); if (loop) m.material.opacity = (o.opacity ?? 1) * Math.min(1, ob.t * 6, (dur - ob.t) * 3); if (o.rise) m.position.y = y + ob.t * o.rise; } });
+  }
   boom(x, z, r, color, big) {
     const lc = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .4).getHex(); this.ring(x, z, r * 1.1, color, .45); this.emit(x, 1, z, { n: 1, f: T.star, c: lc, sp: 0, up: 0, life: .16, s: r * 1.6, grow: 1.3, spin: 0, a: .8 });
     const hot = ((color >> 16) & 255) > 180 && (color & 255) < 120;
-    if (hot) { for (let i = 0; i < 4 + r; i++) { const a = Math.random() * 6.28, rr = Math.random() * r * .6; this.fire(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, 1.2 + r * .2, { sp: r * 1.2 }); } this.decal(x, z, r * 1.1, T.scorch, { dur: 7, opacity: .85 }); }
-    else { this.emit(x, .6, z, { n: 14 + r * 6, f: T.glow, c: lc, c2: color, sp: r * 2.4, up: 2, life: .55, s: .4, drag: 3, spread: r * .3, a: .7 }); this.decal(x, z, r * .9, T.glow, { dur: 1.2, color, add: true, opacity: .3 }); }
+    if (hot) { this.flip('boom', x, r * .7 + .4, z, r * 2.8, .95); this.flip('smoke', x, r * .9 + .8, z, r * 3, 2.2, { opacity: .6, rise: 1.2, color: 0x4a4038 }); for (let i = 0; i < 2 + r * .5; i++) { const a = Math.random() * 6.28, rr = Math.random() * r * .6; this.fire(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, 1.2 + r * .2, { sp: r * 1.2 }); } this.decal(x, z, r * 1.1, T.scorch, { dur: 7, opacity: .85 }); }
+    else { if (r >= 2) this.flip('smoke', x, .8, z, r * 2.2, 1.4, { opacity: .35, rise: .8, color: new THREE.Color(color).lerp(new THREE.Color(0x8a8a8a), .6).getHex() }); this.emit(x, .6, z, { n: 14 + r * 6, f: T.glow, c: lc, c2: color, sp: r * 2.4, up: 2, life: .55, s: .4, drag: 3, spread: r * .3, a: .7 }); this.decal(x, z, r * .9, T.glow, { dur: 1.2, color, add: true, opacity: .3 }); }
     this.emit(x, .4, z, { n: 8 + r * 2, f: T.smoke, blend: 'alpha', c: 0x4a4038, c2: 0x161210, sp: r * 1.1, up: 1.5, life: 1.4, s: .6 + r * .12, a: .55, drag: 2, fin: .15 });
     this.emit(x, .3, z, { n: 6 + r * 2, f: T.spark, c: 0xffffff, c2: color, sp: r * 3, up: 6, life: .45, s: .45, grav: -16, drag: 1.5 });
     this.shockwave(x, z, r * 1.3, lc, big ? .55 : .4, big ? 2.6 : 1.4);
@@ -410,7 +417,7 @@ export class FX {
     this.add.update(dt); this.alpha.update(dt);
     for (let i = this.objs.length - 1; i >= 0; i--) {
       const o = this.objs[i]; o.t += dt; if (o.t < 0) continue; const k = Math.min(1, o.t / o.d); o.upd(o, k, dt);
-      if (o.t >= o.d) { this.scene.remove(o.m); if (!o.keepMat) o.m.traverse?.(c => { if (c.material && c.material.dispose) c.material.dispose(); if (c.geometry && c.geometry.dispose && ![this.ringGeo, this.discGeo, this.sph, this.plane, this.cone, this.pil, this.rockGeo].includes(c.geometry)) c.geometry.dispose(); }); if (o.dispose) o.dispose(); this.objs.splice(i, 1); const di = this.decals.indexOf(o); if (di >= 0) this.decals.splice(di, 1); }
+      if (o.t >= o.d) { this.scene.remove(o.m); if (o.tex) o.tex.dispose(); if (!o.keepMat) o.m.traverse?.(c => { if (c.material && c.material.dispose) c.material.dispose(); if (c.geometry && c.geometry.dispose && ![this.ringGeo, this.discGeo, this.sph, this.plane, this.cone, this.pil, this.rockGeo].includes(c.geometry)) c.geometry.dispose(); }); if (o.dispose) o.dispose(); this.objs.splice(i, 1); const di = this.decals.indexOf(o); if (di >= 0) this.decals.splice(di, 1); }
     }
     for (const [id, p] of this.projs) {
       p.mesh.position.x += p.vx * dt; p.mesh.position.z += p.vz * dt; p.life -= dt; const P = p.mesh.position; if (p.mesh.userData.spin) { p.mesh.rotation.x += dt * 9; p.mesh.rotation.z += dt * 5; }
