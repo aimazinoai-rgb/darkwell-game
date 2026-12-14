@@ -46,7 +46,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '20.0.0';
+export const VERSION = '20.1.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -499,6 +499,20 @@ function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) {
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
 Object.assign(SKILLS, SK18); for (const c in TREE18) if (CLASSES[c]) CLASSES[c].tree.push(...TREE18[c]); // v18: ağaçlar 2 kat
 Object.assign(SKILLS, SK19); CLASSES.alch = ALCH_CLASS; // v19: 11. sınıf Simyacı (MU Online S20 esinli)
+for (const k of ['stonefist', 'earthspike', 'd_boulder', 'd_roots', 'cataclysm', 'd_pulse', 'd_stampede', 'quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', color: k === 'quake' ? 0xd08a40 : 0xb08850 }; // v20.1 toprak elementi (Druid, Barbar Deprem)
+// v20.1 sınıf efsanevileri (DI: her sınıfa kendi becerisini değiştiren efsaneviler): her sınıfa toplam 6 olacak şekilde, becerinin türüne göre
+// anlamlı bir değiştirici. Adlar "<sıfat> <beceri>" (ör. Çoğalan Ateş Topu); düşen efsaneviler artık hiç başka sınıfın gücünü getirmez (genItem).
+{ const T = { proj: ['Çoğalan', { count: 2, dmg: .85 }, n => `${n} 3 mermi birden atar.`], ground: ['Yıkıcı', { radius: 1.35, dmg: 1.2 }, n => `${n} %35 daha geniş, %20 daha güçlü.`],
+    nova: ['Sarsan', { radius: 1.3, stun: .6 }, n => `${n} %30 daha geniş ve sersemletir.`], cloud: ['Dinmeyen', { radius: 1.3, dur: 1.5 }, n => `${n} %30 daha geniş, %50 daha uzun.`],
+    beam: ['Kızgın', { dmg: 1.35, width: 1.5 }, n => `${n} %35 daha güçlü ve kalın.`], cone: ['Kavuran', { arc: 1.4, dmg: 1.25 }, n => `${n} %40 daha geniş açı, %25 daha güçlü.`],
+    chain: ['Sıçrayan', { jumps: 3, dmg: 1.15 }, n => `${n} 3 hedefe daha sıçrar, %15 daha güçlü.`], orbit: ['Dönen', { dur: 1.5, dmg: 1.25 }, n => `${n} %50 daha uzun, %25 daha güçlü.`],
+    barrage: ['Bitmeyen', { dmg: 1.3, radius: 1.2 }, n => `${n} %30 daha güçlü, %20 daha geniş.`], buff: ['Sonsuz', { bdur: 1.8 }, n => `${n} etkisi %80 daha uzun sürer.`],
+    melee: ['Yankılanan', null, n => `${n} bir kez daha yankılanır (%80 hasar).`], summon: ['Sadık', { dur: 1.6, dmg: 1.3 }, n => `${n} %60 daha uzun kalır, %30 daha güçlü.`] };
+  for (const t of ['turret', 'totem']) T[t] = T.summon; for (const t of ['leap', 'dash', 'blink', 'rush']) T[t] = ['Çevik', { cd: .5, dmg: 1.3 }, n => `${n} bekleme süresi yarıya iner, %30 daha güçlü.`];
+  for (const t of ['wall', 'mark', 'trap']) T[t] = ['Kalıcı', { dur: 1.5, dmg: 1.25 }, n => `${n} %50 daha uzun, %25 daha güçlü.`];
+  for (const [cls, C] of Object.entries(CLASSES)) { const have = new Set(Object.values(LEGENDS).filter(L => L.cls === cls).map(L => L.sk)); let need = 6 - have.size;
+    for (const k of C.tree) { if (need <= 0) break; const sk = SKILLS[k]; if (!sk || sk.type === 'passive' || sk.basic || have.has(k) || !T[sk.type]) continue; const [adj, fx, d] = T[sk.type];
+      LEGENDS['c_' + k] = fx ? { cls, sk: k, fx, n: `${adj} ${sk.name}`, d: d(sk.name) } : { cls, sk: k, rep: { n: 1, delay: .25, mul: .8 }, n: `${adj} ${sk.name}`, d: d(sk.name) }; have.add(k); need--; } } }
 // v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
 export const CLS_DMG = { hunter: .8, necro: 1.2, alch: .7 };
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
@@ -510,7 +524,7 @@ for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) { SK
   s.el = s.burn || /ateş|alev|meteor|kor|yan/.test(n) ? 'fire' : s.poison || /zehir|veba|çürü|leş|vebal/.test(n) ? 'poison' : s.slow || /buz|don|kar |ayaz|soğuk/.test(n) ? 'cold'
     : s.snd === 'bolt' || /şimşek|yıldırım|fırtına|elektrik|akım/.test(n) ? 'lightning' : c === 'bloodknight' || /kan /.test(n + ' ') ? 'blood' : c === 'necro' || /ruh|ölüm|kemik|lanet/.test(n) ? 'death' : 'phys'; }
 if (SKILLS.corpse) SKILLS.corpse.el = 'death'; // ceset patlaması (veba şövalyesi ile ortak) ölüm
-export const EL_NAME = { fire: 'Ateş', cold: 'Buz', poison: 'Zehir', lightning: 'Şimşek', blood: 'Kan', death: 'Ölüm', phys: 'Fiziksel' };
+export const EL_NAME = { earth: 'Toprak', fire: 'Ateş', cold: 'Buz', poison: 'Zehir', lightning: 'Şimşek', blood: 'Kan', death: 'Ölüm', phys: 'Fiziksel' };
 export const COMBOS = {
   'cold+phys': { n: 'Paramparça', mul: 1.6, r: 3, c: 0xbfe8ff }, 'cold+lightning': { n: 'Buz Fırtınası', mul: 1.5, r: 3.5, c: 0x9ad8ff, slow: 1 },
   'fire+lightning': { n: 'Alev Fırtınası', mul: 1.7, r: 3.8, c: 0xff7a20 }, 'cold+fire': { n: 'Buhar Patlaması', mul: 1.5, r: 3.5, c: 0xe0f0ff, stun: .8 },
@@ -521,12 +535,15 @@ export const COMBOS = {
   'lightning+poison': { n: 'Asit Yağmuru', mul: 1.4, r: 3.8, c: 0xb0ff40 }, 'cold+death': { n: 'Mezar Ayazı', mul: 1.5, r: 3.5, c: 0x8ab0d0, slow: 1 },
   'blood+cold': { n: 'Donmuş Kan', mul: 1.4, r: 3, c: 0xd04060, stun: .6 }, 'blood+lightning': { n: 'Kan Şimşeği', mul: 1.5, r: 3.5, c: 0xff5080 },
   'death+lightning': { n: 'Ruh Akımı', mul: 1.5, r: 3.5, c: 0x9affd0 }, 'cold+poison': { n: 'Zehirli Ayaz', mul: 1.3, r: 3.5, c: 0x70c0a0, slow: 1 },
+  // v20.1 toprak kombolar
+  'earth+fire': { n: 'Magma Patlaması', mul: 1.6, r: 3.6, c: 0xff5a10, stun: .5 }, 'cold+earth': { n: 'Buzul Kaya', mul: 1.5, r: 3.2, c: 0xa8d0e8, slow: 1 }, 'earth+lightning': { n: 'Manyetik Fırtına', mul: 1.5, r: 3.6, c: 0xd0c080, stun: .6 },
+  'earth+poison': { n: 'Bataklık', mul: 1.3, r: 4, c: 0x6a7a2a, cloud: 1 }, 'earth+phys': { n: 'Göçük', mul: 1.4, r: 3.2, c: 0xb09070, stun: .7 }, 'blood+earth': { n: 'Toprak Kanı', mul: 1.4, r: 3.2, c: 0x8a3a20, heal: .03 }, 'death+earth': { n: 'Mezar Toprağı', mul: 1.5, r: 3.5, c: 0x5a6a4a },
   'blood+poison': { n: 'Kara Veba', mul: 1.4, r: 3.5, c: 0x6a2a10, cloud: 1 }, 'fire+phys': { n: 'Kor Darbesi', mul: 1.3, r: 3, c: 0xff9040 }, 'phys+poison': { n: 'Yarık', mul: 1.2, r: 2.8, c: 0x88aa44 },
 };
 // v14.1 element rünleri (Diablo 3 rünleri gibi): her becerinin 3. ve 4. güçlendirmesi elementini değiştirir → kombo hazırlar/patlatır
 export const CLS_EL = { alch: ['poison', 'fire', 'lightning'], barb: ['fire', 'blood', 'lightning'], sorc: ['lightning', 'cold', 'fire'], hunter: ['fire', 'cold', 'poison'], plague: ['poison', 'fire', 'death'], necro: ['death', 'cold', 'poison'],
-  crusader: ['fire', 'lightning', 'blood'], monk: ['lightning', 'cold', 'fire'], bloodknight: ['blood', 'death', 'fire'], tempest: ['lightning', 'cold', 'phys'], druid: ['poison', 'fire', 'cold'] };
-export const EL_COL = { fire: 0xff6a20, cold: 0x9ad8ff, poison: 0x8adf3a, lightning: 0xc0e0ff, blood: 0xc01020, death: 0x6aff9a, phys: 0xe8e0d0 };
+  crusader: ['fire', 'lightning', 'blood'], monk: ['lightning', 'cold', 'fire'], bloodknight: ['blood', 'death', 'fire'], tempest: ['lightning', 'cold', 'phys'], druid: ['poison', 'earth', 'fire'] };
+export const EL_COL = { earth: 0xb08850, fire: 0xff6a20, cold: 0x9ad8ff, poison: 0x8adf3a, lightning: 0xc0e0ff, blood: 0xc01020, death: 0x6aff9a, phys: 0xe8e0d0 };
 export const comboOf = (a, b) => a && b && a !== b ? COMBOS[[a, b].sort().join('+')] : null;
 function barOf0(inv, cls) { const b = inv && inv.bar; return b && b.length === BAR_N ? b : padBar(b && b.length === 5 ? b : CLASSES[cls].skills, cls); }
 // v15: öğrenilmemiş beceri yuvada ölü durmasın (6. yuva basınca çalışmıyordu) → yerine öğrenilmiş ama çubukta olmayan beceri gelir
@@ -536,8 +553,8 @@ export function barOf(inv, cls) { const b = barOf0(inv, cls), S = inv && inv.ski
 let _iid = 1;
 export function itemId() { return (Date.now() % 1e9) * 100 + (_iid++ % 100); }
 
-function rollAffix(k, ilvl, mul = 1) {
-  const a = AFFIXES[k]; const [mn, mx] = a.r(ilvl); let v = rnd(mn, mx) * mul;
+function rollAffix(k, ilvl, mul = 1, q = 0) { // q: kalite tabanı (0-1) — v20.1 boss eşyası aralığın üst kısmından
+  const a = AFFIXES[k]; const [mn, mx] = a.r(ilvl); let v = (mn + (mx - mn) * (q + (1 - q) * Math.random())) * mul;
   return a.int ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
 }
 function affixPoolFor(slot) {
@@ -661,19 +678,19 @@ const GOOD_AFF = ['dmgPct', 'crit', 'critDmg', 'atkSpd', 'hp', 'armor', 'allSkil
 const CLS_WB = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz', sword: 'Kılıç', dagger: 'Hançer', scythe: 'Tırpan' };
 function smartBase(slot, cls) { const C = CLASSES[cls]; if (!C || Math.random() >= .75) return null; if (slot === 'weapon') return CLS_WB[C.weapon] || null;
   const R = { str: REQ_STR, agi: REQ_AGI, ene: REQ_ENE }[C.prim] || [], ok = (BASES[slot] || []).filter(b => R.includes(b) || !(REQ_STR.includes(b) || REQ_AGI.includes(b) || REQ_ENE.includes(b))); return ok.length ? pick(ok) : null; }
-export function genItem(ilvl, rarity, slot, cls) {
+export function genItem(ilvl, rarity, slot, cls, q = 0) {
   slot = slot || pick(['weapon', 'weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring']);
   const it = { id: itemId(), slot, ilvl, rarity, up: 0, aff: [] };
   if (rarity === 4) {
     const u = pick(UNIQUES.filter(u => u.slot === slot).length ? UNIQUES.filter(u => u.slot === slot) : UNIQUES);
     it.slot = u.slot; it.name = u.name; it.base = u.base || pick(BASES[u.slot]); it.leg = u.leg;
-    for (const k in u.aff) it.aff.push({ k, v: rollAffix(k, ilvl, 1.3) });
+    for (const k in u.aff) it.aff.push({ k, v: rollAffix(k, ilvl, 1.3, q) });
   } else {
     it.base = (cls && smartBase(slot, cls)) || pick(BASES[slot]);
     const n = [0, 1 + (Math.random() < .5 ? 1 : 0), 3 + (Math.random() < .4 ? 1 : 0), 4][rarity];
-    let pool = affixPoolFor(slot).sort(() => Math.random() - .5); if (cls && rarity >= 2) pool = [...pool.filter(k => GOOD_AFF.includes(k) && Math.random() < .8), ...pool.filter(k => !GOOD_AFF.includes(k)), ...pool.filter(k => GOOD_AFF.includes(k))].filter((k, i, a) => a.indexOf(k) === i);
-    for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1) });
-    if (rarity === 3) { const mine = cls ? Object.keys(LEGENDS).filter(k => !LEGENDS[k].cls || LEGENDS[k].cls === cls) : []; it.leg = mine.length && Math.random() < .8 ? pick(mine) : pick(Object.keys(LEGENDS)); } // v15: efsanevi güç çoğunlukla sınıfına uygun
+    let pool = affixPoolFor(slot).sort(() => Math.random() - .5); if (cls && rarity >= 2) { const good = pool.filter(k => GOOD_AFF.includes(k)), rest = pool.filter(k => !GOOD_AFF.includes(k)); pool = [...good.slice(0, q ? 3 : 2), ...[...good.slice(q ? 3 : 2), ...rest].sort(() => Math.random() - .5)]; } // v20.1: en az 2 (boss: 3) iyi özellik
+    for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1, q) });
+    if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && k !== 'goldpurse'); const r = Math.random(); it.leg = own.length && r < .8 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
     else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);

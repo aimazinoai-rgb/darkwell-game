@@ -759,3 +759,14 @@ test('v20: her boss kendi hamle setinin en az 3 farklı hamlesini kullanır, ort
     assert.ok(used.size >= (t === 'ashking' ? 2 : 3), `${t}: ${used.size} hamle`);
   }
 });
+
+test('v20.1: boss sıradan/büyülü düşürmez ve başka sınıfın efsanevisini vermez; boss tek vuruşta öldüremez; toprak çatlağı', () => {
+  const w = world(true); w.join(1, { name: 'Lt', pass: '1234', cls: 'sorc', race: 'elf' }); w.sim.message(1, JSON.stringify({ t: 'portal', zone: 'd3' }));
+  const { players, spawnMon, killMon, hurtPlayer } = w.sim._dbg, p = [...players.values()][0], z = p.zone; p.lvl = 80;
+  for (let i = 0; i < 6; i++) killMon(z, spawnMon(z, 'azgarath', p.x + 3, p.y, 80), p);
+  const items = w.out.get(1).filter(m => m.t === 'drop' && m.d.kind === 'item').map(m => m.d.item), boss = items.filter(it => !it.exc);
+  assert.ok(boss.length >= 18 && boss.every(it => it.rarity >= 2), 'nadir+');
+  assert.ok(items.every(it => !it.leg || !D.LEGENDS[it.leg].cls || D.LEGENDS[it.leg].cls === 'sorc'), 'başka sınıf efsanevisi yok');
+  const b = spawnMon(z, 'azgarath', p.x + 3, p.y, 300); p.hp = p.stats.maxHp; hurtPlayer(z, p, 1e9, 300, b); assert.ok(p.hp > 0, 'tek vuruşta ölmedi');
+  assert.equal(D.SKILLS.earthspike.el, 'earth'); assert.ok(D.COMBOS['earth+fire']);
+});

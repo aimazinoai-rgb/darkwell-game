@@ -127,7 +127,7 @@ function riftKill(z, m, killer) {
     for (const p of z.players) { if (ok) qProg(p, { k: 'rift', L: rf.L }); if (up) { const cur = p.riftMax || 0; if (rf.L + up - 1 >= cur) p.riftMax = Math.max(cur, rf.L + up - 1); }
       p.jw.rift = (p.jw.rift || 0) + (R() < .5 ? 1 : 0); giveXp(p, 400 * z.lvlLock * (1 + rf.L * .3)); sendInv(p); }
     for (let i = 0; i < 6 + rf.L; i++) addDropAll(z, { kind: 'gold', amt: Math.round((60 + z.lvlLock * 12) * (1 + rf.L * .3)), x: m.x + D.rnd(-3, 3), y: m.y + D.rnd(-3, 3) });
-    for (const p of [...z.players]) for (let i = 0; i < 2 + Math.floor(rf.L / 4); i++) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 2, R() < .2 + rf.L * .01 ? 4 : 3), x: m.x + D.rnd(-2.5, 2.5), y: m.y + D.rnd(-2.5, 2.5) });
+    for (const p of [...z.players]) for (let i = 0; i < 2 + Math.floor(rf.L / 4); i++) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 2, R() < .2 + rf.L * .01 ? 4 : 3, null, p.cls, .5), x: m.x + D.rnd(-2.5, 2.5), y: m.y + D.rnd(-2.5, 2.5) });
     msgZone(z, ok ? `🌀 Diyar Bekçisi yenildi! ${fast ? 'Hızlı bitirdin: +2 seviye açıldı!' : 'Sonraki seviye açıldı.'}` : '🌀 Bekçi yenildi ama süre dolmuştu: seviye açılmadı.', '#d080ff');
     msgAll(`🌀 ${[...z.players].map(q => q.name).join(', ')} Kırık Diyar ${rf.L}. seviyeyi ${ok ? 'temizledi' : 'bitirdi'}!`, '#d080ff'); env.log(`DİYAR ${rf.L} ${ok ? 'başarılı' : 'süre aşımı'}: ${[...z.players].map(q => q.name).join(', ')}`);
     return; } // bekçi sonrası portal yok: ganimet toplarken yanlışlıkla şehre atıyordu (Şehre Dön tuşu var)
@@ -520,6 +520,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) {
   if (p.dead || p.invuln > 0 || z.def.safe) return;
   const s = p.stats; if (s.dodge && R() * 100 < s.dodge) { fx(z, { k: 'dmg', x: p.x, y: p.y, v: 'KAÇTI', p: p.id }); return; }
   let d = dmg * (1 - D.dmgReduction(s.armor * (1 + buffSum(p, 'armorPct') / 100), lvl)) * D.rnd(.9, 1.1) * (1 - (s.absorb || 0) / 100) * (1 - (s.dmgRed || 0) / 100);
+  if (src && src.def && src.def.boss) d = Math.min(d, s.maxHp * Math.min(.8, .5 + Math.min(z.tier || 0, 10) * .03)); // v20.1: boss tam candan tek vuruşta öldüremez (DI: uyarılı büyük vuruş can götürür, öldürmez)
   if (s.refl && src && src.alive && src.hp != null && !src.def?.boss) { src.hp -= dmg * s.refl / 100; if (src.hp <= 0) killMon(z, src, p); }
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
   const L = s.lg || {}; if (L.berserk) d *= 1.05; if (L.respite) d *= 1 - (2 + L.respite * 2) / 100 * (1 - p.hp / s.maxHp); if (p.lgShield > 0) d *= .35;
@@ -599,6 +600,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
     if (s.legs.frostheart) { m.slowT = 2; m.slowP = Math.max(m.slowP, 30); }
   }
   if (sk.slow) { m.slowT = sk.slow.dur; m.slowP = sk.slow.pct; }
+  if (sk.el === 'earth' && !m.pvp) m.crackU = simT + 3; // v20.1 toprak: Çatlak — 3 sn +%10 alınan hasar
   if (sk.stun && !m.def.boss) m.stunT = Math.max(m.stunT, sk.stun * (m.elite ? .5 : 1));
   const dot = sk.poison || sk.burn; if (dot) m.dots.push({ t: dot.dur, acc: 0, dps: d * dot.pct / dot.dur * 2, owner: p, c: sk.poison ? 0x66ff22 : 0xff6611 });
   if (!opts.noProc && sk.el && m.alive) { // v14 element kombosu: önceki elementin izi + yeni element → patlama
@@ -631,6 +633,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
   if (p && p.cls) { d *= D.CLS_DMG[p.cls] || 1; if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
   if (m.shieldT > 0) { fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p && p.id, im: 1 }); return; }
   if (m.hit0 == null && p && p.stats) m.hit0 = simT;
+  if (m.crackU > simT) d *= 1.1;
   if (m.def.boss && p) { if (dist(p, m) > 6) m.rngD = (m.rngD || 0) + d; else m.melD = (m.melD || 0) + d;
     if (m.channel) { m.channel.got += d; if (m.channel.got >= m.channel.need) { m.channel = null; m.stunT = 1.5; fx(z, { k: 'say', id: m.id, s: 'Ayinimi bozdunuz!', b: 1 }); fx(z, { k: 'boom', x: m.x, y: m.y, r: 2, c: 0x88ff44 }); } }
     if (m.frontGuardT > 0) { const fa = Math.atan2(p.y - m.y, p.x - m.x), df = Math.abs(((fa - m.face) + 9.42) % 6.283 - 3.14); if (df < 1.4) { d *= .1; fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p.id, bl: 1 }); } } }
@@ -668,7 +671,7 @@ function killMon(z, m, killer) {
   if (m.def.boss && z.def.raid) { const wk = D.RAID_WEEK(); for (const p of z.players) { if (p.dead && dist(p, m) > 60) continue; const at = () => ({ x: m.x + D.rnd(-3, 3), y: m.y + D.rnd(-3, 3) });
       if (p.wkRaid === wk) { send(p, { t: 'msg', text: 'Bu haftanın Kanlı Kuyu ödülünü zaten aldın — normal ganimet.', c: '#cdb' }); continue; } p.wkRaid = wk;
       addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); addDrop(z, p, { kind: 'item', item: D.genSet(p.lvl + 2), ...at() });
-      const it = D.genItem(p.lvl + 3, 3); D.addExc(it, 2); addDrop(z, p, { kind: 'item', item: it, ...at() }); addDrop(z, p, { kind: 'jewel', j: 'rift', ...at() });
+      const it = D.genItem(p.lvl + 3, 3, null, p.cls); D.addExc(it, 2); addDrop(z, p, { kind: 'item', item: it, ...at() }); addDrop(z, p, { kind: 'jewel', j: 'rift', ...at() });
       const g = Math.round((2000 + p.lvl * 400) * (1 + p.stats.goldFind / 100)); p.gold += g; send(p, { t: 'gold', v: g }); giveXp(p, D.xpFor(p.lvl) * .5);
       send(p, { t: 'msg', text: '🩸 Haftalık Kanlı Kuyu ödülü! (efsanevi mücevher, antik set, mükemmel eşya)', c: '#ff6080', big: 1 }); env.log(`KANLI KUYU ${p.name} (Sv${p.lvl})`); } }
   else { let k = 0; for (const o of z.mons.values()) { if (k > 2 || o.def.boss || !o.target || Math.hypot(o.x - m.x, o.y - m.y) > 8) continue; k++;
@@ -727,10 +730,14 @@ function dropLoot(z, p, m) {
   if (R() < (el ? 1 : .42)) addDrop(z, p, { kind: 'gold', amt: gold() * (boss ? 12 : el ? 3 : 1), ...at() });
   if (R() < .1) addDrop(z, p, { kind: 'orb', ...at() });
   if (R() < .04 || boss) addDrop(z, p, { kind: 'pot', ...at() });
-  const n = boss ? 4 + ((R() * 3) | 0) : el === 2 ? 2 : el === 1 ? (R() < .6 ? 1 : 0) : (R() < .085 ? 1 : 0);
-  for (let i = 0; i < n; i++) { const r = D.rollRarity(s.magicFind, z.tier, boss || el === 2); if (r === 0 && !boss && !el && R() < .6) continue; /* Loot 2.0: daha az çöp */ addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + (boss ? 2 : 0), r, undefined, R() < .75 ? p.cls : null), ...at() }); }
+  const n = boss ? 3 + ((R() * 2) | 0) + (z.tier ? 1 : 0) : el === 2 ? 2 : el === 1 ? (R() < .6 ? 1 : 0) : (R() < .085 ? 1 : 0);
+  for (let i = 0; i < n; i++) { let r = D.rollRarity(s.magicFind, z.tier, boss || el === 2);
+    if (boss) { const x = R() - Math.min(z.tier, 10) * .015 - Math.min(s.magicFind, 200) / 2000; r = Math.max(r, x < .05 ? 4 : x < .45 ? 3 : 2); } // v20.1: boss sıradan/büyülü düşürmez — en az Nadir, %40 efsanevi, %5 eşsiz
+    else if (el === 2) r = Math.max(r, 2); else if (el === 1) r = Math.max(r, 1);
+    if (r === 0 && (m.lvl >= 10 || R() < .6)) continue; /* Loot 2.0: Sv10 üstü özelliksiz eşya düşmez */
+    addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + (boss ? 2 : 0), r, undefined, boss || r >= 2 || R() < .75 ? p.cls : null, boss ? .5 : el === 2 ? .25 : 0), ...at() }); }
   // v15 boss garantisi (Diablo IV): her boss en az bir efsanevi (%20 eşsiz), %25 Kadim (+%25 özellik), seviyesinin 2 üstü
-  if (boss) { const it = D.genItem(m.lvl + 2, R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); it.name = 'Kadim ' + it.name; } addDrop(z, p, { kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
+  if (boss) { const it = D.genItem(m.lvl + 2, R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls, .6); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); it.name = 'Kadim ' + it.name; } addDrop(z, p, { kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
   if (el === 2 && R() < .25) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 1, Math.max(2, D.rollRarity(s.magicFind, z.tier, true)), undefined, p.cls), ...at() });
   // MU: mücevherler ve mükemmel eşyalar
   const jm = (boss ? 25 : el === 2 ? 6 : el === 1 ? 3 : 1) * (m.golden ? 8 : 1) * (1 + z.tier * .15) * (1 + Math.min(1, m.lvl / 40));
@@ -1351,7 +1358,7 @@ function onMessage(p, m) {
     case 'gamble': {
       if (!z || !z.def.safe || !['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'].includes(m.slot)) return; const cost = D.gambleCost(p.lvl); if (p.gold < cost || p.inv.length >= D.BAG) return; p.gold -= cost;
       const r = R(); const rar = r < .02 ? 4 : r < .11 ? 3 : r < .45 ? 2 : 1;
-      const it = D.genItem(p.lvl, rar, m.slot); p.inv.push(it); send(p, { t: 'gambled', item: it }); sendInv(p); break;
+      const it = D.genItem(p.lvl, rar, m.slot, p.cls); p.inv.push(it); send(p, { t: 'gambled', item: it }); sendInv(p); break;
     }
     case 'craft': { // v18.4 zanaat: demircide (kasaba) özellik yeniden dök / güçlendir
       if (!z || !z.def.safe) return send(p, { t: 'msg', text: 'Zanaat kasabadaki demircide yapılır', c: '#f88' });
@@ -1399,7 +1406,7 @@ function onMessage(p, m) {
       const r = its[0].rarity; if (its.some(it => it.rarity !== r) || r >= 4) return send(p, { t: 'msg', text: 'Üç eşya aynı nadirlikte olmalı (eşsiz hariç)', c: '#f88' });
       const cost = 500 * (r + 1) * (r + 1) * Math.max(1, Math.round(its.reduce((a, it) => a + it.ilvl, 0) / 3 / 10)); if (p.gold < cost) return send(p, { t: 'msg', text: `${cost.toLocaleString('tr-TR')} altın gerekli`, c: '#f88' });
       p.gold -= cost; const lv = Math.round(its.reduce((a, it) => a + it.ilvl, 0) / 3) + 1, nr = r >= 3 ? (R() < .2 ? 4 : 3) : r + 1;
-      p.inv = p.inv.filter(it => !its.includes(it)); const out = D.genItem(lv, nr); p.inv.push(out);
+      p.inv = p.inv.filter(it => !its.includes(it)); const out = D.genItem(lv, nr, null, p.cls); p.inv.push(out);
       send(p, { t: 'msg', text: `⚗️ Kazan kaynadı: ${D.RARITY[out.rarity].name} ${D.itemTitle(out)}`, c: D.RARITY[out.rarity].color, big: 1 }); send(p, { t: 'sfx', n: out.rarity >= 3 ? 'legend' : 'rare' }); env.log(`DÖNÜŞTÜRME ${p.name}: ${D.itemTitle(out)}`); sendInv(p); break; }
     case 'lgsock': { const k = m.k; if (!Object.hasOwn(D.LGEMS, k) || !(p.lg[k] > 0)) return; const i = p.lgs.indexOf(k); if (i >= 0) p.lgs.splice(i, 1); else if (p.lgs.length < D.LG_SLOTS) p.lgs.push(k); else return send(p, { t: 'msg', text: `En fazla ${D.LG_SLOTS} mücevher takılır`, c: '#f88' }); afterGear(p); break; }
     case 'devreset': { if (!z || !z.def.safe) return; const cost = 5000 + p.lvl * 500; if (p.gold < cost) return send(p, { t: 'msg', text: `${cost.toLocaleString('tr-TR')} altın gerekli`, c: '#f88' }); p.gold -= cost; p.dev = {}; recalc(p); sendInv(p); break; }
@@ -1467,7 +1474,7 @@ function onMessage(p, m) {
       if (sl > 0 && sk.basic && !sk.cd && !sk.cost) { send(p, { t: 'msg', text: 'Temel saldırılar sol tığa atanır', c: '#f88' }); return; }
       p.bar = [...D.barOf(p, p.cls)]; const old = p.bar.indexOf(key); if (old >= 0) p.bar[old] = p.bar[sl]; p.bar[sl] = key; sendInv(p); break;
     }
-    case 'vendor': if (z && z.def.safe) { if (!p.vendor) p.vendor = Array.from({ length: 8 }, () => D.genItem(p.lvl, R() < .25 ? 2 : 1)); sendInv(p); } break;
+    case 'vendor': if (z && z.def.safe) { if (!p.vendor) p.vendor = Array.from({ length: 8 }, () => D.genItem(p.lvl, R() < .25 ? 2 : 1, null, p.cls)); sendInv(p); } break;
     case 'portal': {
       if (m.zone === 'raid') { if (p.lvl < ZONES.raid.req) { send(p, { t: 'msg', text: `Kanlı Kuyu için en az ${ZONES.raid.req}. seviye gerekli`, c: '#f88' }); return; } enterZone(p, dungeonKey(p, 'raid', 0)); p.ret = null; break; }
       const def = Object.hasOwn(ZONES, m.zone) && ZONES[m.zone]; if (!def || def.hidden || def.safe && m.zone !== 'town') return;
@@ -1481,7 +1488,7 @@ function onMessage(p, m) {
       const pr = z && at(z.props, m.i); if (!pr || Math.hypot(pr.x - p.x, pr.y - p.y) > 4) return;
       if (pr.k === 'urn' && !z.opened.has(pr.i)) { z.opened.add(pr.i); fx(z, { k: 'break', i: pr.i, x: pr.x, y: pr.y }); const lv = zoneLevel(z), r = R();
         if (r < .4) addDrop(z, p, { kind: 'gold', amt: Math.round((8 + lv * 4) * (1 + z.tier * .3) * (1 + p.stats.goldFind / 100)), x: pr.x, y: pr.y });
-        else if (r < .5) addDrop(z, p, { kind: 'orb', x: pr.x, y: pr.y }); else if (r < .56) addDrop(z, p, { kind: 'item', item: D.genItem(lv, D.rollRarity(p.stats.magicFind, z.tier)), x: pr.x, y: pr.y }); else if (r < .57) addDrop(z, p, { kind: 'jewel', j: D.pick(['bless', 'soul', 'chaos']), x: pr.x, y: pr.y });
+        else if (r < .5) addDrop(z, p, { kind: 'orb', x: pr.x, y: pr.y }); else if (r < .56) addDrop(z, p, { kind: 'item', item: D.genItem(lv, D.rollRarity(p.stats.magicFind, z.tier), null, p.cls), x: pr.x, y: pr.y }); else if (r < .57) addDrop(z, p, { kind: 'jewel', j: D.pick(['bless', 'soul', 'chaos']), x: pr.x, y: pr.y });
         return; }
       if ((pr.tc || pr.s === 'maiden') && z.def.type === 'wilds' && !z.opened.has(pr.i) && tideUse(z, p, pr)) return;
       if (pr.k === 'chest' && !z.opened.has(pr.i)) {
@@ -1489,7 +1496,7 @@ function onMessage(p, m) {
         for (const q of z.players) if (dist(q, pr) < 30) {
           const lv = zoneLevel(z), n = pr.ev ? 3 : 1 + (R() < .5 ? 1 : 0);
           addDrop(z, q, { kind: 'gold', amt: Math.round((20 + lv * 8) * (1 + q.stats.goldFind / 100) * (pr.ev ? 3 : 1)), x: pr.x + D.rnd(-1.5, 1.5), y: pr.y + 1.5 });
-          for (let i = 0; i < n; i++) addDrop(z, q, { kind: 'item', item: D.genItem(lv, Math.max(pr.ev ? 2 : 1, D.rollRarity(q.stats.magicFind + (pr.ev ? 150 : 50), z.tier))), x: pr.x + D.rnd(-2, 2), y: pr.y + D.rnd(.8, 2.2) });
+          for (let i = 0; i < n; i++) addDrop(z, q, { kind: 'item', item: D.genItem(lv, Math.max(pr.ev ? 2 : 1, D.rollRarity(q.stats.magicFind + (pr.ev ? 150 : 50), z.tier)), null, q.cls), x: pr.x + D.rnd(-2, 2), y: pr.y + D.rnd(.8, 2.2) });
           if (pr.ev && R() < .6) addDrop(z, q, { kind: 'jewel', j: 'rift', x: pr.x + D.rnd(-1, 1), y: pr.y + 2 });
         }
       } else if (pr.k === 'shrine' && !z.opened.has(pr.i) && Object.hasOwn(D.SHRINES, pr.s)) { const S = D.SHRINES[pr.s]; z.opened.add(pr.i); fx(z, { k: 'shrine', i: pr.i, x: pr.x, y: pr.y, c: S.c });
@@ -1510,7 +1517,7 @@ function onMessage(p, m) {
       if (!st || st.s !== 2 || (m.c !== 'a' && m.c !== 'b')) return; const C = q[m.c]; st.s = 3; st.c = m.c; addRep(p, C.rep);
       const lv = p.lvl, at = { x: p.x + D.rnd(-1, 1), y: p.y + 1.5 };
       if (C.rw === 'gold') { const v = Math.round((300 + lv * 120) * (1 + p.stats.goldFind / 100)); p.gold += v; send(p, { t: 'gold', v }); }
-      else if (C.rw === 'item') addDrop(z, p, { kind: 'item', item: D.genItem(lv + 2, 3), ...at });
+      else if (C.rw === 'item') addDrop(z, p, { kind: 'item', item: D.genItem(lv + 2, 3, null, p.cls), ...at });
       else if (C.rw === 'lgem') addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at });
       else addDrop(z, p, { kind: 'comp', c: D.pick(Object.keys(D.COMPS)), ...at });
       giveXp(p, D.xpFor(lv) * .12); send(p, { t: 'sdone', q: m.q | 0, en: C.en }); env.log(`YAN GÖREV ${p.name}: ${q.t} → ${C.t}`); sendInv(p); break; }

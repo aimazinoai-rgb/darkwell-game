@@ -33,7 +33,7 @@ function splat(mat, t2) {
   const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap } };
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
-    const nz = 'float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}';
+    const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}';
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; float sF; ' + nz)
       .replace('#include <map_fragment>', 'sF = smoothstep(.42, .62, vn(vSW * .045) * .7 + vn(vSW * .19) * .3);\n#ifdef USE_MAP\n vec2 uB = mat2(.8, -.6, .6, .8) * vMapUv * .43 + .17; float bN = vn(vSW * .07); vec4 sampledDiffuseColor = mix(mix(texture2D(map, vMapUv), texture2D(map, uB), bN * .55), mix(texture2D(map2, vMapUv), texture2D(map2, uB), bN * .55), sF); sampledDiffuseColor.rgb *= .86 + .28 * vn(vSW * .021); diffuseColor *= sampledDiffuseColor;\n#endif')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = mix(texture2D( normalMap, vNormalMapUv ).xyz, texture2D( nmap2, vNormalMapUv ).xyz, sF) * 2.0 - 1.0;')); };
@@ -117,7 +117,7 @@ function lavaMat() {
       vLW = (modelMatrix * lw).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vLW; uniform float uT;
-      float lh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float lh(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
       float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}
       float lf(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ln(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -234,7 +234,7 @@ export class World {
       const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uT: LAVA_T, uC: { value: fc }, uA: { value: z.type === 'wilds' ? .22 : .38 } },
         vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `uniform float uT; uniform vec3 uC; uniform float uA; varying vec3 vW;
-          float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+          float h(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
           void main(){ vec2 p = vW.xz * .08; float a = n(p + vec2(uT * .03, uT * .01)) * .6 + n(p * 2.3 - vec2(uT * .02, uT * .04)) * .4; a = clamp(smoothstep(.35, .85, a) * uA, 0., 1.); gl_FragColor = vec4(uC, a); }` });
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), fm); fp.position.set(W * TILE / 2, .45, H * TILE / 2); fp.renderOrder = 2; root.add(fp); this.fogLayer = fp; }
     this._W = W; this._H = H; try { buildAtmo(this, z, tiles, W, H, root, q, renderer, WALK); } catch (e) { console.warn('atmo', e); }
