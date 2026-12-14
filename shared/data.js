@@ -3,6 +3,7 @@ import { SK19, ALCH_CLASS } from './alch19.js';
 import { paragonBonus } from './endgame18.js';
 export * from './endgame18.js';
 export * from './social18.js';
+export * from './lore20.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -45,7 +46,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '19.1.1';
+export const VERSION = '20.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -364,13 +365,13 @@ export const MON_FAM = { zombie: 'undead', ghoul: 'undead', skeleton: 'undead', 
 export const BOSS_LINES = {
   raidboss: { intro: 'RUHLARINIZ… KUYUMU DOLDURACAK.', p70: 'Daha derine!', p40: 'KUYU AÇ!', kill: 'Bir ruh daha.', die: 'Kuyu… kurudu…', summon: 'Kuyunun çocukları, yükselin!' },
   butcher: { intro: 'Taze et! Kasap Gorvan aç!', p70: 'Kancam seni bulacak!', p40: 'KAN! DAHA FAZLA KAN!', kill: 'Bir parça daha!', die: 'Bıçağım… kırıldı…', summon: 'Kalkın leşler!' },
-  bonequeen: { intro: 'Mezarlığıma kim izinsiz girdi?', p70: 'Kemikler, uyanın!', p40: 'Sonsuz kış sizi alsın!', kill: 'Bir kemik daha tahtıma…', die: 'Bu… son değil…', summon: 'Kalkın askerlerim!' },
+  bonequeen: { intro: 'Çocuklarımı mı getirdin? …Hayır. Sen onlar değilsin.', p70: 'Kemikler, uyanın!', p40: 'Yanımda kalın… sonsuza dek!', kill: 'Bir kemik daha tahtıma…', die: 'Bu… son değil…', summon: 'Kalkın askerlerim!' },
   azgarath: { intro: 'Ölümlüler… Cehennem Kapısı\'na hoş geldiniz.', p70: 'Ateşimi hissedin!', p40: 'GERÇEK GÜCÜMÜ GÖRÜN!', kill: 'Ruhun artık benim.', die: 'Ben… geri… döneceğim…', summon: 'Lejyonum, gel!' },
   frostking: { intro: 'Buzlarım bin yıldır erimedi.', p70: 'Kar fırtınası başlasın!', p40: 'DONUN VE PARÇALANIN!', kill: 'Bir heykel daha.', die: 'Bahar… geliyor…', summon: 'Buz muhafızları!' },
   mushking: { intro: 'Sporlarım her yerde… nefes al bakalım.', p70: 'Çürüyün güzelce!', p40: 'BATAKLIK BENİM!', kill: 'Gübre oldun.', die: 'Spo… rlar…', summon: 'Çocuklarım, büyüyün!' },
   ashdragon: { intro: 'KÜÇÜK ÖLÜMLÜLER… YUVAMA GELDİNİZ.', p70: 'Kül olun!', p40: 'GÖKYÜZÜ YANACAK!', kill: 'Bir kemirgen daha.', die: 'Kül… küle…', summon: 'Yavrularım, avlanın!' },
   ashking: { intro: 'Yedi mührü kırdın… şimdi tahtımın önünde diz çök.', p70: 'Küller benimle konuşur!', p40: 'BU DÜNYA BENİM RÜYAM!', kill: 'Bir masal daha bitti.', die: 'Rüya… bitiyor… kervan… yaşasın…', summon: 'Kül ordum, kalk!' },
-  warlord: { intro: 'Bu topraklar benim!', p70: 'Askerlerim, saldırın!', p40: 'Öfkemi tadın!', kill: 'Zayıf!', die: 'Kül… geri… döner…', summon: 'Gelin!' },
+  warlord: { intro: 'Kral emretti: tahtı koru. Emir hâlâ geçerli!', p70: 'Askerlerim, saldırın!', p40: 'Öfkemi tadın!', kill: 'Zayıf!', die: 'Kül… geri… döner…', summon: 'Gelin!' },
 };
 
 export const ELITE_AFFIX = {

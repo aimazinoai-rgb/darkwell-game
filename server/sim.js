@@ -97,7 +97,7 @@ function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   const m = { id: EID++, type, def, lvl, x, y, home: { x, y }, hp, mhp: hp, dmg, speed, size, cd, elite: def.boss ? 3 : elite, aff: affixes,
     atkT: R() * 1.5, wind: 0, face: R() * 6.28, target: null, aggro: z.def.type === 'wilds' ? 11 : 13, slowT: 0, slowP: 0, stunT: 0, dots: [], abilT: {}, affT: 3 + R() * 3,
     shieldT: 0, alive: true, enrage: false, prey: !!def.prey, hitrun: !!def.hitrun, rw: 1 + (ad - 1) * .4, ...extra };
-  if (def.abil) for (const a of def.abil) m.abilT[a] = 3 + R() * 4;
+  if (def.abil && !def.boss) for (const a of def.abil) m.abilT[a] = 3 + R() * 4; // v20: bosslar ortak saldırı kullanmaz, kendi hamle setini (BOSS_KIT) kullanır
   z.mons.set(m.id, m);
   return m;
 }
@@ -365,7 +365,7 @@ function bossBrain(z, m, tgt, td, dt) {
   if (!m.ph40 && hp < .4) { m.ph40 = 1; m.enrage = true; bossLine(z, m, 'p40'); m.shieldT = 2; m.stunT = 1.6; fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); fx(z, { k: 'boom', x: m.x, y: m.y, r: 6, c: 0xff3010, shake: 1 });
     addsAround(z, m, 3 + Math.min(4, z.players.size)); m.hazT = 2; return true; }
   // kişiliğe özgü mekanik: kabus kademesi ve seviye ile sıklaşır ve güçlenir
-  const sig = BOSS_SIG[m.type]; if (sig && !m.channel) { m.sigT = (m.sigT ?? 3) - dt * (1 + z.tier * .04); if (m.sigT <= 0) { const kk = 1 + z.tier * .06; m.sigT = sig(z, m, kk) * (m.enrage ? .75 : 1); return true; } }
+  const kit = BOSS_KIT[m.type]; if (kit && !m.channel) { m.sigT = (m.sigT ?? 3) - dt * (1 + z.tier * .04); if (m.sigT <= 0) { const kk = 1 + z.tier * .06; let cd = 0; for (let i = 1; i <= kit.length && !cd; i++) { const j = ((m.kitI ?? -1) + i) % kit.length; if (kit[j] === kit[m.kitI]) continue; cd = kit[j](z, m, kk); if (cd) m.kitI = j; } m.sigT = Math.max(3, (cd || 3) * .55) * (m.enrage ? .75 : 1); if (cd) return true; } } // v20: hamle seti sırayla (aynısı art arda gelmez); bekleme hamle süresinin ~yarısı
   m.adT = (m.adT ?? 8) - dt; if (m.adT <= 0) { m.adT = 7; bossAdapt(z, m); }
   // Grim Dawn gibi: savaş uzadıkça boss güçlenir (3 dk sonra her 20 sn +%12 hasar, en çok +%120)
   m.fightT = (m.fightT || 0) + dt; if (m.fightT > 180 && (m.furyT = (m.furyT ?? 0) - dt) <= 0) { m.furyT = 20; m.fury = Math.min(10, (m.fury || 0) + 1); m.dmg = (m.baseDmg ??= m.dmg) * (1 + m.fury * .12); fx(z, { k: 'say', id: m.id, s: m.fury === 1 ? 'Sabrım tükeniyor!' : 'Öfkem büyüyor!', b: 1 }); fx(z, { k: 'nova', x: m.x, y: m.y, r: 4, c: 0xff2000, s: 'rite' }); }
@@ -430,6 +430,56 @@ const BOSS_SIG = {
   // Kül Savaş Lordu: kalkan duvarı (önden hasarı engeller, arkasına dolaş) + savaş borusu (eklentileri güçlendirir)
   warlord(z, m, k) { m.frontGuardT = 5; fx(z, { k: 'say', id: m.id, s: 'Kalkanlar! Arkama geçemezsiniz!', b: 1 }); fx(z, { k: 'nova', x: m.x, y: m.y, r: 2.5, c: 0xc0c0c0, s: 'rite' });
     for (const o of z.mons.values()) if (o !== m && o.alive && dist(o, m) < 12) { o.buffT = 6; } addsAround(z, m, 2 + (z.tier / 4 | 0)); return 12; },
+};
+// ---------- v20 Boss hamle setleri: her bekçinin kendine özgü 3-4 hamlesi; ortak saldırılar (meteor/nova/çağırma…) bosslarda kapalı ----------
+// Her hamle bekleme süresi (sn) döner; 0 = şu an uygun değil (sıradaki denenir). Aynı hamle art arda gelmez.
+function warnCone(z, m, a0, half, len, t, dmg, c, extra = {}) { for (let a = -half; a <= half + 1e-6; a += .2) warnLine(z, m, m.x, m.y, a0 + a, len, 1.1, t, dmg, extra, c); }
+function knock(z, p, fx0, fy0, d) { const a = Math.atan2(p.y - fy0, p.x - fx0); for (let i = 0; i < 10; i++) { const nx = p.x + Math.cos(a) * d / 10, ny = p.y + Math.sin(a) * d / 10; if (!canStand(z, nx, ny)) break; p.x = nx; p.y = ny; } send(p, { t: 'tele', x: p.x, y: p.y }); }
+const say = (z, m, s) => fx(z, { k: 'say', id: m.id, s, b: 1 });
+const bossTgt = (z, m) => (m.target && !m.target.dead && m.target.zone === z ? m.target : D.pick(alivePl(z, m)));
+const K = {
+  cleave(z, m, k) { const t = bossTgt(z, m); if (!t || dist(t, m) > 7) return 0; const a = Math.atan2(t.y - m.y, t.x - m.x); m.stunT = 1; fx(z, { k: 'atk', id: m.id }); say(z, m, D.pick(['Satır iner!', 'Doğranacaksın!'])); warnCone(z, m, a, .9, 6, 1, m.dmg * 1.7 * k, 0xcc2200); return 6; },
+  devour(z, m, k) { const ps = alivePl(z, m, 16).sort((a, b) => a.hp / a.stats.maxHp - b.hp / b.stats.maxHp), t = ps[0]; if (!t) return 0; const x = t.x, y = t.y; say(z, m, `${t.name}… kokunu aldım!`); m.stunT = 1.2;
+    warn(z, x, y, 2.6, 1.1, () => { if (!m.alive || !canStand(z, x, y)) return; m.x = x; m.y = y; let hit = 0; for (const p of z.players) if (!p.dead && Math.hypot(p.x - x, p.y - y) <= 3) { hurtPlayer(z, p, m.dmg * 1.5 * k, m.lvl, m); hit = 1; } if (hit) { m.hp = Math.min(m.mhp, m.hp + m.mhp * .03); fx(z, { k: 'heal', id: m.id, x: m.x, y: m.y }); } fx(z, { k: 'boom', x, y, r: 2.6, c: 0x991100, shake: 1 }); }, 0x991100); return 8; },
+  sporeCloud(z, m, k) { const ps = alivePl(z, m); if (!ps.length) return 0; say(z, m, 'Nefes al… sporlarımı!'); for (const p of ps.slice(0, 3)) { const x = p.x, y = p.y; fx(z, { k: 'warn', x, y, r: 2.6, t: 6, c: 0x66cc22 });
+      for (let i = 1; i <= 6; i++) later(i, () => { if (m.alive) hurtPlayersIn(z, x, y, 2.6, m.dmg * .3 * k, m.lvl, m, { slow: 30 }); }); fx(z, { k: 'nova', x, y, r: 2.6, c: 0x66cc22, s: 'rite' }); } return 7; },
+  rootLine(z, m, k) { const t = bossTgt(z, m); if (!t) return 0; const a = Math.atan2(t.y - m.y, t.x - m.x); say(z, m, 'Kökler, tutun onu!'); warnLine(z, m, m.x, m.y, a, 15, 1.6, 1.1, m.dmg * 1.1 * k, { slow: 80 }, 0x5a8a22);
+    later(1.1, () => { for (const p of z.players) { if (p.dead) continue; const rx = p.x - m.x, ry = p.y - m.y, tt = rx * Math.cos(a) + ry * Math.sin(a), d = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (tt > 0 && tt < 15 && d < 1.2) { p.rootT = 1.6; send(p, { t: 'msg', text: 'Köklere takıldın!', c: '#9c6' }); } } }); return 6; },
+  lullaby(z, m, k) { say(z, m, 'Uyu… yavrum… uyu…'); fx(z, { k: 'warn', x: m.x, y: m.y, r: 7, t: 2.4, c: 0xaa66ff }); fx(z, { k: 'snd', n: 'summon', x: m.x, y: m.y });
+    const x = m.x, y = m.y; later(2.4, () => { if (!m.alive) return; for (const p of z.players) if (!p.dead && Math.hypot(p.x - x, p.y - y) < 7) { p.rootT = 2; hurtPlayer(z, p, m.dmg * .9 * k, m.lvl, m); send(p, { t: 'msg', text: 'Ninniye kapıldın… uyuyakaldın!', c: '#c9f' }); } fx(z, { k: 'nova', x, y, r: 7, c: 0xaa66ff, s: 'rite' }); }); return 8; },
+  mourners(z, m, k) { const ps = alivePl(z, m); if (!ps.length) return 0; say(z, m, 'Çocuklarım… gelin…'); for (let i = 0; i < Math.min(3, 1 + ps.length); i++) { const t = ps[i % ps.length], a = R() * 6.28, x = t.x + Math.cos(a) * 5, y = t.y + Math.sin(a) * 5; if (!canStand(z, x, y)) continue;
+      const g = spawnMon(z, 'whirl', x, y, m.lvl, 0, [], { noRespawn: 1, nm: 'Yas Gölgesi' }); if (!g) continue; g.speed *= .7; g.target = t; fx(z, { k: 'warn', x, y, r: 3, t: 5, c: 0xaa66ff });
+      later(5, () => { if (g.alive && z.mons.has(g.id)) { hurtPlayersIn(z, g.x, g.y, 3, m.dmg * 1.4 * k, m.lvl, m); fx(z, { k: 'boom', x: g.x, y: g.y, r: 3, c: 0xaa66ff }); killMon(z, g, null); } }); } return 10; },
+  icicles(z, m, k) { const ps = alivePl(z, m); if (!ps.length) return 0; say(z, m, 'Gök buz ağlıyor.'); for (let i = 0; i < 4 + ps.length * 2; i++) { const t = ps[i % ps.length], x = t.x + (R() - .5) * 7, y = t.y + (R() - .5) * 7;
+      warn(z, x, y, 1.8, 1.2 + i * .08, () => { hurtPlayersIn(z, x, y, 1.8, m.dmg * 1.2 * k, m.lvl, m, { slow: 50 }); fx(z, { k: 'boom', x, y, r: 1.8, c: 0x9fd8ff }); }, 0x66aaff); } return 7; },
+  stillFreeze(z, m, k) { say(z, m, 'Kımıldamayan donar!'); for (const p of z.players) if (!p.dead) send(p, { t: 'msg', text: '❄ Hareket et! Duran donar.', c: '#9df', big: 1 });
+    for (let w = 1; w <= 3; w++) { const pos = new Map(); later(w * 1.5 - .9, () => { for (const p of z.players) pos.set(p, [p.x, p.y]); }); later(w * 1.5, () => { if (!m.alive) return; for (const p of z.players) { const o = pos.get(p); if (!p.dead && o && Math.hypot(p.x - o[0], p.y - o[1]) < .6 && dist(p, m) < 26) { p.rootT = 1.4; hurtPlayer(z, p, m.dmg * .7 * k, m.lvl, m, { slow: 60 }); fx(z, { k: 'nova', x: p.x, y: p.y, r: 1.4, c: 0xbfe8ff, s: 'rite' }); } } }); } return 9; },
+  wrathCharge(z, m, k) { const t = bossTgt(z, m); if (!t) return 0; say(z, m, 'ÖFKE!'); m.stunT = 3.2;
+    for (let i = 0; i < 3; i++) later(i * 1.05, () => { if (!m.alive || t.dead) return; const a = Math.atan2(t.y - m.y, t.x - m.x), l = Math.min(14, dist(t, m) + 2), sx = m.x, sy = m.y; warnLine(z, m, sx, sy, a, l, 1.8, .8, m.dmg * 1.5 * k, {}, 0xff3300);
+      later(.8, () => { if (!m.alive) return; for (let d = l; d > 0; d -= .5) { const nx = sx + Math.cos(a) * d, ny = sy + Math.sin(a) * d; if (canStand(z, nx, ny)) { m.x = nx; m.y = ny; break; } } fx(z, { k: 'boom', x: m.x, y: m.y, r: 2, c: 0xff4400 }); }); }); return 9; },
+  lavaRifts(z, m, k) { if (m.hp > m.mhp * .7) return 0; say(z, m, 'Yer yarılsın!'); const ps = alivePl(z, m); for (let i = 0; i < 3; i++) { const t = ps[i % Math.max(1, ps.length)] || m, a = R() * 6.28, sx = t.x - Math.cos(a) * 10, sy = t.y - Math.sin(a) * 10; warnLine(z, m, sx, sy, a, 20, 1.6, 1.3 + i * .3, m.dmg * 1.6 * k, {}, 0xff5500); } return 8; },
+  tailSweep(z, m, k) { if (!alivePl(z, m, 5).length) return 0; say(z, m, 'Kuyruğuma dokunma!'); fx(z, { k: 'warn', x: m.x, y: m.y, r: 5, t: .9, c: 0xff8800 }); const x = m.x, y = m.y;
+    later(.9, () => { if (!m.alive) return; for (const p of z.players) if (!p.dead && Math.hypot(p.x - x, p.y - y) < 5) { hurtPlayer(z, p, m.dmg * 1.2 * k, m.lvl, m); knock(z, p, x, y, 5); } fx(z, { k: 'nova', x, y, r: 5, c: 0xff8800, s: 'rite' }); }); return 6; },
+  brood(z, m, k) { if (m.hp > m.mhp * .55 || (m.broodT || 0) > simT) return 0; m.broodT = simT + 25; say(z, m, 'Yavrularım, yakın onları!'); for (let i = 0; i < 3 + (z.tier / 4 | 0); i++) { const a = i * 2.1, x = m.x + Math.cos(a) * 4, y = m.y + Math.sin(a) * 4; if (canStand(z, x, y)) spawnMon(z, 'dragonling', x, y, m.lvl - 1, 0, [], { noRespawn: 1 }); } return 5; },
+  echoes(z, m, k) { if (m.hp > m.mhp * .5) return 0; const pick = D.pick([['butcher', 'Gorvan\'ın açlığı!'], ['icicles', 'Hrimvald\'ın kışı!'], ['lullaby', 'Ysolde\'nin ninnisi!'], ['wrathCharge', 'Azgarath\'ın öfkesi!'], ['sporeCloud', 'Mantar Kral\'ın gururu!']]);
+    say(z, m, 'Altı günah benimle: ' + pick[1]); return pick[0] === 'butcher' ? BOSS_SIG.butcher(z, m, k) : K[pick[0]](z, m, k) || 6; },
+  soulPull(z, m, k) { const ps = alivePl(z, m, 18); if (!ps.length) return 0; say(z, m, 'Ruhunu bana ver!'); for (const p of ps) { const a = Math.atan2(m.y - p.y, m.x - p.x), d = Math.max(0, dist(p, m) - 2.5); knock(z, p, p.x - Math.cos(a), p.y - Math.sin(a), Math.min(5, d)); }
+    fx(z, { k: 'warn', x: m.x, y: m.y, r: 4.5, t: 2.4, c: 0x8844ff }); const x = m.x, y = m.y; later(2.4, () => { if (!m.alive) return; hurtPlayersIn(z, x, y, 4.5, m.dmg * 2.1 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 4.5, c: 0x8844ff, shake: 1 }); }); return 9; },
+  shades(z, m, k) { if ((m.shadeT || 0) > simT) return 0; m.shadeT = simT + 22; say(z, m, 'Yuttuğum ruhlar, kalkın!'); const ids = []; for (let i = 0; i < 3; i++) { const a = i * 2.09, x = m.x + Math.cos(a) * 6, y = m.y + Math.sin(a) * 6; if (!canStand(z, x, y)) continue; const g = spawnMon(z, 'whirl', x, y, m.lvl, 1, [], { noRespawn: 1, nm: 'Ruh Kopyası' }); if (g) ids.push(g.id); }
+    m.shieldT = 9; for (let i = 1; i <= 18; i++) later(i * .5, () => { if (m.alive && m.shieldT > 0 && !ids.some(id => z.mons.has(id))) { m.shieldT = 0; say(z, m, 'Ruhlarım… dağıldı!'); } }); return 6; },
+  soulOrbs(z, m, k) { say(z, m, 'Ruh küreleri!'); const arms = 8 + (z.tier / 3 | 0); for (let w = 0; w < 2; w++) later(w * .7, () => { if (!m.alive) return; for (let i = 0; i < arms; i++) { const a = i / arms * 6.28 + w * .4, sp = 6; const pr = { id: EID++, x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 3, size: .55, from: 'm', dmg: m.dmg * .6 * k, lvl: m.lvl, src: m, c: 0x9966ff }; z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, from: 'm' }); } }); return 6; },
+  spearRain(z, m, k) { const ps = alivePl(z, m); if (!ps.length) return 0; say(z, m, 'Mızraklar, yağın!'); for (const p of ps) for (let i = 0; i < 3; i++) { const x = p.x + (R() - .5) * 6, y = p.y + (R() - .5) * 6; warn(z, x, y, 2, 1 + i * .35, () => { hurtPlayersIn(z, x, y, 2, m.dmg * 1.1 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 2, c: 0xd0d0d0 }); }, 0xcccccc); } return 7; },
+};
+const BOSS_KIT = {
+  butcher: [BOSS_SIG.butcher, K.cleave, K.devour],
+  mushking: [BOSS_SIG.mushking, K.sporeCloud, K.rootLine],
+  bonequeen: [BOSS_SIG.bonequeen, K.lullaby, K.mourners],
+  frostking: [BOSS_SIG.frostking, K.icicles, K.stillFreeze],
+  azgarath: [BOSS_SIG.azgarath, K.wrathCharge, K.lavaRifts],
+  ashdragon: [BOSS_SIG.ashdragon, K.tailSweep, K.brood],
+  ashking: [BOSS_SIG.ashking, K.echoes],
+  raidboss: [K.soulPull, K.shades, K.soulOrbs],
+  warlord: [BOSS_SIG.warlord, K.spearRain, K.wrathCharge],
 };
 /** Boss uyarlanır: oyuncular uzaktan vuruyorsa yaklaşır (kanca/hücum), yakında kuşatıyorsa itici alan saldırılarına geçer */
 function bossAdapt(z, m) { const r = m.rngD || 0, l = m.melD || 0, t = r + l; if (t < m.mhp * .05) return; const sh = r / t; m.rngD = m.melD = 0;
@@ -1052,7 +1102,7 @@ function sideProg(p, k, r) { const w = wxOf(p); for (const [id, st] of Object.en
 function wildsWorld(z, dt) {
   tideTick(z, dt);
   for (const p of z.players) { if (p.dead) continue; const r = regionOf(z, p.x, p.y), w = wxOf(p); if (r >= 0 && !w.disc[r]) { w.disc[r] = 1; giveXp(p, D.xpFor(p.lvl) * .04); addRep(p, { muhafiz: 25 });
-      send(p, { t: 'msg', text: `🗺 Yeni bölge keşfedildi: ${D.REGIONS[r].n} (bölge kapısı açıldı)`, c: '#ffd080', big: 1 }); sendInv(p); }
+      send(p, { t: 'msg', text: `🗺 Yeni bölge keşfedildi: ${D.REGIONS[r].n} (bölge kapısı açıldı)`, c: '#ffd080', big: 1 }); send(p, { t: 'lore', k: 'r:' + r }); sendInv(p); }
     // Nemesis (Grim Dawn): tarikat nefreti eşiği aşınca seni avlamaya gelir
     if ((w.rep.tarikat || 0) <= D.NEMESIS.at && !z.nemesis && (p.nemT = (p.nemT || 120) - dt) <= 0) { p.nemT = 600; const a = R() * 6.28, x = p.x + Math.cos(a) * 16, y = p.y + Math.sin(a) * 16;
       if (canStand(z, x, y)) { const m = spawnMon(z, D.NEMESIS.type, x, y, p.lvl + 4, 2, Object.keys(D.ELITE_AFFIX).sort(() => R() - .5).slice(0, 3), { noRespawn: 1, golden: true, nemesis: 1, nm: D.NEMESIS.nm }); m.hp = m.mhp = m.mhp * 3; m.aggro = 40; m.target = p; z.nemesis = m.id;
@@ -1489,6 +1539,7 @@ function onMessage(p, m) {
     case 'dbg_rift': if (env.debug && z && z.rift) { z.rift.prog = z.rift.need - 1; const mm = [...z.mons.values()].find(x => !x.riftG); if (mm) killMon(z, mm, p); if (m.win) { const g = z.mons.get(z.rift.guard); if (g) killMon(z, g, p); } } break;
     case 'dbg_kill': if (env.debug && z) { let n = m.n || 99; for (const mm of [...z.mons.values()].sort((a, b) => dist(a, p) - dist(b, p))) { if (n-- <= 0) break; killMon(z, mm, p); } } break;
     case 'dbg_tp': if (env.debug && z) { p.x = +m.x; p.y = +m.y; } break;
+    case 'dbg_cast': if (env.debug && z && Object.hasOwn(SKILLS, m.k) && CLASSES[p.cls].tree.includes(m.k)) { p.skills[m.k] = Math.max(5, p.skills[m.k] || 0); p.bar = [...D.barOf(p, p.cls)]; p.bar[1] = m.k; p.cds = {}; p.chg = {}; p.lockT = 0; p.res = p.stats.maxRes; castSkill(p, 1, +m.x, +m.y); } break; // v20 görsel inceleme: herhangi bir beceriyi dene
     case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { type: ['curse', 'goblin', 'hero', 'ritual', 'wboss'].includes(m.ty) ? m.ty : 'curse', x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
     case 'dbg_spawn': if (env.debug && z && !z.def.safe) { const t = m.type; if (t && MONSTERS[t]) spawnMon(z, t, p.x + (m.dx ?? 4), p.y + (m.dy ?? 2), p.lvl, m.elite | 0, m.elite ? ['fast'] : []); else spawnPack(z, p.x + 5, p.y + 3, zoneLevel(z)); } break;
     case 'tr_req': {

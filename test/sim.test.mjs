@@ -749,3 +749,13 @@ test('v19.1: hızlı öldüren oyuncuda canavar canı ve ödül artar (uyarlanı
   const a = p.adapt; for (let i = 0; i < 12; i++) { const m = spawnMon(z, 'zombie', p.x + 3, p.y, 30); m.hit0 = -100; killMon(z, m, p); } assert.ok(p.adapt < a, 'yavaş öldürünce azalır');
   w.sim.close(1); assert.ok(JSON.parse(w.saves.hizli).adapt > 1, 'kaydedildi');
 });
+
+test('v20: her boss kendi hamle setinin en az 3 farklı hamlesini kullanır, ortak saldırı (abilT) yok', () => {
+  for (const t of ['butcher', 'mushking', 'bonequeen', 'frostking', 'azgarath', 'ashdragon', 'ashking', 'raidboss', 'warlord']) {
+    const w = world(true); w.join(1, { name: 'Bk', pass: '1234', cls: 'barb', race: 'orc' }); w.sim.message(1, JSON.stringify({ t: 'portal', zone: 'd1' }));
+    const { players, spawnMon } = w.sim._dbg, p = [...players.values()][0], z = p.zone, b = spawnMon(z, t, p.x + 4, p.y, 30); b.aggro = 60; b.target = p;
+    assert.equal(Object.keys(b.abilT).length, 0, t + ' ortak saldırı');
+    const used = new Set(); for (let i = 0; i < 1400; i++) { if (i === 700) b.hp = b.mhp * .35; p.invuln = 1e9; w.sim.tick(.05); if (b.kitI != null) used.add(b.kitI); }
+    assert.ok(used.size >= (t === 'ashking' ? 2 : 3), `${t}: ${used.size} hamle`);
+  }
+});

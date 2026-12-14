@@ -142,6 +142,7 @@ class Game {
       case 'upres': if (m.up != null) { this.addNum(this.pos.x, this.pos.y, m.ok ? `+${m.up}!` : m.kept ? '🛡️ Korundu' : `+${m.up}`, m.ok ? '#ffd34a' : '#ff6060', 30); if (!m.ok) this.fx.sparks?.(this.pos.x, 1.2, this.pos.y, 0xff5030, 14); } this.ui.msg((m.ok ? '✔ Başarılı: ' : '✘ Başarısız: ') + m.name + (m.life ? ` (ek seçenek +${(m.opt || 0) * 4})` : ''), m.ok ? '#7fff7f' : '#ff6060', m.chaos || m.wing); if (m.ok) this.fx.pillar(this.pos.x, this.pos.y, 1, 5, m.chaos || m.wing ? 0xffd040 : 0x7fd4ff, 1); break;
       case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); if (!this._reconn) { this.ui.buildSkillbar(); this.buildMobile(); } this._reconn = 0; break;
       case 'zone': if (this.auto) this.toggleAuto(false); this.enterZone(m); break;
+      case 'lore': this.ui.lore(m.k); break;
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); this.zTitle(); break;
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
@@ -218,6 +219,7 @@ class Game {
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
     $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { await ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : [])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
+    this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
     this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
     this.sound.play('portal');
@@ -266,7 +268,7 @@ class Game {
       if (!e) {
         let mesh, info;
         if (a[1] === 'p') { info = { name: a[9], cls: a[7], race: a[8], lvl: a[10] }; mesh = this.mkPlayer(a[7], a[8], a[11]); }
-        else { const def = D.MONSTERS[a[7]]; info = { type: a[7], def, lvl: a[8], elite: a[9], name: a[10] || def.name, size: a[11] }; mesh = this.mkMonster(a[7], def, a[9]); mesh.scale.setScalar(a[11]); if (/^Altın /.test(info.name)) this.goldify(mesh); if (a[1] === 'a') mesh.traverse(o => { if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.setHex(0x3a8a10); o.material.emissiveIntensity = .6; } }); } // v12 dost iskelet: yeşil parıltı
+        else { const def = D.MONSTERS[a[7]]; if (def && def.boss) this.ui.lore('b:' + a[7]); info = { type: a[7], def, lvl: a[8], elite: a[9], name: a[10] || def.name, size: a[11] }; mesh = this.mkMonster(a[7], def, a[9]); mesh.scale.setScalar(a[11]); if (/^Altın /.test(info.name)) this.goldify(mesh); if (a[1] === 'a') mesh.traverse(o => { if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.setHex(0x3a8a10); o.material.emissiveIntensity = .6; } }); } // v12 dost iskelet: yeşil parıltı
         mesh.position.set(a[2], 0, a[3]); this.scene.add(mesh); this.warmMesh(mesh);
         e = { id, k: a[1], mesh, info, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, buf: [], x: a[2], y: a[3], f: a[4], hp: a[5], wr: a[11] };
         this.ents.set(id, e);

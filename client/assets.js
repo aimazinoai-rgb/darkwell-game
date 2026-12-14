@@ -115,12 +115,12 @@ const MON_DEF = {
   butcher: { model: 'Barbarian', tint: 0xd88a80, show: ['2H_Axe', 'Barbarian_Hat', 'Barbarian_Cape'], atk: '2H_Melee_Attack_Slice', idle: '2H_Melee_Idle' },
   bonequeen: { um: 'pbr_lich', tint: 0xd8e4ff },
   ashking: { model: 'Knight', tint: 0x2a0a06, show: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'], atk: '2H_Melee_Attack_Slice', idle: '2H_Melee_Idle' },
-  azgarath: { model: 'Knight', tint: 0x8a3a30, show: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'], atk: '2H_Melee_Attack_Slice', idle: '2H_Melee_Idle' },
+  azgarath: { um: 'big_demon', atk: 'Weapon', tint: 0xff7a60, eyes: 0xffaa20 }, // v20: öfke iblisi (Moragh ile aynı şövalye değil)
   orc: { um: 'big_orc', atk: 'Weapon' }, orcskull: { um: 'big_orc_skull', atk: 'Weapon' }, ninja: { um: 'big_ninja', atk: 'Weapon' }, tribal: { um: 'big_tribal', atk: 'Wave' },
   dino: { um: 'unv_marauder', h: 1.2 }, monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'zad_polarbear', h: 1.1, tint: 0xe0ecff }, bluedemon: { um: 'big_bluedemon', atk: 'Weapon' },
   ghost: { um: 'pbr_skeleton', wraith: 0x5080c0, tint: 0x8090b0 }, ghostskull: { um: 'pbr_lich', wraith: 0x40c0a0, tint: 0x70a090 }, dragonling: { um: 'unv_dragoon', h: 1.1, tint: 0xffa070, eyes: 0xff6010 }, golem: { um: 'flying_goleling_evolved' },
   squidle: { um: 'pbr_skeleton', wraith: 0x9040c0, tint: 0x9070a0 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, spikyblob: { um: 'unv_dretch', h: .8 }, blobwizard: { um: 'pbr_lich', tint: 0x80a060 }, whirl: { um: 'pbr_skeleton', wraith: 0xc0c0d0, tint: 0xa0a0b0 },
-  imp: { um: 'flying_demon' }, frostking: { um: 'big_yeti', tint: 0xb8d8ff }, mushking: { um: 'big_mushroomking', atk: 'Weapon' }, ashdragon: { um: 'unv_tyrant', h: 1.4, tint: 0x8a6050, eyes: 0xff4010 },
+  imp: { um: 'flying_demon' }, frostking: { um: 'big_yeti', tint: 0xb8d8ff }, mushking: { um: 'big_mushroomking', atk: 'Weapon' }, ashdragon: { um: 'unv_dragoon', h: 1.5, tint: 0x9a5030, eyes: 0xff4010 } /* v20: yavrularıyla aynı ejder soyu */,
   raidboss: { um: 'unv_tyrant', h: 1.5, tint: 0x8a3050, eyes: 0xff2060 },
   warlord: { model: 'Skeleton_Warrior', tint: 0x9a9a9a, weapon: 'Skeleton_Axe', shield: 'Skeleton_Shield_Small_A', atk: '1H_Melee_Attack_Chop' },
 };
@@ -398,12 +398,10 @@ const MON_HERO = {
   bluedemon: { g: 'm', L: { skinHex: 0x4a6a9a, clothHex: 0x1a1a2a, capeHex: 0x10101a, y: 2, hc: 1, w: 3, eyes: 0x40c0ff }, wb: 'Savaş Baltası', scale: 1.15 },
   imp: { g: 'm', L: { skinHex: 0xa03020, clothHex: 0x2a0a08, y: 1, hc: 1, eyes: 0xffa020 }, wb: 'Hançer', scale: .72 },
   golem: { g: 'm', L: { skinHex: 0x6a6660, clothHex: 0x3a3834, y: 3, hc: 1, w: 4, eyes: 0xff8020 }, wb: 'Topuz', scale: 1.45 },
-  mushking: { g: 'm', L: { skinHex: 0x7a8a5a, clothHex: 0x3a4020, capeHex: 0x2a3018, y: 3, hc: 1, w: 4, eyes: 0xc0ff40 }, wb: 'Savaş Baltası', scale: 1.55 },
   ninja: { g: 'f', L: { skinHex: 0xc8a888, clothHex: 0x1c1c22, capeHex: 0x101014, hr: 0, cr: 1, gr: 0, br: 0, eyes: 0xa0e0ff }, wb: 'Hançer' },
   tribal: { g: 'f', L: { skinHex: 0x8a6448, clothHex: 0x6a2a18, capeHex: 0x4a1a10, hr: 0, cr: 0, y: 0, hc: 1, eyes: 0x60ff90 }, wb: 'Asa' },
   butcher: { g: 'm', L: { skinHex: 0xb88a70, clothHex: 0x5a2a20, cr: 0, gr: 2, br: 0, y: 3, hc: 1, w: 4, eyes: 0xff3010 }, wb: 'Savaş Baltası' },
   ashking: { g: 'm', L: { skinHex: 0x3a1a14, clothHex: 0x0a0202, capeHex: 0xff3a10, hr: 3, cr: 3, gr: 3, br: 3, w: 4, eyes: 0xffd040 }, wb: 'Tırpan' },
-  azgarath: { g: 'm', L: { skinHex: 0x8a3a30, clothHex: 0x2a0806, capeHex: 0x6a1008, hr: 3, cr: 3, gr: 3, br: 3, w: 4, eyes: 0xff6010 }, wb: 'Tırpan' },
   warlord: { g: 'm', L: { skinHex: 0x7a6a60, clothHex: 0x2a2a2a, capeHex: 0x3a3a3a, hr: 2, cr: 2, gr: 2, br: 2, w: 4, eyes: 0xffaa20 }, wb: 'Savaş Baltası' },
 };
 export function gltfMonster(type, size) {
