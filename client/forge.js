@@ -18,20 +18,23 @@ function wrapTex() { // deri sargı (çapraz bant)
   g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 256); for (let y = -64; y < 320; y += 18) { g.fillStyle = '#b8b8b8'; g.beginPath(); g.moveTo(0, y); g.lineTo(64, y + 14); g.lineTo(64, y + 17); g.lineTo(0, y + 3); g.fill(); g.fillStyle = '#5a5a5a'; g.fillRect(0, y + 1, 64, 1); }
   WRAP = new THREE.CanvasTexture(c); WRAP.colorSpace = THREE.SRGBColorSpace; WRAP.wrapS = WRAP.wrapT = THREE.RepeatWrapping; WRAP.repeat.set(1, 3); return WRAP;
 }
+let HM = null; /** v25: zırhla aynı gerçek dokular (dövme çelik, deri, kemik) silahlarda da kullanılır */
+export function setForgeMats(m) { HM = m; cache.clear(); }
+const TX = {}; function tx(m, k, rx, ry) { const t = HM && HM[m] && HM[m][k]; if (!t) return null; const id = m + k + rx + '_' + ry; if (!TX[id]) { const c = TX[id] = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; } return TX[id]; }
 function mats(tier, rar, st) {
   const k = 'm' + tier + '_' + rar + '_' + st; if (cache.has(k)) return cache.get(k);
-  const rough = scratchTex(), M = (col, met, ro, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: col, metalness: met, roughness: ro, roughnessMap: met > .5 ? rough : null }, o));
-  const blade = [M(0x8a8478, 1, .62), M(0xc4c8cc, 1, .34), M(0xd8dce2, 1, .22), M(0x8a8e9a, 1, .26), M(0x6a5a7a, .9, .22)][tier];
-  const trim = [M(0x6a5038, .9, .6), M(0x8a7a6a, 1, .45), M(0xb08a40, 1, .32), M(0xd8aa3c, 1, .24), M(0xe8c060, 1, .18)][tier];
-  const gc = st % 2 ? (tier >= 3 ? 0xff3020 : 0x40a0ff) : (tier >= 3 ? 0x9040ff : 0x30e080), gemc = rar >= 1 ? RCOL[rar] : gc;
+  const rough = scratchTex(), P = (src, col, met, ro, rx, ry, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: col, metalness: met, roughness: ro, map: tx(src, 'map', rx, ry), normalMap: tx(src, 'normalMap', rx, ry), roughnessMap: tx(src, 'roughnessMap', rx, ry) || (met > .5 ? rough : null) }, o)), S = (c, r) => P('Steel', new THREE.Color(c).multiplyScalar(HM ? 2.1 : 1), 1, r, 3, 3);
+  const blade = [S(0x7a746a, 1.1), S(0xa8aab0, .95), S(0xc4c8d0, .8), S(0x7c8290, .8), S(0x5c5260, .72)][tier];
+  const trim = [S(0x5a4634, 1.1), S(0x7a6c5c, 1), S(0x9a7838, .85), S(0xb48c38, .75), S(0xc4a058, .65)][tier];
+  const gc = st % 2 ? (tier >= 3 ? 0xa01810 : 0x2a5a8a) : (tier >= 3 ? 0x5a2890 : 0x2a7048), gemc = rar >= 1 ? [0, 0x3a5a9a, 0xb08828, 0xb8521a, 0x9a6a38][rar] : gc;
   const o = {
-    blade, trim, dark: M(0x5a5450, 1, .45),
-    grip: new THREE.MeshStandardMaterial({ color: [0x4a3020, 0x3a2418, 0x2a1810, 0x201418, 0x180c10][tier], roughness: .85, map: wrapTex() }),
-    wood: M([0x6a4a2a, 0x5a3a22, 0x4a2c1a, 0x3a2418, 0x2a1a14][tier], 0, .75),
-    bone: M(0xd8ccb0, 0, .6), gem: M(gemc, .1, .08, { emissive: gemc, emissiveIntensity: .6 + tier * .25 }),
-    rune: new THREE.MeshBasicMaterial({ color: rar >= 3 ? RCOL[rar] : gc, toneMapped: false }),
+    blade, trim, dark: S(0x3c3836, 1),
+    grip: P('Leather', new THREE.Color([0x8a5a3a, 0x6a4430, 0x543424, 0x40282c, 0x34221a][tier]).multiplyScalar(1.6), 0, 1, 1, 3),
+    wood: P('Leather', new THREE.Color([0x8a6848, 0x78543a, 0x644230, 0x543a28, 0x40302a][tier]).multiplyScalar(1.2), 0, 1.2, 1, 6),
+    bone: P('Bone', 0xffffff, 0, 1, 1, 2), gem: new THREE.MeshStandardMaterial({ color: gemc, metalness: .1, roughness: .12, emissive: gemc, emissiveIntensity: .25 + tier * .1 }),
+    rune: new THREE.MeshBasicMaterial({ color: rar >= 3 ? 0xc8601c : gc, transparent: true, opacity: .55 }),
   };
-  o.rune.color.multiplyScalar(1.6); cache.set(k, o); return o;
+  cache.set(k, o); return o;
 }
 function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 const lathe = (pts, m, seg = 20) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), m);
@@ -67,7 +70,7 @@ function runes(g, M, len, y0, wid, n) { for (let i = 0; i < n; i++) for (const z
 const B = {
   'Kılıç'(g, M, t, st, r) {
     const P = [[x => 1, x => 1, () => 0, .82], [x => .85 + .3 * Math.sin(Math.PI * x * .9), x => .85 + .3 * Math.sin(Math.PI * x * .9), () => 0, .86], [x => 1.25 - .3 * x, x => 1.25 - .3 * x, () => 0, .88], [x => 1 + .16 * Math.sin(x * 26) * (1 - x), x => 1 + .16 * Math.sin(x * 26 + 3.1) * (1 - x), () => 0, .85], [x => .8, x => .8 + .7 * x, x => x * x * .08, .8]][(st + t) % 5];
-    const len = .78 + t * .07, wid = .036 + t * .003; g.add(new THREE.Mesh(bladeGeo(len, wid, .012, x => P[0](x) * tip(x, P[3]), x => P[1](x) * tip(x, P[3]), P[2]), M.blade));
+    const len = .86 + t * .07, wid = .036 + t * .004; g.add(new THREE.Mesh(bladeGeo(len, wid, .012, x => P[0](x) * tip(x, P[3]), x => P[1](x) * tip(x, P[3]), P[2]), M.blade));
     if (t >= 1) g.add(at(box(wid * .3, len * .7, .0235, M.dark), 0, len * .38, 0)); // oluk
     if (r >= 3 || t >= 4) runes(g, M, len, 0, wid, 5);
     guard(g, M, wid, t, st); const gg = new THREE.Group(); grip(gg, M, .2, .017, t, st); gg.position.y = -.11; g.add(gg); g.userData.len = len + .26;
@@ -129,6 +132,18 @@ const B = {
 export function forgeWeapon(base, v = 0, rar = 0) {
   const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);
   (B[base] || B['Kılıç'])(g, M, t, st, rar); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
+}
+/** v25 kalkan: kavisli uçurtma/ısı kalkanı, çelik kenar, deri yüz, göbek ve haç kuşağı */
+export function forgeShield(v = 0, rar = 0) {
+  const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st), H = .78, W = .27, wf = st % 2 ? q => Math.min(1, .82 + q * 1.4) * Math.sqrt(Math.max(0, 1 - Math.max(0, q - .35) ** 2 / .4225)) : q => (q < .5 ? 1 : Math.cos((q - .5) * Math.PI) ** .7), m = 14, n = 10;
+  const pt = (q, u, z = 0) => { const w = W * wf(q); return new THREE.Vector3(u * w, H * (.5 - q), .07 * (1 - (u * w / W) ** 2) - .05 * (2 * q - 1) ** 2 + z); };
+  for (const [mat, z, side] of [[t >= 2 ? M.blade : M.grip, .012, 1], [M.wood, 0, -1]]) { const pos = [], uv = [], ix = []; for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) { const q = i / m, u = j / n * 2 - 1, P = pt(q, u, z); pos.push(P.x, P.y, P.z); uv.push(P.x * 2.2, P.y * 2.2 / (mat === M.grip ? 3 : 1)); if (i < m && j < n) { const a = i * (n + 1) + j, b = a + n + 1; side > 0 ? ix.push(a, b, a + 1, b, b + 1, a + 1) : ix.push(a, a + 1, b, b, a + 1, b + 1); } }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(ix); ge.computeVertexNormals(); g.add(new THREE.Mesh(ge, mat)); }
+  const tb = (ps, r, mt, cl) => g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps, cl), ps.length * 3, r, 6, cl), mt)), rim = []; for (let i = 0; i <= m; i++) rim.push(pt(i / m, 1, .006)); for (let i = m - 1; i >= 0; i--) rim.push(pt(i / m, -1, .006)); for (let j = 1; j < 5; j++) rim.push(pt(0, -1 + j * .4, .006)); tb(rim, .014, M.trim, true);
+  tb([.04, .2, .4, .6, .8, .96].map(q => pt(q, 0, .02)), .011, M.trim); tb([-1, -.5, 0, .5, 1].map(u => pt(.36, u * .98, .02)), .011, M.trim);
+  const c = pt(.36, 0, .015), bs = new THREE.Mesh(new THREE.SphereGeometry(.065, 16, 8, 0, 6.283, 0, 1.4), M.blade); bs.position.copy(c); bs.rotation.x = Math.PI / 2; g.add(bs); if (t >= 2 || rar >= 2) { const sp = new THREE.Mesh(new THREE.ConeGeometry(.022, .11, 8), M.trim); sp.position.copy(c).z += .1; sp.rotation.x = Math.PI / 2; g.add(sp); }
+  for (const [q, u] of [[.1, .7], [.1, -.7], [.55, .72], [.55, -.72], [.2, .8], [.2, -.8]]) { const r = new THREE.Mesh(new THREE.SphereGeometry(.011, 6, 5), M.trim); r.position.copy(pt(q, u, .016)); g.add(r); }
+  g.userData.len = H; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
 }
 /** Miğfer ikonu modeli */
 export function forgeHelm(base, v = 0, rar = 0) {

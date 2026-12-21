@@ -5,11 +5,9 @@ const canEm = m => !!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.i
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { forgeWeapon, forgeHelm, forgeJewel } from './forge.js';
 import { itemVar } from '../shared/data.js';
-import { A, srcNode, WEAPON_VIS, HELM_VIS, PART_VIS, RAR_COL, gltfPlayer, playLoop, heroPart, buildWings, buildPet, GLOW_COL } from './assets.js';
+import { A, RAR_COL, gltfPlayer, playLoop, heroPart, buildWings, buildPet, GLOW_COL } from './assets.js';
 // zırh tabanlarının malzemesi: [renk, metallik, pürüz]
-const ARMOR_T = { 'Zırh': [0x7a5034, .1, .7], 'Cübbe': [0x4a2a5a, 0, .9], 'Zincir Zırh': [0x9a9aa0, .85, .45], 'Plaka Zırh': [0xc8ccd4, 1, .32], 'Eldiven': [0x6a4428, .1, .7], 'Pençe': [0x3a3434, .6, .5], 'Demir Eldiven': [0xb8bcc4, 1, .35], 'Çizme': [0x5a3a24, .1, .75], 'Sandalet': [0xa07a50, 0, .8], 'Demir Çizme': [0xb0b4bc, 1, .35] };
 // dokunun kendi rengini (yeşil korucu kıyafeti) bastırıp taban malzemesinin rengini öne çıkarır
-function desat(m) { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, vMapUv ); float lu = dot(sampledDiffuseColor.rgb, vec3(.3,.59,.11)); diffuseColor *= vec4(vec3(lu) * 1.35, sampledDiffuseColor.a);\n#endif'); }; m.customProgramCacheKey = () => 'desat'; m.needsUpdate = true; }
 export function setIconEnv(env) { if (scene) scene.environment = env; }
 
 let R = null, scene, cam, rt, rtP;
@@ -40,11 +38,6 @@ function snap(obj, target, rar, yaw = .6, pitch = .25, pad = 1.15) {
   return cv.toDataURL('image/png');
 }
 function glow(obj, rar) { obj.traverse(o => { if (!o.isMesh) return; o.material = o.material.clone(); if (rar >= 1) { o.material.emissive = canEm(o.material) && new THREE.Color(RAR_COL[rar]); o.material.emissiveIntensity = rar >= 3 ? .35 : .12; } }); }
-function partObj(model, part, rar) {
-  const src = A.chars[model]; if (!src) return null; const c = SkeletonUtils.clone(src.scene);
-  c.traverse(o => { if (o.isMesh) o.visible = new RegExp('_' + part).test(o.name + ' ' + (o.parent ? o.parent.name : '')); });
-  glow(c, rar); return c;
-}
 function jewel(slot, rar) {
   const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xd8a838, metalness: 1, roughness: .25 }), gem = new THREE.MeshStandardMaterial({ color: RAR_COL[Math.max(0, rar)], emissive: RAR_COL[Math.max(0, rar)], emissiveIntensity: .5, metalness: .2, roughness: .1 });
   if (slot === 'ring') { const t = new THREE.Mesh(new THREE.TorusGeometry(.5, .11, 16, 40), gold); t.rotation.x = 1.1; g.add(t); const s = new THREE.Mesh(new THREE.OctahedronGeometry(.2), gem); s.position.set(0, .5, .15); g.add(s); }
@@ -60,12 +53,8 @@ export function itemIconURL(it) {
     if (slot === 'wings') { obj = buildWings(it.base, it.up || 0); yaw = 0; pitch = .1; obj.traverse(o => { if (o.isSprite) o.visible = false; if (o.isMesh && o.material.emissiveIntensity != null) { o.material = o.material.clone(); o.material.emissiveIntensity *= .25; if (o.material.color) o.material.color.multiplyScalar(.55); } }); }
     else if (slot === 'pet') { obj = buildPet(it.base); yaw = .4; obj.traverse(o => { if (o.isSprite) o.material.opacity = .35; }); }
     else if (slot === 'weapon') { obj = new THREE.Group(); const w = forgeWeapon(it.base, itemVar(it), it.rarity); w.rotation.z = -.78; obj.add(w); yaw = .25; pitch = .1; }
-    else if (slot === 'helm') { obj = forgeHelm(it.base, itemVar(it), it.rarity); yaw = .5; pitch = .3; }
     else if (slot === 'ring' || slot === 'amulet') { obj = forgeJewel(slot, it.base, itemVar(it), it.rarity); yaw = .3; pitch = .15; }
-    else if (['chest', 'gloves', 'boots', 'helm'].includes(slot) && A.hero && (obj = heroPart(slot, it.rarity, it.up || 0))) { const T = ARMOR_T[it.base], tv = itemVar(it), tier = tv >> 3, st = tv & 7; if (T) obj.traverse(o => { if (!o.isMesh || !o.visible) return; const m = o.material; m.color.set(T[0]).multiplyScalar(1.25).offsetHSL(((st % 3) - 1) * .03, 0, (tier - 2) * .03); m.metalness = T[1]; desat(m); m.roughness = T[2] - tier * .05; if (T[1] > .5 && m.roughnessMap == null) m.roughness = Math.max(.2, m.roughness); if (tier >= 4) m.color.lerp(new THREE.Color(0xc89a40), .25); }); yaw = slot === 'helm' ? .5 : slot === 'chest' ? .35 : slot === 'gloves' ? 0 : .7; pitch = slot === 'boots' ? .5 : .15; if (slot === 'gloves') { obj.rotation.z = Math.PI / 2; obj.rotation.y = .4; } }
-    else if (slot === 'weapon') { const n = srcNode(WEAPON_VIS[it.base] || '1H_Sword'); if (n) { obj = new THREE.Group(); const c = n.clone(true); c.position.set(0, 0, 0); c.quaternion.identity(); c.rotation.z = -.78; c.traverse(o => o.visible = true); glow(c, it.rarity); obj.add(c); yaw = .1; pitch = .1; } }
-    else if (slot === 'helm') { const n = srcNode(HELM_VIS[it.base] || 'Knight_Helmet'); if (n) { obj = new THREE.Group(); const c = n.clone(true); c.position.set(0, 0, 0); c.quaternion.identity(); c.traverse(o => o.visible = true); glow(c, it.rarity); obj.add(c); } }
-    else if (PART_VIS[slot]) { const [m, part] = PART_VIS[slot][it.base] || Object.values(PART_VIS[slot])[0]; obj = partObj(m, part, it.rarity); yaw = slot === 'chest' ? .3 : .9; }
+    else if (['chest', 'gloves', 'boots', 'helm'].includes(slot) && A.hero && (obj = heroPart(slot, it.rarity, it.up || 0, it.base))) { yaw = slot === 'helm' ? .5 : slot === 'chest' ? .35 : slot === 'gloves' ? 0 : .7; pitch = slot === 'boots' ? .5 : .15; if (slot === 'gloves') { obj.rotation.z = Math.PI / 2; obj.rotation.y = .4; } }
     else obj = jewel(slot, it.rarity);
   } catch (e) { obj = null; }
   if (obj && slot === 'weapon') obj.traverse(o => { if (o.isMesh && !o.userData.forged) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .38; if (ug) { o.material.emissive = canEm(o.material) && new THREE.Color(GLOW_COL(ug)); o.material.emissiveIntensity = .35; } } });

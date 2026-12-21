@@ -28,16 +28,24 @@ function addCut(mat, rock) {
   mat.customProgramCacheKey = () => pk() + '|cut' + (rock ? 'r' : 'w'); mat.needsUpdate = true;
 }
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
-function splat(mat, t2) {
+function splat(mat, t2, sat = .8, tint = [1, 1, 1]) {
   for (const k of ['map', 'normalMap']) if (t2[k]) t2[k].repeat.set(2, 2);
   const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap } };
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
     const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}';
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; float sF; ' + nz)
-      .replace('#include <map_fragment>', 'sF = smoothstep(.42, .62, vn(vSW * .045) * .7 + vn(vSW * .19) * .3);\n#ifdef USE_MAP\n vec2 uB = mat2(.8, -.6, .6, .8) * vMapUv * .43 + .17; float bN = vn(vSW * .07); vec4 sampledDiffuseColor = mix(mix(texture2D(map, vMapUv), texture2D(map, uB), bN * .55), mix(texture2D(map2, vMapUv), texture2D(map2, uB), bN * .55), sF); sampledDiffuseColor.rgb *= .86 + .28 * vn(vSW * .021); diffuseColor *= sampledDiffuseColor;\n#endif')
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = mix(texture2D( normalMap, vNormalMapUv ).xyz, texture2D( nmap2, vNormalMapUv ).xyz, sF) * 2.0 - 1.0;')); };
-  mat.customProgramCacheKey = () => 'splat'; mat.needsUpdate = true;
+      // v25: rastgele kaydırmalı doku (karo tekrarı görünmez); her noktada yalnız gereken katman okunur → ortalama okuma sayısı eskisinden az
+      .replace('#include <map_fragment>', `
+#ifdef USE_MAP
+        float kI = vn(vSW * .21) * 7.; vec2 oA = sin(vec2(3., 7.) * floor(kI)), oB = sin(vec2(3., 7.) * (floor(kI) + 1.)); float kF = smoothstep(.25, .75, fract(kI)); vec2 gX = dFdx(vMapUv), gY = dFdy(vMapUv);
+        #define ST(t) mix(textureGrad(t, vMapUv + oA, gX, gY), textureGrad(t, vMapUv + oB, gX, gY), kF)
+        sF = vn(vSW * .045) * .6 + vn(vSW * .19) * .28 + vn(vSW * 1.3) * .12; sF = smoothstep(.46, .56, sF);
+        vec3 gc = sF < .01 ? ST(map).rgb : sF > .99 ? ST(map2).rgb : mix(ST(map).rgb, ST(map2).rgb, sF);
+        gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * vn(vSW * .06 + 9.) * (.7 + .6 * vn(vSW * .33)); diffuseColor.rgb *= gc;
+#endif`)
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (sF < .5 ? ST(normalMap).xyz : ST(nmap2).xyz) * 2.0 - 1.0;')); };
+  mat.customProgramCacheKey = () => 'splat' + sat + tint; mat.needsUpdate = true;
 }
 /** Dünya koordinatından üç yönlü (triplanar) doku: UV'si olmayan/atlas UV'li kit duvarlarına gerçek taş dokusu giydirir */
 function triplanar(mat, set, scale = .35) {
@@ -141,7 +149,7 @@ function lavaMat(mask, W, H) {
 
 const THEMES = {
   town:   { fog: 0x2a2620, fogD: .016, amb: 0x7a7266, ambI: .85, sun: 0xd8c0a0, sunI: 1.15, floor: 'dirt', tint: [.95, .92, .86], bg: 0x1c1915 },
-  wilds:  { fog: 0x1e1c1a, fogD: .019, amb: 0x5e5a54, ambI: .8, sun: 0xe0c8a8, sunI: 1.25, floor: 'ash', tint: [.95, .9, .88], bg: 0x140c08, ash: 1 },
+  wilds:  { fog: 0x191b1e, fogD: .023, amb: 0x545a64, ambI: .8, sun: 0xcfc4b8, sunI: 1.15, floor: 'ash', tint: [.95, .9, .88], bg: 0x140c08, ash: 1 },
   d0:     { fog: 0x0a0d08, fogD: .022, amb: 0x607060, ambI: .95, sun: 0xaaccaa, sunI: .55, floor: 'flag', tint: [.85, .95, .8], bg: 0x050605 },
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x607090, ambI: .95, sun: 0x99aadd, sunI: .55, floor: 'flag', tint: [.85, .9, 1.05], bg: 0x05060a },
   d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
@@ -187,7 +195,7 @@ export class World {
       // açık dünya/kasaba: ikinci doku, dünya koordinatlı gürültüyle harmanlanır (tek düze zemin yerine toprak+çimen+taş yamaları)
       if (z.type === 'wilds') this.regionGround(g, gm, W, H, me); // v18: her bölgenin kendi zemini (Grim Dawn/D4 bölge kimliği)
       const B2 = { wilds: ['forest_ground_04', 'withered_grass', 'rocks_ground_05', 'aerial_rocks_02'], town: ['forest_ground_04', 'sparse_grass'] }[z.type];
-      if (B2) (this.texP ||= []).push(pbrSet(B2[(seed >>> 2) % B2.length]).then(t2 => { if (!t2 || this.root !== me || !t2.map) return; splat(gm, t2); })); }
+      if (B2) (this.texP ||= []).push(pbrSet(B2[(seed >>> 2) % B2.length]).then(t2 => { if (!t2 || this.root !== me || !t2.map) return; z.type === 'wilds' ? splat(gm, t2, .5, [.92, .97, 1.06]) : splat(gm, t2); })); }
     // duvarlar / kayalar / ağaçlar / lav
     const wallPos = [], rockPos = [], treePos = [], lavaPos = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -217,7 +225,7 @@ export class World {
     }
     if (this.pbr && rockPos.length) { this.phScatter(rockPos, ['ph_namaqualand_boulder_02', 'ph_namaqualand_boulder_03', 'ph_stone_01', 'ph_rock_07', 'ph_rock_09', 'ph_boulder_01', 'ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_04', 'ph_namaqualand_boulder_06', 'ph_moon_rock_02', 'ph_moon_rock_03', 'ph_moon_rock_05', 'ph_moon_rock_06', 'ph_moon_rock_07'], 5, [.9, 1.6], .5, true); rockPos.length = 0; }
     if (this.pbr && treePos.length && z.type !== 'town') { const half = treePos.filter((_, i) => (i + seed) % 2 === 0); this.phScatter(half, ['ph_fir_tree_01', 'ph_pine_tree_01', 'ph_jacaranda_tree', 'ph_fir_sapling', 'ph_dead_quiver_trunk', 'ph_tree_stump_02', 'ph_dead_tree_trunk', 'ph_dead_tree_trunk_02', 'ph_quiver_tree_01', 'ph_quiver_tree_02', 'ph_root_cluster_02', 'ph_dry_branches_medium_01', 'ph_tree_stump_01', 'ph_tree_small_02', 'ph_island_tree_02', 'ph_dead_quiver_branch_02'], 5, [1.2, 4.5], .4, true); for (let i = treePos.length - 1; i >= 0; i--) if ((i + seed) % 2 === 0) treePos.splice(i, 1); }
-    if (z.type === 'wilds' || z.type === 'town') this.grass(tiles, W, H, seed, z.type === 'town' ? ['#5a6a34', '#6e7a40', '#7a7448'] : ['#7a6440', '#8c7448', '#5e4c30'], (z.type === 'town' ? 3 : 4) * (q === 0 ? 3 : q === 1 ? 2 : 1)); /* düşük kalitede daha seyrek ama yine var */
+    if (z.type === 'wilds' || z.type === 'town') this.grass(tiles, W, H, seed, z.type === 'town' ? ['#5a6a34', '#6e7a40', '#7a7448'] : ['#5c5844', '#6a6048', '#48463a'], (z.type === 'town' ? 3 : 4) * (q === 0 ? 3 : q === 1 ? 2 : 1)); /* düşük kalitede daha seyrek ama yine var */
     if (this.pbr && z.type === 'wilds') { const deco = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y * W + x] === 1 && ((x * 73856093 ^ y * 19349663 ^ seed) >>> 0) % 14 === 0) deco.push([x * TILE + .3 + Math.random() * 1.4, y * TILE + .3 + Math.random() * 1.4]);
       this.phScatter(deco, ['ph_grass_bermuda_01', 'ph_weed_plant_02', 'ph_flower_heliophila', 'ph_flower_empodium', 'ph_periwinkle_plant', 'ph_flower_gazania', 'ph_flower_ursinia', 'ph_didelta_spinosa', 'ph_othonna_cerarioides', 'ph_leipoldtia_schultzei', 'ph_cheiridopsis_succulent', 'ph_shrub_02', 'ph_shrub_04', 'ph_wild_rooibos_bush', 'ph_nettle_plant', 'ph_dry_branches_medium_01', 'ph_rock_09', 'ph_fern_02', 'ph_moss_01', 'ph_shrub_01', 'ph_shrub_03', 'ph_single_root', 'ph_pine_roots', 'ph_grass_medium_02', 'ph_celandine_01', 'ph_dandelion_01', 'ph_dead_quiver_branch_01', 'ph_root_cluster_01', 'ph_searsia_burchellii', 'ph_searsia_lucida', 'ph_namaqualand_stones_01'], 6, [.35, .9], 0, false); }
     const rm = new THREE.MeshStandardMaterial({ color: 0x3e3530, roughness: 1, flatShading: true });
@@ -326,7 +334,6 @@ export class World {
       }
       if (!any) for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (walk(x + dx, y + dy) && !walk(x + dx, y) && !walk(x, y + dy)) { const px = cx + dx * .75, pz = cz + dy * .75; segs.push(new THREE.Matrix4().compose(S(px, 0, pz), Q(dx * dy > 0 ? 0 : Math.PI / 2), S(.5, .65, .5))); segPos.push([px, pz]); }
     }
-    if (!this.pbr) ['floor_tile_large', 'floor_tile_large_rocks', 'floor_tile_big_grate'].forEach((k, i) => { const g = propInstances(k, floors[i], { tint, shadow: false }); if (g) this.root.add(g); });
     // mağara (buz, bataklık), cehennem ve ejder temalarında tuğla değil doğal kaya duvar (her zindan farklı görünsün)
     const ROCK = { 2: 0x6a3a30, 3: 0xa8c0d8, 4: 0x5a5a40, 5: 0x4a3a34 }, rocks = ['rock_09', 'rock_07', 'rock_face_01', 'namaqualand_boulder_02', 'rock_face_02'].map(n => A.props['phvl_' + n] ? 'phvl_' + n : A.props['phlo_' + n] ? 'phlo_' + n : 'ph_' + n).filter(k => A.props[k]); /* düşük poligonlu kopya: 500 parça duvar telefonda hafif kalsın */
     if (ROCK[z.theme] && rocks.length) { const sets = []; rocks.forEach(() => sets.push({ m: [], p: [] }));
@@ -340,19 +347,19 @@ export class World {
     const cg = propInstances('column', cols.map(p => new THREE.Matrix4().compose(S(p[0], 0, p[1]), Q(0), S(.8, 1.9, .8))), { tint }); if (cg) this.root.add(cg);
     const tg = propInstances('torch_mounted', torches); if (tg) this.root.add(tg);
     torches.forEach(m => { const v = new THREE.Vector3().setFromMatrixPosition(m); this.fires.push({ x: v.x, z: v.z, s: .45, c: z.theme === 1 || z.theme === 3 ? 0x66aaff : z.theme === 0 || z.theme === 4 ? 0x99ff66 : 0xff7722, y: 2.0 }); });
-    const bg = [3, 4, 5].includes(z.theme) ? null : propInstances(z.theme === 2 ? 'banner_triple_red' : 'banner_patternA_red', banners, { tint: 0x6a5a50 }); if (bg) this.root.add(bg); /* mağarada sancak olmaz; diğerlerinde soluk (çizgi film kırmızı-beyaz değil) */
+    const bg = [3, 4, 5].includes(z.theme) ? null : propInstances(z.theme === 2 ? 'banner_triple_red' : 'banner_patternA_red', banners, { tint: 0xb0a8a0 }); if (bg) this.root.add(bg); /* mağarada sancak olmaz; diğerlerinde soluk (çizgi film kırmızı-beyaz değil) */
     this.ground.visible = !!this.pbr;
   }
   /** v18: açık dünya zeminini 6 bölge + merkez olarak gruplara böler; her bölge kendi Poly Haven doku çiftini (ana + yama) kullanır */
   regionGround(g, gm, W, H, me) {
-    const RG = [['dry_ground_rocks', 'burned_ground_01'], ['dry_mud_field_001', 'mud_cracked_dry_03'], ['brown_mud_02', 'mud_forest'], ['forest_leaves_02', 'leaves_forest_ground'], ['mossy_cobblestone', 'grassy_cobblestone'], ['cracked_red_ground', 'dark_rock']];
+    const RG = [['burned_ground_01', 'mud_cracked_dry_03'], ['dry_mud_field_001', 'mud_cracked_dry_03'], ['brown_mud_02', 'mud_forest'], ['forest_leaves_02', 'leaves_forest_ground'], ['mossy_cobblestone', 'grassy_cobblestone'], ['cracked_red_ground', 'dark_rock']];
     const cx = W / 2, cy = H / 2, N = RG.length, src = g.index.array, buckets = Array.from({ length: N + 1 }, () => []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, nz = Math.sin(x * .13 + y * .05) * .5 + Math.sin(y * .17 - x * .07) * .35 + Math.sin((x + y) * .41) * .15, r = Math.hypot(dx, dy) < 14 + nz * 4 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + nz * .3 + 6.2832) % 6.2832) / (6.2832 / N)) % N, /* v19.1: bölge sınırı düz çizgi/merdiven değil, kıvrımlı */ o = (y * W + x) * 6; for (let k = 0; k < 6; k++) buckets[r].push(src[o + k]); }
     const idx = new Uint32Array(src.length); let off = 0; g.clearGroups();
     buckets.forEach((b, i) => { idx.set(b, off); g.addGroup(off, b.length, i); off += b.length; }); g.setIndex(new THREE.BufferAttribute(idx, 1));
     const mats = [gm]; this.ground.material = mats;
-    RG.forEach(([a, b], i) => { const m = gm.clone(); mats.push(m); (this.texP ||= []).push(pbrSet(a).then(t => { if (!t || this.root !== me || !t.map) return; m.map = t.map; m.normalMap = t.normalMap; m.roughnessMap = t.roughnessMap; m.roughness = 1; m.normalScale.set(1, 1); m.color.setScalar(.42);
-      for (const k of ['map', 'normalMap', 'roughnessMap']) { const tx = t[k]; if (tx) tx.repeat.set(2, 2); } m.needsUpdate = true; return pbrSet(b).then(t2 => { if (t2 && t2.map && this.root === me) splat(m, t2); }); })); });
+    RG.forEach(([a, b], i) => { const m = gm.clone(); mats.push(m); (this.texP ||= []).push(pbrSet(a).then(t => { if (!t || this.root !== me || !t.map) return; m.map = t.map; m.normalMap = t.normalMap; m.roughnessMap = t.roughnessMap; m.roughness = 1; m.normalScale.set(1, 1); m.color.setScalar(.34);
+      for (const k of ['map', 'normalMap', 'roughnessMap']) { const tx = t[k]; if (tx) tx.repeat.set(2, 2); } m.needsUpdate = true; return pbrSet(b).then(t2 => { if (t2 && t2.map && this.root === me) splat(m, t2, .5, [.92, .97, 1.06]); }); })); });
   }
   kitFence(tiles, W, H) {
     const mats = [], Q = a => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a);
@@ -412,7 +419,7 @@ export class World {
     this.t += dt; const t = this.t;
     CUT.value.set(px, 0, pz);
     { const st = 52 / (this.sun.shadow.mapSize.x || 2048) * 2, sx = Math.round(px / st) * st, sz = Math.round(pz / st) * st; this.sun.position.set(sx - 18, 40, sz + 22); this.sun.target.position.set(sx, 0, sz); } // v18.7: gölge kamerası doku pikseline hizalı → hareket ederken gölge kenarı titremez
-    this.torch.position.set(px, 3.2, pz); this.torch.intensity = 30 + Math.sin(t * 9) * 2 + Math.sin(t * 23) * 1.5;
+    this.torch.position.set(px, 3.2, pz); this.torch.intensity = (this.ztype === 'wilds' ? 15 : 24) + Math.sin(t * 9) * 1.6 + Math.sin(t * 23) * 1.2;
     if (this.lava || this.fogLayer) LAVA_T.value = t;
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.map(f => [f, (f.x - px) ** 2 + (f.z - pz) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }

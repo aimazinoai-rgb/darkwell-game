@@ -13,16 +13,17 @@ import { FX } from './fx.js';
 import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
-import { A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, srcNode, WEAPON_VIS, HELM_VIS, ensurePH, PH19_WILD } from './assets.js';
+import { A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, PH19_WILD } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
-import { forgeWeapon } from './forge.js';
+import { forgeWeapon, forgeJewel } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 // Grim Dawn tarzı renk: hafif soluk, sıcak orta tonlar, soğuk-yeşilimsi gölgeler, film eğrisi, ince gren, belirgin vinyet
-const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .6 }, t: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig; uniform float t; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,.88); vec3 sh=vec3(.82,.93,1.03), hi=vec3(1.1,1.0,.84); col*=mix(sh,hi,smoothstep(.05,.6,l)); col=col*col*(3.-2.*col)*.35+col*.65; float d=distance(vUv,vec2(.5)); col*=1.-smoothstep(.36,.85,d)*vig; float g=fract(sin(dot(vUv*1000.+t,vec2(12.9898,78.233)))*43758.5453)-.5; col+=g*.022; gl_FragColor=vec4(clamp(col,0.,1.),c.a); }' };
+const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .72 }, t: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  // v25 renk derecelendirme (tek geçiş): gölge soğuk-mavi, orta ton toprak sarısı/yeşili soluk, ateş ve kan doygun kalır; film eğrisi + koyu köşe
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig; uniform float t; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(.299,.587,.114)); float mx=max(col.r,max(col.g,col.b)), mn=min(col.r,min(col.g,col.b)), sat=(mx-mn)/max(mx,.001); float yel=smoothstep(.0,.35,min(col.r,col.g)-col.b)*(1.-smoothstep(.62,.9,mx))*(1.-smoothstep(.75,1.,sat)); col=mix(col,vec3(l)*vec3(1.03,1.,.94),.16+yel*.5); col*=mix(vec3(.80,.92,1.10),vec3(1.07,1.,.90),smoothstep(.03,.55,l)); col=max(vec3(0.),col-.012)*1.03; col=col*col*(3.-2.*col)*.5+col*.5; float d=distance(vUv,vec2(.5,.47)); col*=1.-smoothstep(.3,.82,d)*vig; float g=fract(sin(dot(vUv*1000.+t,vec2(12.9898,78.233)))*43758.5453)-.5; col+=g*.02; gl_FragColor=vec4(clamp(col,0.,1.),c.a); }' };
 
 const $ = s => document.querySelector(s);
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
@@ -434,9 +435,10 @@ class Game {
   addDrop(d) {
     const g = new THREE.Group(); g.position.set(d.x, 0, d.y);
     if (d.kind === 'item') {
-      const c = d.item.set ? 0x3cdc8c : d.item.exc ? 0x3cff6a : RCOL[d.item.rarity], vn = A.ok && (d.item.slot === 'weapon' ? WEAPON_VIS[d.item.base] : d.item.slot === 'helm' ? HELM_VIS[d.item.base] : null), src = vn && srcNode(vn);
+      const c = d.item.set ? 0x3cdc8c : d.item.exc ? 0x3cff6a : RCOL[d.item.rarity], sl0 = d.item.slot;
       if (A.ok && d.item.slot === 'weapon') { const m = new THREE.Group(), w = keep(dc('fw' + d.item.base + ':' + D.itemVar(d.item) + ':' + d.item.rarity, () => keep(forgeWeapon(d.item.base, D.itemVar(d.item), d.item.rarity))).clone(true)); w.rotation.z = Math.PI / 2; w.position.x = -(w.userData.len || 1) * .35; m.add(w); m.position.y = .12; g.add(m); g.userData.gem = m; }
-      else if (src) { const m = new THREE.Group(), cl = src.clone(true); cl.position.set(0, 0, 0); cl.quaternion.identity(); cl.traverse(o => { o.visible = true; o.userData.shared = 1; if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(c); o.material.emissiveIntensity = .25; o.castShadow = true; } }); if (d.item.slot === 'weapon') cl.rotation.z = Math.PI / 2; m.add(cl); m.scale.setScalar(.9); m.position.y = .35; g.add(m); g.userData.gem = m; }
+      else if (A.ok && ['helm', 'chest', 'gloves', 'boots'].includes(sl0)) { const m = keep(dc('ar' + d.item.base + d.item.rarity, () => { const o = heroPart(sl0, d.item.rarity, 0, d.item.base), bx = new THREE.Box3().setFromObject(o), c0 = bx.getCenter(new THREE.Vector3()), h = new THREE.Group(); for (const q of o.children) { q.position.copy(c0).negate(); q.castShadow = true; } h.add(o); o.rotation.x = sl0 === 'chest' ? -1.25 : sl0 === 'helm' ? -.35 : -.1; h.scale.setScalar(sl0 === 'chest' ? .85 : 1.25); return keep(h); }).clone(true)); m.position.y = sl0 === 'chest' ? .16 : .17; m.rotation.y = d.id * 1.7 % 6.28; g.add(m); g.userData.gem = m; } // v25: yerde duran gerçek zırh parçası
+      else if (['ring', 'amulet'].includes(sl0)) { const m = keep(dc('jw' + d.item.base + D.itemVar(d.item) + d.item.rarity, () => { const o = forgeJewel(sl0, d.item.base, D.itemVar(d.item), d.item.rarity); o.scale.multiplyScalar(.32); const h = new THREE.Group(); h.add(o); return keep(h); }).clone(true)); m.position.y = .2; g.add(m); g.userData.gem = m; }
       else { const m = keep(new THREE.Mesh(dc('oct', () => new THREE.OctahedronGeometry(.22)), dc('octm' + c, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .8, metalness: .6, roughness: .3 })))); m.position.y = .3; g.add(m); g.userData.gem = m; }
       if (d.item.rarity >= 2 || d.item.exc) { const h = d.item.rarity >= 3 || d.item.exc ? 9 : 3; const hi = d.item.rarity >= 3 || d.item.exc, beam = keep(new THREE.Mesh(dc('bm' + h, () => new THREE.CylinderGeometry(.12, .3, h, 8, 1, true)), dc('bmm' + c + hi, () => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: hi ? .45 : .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })))); beam.position.y = h / 2; g.add(beam); }
       { const sl = d.item.slot, k = sl === 'weapon' ? 'drop_weapon' : ['amulet', 'ring'].includes(sl) ? 'drop_jewel' : ['helm', 'chest', 'gloves', 'boots'].includes(sl) ? 'drop_armor' : 'drop'; this.sound.play(this.sound.samples?.[k] ? k : 'drop', d.x, d.y, .8); if (d.item.rarity >= 3) this.sound.play('legend', d.x, d.y); else if (d.item.rarity === 2) this.sound.play('rare', d.x, d.y, .7); }
@@ -632,7 +634,7 @@ class Game {
     if (this.settings.ap && this.inv && this.inv.inv.length < D.BAG && performance.now() - (this._apT || 0) > 300) { this._apT = performance.now(); const lf = this.settings.lf || 0;
       for (const o of this.drops.values()) { const d = o.d; if (d.kind !== 'item' && d.kind !== 'lgem' && d.kind !== 'comp' && d.kind !== 'jewel') continue; const r = d.kind === 'item' ? (d.item.set || d.item.exc ? 5 : d.item.rarity || 0) : 3;
         if (r >= Math.max(1, lf) && Math.hypot(d.x - this.pos.x, d.y - this.pos.y) < 3.5) { this.send({ t: 'pick', id: d.id }); break; } } }
-    for (const o of this.drops.values()) { const u = o.mesh.userData; u.t += dt; if (u.t < .4) o.mesh.position.y = Math.sin(u.t / .4 * Math.PI) * 1.2; else o.mesh.position.y = 0; if (u.gem) { u.gem.rotation.y += dt * 2; u.gem.position.y = (o.d.kind === 'orb' ? .5 : .3) + Math.sin(t * .004) * .08; } }
+    for (const o of this.drops.values()) { const u = o.mesh.userData; u.t += dt; if (u.t < .4) o.mesh.position.y = Math.sin(u.t / .4 * Math.PI) * 1.2; else o.mesh.position.y = 0;  }
     this.world.update(dt, this.pos.x, this.pos.y, this.fx); this.npcBrain(dt);
     this.fx.update(vdt);
     // cehennem zinciri: iki oyuncu arasında titreşen kırmızı bağ (uzaklaşırlarsa ikisi de yanar)
