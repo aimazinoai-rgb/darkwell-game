@@ -140,7 +140,7 @@ class Game {
     switch (m.t) {
       case 's': this.snapshot(m); break;
       case 'list': this.menu(m); break;
-      case 'upres': if (m.up != null) { this.addNum(this.pos.x, this.pos.y, m.ok ? `+${m.up}!` : m.kept ? '🛡️ Korundu' : `+${m.up}`, m.ok ? '#ffd34a' : '#ff6060', 30); if (!m.ok) this.fx.sparks?.(this.pos.x, 1.2, this.pos.y, 0xff5030, 14); } this.ui.msg((m.ok ? '✔ Başarılı: ' : '✘ Başarısız: ') + m.name + (m.life ? ` (ek seçenek +${(m.opt || 0) * 4})` : ''), m.ok ? '#7fff7f' : '#ff6060', m.chaos || m.wing); if (m.ok) this.fx.pillar(this.pos.x, this.pos.y, 1, 5, m.chaos || m.wing ? 0xffd040 : 0x7fd4ff, 1); break;
+      case 'upres': if (m.up != null) { this.addNum(this.pos.x, this.pos.y, m.ok ? `+${m.up}!` : m.kept ? '🛡 Korundu' : `+${m.up}`, m.ok ? '#ffd34a' : '#ff6060', 30); if (!m.ok) this.fx.sparks?.(this.pos.x, 1.2, this.pos.y, 0xff5030, 14); } this.ui.msg((m.ok ? '✔ Başarılı: ' : '✘ Başarısız: ') + m.name + (m.life ? ` (ek seçenek +${(m.opt || 0) * 4})` : ''), m.ok ? '#7fff7f' : '#ff6060', m.chaos || m.wing); if (m.ok) this.fx.pillar(this.pos.x, this.pos.y, 1, 5, m.chaos || m.wing ? 0xffd040 : 0x7fd4ff, 1); break;
       case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); if (!this._reconn) { this.ui.buildSkillbar(); this.buildMobile(); } this._reconn = 0; break;
       case 'zone': if (this.auto) this.toggleAuto(false); this.enterZone(m); break;
       case 'lore': this.ui.lore(m.k); break;
@@ -283,7 +283,7 @@ class Game {
     for (const f of m.fx) { if (this._evN) this._evN[f.k] = (this._evN[f.k] || 0) + 1; this.event(f); }
     this.me = m.me; this.ui.hud(m.me); this.ev = m.ev;
     // parti, boss, olay
-        if (now - (this._pt || 0) > 500) { this._pt = now; const b = [...this.ents.values()].find(e => e.k === 'm' && e.info.elite === 3 && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 26); this.ui.boss(b ? { name: b.info.name, hp: b.hp } : null); const bm = !!b; if (bm !== !!this.bossMus) { this.bossMus = bm; this.sound.startMusic(bm ? 'boss' : this.zone.music); }
+        if (now - (this._pt || 0) > 500) { this._pt = now; const b = [...this.ents.values()].find(e => e.k === 'm' && e.info.elite === 3 && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 26); this.ui.boss(b ? { name: b.info.name, hp: b.hp, stag: b.stag } : null); const bm = !!b; if (bm !== !!this.bossMus) { this.bossMus = bm; this.sound.startMusic(bm ? 'boss' : this.zone.music); }
       const eb = $('#evbox'); if (m.rf) { const r = m.rf; eb.classList.remove('hidden'); eb.innerHTML = `🌀 Kırık Diyar ${r.L} — ${r.s === 'run' ? `İlerleme %${r.p}` : r.s === 'boss' ? '<b style="color:#e6f">BEKÇİYİ ÖLDÜR!</b>' : r.s === 'fail' ? 'Süre doldu' : 'Tamamlandı ✔'} • ⌛ ${Math.floor(r.t / 60)}:${String(r.t % 60).padStart(2, '0')}<div style="height:5px;background:#301838;margin-top:3px;border-radius:3px"><div style="height:100%;width:${r.p}%;background:linear-gradient(90deg,#8030c0,#f070ff);border-radius:3px"></div></div>`; } else if (m.ev) { eb.classList.remove('hidden'); const E2 = m.ev, dm = Math.round(Math.hypot(E2.x - this.pos.x, E2.y - this.pos.y)), NM = { curse: '☠ Lanet Olayı', goblin: '💰 Hazine Goblini', hero: '👑 ' + (E2.n || 'Kahraman'), ritual: '🕯 Ritüel', wboss: E2.n || '☠ Dünya Bossu' }[E2.ty] || '☠ Olay'; eb.textContent = E2.s === 'wait' ? `${NM} — haritadaki kırmızı işarete git (${dm} m)` : E2.ty === 'goblin' ? `${NM} kaçıyor! ⌛ ${E2.t} sn (${dm} m)` : E2.ty === 'ritual' ? `${NM} — totemler ${E2.w}/3 • ⌛ ${E2.t} sn` : E2.ty === 'hero' || E2.ty === 'wboss' ? `${NM} — onu yen! ⌛ ${E2.t} sn (${dm} m)` : `${NM} — Dalga ${E2.w}/4: dayan!`; } else eb.classList.add('hidden'); }
     $('#death').classList.toggle('hidden', !m.me.dead); if (m.me.dead) $('#death span').textContent = `${Math.ceil(m.me.dead)} sn içinde dirileceksin…`;
     if (m.me.dead && !this.wasDead) { this.sound.play('death'); this.log('ÖLÜM', 'Kahraman düştü'); } this.wasDead = !!m.me.dead;
@@ -318,6 +318,8 @@ class Game {
       case 'boom': fx.boom(f.x, f.y, f.r, f.c, f.meteor || f.r >= 5); S.play(f.r >= 4 || f.meteor ? 'boom' : 'smallboom', f.x, f.y, .8); if (f.shake && this.settings.shake && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 16) fx.shake = Math.max(fx.shake, f.r >= 5 ? .6 : .35); break;
       case 'nova': fx.ring(f.x, f.y, f.r, f.c, .45); fx.ring(f.x, f.y, f.r * .8, f.c, .3, true); for (let i = 0; i < 28 * fx.mul; i++) { const a = Math.random() * 6.28; fx.emit(f.x + Math.cos(a) * .5, .6, f.y + Math.sin(a) * .5, { n: 1, f: 0, c: 0xffffff, c2: f.c, vx: Math.cos(a) * f.r * 2.4, vz: Math.sin(a) * f.r * 2.4, sp: 0, up: 1, life: .45, s: .45, drag: 2 }); } fx.light(f.x, f.y, f.c, 6, f.r * 2.5, .35); if (f.r >= 7 && this.settings.shake) fx.shake = .7; break;
       case 'warn': fx.warn(f.x, f.y, f.r, f.t, f.c); break;
+      case 'ring': fx.ringWarn(f.x, f.y, f.r0, f.r, f.t, f.c); break;
+      case 'stag': { const e = this.ents.get(f.id); if (e) { e.stag = f.v; if (f.v >= 100) { this.hitStop(.12); fx.shake = Math.max(fx.shake, this.settings.shake ? .5 : 0); setTimeout(() => { e.stag = 0; }, 3000); } } break; }
       case 'line': fx.line(f.x, f.y, f.a, f.l, f.t, f.w, f.c); break;
       case 'tether': (this.tethers ||= []).push({ a: f.a, b: f.b, t: f.t, c: f.c }); break;
       case 'meteor': if (f.vis === 'bolt') { setTimeout(() => { fx.bolt(f.x, f.y, f.c); fx.shake = Math.max(fx.shake, .25); S.play('bolt', f.x, f.y); }, f.t * 1000); }
@@ -607,7 +609,7 @@ class Game {
     P.dt = (P.dt || 0) + .5; P.lo = f < target - 7 ? (P.lo || 0) + .5 : 0; P.hi = f > 58 ? (P.hi || 0) + .5 : 0;
     // v18.0.4: dinamik çözünürlük kapatıldı — her değişim tuvali yeniden boyutluyordu (ekran yanıp sönüyor, görüntü bulanıklaşıp netleşiyordu); çözünürlüğü yalnız kalite ayarı belirler
     // v18.1.1 zayıf cihaz: 1 dk ortalaması 30 FPS altındaysa oturumda bir kez kaliteyi bir kademe düşürmeyi öner (otomatik kısma yok: ekran yanıp sönmesin)
-    if (P.t >= 60 && !this._qHint && this.settings.q > 0 && P.sum / P.n < 30) { this._qHint = 1; this.ui.msg(`⚙️ FPS düşük (ortalama ${Math.round(P.sum / P.n)}). Ayarlar → Kalite: "${['Düşük', 'Optimum', 'Yüksek'][this.settings.q - 1]}" seçin, oyun daha akıcı olur.`, '#ffcc66', 1); this.log('GRAFİK', 'düşük FPS: kalite önerisi gösterildi'); }
+    if (P.t >= 60 && !this._qHint && this.settings.q > 0 && P.sum / P.n < 30) { this._qHint = 1; this.ui.msg(`⚙ FPS düşük (ortalama ${Math.round(P.sum / P.n)}). Ayarlar → Kalite: "${['Düşük', 'Optimum', 'Yüksek'][this.settings.q - 1]}" seçin, oyun daha akıcı olur.`, '#ffcc66', 1); this.log('GRAFİK', 'düşük FPS: kalite önerisi gösterildi'); }
     if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${this.renderer.getPixelRatio().toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
   applyRes(now) { if (!now && this.zone) { this._resQ = 1; return; } this._resQ = 0; const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
@@ -638,7 +640,7 @@ class Game {
     this.world.update(dt, this.pos.x, this.pos.y, this.fx); this.npcBrain(dt);
     this.fx.update(vdt);
     // cehennem zinciri: iki oyuncu arasında titreşen kırmızı bağ (uzaklaşırlarsa ikisi de yanar)
-    if (this.tethers && this.tethers.length) { for (const T of this.tethers) { T.t -= vdt; const A = this.ents.get(T.a), B = this.ents.get(T.b);
+    if (this.tethers && this.tethers.length) { for (const T of this.tethers) { T.t -= vdt; const A = this.ents.get(T.a), B = this.ents.get(T.b); // uçlardan biri oyuncu da olabilir
         if (!T.mesh) { T.mesh = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: T.c, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(T.mesh); }
         if (!A || !B || T.t <= 0) { T.mesh.visible = false; continue; } const a = A.mesh.position, b = B.mesh.position, d = a.distanceTo(b); T.mesh.visible = true; T.mesh.position.set((a.x + b.x) / 2, 1.2, (a.z + b.z) / 2); T.mesh.scale.set(1 + Math.sin(performance.now() / 60) * .3, d, 1); T.mesh.lookAt(b.x, 1.2, b.z); T.mesh.rotateX(Math.PI / 2); T.mesh.material.color.setHex(d > 8 ? 0xff2010 : 0xff9040); }
       this.tethers = this.tethers.filter(T => { if (T.t > 0) return true; if (T.mesh) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); T.mesh.material.dispose(); } return false; }); }
@@ -767,18 +769,18 @@ class Game {
         if (e.hp >= 1000 && !e.info.elite && !hov) continue;
         const p = this.proj(e.x, 2.1 * sz + .3, e.y); if (!p.ok || p.x < -50 || p.x > W + 50 || p.y < -20 || p.y > H + 20) continue;
         const w = e.info.elite ? 64 : 42; c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(p.x - w / 2 - 1, p.y - 1, w + 2, 6); c.fillStyle = e.info.elite === 2 ? '#e8b020' : e.info.elite === 1 ? '#4a70ff' : '#c01818'; c.fillRect(p.x - w / 2, p.y, w * e.hp / 1000, 4);
-        if (e.info.elite || hov) { c.font = `${e.info.elite ? 'bold ' : ''}12px Georgia`; c.fillStyle = e.info.elite === 2 ? '#ffd040' : e.info.elite === 1 ? '#7a9aff' : '#e8d8c0'; c.strokeStyle = '#000'; c.lineWidth = 3; const txt = e.info.name + (hov ? ` (${e.info.lvl})` : ''); c.strokeText(txt, p.x, p.y - 9); c.fillText(txt, p.x, p.y - 9); }
+        if (e.info.elite || hov) { c.font = `${e.info.elite ? 'bold ' : ''}12px BMSimge,Alegreya,Georgia`; c.fillStyle = e.info.elite === 2 ? '#ffd040' : e.info.elite === 1 ? '#7a9aff' : '#e8d8c0'; c.strokeStyle = '#000'; c.lineWidth = 3; const txt = e.info.name + (hov ? ` (${e.info.lvl})` : ''); c.strokeText(txt, p.x, p.y - 9); c.fillText(txt, p.x, p.y - 9); }
       } else if (e.k === 'a') { continue; /* v18: çağrılan yardımcıların ad/can etiketi kalabalık yapıyordu */
       } else if (e.id !== this.myId) {
-        const p = this.proj(e.x, 2.5, e.y); if (!p.ok) continue; c.font = '12px Georgia'; c.fillStyle = '#9fd0ff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.strokeText(e.info.name, p.x, p.y - 8); c.fillText(e.info.name, p.x, p.y - 8);
+        const p = this.proj(e.x, 2.5, e.y); if (!p.ok) continue; c.font = '12px BMSimge,Alegreya,Georgia'; c.fillStyle = '#9fd0ff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.strokeText(e.info.name, p.x, p.y - 8); c.fillText(e.info.name, p.x, p.y - 8);
         c.fillStyle = '#000'; c.fillRect(p.x - 21, p.y - 1, 42, 5); c.fillStyle = '#3c3'; c.fillRect(p.x - 20, p.y, 40 * e.hp / 1000, 3);
       }
     }
     // NPC etiketleri
-    c.font = '13px Georgia';
+    c.font = '13px BMSimge,Alegreya,Georgia';
     for (const l of this.world.labels) { const p = this.proj(l.x, l.y, l.z); if (!p.ok || Math.hypot(l.x - this.pos.x, l.z - this.pos.y) > 22) continue; c.strokeStyle = '#000'; c.lineWidth = 3; c.fillStyle = l.color; c.strokeText(l.text, p.x, p.y); c.fillText(l.text, p.x, p.y); }
     // eşya etiketleri
-    this.labelRects = []; c.font = '12px Georgia';
+    this.labelRects = []; c.font = '12px BMSimge,Alegreya,Georgia';
     const placed = [], rk = o => o.d.kind === 'item' ? (o.d.item.set || o.d.item.exc ? 5 : o.d.item.rarity || 0) : 3, lf = this.settings.lf || 0; // v14.1 ganimet filtresi (Last Epoch)
     // v14: kalabalıkta ekranı kaplamasın — en değerli/en yakın 14 etiket; sıradan/büyülü eşya yalnız yakındaysa
     const LBL = [...this.drops.values()].filter(o => (o.d.kind === 'item' || o.d.kind === 'jewel' || o.d.kind === 'comp' || o.d.kind === 'lgem') && (rk(o) >= 2 || Math.hypot(o.d.x - this.pos.x, o.d.y - this.pos.y) < 7))
@@ -800,7 +802,7 @@ class Game {
       const b = this.bubbles[i]; b.t += dt; const r = b.ref, alive = r.k === 'm' ? this.ents.get(r.id) === r && !r.dying : true;
       if (b.t > (b.boss ? 4.5 : 3.2) || !alive) { this.bubbles.splice(i, 1); continue; }
       const x = r.x, z = r.k === 'm' ? r.y : r.z, hgt = r.k === 'm' ? 2.3 * (r.info.size || 1) + .9 : 3.1, p = this.proj(x, hgt, z); if (!p.ok) continue;
-      c.font = `${b.boss ? 'bold 15' : '13'}px Georgia`; const tw = c.measureText(b.text).width + 16, th = b.boss ? 24 : 20, a = Math.min(1, (b.boss ? 4.5 : 3.2) - b.t) * Math.min(1, b.t * 6);
+      c.font = `${b.boss ? 'bold 15' : '13'}px BMSimge,Alegreya,Georgia`; const tw = c.measureText(b.text).width + 16, th = b.boss ? 24 : 20, a = Math.min(1, (b.boss ? 4.5 : 3.2) - b.t) * Math.min(1, b.t * 6);
       c.globalAlpha = a; c.fillStyle = b.boss ? 'rgba(50,8,4,.9)' : 'rgba(18,14,10,.86)'; c.strokeStyle = b.boss ? '#ff7040' : '#c8a870'; c.lineWidth = 1.5;
       c.beginPath(); c.roundRect(p.x - tw / 2, p.y - th, tw, th, 7); c.moveTo(p.x - 5, p.y); c.lineTo(p.x, p.y + 7); c.lineTo(p.x + 5, p.y); c.fill(); c.stroke();
       c.fillStyle = b.boss ? '#ffd0a0' : '#f0e2c8'; c.fillText(b.text, p.x, p.y - th / 2 + 1); c.globalAlpha = 1;
@@ -809,12 +811,12 @@ class Game {
     if (this.zone?.type === 'wilds' && this.inv?.wx) { const G = this.goal(); if (G) { const p = this.proj(G.x, 1.5, G.y), W = innerWidth, H = innerHeight, m = 46, on = p.ok && p.x > m && p.x < W - m && p.y > m && p.y < H - 150, d = Math.round(Math.hypot(G.x - this.pos.x, G.y - this.pos.y));
       if (d > 6) { c.save(); let x = p.x, y = p.y, a; if (!on) { const cx = W / 2, cy = H / 2; let dx = p.ok ? p.x - cx : cx - p.x, dy = p.ok ? p.y - cy : cy - p.y; a = Math.atan2(dy, dx); const k = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-3), (H / 2 - m - 60) / Math.abs(Math.sin(a) || 1e-3)); x = cx + Math.cos(a) * k; y = cy + Math.sin(a) * k; }
         c.globalAlpha = .9; c.fillStyle = '#ffd060'; c.strokeStyle = '#000'; c.lineWidth = 3; c.translate(x, y); if (!on) { c.rotate(a); c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.stroke(); c.fill(); c.rotate(-a); } else { c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -14); c.lineTo(9, -14); c.closePath(); c.stroke(); c.fill(); }
-        c.font = 'bold 12px Georgia'; c.textAlign = 'center'; c.strokeText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.fillText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.restore(); } } }
+        c.font = 'bold 12px BMSimge,Alegreya,Georgia'; c.textAlign = 'center'; c.strokeText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.fillText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.restore(); } } }
     // hasar sayıları
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const n = this.nums[i]; n.t += dt; if (n.t > 1) { this.nums.splice(i, 1); continue; }
       const p = this.proj(n.x, n.z + n.t * 1.8, n.y); if (!p.ok) continue; const s = n.size * (n.crit && n.t < .15 ? 1.6 - n.t * 4 : 1);
-      c.globalAlpha = n.t > .7 ? (1 - n.t) / .3 : 1; c.font = `bold ${s}px Georgia`; c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(n.v, p.x, p.y); c.fillStyle = n.c; c.fillText(n.v, p.x, p.y); c.globalAlpha = 1;
+      c.globalAlpha = n.t > .7 ? (1 - n.t) / .3 : 1; c.font = `bold ${s}px BMSimge,Alegreya,Georgia`; c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(n.v, p.x, p.y); c.fillStyle = n.c; c.fillText(n.v, p.x, p.y); c.globalAlpha = 1;
     }
   }
   drawMini() {

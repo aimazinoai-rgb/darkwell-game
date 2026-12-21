@@ -157,17 +157,28 @@ export class FX {
     m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.setScalar(.2); this.scene.add(m);
     this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { m.scale.setScalar(Math.max(.05, r * (filled ? .4 + .6 * k : (.2 + .9 * Math.sqrt(k))))); m.material.opacity = (1 - k) * (filled ? .45 : .85); } });
   }
-  warn(x, z, r, dur, color = 0xff2200) {
-    const g = new THREE.Group(); g.position.set(x, .06, z);
-    const ring = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(T.ring), color, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const fill = new THREE.Mesh(this.discGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .22, depthWrite: false }));
-    ring.rotation.x = fill.rotation.x = -Math.PI / 2; ring.scale.setScalar(r * 1.2); g.add(ring, fill); this.scene.add(g);
-    this.objs.push({ m: g, t: 0, d: dur, upd: (o, k) => { fill.scale.setScalar(Math.max(.01, r * k)); fill.material.opacity = .15 + k * .25; ring.material.opacity = .6 + Math.sin(k * 30) * .35; } });
+  /** v25 tehlike alanı: düz renkli daire yerine kor çatlaklı, kenarı yanan koyu mühür (tek gölgelendirici; daire, halka ve şerit) */
+  dangerMat(color, r0 = 0, len = 0, wid = 0) {
+    return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, col: { value: new THREE.Color(color).lerp(new THREE.Color(0xb01808), .45) }, r0: { value: r0 }, box: { value: new THREE.Vector2(len, wid) }, sd: { value: Math.random() * 50 } },
+      vertexShader: 'varying vec2 v; varying vec2 w; void main(){ v = uv * 2. - 1.; vec4 p = modelMatrix * vec4(position, 1.); w = p.xz; gl_Position = projectionMatrix * viewMatrix * p; }',
+      fragmentShader: `varying vec2 v; varying vec2 w; uniform float k, r0, sd; uniform vec2 box; uniform vec3 col;
+        vec2 h(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.xx + p.yx) * p.xy + vec2(0., .37)); }
+        float cr(vec2 p){ vec2 n = floor(p), f = fract(p); float a = 8., b = 8.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(i, j), d = g + h(n + g) - f; float q = length(d); if (q < a) { b = a; a = q; } else b = min(b, q); } return b - a; }
+        void main(){ float d, e, g; if (box.x > 0.) { d = max(abs(v.x) * box.x, 0.) ; e = min(box.x * (1. - abs(v.x)), box.y * (1. - abs(v.y))); g = step((v.x + 1.) * .5, k); }
+          else { d = length(v); if (d > 1. || d < r0) discard; e = min(1. - d, r0 > 0. ? d - r0 : 9.) * box.y; g = step(r0 + (1. - r0) * k, d) < .5 ? 1. : 0.; }
+          float c = 1. - smoothstep(.0, .09, cr(w * 1.3 + sd)), rim = exp(-e * 9.), in2 = exp(-e * 1.4);
+          float a = rim * .95 + in2 * .2 + c * (.18 + .75 * g * (.4 + k)) + .16 + g * .1; vec3 q = col * (rim * 1.5 + c * g * 1.8 + .22 + in2 * .35); q += vec3(1., .55, .2) * (rim * .35 + c * g * k * .5);
+          gl_FragColor = vec4(q, min(a, .95) * smoothstep(0., .08, k)); }` });
+  }
+  warn(x, z, r, dur, color = 0xff2200) { this.ringWarn(x, z, 0, r, dur, color); }
+  ringWarn(x, z, r0, r, dur, color = 0xff2200) {
+    const mt = this.dangerMat(color, r0 / r, 0, r), m = new THREE.Mesh(this.plane, mt); m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); m.scale.setScalar(r * 2 / this.plane.parameters.width); this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mt.uniforms.k.value = k; } });
   }
   line(x, z, a, l, dur, w = 1.1, c = 0xff2200) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(l, w * 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide }));
+    const mt = this.dangerMat(c, 0, l / 2, w), m = new THREE.Mesh(new THREE.PlaneGeometry(l, w * 2), mt); m.userData.ownGeo = 1;
     m.rotation.x = -Math.PI / 2; m.rotation.z = -a; m.position.set(x + Math.cos(a) * l / 2, .07, z + Math.sin(a) * l / 2); this.scene.add(m);
-    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => m.material.opacity = .2 + k * .4 });
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mt.uniforms.k.value = k; } });
   }
   /** kılıç/balta izi: a = bakış açısı (dünya, x-z), arc = yay genişliği */
   slash(x, z, a, r, arc, color, { y = 1.05, dur = .22, tilt = 0, reverse = false } = {}) {

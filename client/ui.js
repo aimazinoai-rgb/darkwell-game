@@ -2,8 +2,8 @@
 import * as D from '../shared/data.js';
 import { itemIconURL, portraitURL } from './icons.js';
 const $ = s => document.querySelector(s);
-const ICON = { 'Kılıç': '🗡️', 'Savaş Baltası': '🪓', 'Asa': '🪄', 'Yay': '🏹', 'Topuz': '🔨', 'Hançer': '🔪', 'Tırpan': '⚔️', helm: '⛑️', chest: '🥋', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', ring1: '💍', ring2: '💍' };
-const emoji = it => it.slot === 'weapon' ? (ICON[it.base] || '⚔️') : ICON[it.slot];
+const ICON = { 'Kılıç': '🗡', 'Savaş Baltası': '🪓', 'Asa': '🪄', 'Yay': '🏹', 'Topuz': '🔨', 'Hançer': '🔪', 'Tırpan': '⚔', helm: '⛑', chest: '🥋', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', ring1: '💍', ring2: '💍' };
+const emoji = it => it.slot === 'weapon' ? (ICON[it.base] || '⚔') : ICON[it.slot];
 export const itemIcon = it => { const u = itemIconURL(it); return u ? `<img src="${u}" class="iic">` : emoji(it); };
 const rc = r => D.RARITY[r].color;
 
@@ -21,7 +21,7 @@ export class UI {
     const C = D.CLASSES[this.g.cls], keys = ['SOL', '1', '2', '3', '4', '5', '6', '7'];
     this._bar = D.barOf(this.inv, this.g.cls).join(); $('#skillbar').innerHTML = D.barOf(this.inv, this.g.cls).map((k, i) => `<div class="sk" data-i="${i}" title="${D.SKILLS[k].name}"><span>${D.skIcon(k)}</span><div class="cd"></div><div class="cdt"></div><span class="key">${keys[i]}</span><span class="rk"></span></div>`).join('');
     document.querySelectorAll('#skillbar .sk').forEach(el => { el.onmouseenter = e => this.skillTip(+el.dataset.i, e); el.onmouseleave = () => this.hideTip(); el.onclick = () => this.toggle('skills'); });
-    $('.globe.res .fill').style.background = `radial-gradient(circle at 40% 30%, #fff8, ${C.resColor} 50%, #000 120%)`;
+    $('.globe.res .fill').style.background = `radial-gradient(circle at 42% 30%, #0000 0 20%, #000b 85%), radial-gradient(circle at 60% 80%, #fff3, #0000 40%), linear-gradient(#0006, #0006), ${C.resColor}`;
   }
   hud(me) {
     if (!me) return;
@@ -29,8 +29,8 @@ export class UI {
       const U = D.ULT[this.g.cls], full = me.ug >= 100; u.querySelector('.uf').style.height = (me.ut ? me.ut / D.ULT_TIME * 100 : me.ug) + '%'; u.classList.toggle('full', full && !me.ut); u.classList.toggle('on', !!me.ut);
       u.querySelector('span').textContent = me.ut ? Math.ceil(me.ut) : full ? 'R' : me.ug + '%'; u.title = U ? `${U.n} — ${U.d} (R)` : ''; }
     const hp = $('.globe.hp'), rs = $('.globe.res');
-    hp.querySelector('.fill').style.height = (me.hp / me.mhp * 100) + '%'; hp.querySelector('span').textContent = `${me.hp}/${me.mhp}`;
-    rs.querySelector('.fill').style.height = (me.res / me.mres * 100) + '%'; rs.querySelector('span').textContent = `${me.res}`;
+    hp.querySelector('.fill').style.setProperty('--f', (me.hp / me.mhp * 100) + '%'); hp.querySelector('span').textContent = `${me.hp}/${me.mhp}`;
+    rs.querySelector('.fill').style.setProperty('--f', (me.res / me.mres * 100) + '%'); rs.querySelector('span').textContent = `${me.res}`;
     $('#xpbar .xf').style.width = (me.xp / me.xpn * 100) + '%';
     $('#xpbar span').textContent = `Sv ${me.lvl}${this.inv && this.inv.para ? ' • P' + this.inv.para : ''} — ${Math.floor(me.xp / me.xpn * 100)}%`;
     $('#pot span').textContent = `${me.pot}/${me.mpot}`; $('#gold').textContent = me.gold.toLocaleString('tr-TR') + ' 💰';
@@ -55,7 +55,7 @@ export class UI {
     if (t === 'r') { const L = D.REGION_LORE[+id]; return L && { h: L.t, s: L.s }; } const L = D.BOSS_LORE[id], M = D.MONSTERS[id]; return L && M && { h: M.name, sub: `${L.ep} • Günahı: ${L.sin}`, s: L.s, tip: L.tip }; }
   lore(k) { const seen = this.loreSeen(); if (seen[k] || !this.loreOf(k)) return; seen[k] = 1; try { localStorage.setItem('kul_lore_' + this.g.name, JSON.stringify(seen)); } catch { } (this.loreQ ||= []).push(k); if (!this._loreOn) this.loreNext(); }
   loreNext() { const k = (this.loreQ || []).shift(); let d = $('#lorecard'); if (!k) { this._loreOn = 0; if (d) d.remove(); return; } this._loreOn = 1; const L = this.loreOf(k);
-    if (!d) { d = document.createElement('div'); d.id = 'lorecard'; d.style.cssText = 'position:fixed;left:50%;top:58px;transform:translateX(-50%);width:min(500px,88vw);z-index:60;background:linear-gradient(#24170dE8,#140c07E8);border:1px solid #8a6020;border-radius:8px;padding:10px 14px;color:#e8d8b8;font:13.5px/1.5 Georgia,serif;box-shadow:0 6px 24px #000a;cursor:pointer;pointer-events:auto'; /* v20: üstte, küçük — dövüşü örtmez */ d.onclick = () => { clearTimeout(this._loreT); this.loreNext(); }; document.body.appendChild(d); }
+    if (!d) { d = document.createElement('div'); d.id = 'lorecard'; d.style.cssText = 'position:fixed;left:50%;top:58px;transform:translateX(-50%);width:min(500px,88vw);z-index:60;background:linear-gradient(#24170dE8,#140c07E8);border:1px solid #8a6020;border-radius:8px;padding:10px 14px;color:#e8d8b8;font:13.5px/1.5 BMSimge,Alegreya,serif;box-shadow:0 6px 24px #000a;cursor:pointer;pointer-events:auto'; /* v20: üstte, küçük — dövüşü örtmez */ d.onclick = () => { clearTimeout(this._loreT); this.loreNext(); }; document.body.appendChild(d); }
     const boss = k[0] === 'b'; /* boss: dövüş başlıyor — yalnız ad, lakap, ipucu (hikâye Masal Kitabı'nda) */
     if (boss) { d.innerHTML = `<div style="font-size:18px;color:#ffd27a">${esc(L.h)} <small style="color:#ff8060">— ${esc(L.sub)}</small></div><div style="margin-top:4px;color:#9fd0ff;font-size:13px">⚔ ${esc(L.tip)}</div><div style="color:#8a7a60;font-size:11px">📖 Hikâyesi Masal Kitabı'na eklendi (H)</div>`; clearTimeout(this._loreT); this._loreT = setTimeout(() => this.loreNext(), 7000); return; }
     d.innerHTML = `<div style="color:#c9a060;font-size:12px;letter-spacing:2px">📖 BABA ANLATIR</div><div style="font-size:21px;color:#ffd27a;margin:2px 0 ${L.sub ? 0 : 8}px">${esc(L.h)}</div>${L.sub ? `<div style="color:#ff8060;font-size:13px;margin-bottom:8px">${esc(L.sub)}</div>` : ''}<div style="font-style:italic">${esc(L.s)}</div>${L.tip ? `<div style="margin-top:8px;color:#9fd0ff;font-size:13px">⚔ ${esc(L.tip)}</div>` : ''}<div style="text-align:right;color:#8a7a60;font-size:11px;margin-top:6px">dokun: kapat</div>`;
@@ -65,7 +65,7 @@ export class UI {
     $('#party').innerHTML = list.filter(p => p.id !== myId).map(p => `<div class="pm ${p.leader ? 'lead' : ''}" data-pn="${esc(p.name)}"><b>${p.leader ? '👑' : ''}${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}</small><div class="b"><i style="width:${p.hp / 10}%"></i></div></div>`).join('');
     $('#party').querySelectorAll('[data-pn]').forEach(el => el.onclick = () => this.open('party'));
   }
-  boss(b) { const el = $('#boss'); if (!b) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); el.querySelector('.bn').textContent = b.name; el.querySelector('.bf').style.width = (b.hp / 10) + '%'; }
+  boss(b) { const el = $('#boss'); if (!b) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); el.querySelector('.bn').textContent = b.name; el.querySelector('.bf').style.width = (b.hp / 10) + '%'; el.querySelector('.bs').style.width = Math.min(100, b.stag || 0) + '%'; el.classList.toggle('brk', b.stag >= 100); }
   // ---------- paneller ----------
   toggle(p, arg) { if (this.panel === p) this.close(); else this.open(p, arg); }
   popup(title, html) { this.popT = title; this.popH = html; this.open('pop'); }
@@ -81,7 +81,7 @@ export class UI {
   setInv(d) { const old = this.inv; this.inv = d; if (this.panel) this.render(); this.questHud(); $('#ptsdot').classList.toggle('hidden', !d.pts); if (old && d.lvl > old.lvl || D.barOf(d, this.g.cls).join() !== this._bar) { this.buildSkillbar(); if (this.g.buildMobile && D.barOf(d, this.g.cls).join() !== this.g._mbBar) this.g.buildMobile(); } }
   render() {
     const p = this.panel, inv = this.inv; if (!p || !inv) return;
-    const T = { ach: '🏆 Başarım ve Sıralama', paragon: '✦ Paragon Tahtası', quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏️ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙️ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
+    const T = { ach: '🏆 Başarım ve Sıralama', paragon: '✦ Paragon Tahtası', quest: '📜 ' + D.QUEST_GIVER + ' — Görevler', lore: '🎻 Ozan Kerem', inv: 'Çanta', char: 'Karakter', skills: 'Beceriler', settings: 'Ayarlar', vendor: 'Tüccar Mirela', smith: 'Demirci Hagan', gamble: 'Kumarbaz Zeyd', healer: 'Şifacı Elora', waypoint: 'Yol Taşı', look: '✏ Görünüm', trade: '🤝 Takas', party: '👥 Parti', chaos: '⚙ Kaos Makinesi — Goblin Zırgo', admin: '👑 Yönetici Paneli' };
     if (p === 'pop') T.pop = this.popT; if (p === 'side') T.side = '📜 ' + (D.SIDEQ[this.parg]?.wn || 'Yan görev');
     $('#ptitle').textContent = T[p] || ''; const B = $('#pbody');
     if (p === 'inv' || p === 'vendor' || p === 'smith' || p === 'chaos') B.innerHTML = this.htmlInv(p);
@@ -122,9 +122,9 @@ export class UI {
       if (it) {
         if (s[0] === 'i') { acts += `<button data-act="equip">Kuşan</button>`; if (mode === 'vendor') acts += `<button data-act="sell">Sat (${D.itemValue(it)} 💰)</button>`; }
         if (s[0] === 'e') acts += `<button data-act="unequip">Çıkar</button>`;
-        if (mode === 'smith' && s[0] === 'i') { const tr = this.trans ||= []; acts += tr.includes(+s.slice(1)) ? `<button data-act="trout">⚗️ Kazandan çıkar</button>` : tr.length < 3 ? `<button data-act="trin">⚗️ Kazana koy</button>` : ''; }
+        if (mode === 'smith' && s[0] === 'i') { const tr = this.trans ||= []; acts += tr.includes(+s.slice(1)) ? `<button data-act="trout">⚗ Kazandan çıkar</button>` : tr.length < 3 ? `<button data-act="trin">⚗ Kazana koy</button>` : ''; }
         const town = this.g.zone && this.g.zone.type === 'town';
-        if (town && mode === 'inv' && s[0] === 'i') acts += `<button data-act="stash_put">🗄️ Kasaya koy</button>`;
+        if (town && mode === 'inv' && s[0] === 'i') acts += `<button data-act="stash_put">🗄 Kasaya koy</button>`;
         if (s[0] === 'k') acts += `<button data-act="stash_take">🎒 Çantaya al</button>`;
         if (s[0] === 'v') acts += `<button data-act="buy" ${inv.gold < D.itemValue(it) * 4 ? 'disabled' : ''}>Satın al (${D.itemValue(it) * 4} 💰)</button>`;
         if (s[0] !== 'v' && s[0] !== 'k' && it.slot !== 'pet') { const r = D.upRule(it), jw = inv.jw || {};
@@ -133,10 +133,10 @@ export class UI {
             acts += `<div class="smithbox"><b>🧪 Zanaat</b> <small style="color:#998">Yeniden dök: 1 Kaos + ${cr.gold.toLocaleString('tr-TR')} 💰 (eşyada yalnız ilk seçilen özellik) • Güçlendir: 2 Kutsama + ${cf.gold.toLocaleString('tr-TR')} 💰, %${D.CRAFT.refCh} şans (${it.ref || 0}/${D.CRAFT.refMax})</small>` +
               it.aff.map((x, ai) => `<div style="display:flex;gap:4px;align-items:center;margin-top:3px"><span style="flex:1;font-size:13px;${it.rr === ai ? 'color:#ffcc66' : ''}">${D.AFFIXES[x.k] ? D.AFFIXES[x.k].n.replace('{v}', x.v) : x.k}</span><button data-act="craft" data-op="reroll" data-a="${ai}" ${canR && D.craftOk(it, 'reroll', ai) ? '' : 'disabled'}>🔁</button><button data-act="craft" data-op="refine" data-a="${ai}" ${canF && D.craftOk(it, 'refine', ai) ? '' : 'disabled'}>⬆</button></div>`).join('') + '</div>'; }
           const sr = mode === 'smith' && it.slot !== 'wings' ? D.smithRule(it) : null;
-          if (sr) { const can = inv.gold >= sr.gold; acts += `<div class="smithbox"><b>🔨 Altınla geliştir → +${(it.up || 0) + 1}</b> <span style="color:${sr.ch >= 70 ? '#8f8' : sr.ch >= 45 ? '#fd6' : '#f86'}">Şans %${sr.ch}</span>${sr.bonus ? ` <small style="color:#8cf">(başarısızlık bonusu +%${sr.bonus})</small>` : ''}<br><small>${sr.drop ? `Başarısızlıkta +${sr.fail}'e düşer` : 'Başarısızlıkta seviye korunur, şans +%5 artar'}</small><br><button data-act="smithup" ${can ? '' : 'disabled'}>🔨 ${sr.gold.toLocaleString('tr-TR')} 💰</button>${sr.drop ? `<button data-act="smithup" data-prot="1" ${can && (jw.bless || 0) > 0 ? '' : 'disabled'} style="border-color:${D.JEWELS.bless.c}">🛡️ Korumalı (+1 Kutsama)</button>` : ''}</div>`; }
+          if (sr) { const can = inv.gold >= sr.gold; acts += `<div class="smithbox"><b>🔨 Altınla geliştir → +${(it.up || 0) + 1}</b> <span style="color:${sr.ch >= 70 ? '#8f8' : sr.ch >= 45 ? '#fd6' : '#f86'}">Şans %${sr.ch}</span>${sr.bonus ? ` <small style="color:#8cf">(başarısızlık bonusu +%${sr.bonus})</small>` : ''}<br><small>${sr.drop ? `Başarısızlıkta +${sr.fail}'e düşer` : 'Başarısızlıkta seviye korunur, şans +%5 artar'}</small><br><button data-act="smithup" ${can ? '' : 'disabled'}>🔨 ${sr.gold.toLocaleString('tr-TR')} 💰</button>${sr.drop ? `<button data-act="smithup" data-prot="1" ${can && (jw.bless || 0) > 0 ? '' : 'disabled'} style="border-color:${D.JEWELS.bless.c}">🛡 Korumalı (+1 Kutsama)</button>` : ''}</div>`; }
           if (r && r.where === 'jewel') acts += `<button data-act="upgrade" ${(jw[r.j] || 0) < r.n ? 'disabled' : ''} style="border-color:${D.JEWELS[r.j].c}">💎 ${D.JEWELS[r.j].n} → +${(it.up || 0) + 1} (%${r.ch})</button>`;
           else if (r && mode === 'chaos') { const need = { chaos: r.n, ...r.extra }; const ok = Object.entries(need).every(([k, n]) => (jw[k] || 0) >= n) && inv.gold >= r.gold;
-            acts += `<button data-act="chaosup" ${ok ? '' : 'disabled'} style="border-color:#ff7a3a">⚙️ Kaos: +${(it.up || 0) + 1} (%${r.ch}) — ${Object.entries(need).map(([k, n]) => n + ' ' + D.JEWELS[k].n.split(' ')[0]).join(', ')}, ${r.gold.toLocaleString('tr-TR')} 💰</button><small style="color:#f88">Başarısız olursa +7'ye düşer</small>`; }
+            acts += `<button data-act="chaosup" ${ok ? '' : 'disabled'} style="border-color:#ff7a3a">⚙ Kaos: +${(it.up || 0) + 1} (%${r.ch}) — ${Object.entries(need).map(([k, n]) => n + ' ' + D.JEWELS[k].n.split(' ')[0]).join(', ')}, ${r.gold.toLocaleString('tr-TR')} 💰</button><small style="color:#f88">Başarısız olursa +7'ye düşer</small>`; }
           else if (r) acts += `<small style="color:#ffb070">+10 ve üstü için kasabadaki Kaos Makinesi'ni (Goblin Zırgo) kullan.</small>`;
           if (!['amulet', 'ring'].includes(it.slot) && (it.opt || 0) < D.LIFE_MAX) acts += `<button data-act="life" ${(jw.life || 0) < 1 ? 'disabled' : ''} style="border-color:${D.JEWELS.life.c}">💗 Yaşam → Ek seçenek +${((it.opt || 0) + 1) * 4} (%50)</button>`;
           for (const [ck, C] of Object.entries(D.COMPS)) if ((inv.cp || {})[ck] > 0 && D.compOk(ck, it)) acts += `<button data-act="comp" data-c="${ck}" style="border-color:${C.c}">🧩 ${C.n} (${inv.cp[ck]}) → ${D.bonusText(C.b)}${it.comp ? ' (eskisinin yerine)' : ''}</button>`;
@@ -145,11 +145,11 @@ export class UI {
         acts = `<div class="acts">${acts}</div><div style="font-size:13px">${this.itemHTML(it, s[0] !== 'e')}</div>`;
       }
     }
-    if (mode === 'smith') { const tr = (this.trans ||= []).filter(i => inv.inv[i]); this.trans = tr; left = `<h3>⚗️ Dönüştürme Kazanı (${tr.length}/3)</h3><small style="color:#998">Aynı nadirlikte 3 eşya → bir üst nadirlik. 3 efsanevi → yeni efsanevi (%20 eşsiz). Set ve mükemmel girmez.</small><div class="grid" style="min-height:58px">${tr.map(i => `<div class="it" style="border-color:${D.RARITY[inv.inv[i].rarity].color}">${inv.inv[i].name ? '' : ''}${D.itemTitle(inv.inv[i])}</div>`).join('')}</div>${tr.length === 3 ? '<button data-act="transmute">⚗️ Dönüştür</button>' : ''}` + left; }
-    if (!s && mode === 'smith') acts = '<p style="color:#998;margin:8px 0">Bir eşya seç. 🔨 Altınla +1~+9 (her başarısızlık sonraki şansı +%5 artırır; +7 ve üstünde 🛡️ Kutsama ile düşüş önlenir). 💎 Mücevherle: Kutsama +1~+6 %100, Ruh +7~+9. Yaşam Mücevheri ek seçenek ekler. +10~+15 için Kaos Makinesi.</p>';
+    if (mode === 'smith') { const tr = (this.trans ||= []).filter(i => inv.inv[i]); this.trans = tr; left = `<h3>⚗ Dönüştürme Kazanı (${tr.length}/3)</h3><small style="color:#998">Aynı nadirlikte 3 eşya → bir üst nadirlik. 3 efsanevi → yeni efsanevi (%20 eşsiz). Set ve mükemmel girmez.</small><div class="grid" style="min-height:58px">${tr.map(i => `<div class="it" style="border-color:${D.RARITY[inv.inv[i].rarity].color}">${inv.inv[i].name ? '' : ''}${D.itemTitle(inv.inv[i])}</div>`).join('')}</div>${tr.length === 3 ? '<button data-act="transmute">⚗ Dönüştür</button>' : ''}` + left; }
+    if (!s && mode === 'smith') acts = '<p style="color:#998;margin:8px 0">Bir eşya seç. 🔨 Altınla +1~+9 (her başarısızlık sonraki şansı +%5 artırır; +7 ve üstünde 🛡 Kutsama ile düşüş önlenir). 💎 Mücevherle: Kutsama +1~+6 %100, Ruh +7~+9. Yaşam Mücevheri ek seçenek ekler. +10~+15 için Kaos Makinesi.</p>';
     else if (!s && mode === 'chaos') acts = '<p style="color:#998;margin:8px 0">Kaos Makinesi: +9 bir eşyayı +10~+15 yap ya da kanat birleştir.<br>1. kanat: +4 veya üstü silah/zırh • 2. kanat: 1. seviye kanat • 3. kanat: +9 2. seviye kanat. Başarısız birleşimde malzemeler yanar.</p>';
     const jw = inv.jw || {}, cp = inv.cp || {}, wallet = `<div class="jw">${Object.entries(D.JEWELS).map(([k, J]) => `<span title="${J.n}: ${J.d}" style="color:${J.c}">💎<b>${jw[k] || 0}</b> ${J.n.split(' ')[0]}</span>`).join('')}${Object.entries(D.COMPS).filter(([k]) => cp[k] > 0).map(([k, C]) => `<span title="${C.n}: ${D.bonusText(C.b)} — ${C.s.join('/')}" style="color:${C.c}">🧩<b>${cp[k]}</b> ${C.n.split(' ')[0]}</span>`).join('')}</div>`;
-    if (mode === 'inv' && this.g.zone && this.g.zone.type === 'town') left += `<h3>🗄️ Kasa (${(inv.stash || []).length}/${D.STASH})</h3><small style="color:#998">Profiline özel, kalıcı. Çift tık: çantaya al.</small>${this.htmlGrid(inv.stash || [], 'k', s)}`;
+    if (mode === 'inv' && this.g.zone && this.g.zone.type === 'town') left += `<h3>🗄 Kasa (${(inv.stash || []).length}/${D.STASH})</h3><small style="color:#998">Profiline özel, kalıcı. Çift tık: çantaya al.</small>${this.htmlGrid(inv.stash || [], 'k', s)}`;
     if (mode === 'vendor') left += `<h3>Yoldaşlar</h3>${Object.entries(D.PETS).map(([n, P]) => `<div class="zl"><div><b>${P.kind === 'angel' ? '😇' : '😈'} ${n}</b><br><small>${P.d}</small></div><button data-act="buypet" data-n="${n}" ${inv.gold < P.price ? 'disabled' : ''}>${P.price.toLocaleString('tr-TR')} 💰</button></div>`).join('')}`;
     const side = mode !== 'inv'; // pazar/demirci/kaos: işlem düğmeleri solda üstte (aşağı kaydırmadan)
     return `<div class="cols"><div>${side ? acts : ''}${left}</div><div><h3>Çanta (${inv.inv.length}/${D.BAG}) — ${inv.gold.toLocaleString('tr-TR')} 💰 <button data-act="sortinv" style="font-size:12px;padding:2px 8px">⇅ Nadirliğe göre sırala</button></h3>${wallet}${this.htmlGrid(inv.inv, 'i', s)}${side ? '' : acts}</div></div>`;
@@ -171,7 +171,7 @@ export class UI {
     const inv = this.inv, st = inv.stats, g = this.g;
     const row = (n, v) => `<div>${n}<b>${v}</b></div>`;
     const pu = portraitURL(g.cls, g.race, D.RACES[g.race], D.lookStr(inv.eq, inv.look));
-    return `<div class="cols"><div>${pu ? `<img src="${pu}" style="float:right;width:120px;margin-left:8px;border:1px solid #4a3020;border-radius:6px;background:#0a0604">` : ''}<h3>${esc(g.name)} — ${D.RACES[g.race].name} ${D.CLASSES[g.cls].name}</h3><div class="acts"><button data-act="look">✏️ Görünümü Düzenle</button></div><div style="color:#ffcc66">Seviye ${inv.lvl}${inv.resets ? ' • Sıfırlama ' + inv.resets : ''}${inv.para ? ' • Paragon ' + inv.para : ''} • Güç ${st.power}</div>
+    return `<div class="cols"><div>${pu ? `<img src="${pu}" style="float:right;width:120px;margin-left:8px;border:1px solid #4a3020;border-radius:6px;background:#0a0604">` : ''}<h3>${esc(g.name)} — ${D.RACES[g.race].name} ${D.CLASSES[g.cls].name}</h3><div class="acts"><button data-act="look">✏ Görünümü Düzenle</button></div><div style="color:#ffcc66">Seviye ${inv.lvl}${inv.resets ? ' • Sıfırlama ' + inv.resets : ''}${inv.para ? ' • Paragon ' + inv.para : ''} • Güç ${st.power}</div>
     <div class="statbox"><div class="sth">İstatistik puanı: <b style="color:#ffcc33">${inv.spts || 0}</b></div>${Object.entries(D.STAT_NAME).map(([k, n]) => `<div class="strow"><span><b style="${k === D.CLASSES[this.g.cls]?.prim ? 'color:#ffcc33' : ''}">${n}</b> <small>${D.statDesc(this.g.cls, k)}</small></span><b class="stv">${(inv.st || {})[k] ?? '-'}</b><button data-act="stat" data-k="${k}" data-n="1" ${inv.spts ? '' : 'disabled'}>+1</button><button data-act="stat" data-k="${k}" data-n="10" ${inv.spts >= 10 ? '' : 'disabled'}>+10</button></div>`).join('')}
     <div class="acts"><button data-act="statreset">İstatistikleri sıfırla (${(2000 + inv.lvl * 400).toLocaleString('tr-TR')} 💰)</button>${inv.lvl >= D.MAX_LVL ? `<button data-act="reset" style="border-color:#ffd040">🔁 Sıfırlama (Reset) — ${(1000000 * (1 + (inv.resets || 0))).toLocaleString('tr-TR')} 💰</button>` : `<small style="color:#998">${D.MAX_LVL}. seviyede Sıfırlama açılır</small>`}</div></div><br>${this.htmlEq(this.sel)}<div class="acts" id="ca"></div><div id="cinfo"></div></div>
     <div class="stats">${row('Can', st.maxHp)}${st.absorb ? row('Hasar Emme', '%' + st.absorb) : ''}${st.excRate ? row('Mükemmel Vuruş', '%' + st.excRate) : ''}${st.dodge ? row('Savunma Başarısı', '%' + st.dodge) : ''}${row('Hasar', st.dmg[0] + '–' + st.dmg[1])}${row('Hasar Bonusu', '%' + Math.round(st.dmgPct))}${row('Kritik Şansı', '%' + st.crit.toFixed(1))}${row('Kritik Hasarı', '%' + Math.round(st.critDmg))}${row('Saldırı Hızı', st.atkSpd.toFixed(2))}${row('Zırh', st.armor)}${row('Hareket', st.moveSpeed.toFixed(1))}${row('Kaynak Yenilenme', st.resRegen.toFixed(1))}${row('Can Yenilenme', st.hpRegen.toFixed(1))}${row('Vuruşta Can', Math.round(st.lifeOnHit))}${row('Can Çalma', '%' + st.lifeSteal.toFixed(1))}${row('Bekleme Azaltma', '%' + Math.round(st.cdr))}${row('Elit Hasarı', '%' + Math.round(st.eliteDmg))}${row('Altın Bulma', '%' + Math.round(st.goldFind))}${row('Büyülü Bulma', '%' + Math.round(st.magicFind))}${row('Tüm Beceriler', '+' + st.allSkills)}
@@ -220,7 +220,7 @@ export class UI {
   }
   htmlGamble() {
     const cost = D.gambleCost(this.inv.lvl), sl = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'];
-    return `<p>Şansını dene! Her deneme <b style="color:#ffd060">${cost} 💰</b>. Efsanevi şansı %9, Eşsiz şansı %2.</p><div class="grid" style="margin:12px 0">${sl.map(s => `<div class="it" data-gamble="${s}" title="${D.SLOT_NAME[s]}">${s === 'weapon' ? '⚔️' : ICON[s]}</div>`).join('')}</div><div id="gres">${this._gres ? this.itemHTML(this._gres, true) : ''}</div>`;
+    return `<p>Şansını dene! Her deneme <b style="color:#ffd060">${cost} 💰</b>. Efsanevi şansı %9, Eşsiz şansı %2.</p><div class="grid" style="margin:12px 0">${sl.map(s => `<div class="it" data-gamble="${s}" title="${D.SLOT_NAME[s]}">${s === 'weapon' ? '⚔' : ICON[s]}</div>`).join('')}</div><div id="gres">${this._gres ? this.itemHTML(this._gres, true) : ''}</div>`;
   }
   htmlHealer() {
     const m = this.inv.mpot, cost = 400 * (m - 3) ** 2;
