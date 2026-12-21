@@ -312,7 +312,7 @@ export const MONSTERS = {
   skeleton:   { name: 'İskelet Savaşçı', hp: 48, dmg: 9, speed: 3.4, range: 1.9, cd: 1.2, xp: 14, model: 'skeleton', color: 0xe0d8c0, size: 1.05, armed: true },
   ghoul:      { name: 'Leş Yiyici', prey: 1, hp: 30, dmg: 6, speed: 5.2, range: 1.6, cd: .8, xp: 12, model: 'zombie', color: 0x7a5a4a, size: .85 },
   bonepriest: { name: 'Kemik Rahibi', support: 'heal', hp: 40, dmg: 9, speed: 2.8, range: 12, cd: 2.2, xp: 18, model: 'cultist', color: 0xbfb7a0, size: 1.05, proj: { speed: 12, color: 0x99ccff, size: .4, slow: 40 }, keep: 8 },
-  demon:      { name: 'İblis Askeri', hp: 85, dmg: 14, speed: 3.7, range: 2.2, cd: 1.3, xp: 26, model: 'demon', color: 0x7a1a12, size: 1.3 },
+  demon:      { name: 'Zincirli İblis', hp: 85, dmg: 14, speed: 3.7, range: 2.2, cd: 1.3, xp: 26, model: 'demon', color: 0x7a1a12, size: 1.3 },
   imp:        { name: 'Ateş Cini', hitrun: 1, hp: 30, dmg: 9, speed: 5.0, range: 10, cd: 1.6, xp: 16, model: 'imp', color: 0xff5a1a, size: .7, proj: { speed: 15, color: 0xffaa22, size: .35 }, keep: 6 },
   // Yeni yaratıklar (Quaternius CC0 modelleri)
   orc:        { name: 'Kül Haydudu', hp: 70, dmg: 12, speed: 3.4, range: 2.0, cd: 1.3, xp: 22, model: 'demon', color: 0x4a6a2a, size: 1.15 },
@@ -322,16 +322,23 @@ export const MONSTERS = {
   dino:       { name: 'Gölge Pençesi', prey: 1, hp: 52, dmg: 10, speed: 5.4, range: 1.9, cd: 1.0, xp: 20, model: 'hound', color: 0x4a7a3a, size: 1.1 },
   monkroose:  { name: 'Vahşi Tiran', hp: 80, dmg: 13, speed: 4.2, range: 2.0, cd: 1.3, xp: 24, model: 'demon', color: 0x7a5a3a, size: 1.2 },
   yeti:       { name: 'Buz Ayısı', hp: 130, dmg: 18, speed: 2.8, range: 2.4, cd: 1.7, xp: 34, model: 'demon', color: 0xd8e8ff, size: 1.5 },
-  bluedemon:  { name: 'Mavi İblis', hp: 100, dmg: 16, speed: 3.9, range: 2.2, cd: 1.2, xp: 32, model: 'demon', color: 0x2a4a9a, size: 1.35 },
+  bluedemon:  { name: 'Zincirli Ayaz İblisi', hp: 100, dmg: 16, speed: 3.9, range: 2.2, cd: 1.2, xp: 32, model: 'demon', color: 0x2a4a9a, size: 1.35 },
   ghost:      { name: 'Hortlak', hitrun: 1, hp: 34, dmg: 11, speed: 4.4, range: 1.8, cd: 1.1, xp: 18, model: 'imp', color: 0xbfd8ff, size: 1 },
   ghostskull: { name: 'Kafatası Hortlağı', hp: 36, dmg: 11, speed: 3.6, range: 11, cd: 1.9, xp: 20, model: 'imp', color: 0xaaccff, size: 1, proj: { speed: 13, color: 0x88aaff, size: .4, slow: 30 }, keep: 7 },
   dragonling: { name: 'Kor Yiyen', hp: 50, dmg: 12, speed: 4.0, range: 10, cd: 1.8, xp: 24, model: 'imp', color: 0xaa3a1a, size: 1.1, proj: { speed: 15, color: 0xff6622, size: .45, aoe: 1.4 }, keep: 6 },
   golem:      { name: 'Taş Golem', hp: 150, dmg: 16, speed: 2.4, range: 2.2, cd: 1.8, xp: 32, model: 'demon', color: 0x8a8070, size: 1.3 },
-  squidle:    { name: 'Mağara Ahtapotu', hp: 40, dmg: 10, speed: 3.0, range: 11, cd: 2.0, xp: 20, model: 'imp', color: 0x8a4a9a, size: 1, proj: { speed: 11, color: 0x9a5aff, size: .45, slow: 35 }, keep: 7 },
+  squidle:    { name: 'Mor Hayalet', hp: 40, dmg: 10, speed: 3.0, range: 11, cd: 2.0, xp: 20, model: 'imp', color: 0x8a4a9a, size: 1, proj: { speed: 11, color: 0x9a5aff, size: .45, slow: 35 }, keep: 7 },
   bee:        { name: 'Zehir Örümceği', hitrun: 1, hp: 24, dmg: 8, speed: 6.4, range: 1.6, cd: .8, xp: 12, model: 'imp', color: 0xe8c040, size: .8 },
   spikyblob:  { name: 'Leş Böceği', hp: 60, dmg: 9, speed: 2.2, range: 1.7, cd: 1.2, xp: 16, model: 'zombie', color: 0x4a8a3a, size: .9 },
   blobwizard: { name: 'Balçık Büyücü', support: 'rite', hp: 32, dmg: 10, speed: 2.6, range: 11, cd: 2.3, xp: 18, model: 'cultist', color: 0x5a4aaa, size: .9, proj: { speed: 12, color: 0xaa66ff, size: .4 }, keep: 7 },
   whirl:      { name: 'Rüzgar Cini', hitrun: 1, hp: 28, dmg: 9, speed: 5.6, range: 1.7, cd: .9, xp: 14, model: 'imp', color: 0x9ad8ff, size: .8 },
+  // v25 ağır yaratıklar: yavaş, dayanıklı, telegraflı darbe vururlar
+  gravetroll: { name: 'Mezar Trolü', hp: 140, dmg: 17, speed: 3.0, range: 2.4, cd: 1.7, xp: 34, model: 'brute', color: 0x7a8060, size: 1.4, abil: ['slam'] },
+  minotaur:   { name: 'Lanetli Minotor', hp: 125, dmg: 18, speed: 3.9, range: 2.3, cd: 1.5, xp: 36, model: 'brute', color: 0x5a3a28, size: 1.4, abil: ['charge'] },
+  bonegolem:  { name: 'Kemik Yığını', hp: 135, dmg: 15, speed: 2.7, range: 2.3, cd: 1.6, xp: 34, model: 'skeleton', color: 0xd8ccb0, size: 1.4, burst: 'bone' },
+  firegolem:  { name: 'Kor Golemi', hp: 140, dmg: 17, speed: 2.6, range: 2.3, cd: 1.7, xp: 36, model: 'demon', color: 0xff5a1a, size: 1.4, burst: 'fire' },
+  icegolem:   { name: 'Buz Golemi', hp: 145, dmg: 16, speed: 2.5, range: 2.3, cd: 1.7, xp: 36, model: 'demon', color: 0x9ad0ff, size: 1.4, burst: 'ice' },
+  lichlord:   { name: 'Mor Cüppeli', support: 'rite', hp: 60, dmg: 13, speed: 2.7, range: 12, cd: 2.2, xp: 30, model: 'cultist', color: 0x8a50c0, size: 1.15, proj: { speed: 11, color: 0xa050ff, size: .5, aoe: 1.8 }, keep: 8 },
   // Bosslar
   butcher:    { name: 'Kasap Gorvan', boss: true, hp: 1000, dmg: 22, speed: 3.8, range: 2.8, cd: 1.6, xp: 450, model: 'brute', color: 0x6a2a20, size: 2.3, abil: ['charge', 'slam'] },
   bonequeen:  { name: 'Kemik Kraliçe Ysolde', boss: true, hp: 1400, dmg: 18, speed: 3.0, range: 13, cd: 1.5, xp: 700, model: 'queen', color: 0xe8e0d0, size: 2.1, proj: { speed: 14, color: 0x99ccff, size: .6, aoe: 2 }, keep: 6, abil: ['nova', 'summon', 'volley'] },
@@ -351,6 +358,7 @@ export const BARKS = {
   zombie: { aggro: ['Beyiiin…', 'Hhhaaa…'], kill: ['Açım…'] }, ghoul: { aggro: ['Leş kokusu!', 'Yemek!'] }, hound: { aggro: ['*hırlama*', '*havlama*'], flee: ['*inleme*'] },
   cultist: { aggro: ['Kül için!', 'Kurban bulduk!'], help: ['Ayine katılın!'] }, bonepriest: { aggro: ['Ölüm döngüsü sürsün…'], help: ['Kalkın kardeşlerim!'] },
   orc: { aggro: ['Keseni bırak!', 'Yakalayın onu!'], kill: ['Ceplerine bakın!'] }, orcskull: { aggro: ['Yeminim ölümle bozuldu…', 'Diz çök!'], kill: ['Bir ruh daha.'] }, ninja: { aggro: ['…', 'Gölgelerden geldim.'], flee: ['*duman*'] },
+  gravetroll: { aggro: ['ET! ÇOK ET!', '*homurtu*'], kill: ['Çıtır…'] }, minotaur: { aggro: ['*böğürme*', 'Labirentim seni yutacak!'] }, bonegolem: { aggro: ['*yüz kemik birden takırdar*'] }, firegolem: { aggro: ['*kor çatırtısı*'] }, icegolem: { aggro: ['*buz gıcırtısı*'] }, lichlord: { aggro: ['Adını mezar taşına kazıdım bile.', 'Ölüm bir kapıdır. Gir.'], help: ['Ayini tamamlayın!'] },
   yeti: { aggro: ['GRAAAH!', '*kükreme*'] }, golem: { aggro: ['YABANCI… EZ…'], kill: ['TAŞ… KALIR…'] }, ghost: { aggro: ['Huuuu…', 'Soğuk… çok soğuk…'] }, ghostskull: { aggro: ['Ruhunu ver…'] },
   dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['*tıkırtı*'] }, spikyblob: { aggro: ['*cıyaklama*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
   demon: { aggro: ['Cehennem seni çağırıyor!', 'Ruhun yanacak!'] }, bluedemon: { aggro: ['Mavi alev seni yakacak!'] }, imp: { aggro: ['Hihihi!', 'Yan bakalım!'] },
@@ -358,10 +366,10 @@ export const BARKS = {
 // v15 haftalık parti bossu (Diablo Immortal Helliquary): haftada bir büyük ödül, 4 kişiye kadar ölçeklenir
 export const RAID_WEEK = () => Math.floor((Date.now() / 86400000 + 3) / 7); // pazartesi sıfırlanır
 // v15 canavar ailesine özel elit özellikleri (Diablo IV tartışması: her elit aynı hissettirmesin)
-export const FAM_AFFIX = { undead: ['frozen', 'vampire', 'shield'], demon: ['burning', 'giant', 'fast'], beast: ['fast', 'giant', 'vampire'], human: ['shield', 'burning', 'fast'], spirit: ['frozen', 'fast', 'shield'] };
+export const FAM_AFFIX = { undead: ['frozen', 'vampire', 'linked', 'split', 'shield'], demon: ['burning', 'mortar', 'vortex', 'beam', 'giant'], beast: ['fast', 'giant', 'thorns', 'vampire'], human: ['shield', 'mortar', 'linked', 'blink'], spirit: ['frozen', 'blink', 'beam', 'vortex'] };
 export const MON_FAM = { zombie: 'undead', ghoul: 'undead', skeleton: 'undead', skelarcher: 'undead', bonepriest: 'undead', ghost: 'spirit', ghostskull: 'spirit', whirl: 'spirit', squidle: 'spirit',
   demon: 'demon', imp: 'demon', bluedemon: 'demon', dragonling: 'demon', orcskull: 'demon', golem: 'demon', hound: 'beast', monkroose: 'beast', yeti: 'beast', dino: 'beast', bee: 'beast', spikyblob: 'beast',
-  cultist: 'human', orc: 'human', ninja: 'human', tribal: 'human', blobwizard: 'spirit' };
+  cultist: 'human', orc: 'human', ninja: 'human', tribal: 'human', blobwizard: 'spirit', gravetroll: 'beast', minotaur: 'beast', bonegolem: 'undead', firegolem: 'demon', icegolem: 'spirit', lichlord: 'undead' };
 export const BOSS_LINES = {
   raidboss: { intro: 'RUHLARINIZ… KUYUMU DOLDURACAK.', p70: 'Daha derine!', p40: 'KUYU AÇ!', kill: 'Bir ruh daha.', die: 'Kuyu… kurudu…', summon: 'Kuyunun çocukları, yükselin!' },
   butcher: { intro: 'Taze et! Kasap Gorvan aç!', p70: 'Kancam seni bulacak!', p40: 'KAN! DAHA FAZLA KAN!', kill: 'Bir parça daha!', die: 'Bıçağım… kırıldı…', summon: 'Kalkın leşler!' },
@@ -381,26 +389,34 @@ export const ELITE_AFFIX = {
   vampire: { name: 'Vampirik' },
   frozen:  { name: 'Buzlu' },
   shield:  { name: 'Kalkanlı' },
+  // v25 elit özellikleri (sim.eliteAffix)
+  blink:   { name: 'Gölge Adımlı', d: 'Yere işaret bırakıp yanına ışınlanır; işaretten çık.' },
+  mortar:  { name: 'Havan', d: 'Uzağa ağır gülle yağdırır; yakında kalmak güvenlidir.' },
+  linked:  { name: 'Ruh Bağlı', d: 'Yanındaki yardakçı yaşadıkça %50 az hasar alır; önce onu öldür.' },
+  beam:    { name: 'Işın Nöbetçisi', d: 'Çevresinde dönen ışınlar saçar; dönüş yönünde yürü.' },
+  vortex:  { name: 'Girdaplı', d: 'Herkesi kendine çeker, sonra patlar.' },
+  split:   { name: 'Bölünen', d: 'Ölünce iki küçük kopyaya ayrılır.' },
+  thorns:  { name: 'Dikenli', d: 'Kızıl parlarken vurma: hasarın bir kısmı geri döner.' },
 };
 
 export const ZONES = {
-  raid:  { name: 'Kanlı Kuyu', type: 'dungeon', arena: 1, raid: 1, w: 32, h: 32, pool: ['demon', 'imp', 'dragonling', 'dino'], boss: 'raidboss', minLvl: 20, req: 20, music: 'hell', theme: 2, hidden: 1 },
-  ds:    { name: 'Şeytan Meydanı', type: 'dungeon', arena: 1, w: 34, h: 34, pool: ['demon', 'imp', 'bluedemon', 'orcskull', 'cultist', 'hound', 'ninja'], boss: 'warlord', minLvl: 8, req: 8, music: 'hell', theme: 2, hidden: 1 },
-  bc:    { name: 'Kan Kalesi', type: 'dungeon', arena: 1, w: 36, h: 36, pool: ['skeleton', 'skelarcher', 'ghoul', 'orcskull', 'cultist', 'bluedemon'], boss: 'butcher', minLvl: 15, req: 15, music: 'hell', theme: 1, hidden: 1 },
+  raid:  { name: 'Kanlı Kuyu', type: 'dungeon', arena: 1, raid: 1, w: 32, h: 32, pool: ['demon', 'imp', 'dragonling', 'dino', 'minotaur', 'firegolem'], boss: 'raidboss', minLvl: 20, req: 20, music: 'hell', theme: 2, hidden: 1 },
+  ds:    { name: 'Şeytan Meydanı', type: 'dungeon', arena: 1, w: 34, h: 34, pool: ['demon', 'imp', 'bluedemon', 'orcskull', 'cultist', 'hound', 'ninja', 'minotaur', 'firegolem'], boss: 'warlord', minLvl: 8, req: 8, music: 'hell', theme: 2, hidden: 1 },
+  bc:    { name: 'Kan Kalesi', type: 'dungeon', arena: 1, w: 36, h: 36, pool: ['skeleton', 'skelarcher', 'ghoul', 'orcskull', 'cultist', 'bluedemon', 'bonegolem', 'gravetroll'], boss: 'butcher', minLvl: 15, req: 15, music: 'hell', theme: 1, hidden: 1 },
   pvp:   { name: 'Düello Alanı', type: 'dungeon', arena: 1, pvp: 1, w: 22, h: 22, pool: [], minLvl: 1, music: 'hell', theme: 1, hidden: 1 },
   equal: { name: 'Eşitler Meydanı', type: 'dungeon', arena: 1, pvp: 1, equal: 1, w: 26, h: 26, pool: [], minLvl: 1, music: 'hell', theme: 3, hidden: 1 },
   arena: { name: 'Kan Arenası', type: 'dungeon', arena: 1, pvp: 1, w: 30, h: 30, pool: [], minLvl: 1, music: 'hell', theme: 2, hidden: 1 },
   town:  { name: 'Son Kervan', type: 'town', w: 26, h: 26, safe: true, music: 'town' },
-  wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal'], minLvl: 1, music: 'wild' },
-  d1:    { name: 'Çürük Mahzen', type: 'dungeon', w: 50, h: 50, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'ghost'], boss: 'butcher', minLvl: 3, req: 1, music: 'dungeon', theme: 0 },
-  d5:    { name: 'Çürümüş Bataklık', type: 'dungeon', w: 56, h: 56, pool: ['spikyblob', 'blobwizard', 'dino', 'bee', 'tribal', 'monkroose'], boss: 'mushking', minLvl: 5, req: 3, music: 'dungeon', theme: 4 },
-  d2:    { name: 'Kemik Katakombu', type: 'dungeon', w: 54, h: 54, pool: ['skeleton', 'skelarcher', 'bonepriest', 'ghoul', 'ghostskull', 'ninja'], boss: 'bonequeen', minLvl: 7, req: 5, music: 'dungeon', theme: 1 },
-  d4:    { name: 'Donmuş Mağaralar', type: 'dungeon', w: 56, h: 56, pool: ['yeti', 'golem', 'ghost', 'ghostskull', 'squidle'], boss: 'frostking', minLvl: 9, req: 8, music: 'dungeon', theme: 3 },
-  d3:    { name: 'Cehennem Kapısı', type: 'dungeon', w: 58, h: 58, pool: ['demon', 'imp', 'cultist', 'hound', 'bluedemon', 'orcskull'], boss: 'azgarath', minLvl: 12, req: 10, music: 'hell', theme: 2 },
-  rift:  { name: 'Kırık Diyar', type: 'dungeon', rift: 1, w: 54, h: 54, pool: ['zombie', 'ghoul', 'skelarcher', 'skeleton', 'bonepriest', 'cultist', 'demon', 'imp', 'orcskull', 'bluedemon', 'yeti', 'golem', 'ghost', 'ghostskull', 'dragonling', 'ninja', 'dino', 'spikyblob', 'blobwizard', 'tribal', 'monkroose', 'hound'], minLvl: 10, req: 10, music: 'hell', theme: 2, hidden: 1 },
-  cave:  { name: 'Gizli Mağara', type: 'dungeon', single: 1, hidden: 1, w: 38, h: 38, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'bee', 'tribal', 'hound'], boss: 'warlord', minLvl: 1, req: 1, music: 'dungeon', theme: 3 },
-  d7:    { name: 'Kül Tahtı', type: 'dungeon', w: 64, h: 64, pool: ['demon', 'bluedemon', 'orcskull', 'cultist', 'imp', 'dragonling', 'ninja'], boss: 'ashking', minLvl: 20, req: 18, music: 'hell', theme: 2 },
-  d6:    { name: 'Ejder Yuvası', type: 'dungeon', w: 62, h: 62, pool: ['dragonling', 'orcskull', 'bluedemon', 'ninja', 'imp', 'orc'], boss: 'ashdragon', minLvl: 16, req: 14, music: 'hell', theme: 5 },
+  wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal', 'gravetroll'], minLvl: 1, music: 'wild' },
+  d1:    { name: 'Çürük Mahzen', type: 'dungeon', w: 50, h: 50, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'ghost', 'gravetroll'], boss: 'butcher', minLvl: 3, req: 1, music: 'dungeon', theme: 0 },
+  d5:    { name: 'Çürümüş Bataklık', type: 'dungeon', w: 56, h: 56, pool: ['spikyblob', 'blobwizard', 'dino', 'bee', 'tribal', 'monkroose', 'gravetroll'], boss: 'mushking', minLvl: 5, req: 3, music: 'dungeon', theme: 4 },
+  d2:    { name: 'Kemik Katakombu', type: 'dungeon', w: 54, h: 54, pool: ['skeleton', 'skelarcher', 'bonepriest', 'ghoul', 'ghostskull', 'ninja', 'bonegolem', 'lichlord'], boss: 'bonequeen', minLvl: 7, req: 5, music: 'dungeon', theme: 1 },
+  d4:    { name: 'Donmuş Mağaralar', type: 'dungeon', w: 56, h: 56, pool: ['yeti', 'golem', 'ghost', 'ghostskull', 'squidle', 'icegolem'], boss: 'frostking', minLvl: 9, req: 8, music: 'dungeon', theme: 3 },
+  d3:    { name: 'Cehennem Kapısı', type: 'dungeon', w: 58, h: 58, pool: ['demon', 'imp', 'cultist', 'hound', 'bluedemon', 'orcskull', 'minotaur', 'firegolem'], boss: 'azgarath', minLvl: 12, req: 10, music: 'hell', theme: 2 },
+  rift:  { name: 'Kırık Diyar', type: 'dungeon', rift: 1, w: 54, h: 54, pool: ['zombie', 'ghoul', 'skelarcher', 'skeleton', 'bonepriest', 'cultist', 'demon', 'imp', 'orcskull', 'bluedemon', 'yeti', 'golem', 'ghost', 'ghostskull', 'dragonling', 'ninja', 'dino', 'spikyblob', 'blobwizard', 'tribal', 'monkroose', 'hound', 'gravetroll', 'minotaur', 'bonegolem', 'firegolem', 'icegolem', 'lichlord'], minLvl: 10, req: 10, music: 'hell', theme: 2, hidden: 1 },
+  cave:  { name: 'Gizli Mağara', type: 'dungeon', single: 1, hidden: 1, w: 38, h: 38, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'bee', 'tribal', 'hound', 'gravetroll'], boss: 'warlord', minLvl: 1, req: 1, music: 'dungeon', theme: 3 },
+  d7:    { name: 'Kül Tahtı', type: 'dungeon', w: 64, h: 64, pool: ['demon', 'bluedemon', 'orcskull', 'cultist', 'imp', 'dragonling', 'ninja', 'firegolem', 'minotaur', 'lichlord'], boss: 'ashking', minLvl: 20, req: 18, music: 'hell', theme: 2 },
+  d6:    { name: 'Ejder Yuvası', type: 'dungeon', w: 62, h: 62, pool: ['dragonling', 'orcskull', 'bluedemon', 'ninja', 'imp', 'orc', 'firegolem', 'minotaur'], boss: 'ashdragon', minLvl: 16, req: 14, music: 'hell', theme: 5 },
 };
 
 export const RARITY = [
@@ -837,11 +853,11 @@ export const STORY = {"Kervanı Koru": {"act": 1, "who": "Komutan Darius", "st":
 // ---------- v14 açık dünya (Grim Dawn: keşif, fraksiyonlar, lore notları, seçimli yan görevler; Diablo IV: kamplar → dost karakol) ----------
 export const REGIONS = [
   { n: 'Yanık Değirmen', pool: ['cultist', 'tribal', 'zombie'], chief: 'tribal', cn: 'Kül Rahibesi Isra', fac: 'tarikat' },
-  { n: 'Kemik Tarlası', pool: ['skelarcher', 'zombie', 'whirl'], chief: 'skelarcher', cn: 'Mezar Bekçisi Oswin', fac: null },
-  { n: 'Leş Çukuru', pool: ['bee', 'spikyblob', 'dino'], chief: 'dino', cn: 'Kuluçka Annesi', fac: null },
+  { n: 'Kemik Tarlası', pool: ['skelarcher', 'skeleton', 'zombie', 'whirl', 'bonegolem'], chief: 'skelarcher', cn: 'Mezar Bekçisi Oswin', fac: null },
+  { n: 'Leş Çukuru', pool: ['bee', 'spikyblob', 'dino', 'gravetroll'], chief: 'dino', cn: 'Kuluçka Annesi', fac: null },
   { n: 'Kurt Sırtı', pool: ['hound', 'monkroose', 'hound'], chief: 'monkroose', cn: 'Sürü Lideri Kara Yele', fac: null },
   { n: 'Kırık Kale', pool: ['orc', 'orc', 'cultist'], chief: 'orc', cn: 'Haydut Başı Draven', fac: 'tarikat' },
-  { n: 'Kül Tapınağı', pool: ['cultist', 'tribal', 'dino'], chief: 'cultist', cn: 'Tarikat Kâhini Velkar', fac: 'tarikat' },
+  { n: 'Kül Tapınağı', pool: ['cultist', 'tribal', 'minotaur'], chief: 'cultist', cn: 'Tarikat Kâhini Velkar', fac: 'tarikat' },
 ];
 export const FACTIONS = {
   muhafiz: { n: 'Kül Muhafızları', c: '#e0b060', d: 'Son Kervan\'ı koruyan askerler. Dost oldukça can bonusu.', b: { hpPct: 2 } },

@@ -9,6 +9,7 @@
 - Hedef: Diablo / Grim Dawn / MU kalitesi, en az 60 FPS. Parti XP paylaşımı korunur. Boyut sorun değil (hedef ~750 MB; dolgu değil, gerçek içerik).
 - **Etkileşimli çalış:** her karar noktasında seçmeli soru (Önerilen ilk); her geliştirmeden sonra **`./tools/qa.sh`** (derleme + testler + sunucu hata günlüğü + tarayıcıda çökme/kopma/GPU sızıntısı/telefon bütçesi) çalıştır, sonucu raporun başına TAMAM/UYARI/HATA olarak yaz; HATA varsa teslim etme, önce düzelt. Ölçüt: Poco F8 Ultra'da kasma ya da kopma varsa sorun bizdedir.
 - **Hiçbir geliştirme oyunun görsel ve oynanış zevkini/kalitesini bozmamalı** (performans/bellek düzeltmesi dahil: görüntü ve his aynı kalır).
+- **SON UYARI (Emre Bey, 2026-12-21): çizgi film tarzı görsel ve alakasız müzik YASAK.** Alt sınır Grim Dawn / Diablo Immortal havası: KayKit/Quaternius oyuncak modeller, parlak düz renkler, neşeli müzik oyuna giremez; yeni varlık önce ekran görüntüsüyle elenir.
 - Kalite ayarı yalnızca çözünürlüğü ve efekt yoğunluğunu değiştirir; görünüm (model, doku, renk) her cihazda aynı kalmalı.
 
 ## Ana hedef (Emre Bey)

@@ -105,38 +105,29 @@ const CLASS_DEF = {
   plague: { model: 'Knight', show: ['Knight_Cape'] },
 };
 const MON_DEF = {
-  hound: { um: 'zad_wolf', h: .85, tint: 0x6a605a, eyes: 0xff5010 },
-  skeleton: { um: 'pbr_skeleton' },
-  skelarcher: { um: 'pbr_skeleton', tint: 0xcfc0a0 },
-  bonepriest: { um: 'pbr_lich' },
-  cultist: { model: 'Rogue_Hooded', tint: 0xb04848, show: ['Knife', 'Rogue_Cape'], atk: 'Spellcast_Shoot' },
-  demon: { model: 'Barbarian', tint: 0xd88070, show: ['2H_Axe', 'Barbarian_Hat'], atk: '2H_Melee_Attack_Chop', idle: '2H_Melee_Idle' },
-  butcher: { model: 'Barbarian', tint: 0xd88a80, show: ['2H_Axe', 'Barbarian_Hat', 'Barbarian_Cape'], atk: '2H_Melee_Attack_Slice', idle: '2H_Melee_Idle' },
-  bonequeen: { um: 'pbr_lich', tint: 0xd8e4ff },
-  ashking: { model: 'Knight', tint: 0x2a0a06, show: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'], atk: '2H_Melee_Attack_Slice', idle: '2H_Melee_Idle' },
-  azgarath: { um: 'big_demon', atk: 'Weapon', tint: 0xff7a60, eyes: 0xffaa20 }, // v20: öfke iblisi (Moragh ile aynı şövalye değil)
-  orc: { um: 'big_orc', atk: 'Weapon' }, orcskull: { um: 'big_orc_skull', atk: 'Weapon' }, ninja: { um: 'big_ninja', atk: 'Weapon' }, tribal: { um: 'big_tribal', atk: 'Wave' },
-  dino: { um: 'unv_marauder', h: 1.2 }, monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'zad_polarbear', h: 1.1, tint: 0xe0ecff }, bluedemon: { um: 'big_bluedemon', atk: 'Weapon' },
-  ghost: { um: 'pbr_skeleton', wraith: 0x5080c0, tint: 0x8090b0 }, ghostskull: { um: 'pbr_lich', wraith: 0x40c0a0, tint: 0x70a090 }, dragonling: { um: 'oga_dragon', h: 1.0, tint: 0xd09070, eyes: 0xff6010 }, golem: { um: 'flying_goleling_evolved' },
-  squidle: { um: 'pbr_skeleton', wraith: 0x9040c0, tint: 0x9070a0 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, spikyblob: { um: 'unv_dretch', h: .8 }, blobwizard: { um: 'pbr_lich', tint: 0x80a060 }, whirl: { um: 'pbr_skeleton', wraith: 0xc0c0d0, tint: 0xa0a0b0 },
-  imp: { um: 'flying_demon' }, frostking: { um: 'big_yeti', tint: 0xb8d8ff }, mushking: { um: 'oga_forest', h: 1.25 }, zombie: { um: 'oga_cityzombie' }, ghoul: { um: 'oga_thinzombie', tint: 0xb0a090 }, ashdragon: { um: 'oga_dragon', h: 1.6, tint: 0x8a6050 } /* v23: gerçekçi dikenli ejder (CC0) */,
-  raidboss: { um: 'unv_tyrant', h: 1.5, tint: 0x8a3050, eyes: 0xff2060 },
-  warlord: { model: 'Skeleton_Warrior', tint: 0x9a9a9a, weapon: 'Skeleton_Axe', shield: 'Skeleton_Shield_Small_A', atk: '1H_Melee_Attack_Chop' },
+  // v25: oyuncak/çizgi film modeli yok; her tür gerçekçi model (oga_/pbr_/unv_/zad_) ya da gerçekçi insan (MON_HERO)
+  hound: { um: 'zad_wolf', h: .85, tint: 0x6a605a, eyes: 0xff5010 }, skeleton: { um: 'oga_skeleton', hide: ['bow'] }, skelarcher: { um: 'oga_skeleton', tint: 0xcfc0a0, hide: ['sword', 'kabza', 'shield'] },
+  zombie: { um: 'oga_cityzombie' }, ghoul: { um: 'oga_thinzombie', tint: 0xb0a090 }, spikyblob: { um: 'unv_dretch', h: .8 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, dino: { um: 'unv_marauder', h: 1.2 },
+  bonepriest: { um: 'oga_priest', h: 2.1 }, blobwizard: { um: 'oga_priest', h: 1.9, tint: 0x8aa860 }, tribal: { um: 'oga_skinny', h: 2.2, tint: 0xa08a70 },
+  demon: { um: 'oga_chained', h: 2.0, tint: 0xa87868, eyes: 0x701004 }, bluedemon: { um: 'oga_chained', h: 2.15, tint: 0x64789a, eyes: 0x081c50 }, imp: { um: 'oga_chained', h: 1.7, tint: 0x8a4434, eyes: 0x802804 },
+  monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'zad_polarbear', h: 1.1, tint: 0xe0ecff }, golem: { um: 'oga_rockgolem', h: 1.9 }, dragonling: { um: 'oga_dragon', h: 1.2, tint: 0xe0b0a0, eyes: 0xff6010 },
+  gravetroll: { um: 'oga_troll', h: 1.95, tint: 0xa0a488 }, minotaur: { um: 'oga_minotaur', h: 2.1 }, bonegolem: { um: 'oga_bonegolem', h: 2.0, tint: 0xd8ccb0 }, firegolem: { um: 'oga_firegolem', h: 2.0, eyes: 0xa02804 }, icegolem: { um: 'oga_icegolem', h: 2.0 }, lichlord: { um: 'oga_priest', h: 2.2, tint: 0xa088b0, eyes: 0x300860 },
+  ghost: { um: 'oga_skeleton', hide: ['bow', 'shield'], wraith: 0x0c1c30, tint: 0x5c6878 }, ghostskull: { um: 'oga_priest', h: 2.0, wraith: 0x08201c, tint: 0x566a64 }, squidle: { um: 'oga_priest', h: 1.8, wraith: 0x180a2a, tint: 0x5e5068 }, whirl: { um: 'oga_thinzombie', h: 1.8, wraith: 0x16161c, tint: 0x6c6c78 },
+  butcher: { um: 'oga_troll', h: 1.95, tint: 0xb08078, eyes: 0x500804 }, bonequeen: { um: 'oga_priest', h: 2.1, tint: 0xf0e8d8, eyes: 0x3070a0 }, azgarath: { um: 'oga_minotaur', h: 2.0, tint: 0x9a5444, eyes: 0x701002 }, frostking: { um: 'oga_icegolem', h: 1.95 },
+  mushking: { um: 'oga_forest', h: 1.25 }, ashdragon: { um: 'oga_dragon', h: 1.6, tint: 0xffd8c8, eyes: 0x802008 }, raidboss: { um: 'unv_tyrant', h: 1.5, tint: 0x8a3050, eyes: 0xff2060 },
 };
 const NPC_DEF = {
   npc_vendor: { model: 'Rogue', show: ['Rogue_Cape'] }, npc_smith: { model: 'Barbarian', show: ['Mug'], scale: [1.15, .92, 1.15] },
   npc_gamble: { model: 'Rogue_Hooded', show: ['Throwable'], tint: 0xb090d0 }, npc_healer: { model: 'Mage', show: ['Spellbook_open', 'Mage_Hat'], tint: 0xf0f0ff },
 };
-const UM_FILES = ['oga_cityzombie', 'oga_thinzombie', 'oga_forest', 'oga_dragon', /* v23 OpenGameArt gerçekçi canavarlar (CC0/CC-BY, public/assets/mon/CREDITS_OGA.md) */ 'pbr_skeleton', 'pbr_lich', 'pbr_wolf', 'big_bluedemon', 'big_demon', 'big_dino', 'big_monkroose', 'big_mushroomking', 'big_ninja', 'big_orc', 'big_orc_skull', 'big_tribal', 'big_yeti', 'blob_greenspikyblob', 'blob_wizard', 'flying_armabee_evolved', 'flying_demon', 'flying_dragon', 'flying_dragon_evolved', 'flying_ghost', 'flying_ghost_skull', 'flying_goleling', 'flying_goleling_evolved', 'flying_hywirl', 'flying_squidle', 'zad_wolf', 'zad_polarbear', 'unv_dretch', 'unv_mantis', 'unv_marauder', 'unv_dragoon', 'unv_tyrant'];
-const UM_AN = { oga: { idle: 'Idle', walk: 'Walk', run: 'Walk', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, unv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, zad: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, big: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['HitReact', 'HitReact'], atk: 'Punch', stun: 'HitReact', sk: null },
-  flying: { idle: 'Flying_Idle', walk: 'Flying_Idle', run: 'Fast_Flying', death: 'Death', hit: ['HitReact', 'HitReact'], atk: 'Headbutt', stun: 'HitReact', sk: null },
-  blob: { idle: 'Idle', walk: 'Walk', run: 'Walk', death: 'Death', hit: ['HitRecieve', 'HitRecieve'], atk: 'Bite_Front', stun: 'HitRecieve', sk: null } };
-export const hasGltfMonster = type => { const d = MON_DEF[type]; return A.ok && !!d && (d.um ? !!A.um[d.um] : !!A.chars[d.model]); };
+const UM_FILES = [...new Set(Object.values(MON_DEF).map(d => d.um))];
+const UM_AN = { oga: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, unv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, zad: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null } };
+export const hasGltfMonster = type => { const d = MON_DEF[type]; return A.ok && (d ? !!A.um[d.um] : !!MON_HERO[type] && A.hero); }; // v25: kutu adam yedeği yalnız varlıklar hiç yüklenemezse
 function umBuild(def, height) {
-  const src = A.um[def.um]; if (!src) return null; const fam = def.um.split('_')[0], N = UM_AN[fam] || UM_AN.big;
+  const src = A.um[def.um]; if (!src) return null; const fam = def.um.split('_')[0], N = { ...UM_AN[fam] }; if (!src.clips.Run) N.run = 'Walk'; if (!src.clips.Hit) { N.hit = []; N.stun = 'Idle'; }
   const root = SkeletonUtils.clone(src.scene), mats = [], tint = def.tint ? new THREE.Color(def.tint) : null;
-  root.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = true; o.material = o.material.clone(); if (fam !== 'pbr' && fam !== 'zad' && fam !== 'unv' && fam !== 'oga') { const c = o.material.color, l = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(l, l, l), .45).multiplyScalar(.62); } if (tint) o.material.color.multiply(tint); if (def.eyes && canEm(o.material)) { o.material.emissive = new THREE.Color(def.eyes); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .22; } /* v14 bozulma ışıltısı: dokunun açık yerleri kor gibi yanar */ if (def.wraith) { const m = o.material; m.transparent = true; m.opacity = .62; m.depthWrite = false; if (canEm(m)) m.emissive = new THREE.Color(def.wraith); m.emissiveIntensity = .9; } o.material.roughness = .85; o.material.roughness = Math.max(.55, o.material.roughness ?? .8); mats.push(o.material); });
-  const wrap = new THREE.Group(), s = height / src.h; root.scale.setScalar(s); root.position.y = -src.minY * s + (fam === 'flying' ? .45 : 0) + (def.wraith ? .35 : 0); wrap.add(root);
+  root.traverse(o => { if (!o.isMesh) return; if (def.hide && def.hide.some(n => o.name.startsWith(n) || o.parent && o.parent.name.startsWith(n))) { o.visible = false; return; } o.frustumCulled = false; o.castShadow = true; o.material = o.material.clone(); if (tint) o.material.color.multiply(tint); if (def.eyes && canEm(o.material)) { o.material.emissive = new THREE.Color(def.eyes); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .22; } /* v14 bozulma ışıltısı: dokunun açık yerleri kor gibi yanar */ if (def.wraith) { const m = o.material; m.transparent = true; m.opacity = .62; m.depthWrite = false; if (canEm(m)) m.emissive = new THREE.Color(def.wraith); m.emissiveIntensity = .9; } o.material.roughness = .85; o.material.roughness = Math.max(.55, o.material.roughness ?? .8); mats.push(o.material); });
+  const wrap = new THREE.Group(), s = height / src.h; root.scale.setScalar(s); root.position.y = -src.minY * s + (def.wraith ? .35 : 0); wrap.add(root);
   const mixer = new THREE.AnimationMixer(root), d = { idle: N.idle, walk: N.walk, atk: def.atk && src.clips[def.atk] ? def.atk : N.atk };
   wrap.userData = { gltf: true, um: true, root, mixer, clips: src.clips, def: d, an: N, mats, emis: mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]), cur: null, curName: '', one: null };
   playLoop(wrap, N.idle); return wrap;
@@ -237,8 +228,8 @@ function buildPet(name) {
   const g = new THREE.Group();
   if (/Melek/.test(name)) { const orb = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 10), new THREE.MeshBasicMaterial({ color: 0xb8ac90 })); g.add(orb); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffe8a0, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .3, transparent: true })); sp.scale.setScalar(.6); g.add(sp);
     const w = buildWings('Melek Kanatları', 0); w.scale.setScalar(.28); w.position.z = -.05; g.add(w); g.userData.flap = w.userData.flap; }
-  else { const src = A.um.flying_demon; if (src) { const m = SkeletonUtils.clone(src.scene); m.scale.setScalar(.45 / src.h); m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiplyScalar(.6); o.material.emissive = canEm(o.material) && new THREE.Color(0x601000); o.material.emissiveIntensity = .5; o.frustumCulled = false; } }); g.add(m);
-      if (src.clips.Flying_Idle) { const mx = new THREE.AnimationMixer(m); mx.clipAction(src.clips.Flying_Idle).play(); g.userData.mixer = mx; } }
+  else { const src = A.um.oga_chained; if (src) { const m = SkeletonUtils.clone(src.scene); m.scale.setScalar(.45 / src.h); m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiplyScalar(.6); o.material.emissive = canEm(o.material) && new THREE.Color(0x601000); o.material.emissiveIntensity = .5; o.frustumCulled = false; } }); g.add(m);
+      if (src.clips.Idle) { const mx = new THREE.AnimationMixer(m); mx.clipAction(src.clips.Idle).play(); g.userData.mixer = mx; } }
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff3010, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .5, transparent: true })); sp.scale.setScalar(.8); g.add(sp); }
   return g;
 }
@@ -392,14 +383,7 @@ const MON_HERO = {
   cultist: { g: 'm', L: { skinHex: 0xb89478, clothHex: 0x5a1210, capeHex: 0x3a0806, hr: 0, cr: 0, eyes: 0xff3010 }, wb: 'Hançer' },
   orc: { g: 'm', L: { skinHex: 0xa88468, clothHex: 0x4a4238, capeHex: 0x2a2420, cr: 0, br: 0, gr: 0, y: 2, hc: 1 }, wb: 'Topuz' },
   orcskull: { g: 'm', L: { skinHex: 0x8a7a6a, clothHex: 0x2a2a2e, capeHex: 0x1a1a1e, hr: 1, cr: 2, gr: 1, br: 1, eyes: 0xff2010, w: 3 }, wb: 'Tırpan' },
-  frostking: { g: 'm', L: { skinHex: 0xb8d0e8, clothHex: 0x3a4a6a, capeHex: 0x203050, cr: 1, gr: 1, br: 1, y: 3, hc: 1, w: 4, eyes: 0x80e0ff }, wb: 'Tırpan', scale: 1.5 },
-  bluedemon: { g: 'm', L: { skinHex: 0x4a6a9a, clothHex: 0x1a1a2a, capeHex: 0x10101a, y: 2, hc: 1, w: 3, eyes: 0x40c0ff }, wb: 'Savaş Baltası', scale: 1.15 },
-  imp: { g: 'm', L: { skinHex: 0xa03020, clothHex: 0x2a0a08, y: 1, hc: 1, eyes: 0xffa020 }, wb: 'Hançer', scale: .72 },
-  golem: { g: 'm', L: { skinHex: 0x6a6660, clothHex: 0x3a3834, y: 3, hc: 1, w: 4, eyes: 0xff8020 }, wb: 'Topuz', scale: 1.45 },
   ninja: { g: 'f', L: { skinHex: 0xc8a888, clothHex: 0x1c1c22, capeHex: 0x101014, hr: 0, cr: 1, gr: 0, br: 0, eyes: 0xa0e0ff }, wb: 'Hançer' },
-  tribal: { g: 'f', L: { skinHex: 0x8a6448, clothHex: 0x6a2a18, capeHex: 0x4a1a10, hr: 0, cr: 0, y: 0, hc: 1, eyes: 0x60ff90 }, wb: 'Asa' },
-  azgarath: { g: 'm', L: { skinHex: 0x5a0a06, clothHex: 0x0a0202, capeHex: 0x2a0404, cr: 3, gr: 3, br: 3, y: 3, hc: 1, w: 4, eyes: 0xff5010, wing: 'Kıyamet Kanatları', wingU: 0 }, wb: 'Savaş Baltası', scale: 1.75 }, // v21: kızıl tenli, kanatlı öfke iblisi
-  butcher: { g: 'm', L: { skinHex: 0xb88a70, clothHex: 0x5a2a20, cr: 0, gr: 2, br: 0, y: 3, hc: 1, w: 4, eyes: 0xff3010 }, wb: 'Savaş Baltası' },
   ashking: { g: 'm', L: { skinHex: 0x3a1a14, clothHex: 0x0a0202, capeHex: 0xff3a10, hr: 3, cr: 3, gr: 3, br: 3, w: 4, eyes: 0xffd040 }, wb: 'Tırpan' },
   warlord: { g: 'm', L: { skinHex: 0x7a6a60, clothHex: 0x2a2a2a, capeHex: 0x3a3a3a, hr: 2, cr: 2, gr: 2, br: 2, w: 4, eyes: 0xffaa20 }, wb: 'Savaş Baltası' },
 };
@@ -408,8 +392,8 @@ const _gc = new THREE.Color(); function grimify(o) { o.traverse(c => { if (!c.is
 export function gltfMonster(type, size) { const r = gltfMonster0(type, size); return r && grimify(r); }
 function gltfMonster0(type, size) {
   const h = MON_HERO[type];
-  if (h && A.hero && A.heroMon) { const w = heroBuild(h.g, { cls: h.wb === 'Asa' ? 'sorc' : 'barb' }); if (w) { const L = Object.assign({ s: 0, c: 0, k: 0, h: 2, w: 2, g: h.g === 'f' ? 1 : 0, y: 0, hc: 0, wb: h.wb || '', wr: 0, wu: 0, hb: '', hr: -1, cr: -1, gr: -1, br: -1 }, h.L); w.userData.mon = 1; applyLook(w, L); if (h.scale) w.userData.root.scale.multiplyScalar(h.scale); w.userData.mon = 1; if (h.wb === 'Asa' || type === 'cultist') { w.userData.def.atk = 'Spell_Simple_Shoot'; w.userData.def.idle = 'Spell_Simple_Idle_Loop'; } if (type === 'zombie' || type === 'ghoul') w.userData.def.atk = 'Punch_Cross'; return w; } }
-  const d = MON_DEF[type]; return d.um ? umBuild(d, d.h || 1.9) : build(d, 1.9); }
+  if (h && A.hero) { const w = heroBuild(h.g, { cls: h.wb === 'Asa' ? 'sorc' : 'barb' }); if (w) { const L = Object.assign({ s: 0, c: 0, k: 0, h: 2, w: 2, g: h.g === 'f' ? 1 : 0, y: 0, hc: 0, wb: h.wb || '', wr: 0, wu: 0, hb: '', hr: -1, cr: -1, gr: -1, br: -1 }, h.L); w.userData.mon = 1; applyLook(w, L); if (h.scale) w.userData.root.scale.multiplyScalar(h.scale); w.userData.mon = 1; if (h.wb === 'Asa' || type === 'cultist') { w.userData.def.atk = 'Spell_Simple_Shoot'; w.userData.def.idle = 'Spell_Simple_Idle_Loop'; } if (type === 'zombie' || type === 'ghoul') w.userData.def.atk = 'Punch_Cross'; return w; } }
+  const d = MON_DEF[type]; return umBuild(d, d.h || 1.9); }
 // NPC'ler gerçekçi kahraman modeliyle (cinsiyet, saç, kıyafet, eldeki eşya)
 const NPC_HERO = { npc_vendor: { g: 'f', L: { c: 3, k: 2, y: 1, hc: 2, cr: 0, s: 1 }, w: '' }, npc_smith: { g: 'm', L: { c: 6, y: 2, hc: 0, gr: 1, br: 0, s: 2, w: 3 }, w: 'Topuz' },
   npc_gamble: { g: 'm', L: { c: 5, k: 5, hr: 1, cr: 1, s: 0, y: 0 }, w: 'Hançer' }, npc_healer: { g: 'f', L: { c: 1, k: 1, hr: 0, y: 0, hc: 3, s: 0 }, w: 'Asa' },
