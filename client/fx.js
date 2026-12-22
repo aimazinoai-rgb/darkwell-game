@@ -142,6 +142,7 @@ export class FX {
   }
   // yere yatay doku (yanık, çatlak, kan, rün) — kalıcı izler yavaşça kaybolur
   decal(x, z, r, tile, { dur = 6, color = 0xffffff, add = false, opacity = 1, spin = 0, grow = 0, y = .03 } = {}) {
+    if (tile === T.rune && add) { const q = new THREE.Color(color), h = q.getHSL({}); color = q.setHSL(h.s < .12 ? .6 : h.h, Math.max(.72, h.s), Math.min(.3, h.l)); opacity *= .6; } // mühür: beyaz damga değil, elementin koyu közü
     const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(tile), color, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6.28; m.position.set(x, y + this.decals.length * .0005, z); m.scale.setScalar(r); m.renderOrder = 1; this.scene.add(m);
     const o = { m, t: 0, d: dur, upd: (o, k, dt) => { m.material.opacity = opacity * (k < .7 ? 1 : 1 - (k - .7) / .3); if (spin) m.rotation.z += spin * dt; if (grow) m.scale.setScalar(r * (1 + grow * k)); } };
@@ -382,7 +383,7 @@ export class FX {
         this.dust(px, pz, r * .35, 10); this.emit(fx, 1, fz, { n: 10 + v * 8, f: T.rock, blend: 'alpha', c: 0x8a7a68, c2: 0x4a3a2a, sp: 5, up: 4, life: .7, s: .22, grav: -14 });
         this.emit(fx, 1.1, fz, { n: 12, f: T.ember, c: 0xffa040, c2: 0xc02000, sp: 5, up: 2, life: .35, s: .14 }); if (v > .5) this.decal(px, pz, r * .5, T.crack, { dur: 3, color: 0x2a1a10, opacity: .7 }); break;
       case 'sorc': // v24 kadim: dönen rün halkası + uçuşan ark kıvılcımı
-        this.decal(x, z, 1.8, T.rune, { dur: .7, color: lt(c, .25), add: true, spin: 3, opacity: .9 }); this.emit(x, 1.4, z, { n: 14 + v * 10, f: T.star, c: 0xffffff, c2: c, sp: 2.5, up: 2.5, life: .6, s: .2, drag: 2 });
+        { const g = { fire: [T.crack, 0xff5a10, true], cold: [T.crack, 0x4a90c0, true], lightning: [T.scorch, 0x0c0e16, false] }[sk.el]; this.decal(px, pz, g ? 2.1 : 1.8, g ? g[0] : T.rune, { dur: g ? 1.6 : .7, color: g ? g[1] : c, add: g ? g[2] : true, spin: g ? 0 : 3, opacity: .85 }); } this.emit(x, 1.4, z, { n: 14 + v * 10, f: T.star, c: 0xffffff, c2: c, sp: 2.5, up: 2.5, life: .6, s: .2, drag: 2 });
         this.emit(px, 1, pz, { n: 1, f: T.glow, c: lt(c, .4), sp: 0, up: 0, life: .25, s: 2.6, grow: 1.5, spin: 0, a: .8 }); break;
       case 'hunter': // v24 isabet: rüzgâr çizgisi + yaprak/toz
         for (let i = 0; i < 3; i++) this.emit(x + Math.cos(a) * (1 + i), 1.2, z + Math.sin(a) * (1 + i), { n: 1, f: T.wave, c: 0xe8f0e0, sp: 0, up: 0, life: .18 + i * .04, s: 1.1 - i * .2, grow: 1.6, spin: 0, a: .55 });
