@@ -1,5 +1,5 @@
 // Bölge (harita) inşası: zemin, duvarlar, objeler, ışık ve atmosfer
-import { edgeMap, raise } from './ground.js';
+import { edgeMap, raise, setWalk } from './ground.js';
 import { noiseTex } from './fx.js';
 import { wallSet, aoTex, stainTex, sigilTex, gateMat, gateFrame } from './arch.js';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone', 'cobblestone_01', 'cobblestone_color', 'cobblestone_floor_04', 'grass_path_2', 'weathered_planks'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05', 'forrest_ground_01', 'rocky_terrain_02', 'aerial_grass_rock', 'rocks_ground_02', 'gravelly_sand', 'forest_leaves_04'],
-  d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'stone_floor', 'slab_tiles', 'large_floor_tiles_02'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06', 'granite_tile'], d2: ['volcanic_rock_tiles', 'dark_rock_02', 'rock_boulder_dry'], d3: ['snow_02', 'snow_03', 'snow_01'], d4: ['forest_ground_04', 'rocks_ground_05', 'dirt_floor', 'mossy_rock', 'dry_riverbed_rock', 'embedded_rock_floor', 'brown_mud_leaves_01', 'brown_mud', 'brown_mud_rocks_01', 'brown_mud_dry', 'rock_pitted_mossy', 'brown_mud_03'], d5: ['rock_tile_floor', 'dark_rock_02', 'gray_rocks', 'rock_boulder_dry'] };
+  d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'stone_floor', 'slab_tiles', 'large_floor_tiles_02'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06', 'granite_tile'], d2: ['volcanic_rock_tiles', 'dark_rock_02', 'rock_boulder_dry'], d3: ['snow_02', 'snow_03', 'snow_01'], d4: ['forest_ground_04', 'rocks_ground_05', 'dirt_floor', 'mossy_rock', 'brown_mud_leaves_01', 'brown_mud', 'brown_mud_rocks_01', 'rock_pitted_mossy', 'brown_mud_03'], d5: ['rock_tile_floor', 'dark_rock_02', 'gray_rocks', 'rock_boulder_dry'] };
 const PBR_WALL = { d0: ['granite_wall', 'rock_wall_10', 'rough_block_wall', 'castle_wall_slates', 'medieval_blocks_03'], d1: ['castle_wall_slates', 'granite_wall', 'rock_wall_13', 'medieval_blocks_03', 'defense_wall'], d2: ['rock_wall_13', 'rock_wall_08', 'granite_wall', 'quarry_wall'], d3: ['rock_boulder_dry', 'coral_fort_wall_03', 'rocks_ground_05', 'rock_wall_08'], d4: ['rock_face_03', 'mossy_stone_wall', 'mossy_rock', 'rock_wall_08'], d5: ['rock_wall_08', 'rock_face_03', 'dark_rock_02', 'rabdentse_ruins_wall'] };
 /** v10 kesit (Diablo IV / Grim Dawn tarzı): duvarlar hiç hareket etmez; oyuncuyla kamera arasındaki kısım piksel düzeyinde noktalı şeffaflaşır */
 const CUT = { value: new THREE.Vector3(0, -999, 0) };
@@ -183,7 +183,7 @@ const THEMES = {
   d0:     { fog: 0x0a0a09, fogD: .022, amb: 0x5e5a52, ambI: .8, sun: 0xa8a498, sunI: .5, floor: 'flag', tint: [.92, .9, .84], bg: 0x050505, shd: [.92, .96, 1.03] },
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x565e70, ambI: .8, sun: 0x9098b0, sunI: .5, floor: 'flag', tint: [.86, .9, .98], bg: 0x05060a, shd: [.84, .94, 1.1] },
   d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
-  d4:     { fog: 0x0e140a, fogD: .024, amb: 0x6a8050, ambI: .9, sun: 0xb0d080, sunI: .5, floor: 'flag', tint: [.9, 1.05, .8], bg: 0x070a05, shd: [.92, 1.02, .9] },
+  d4:     { fog: 0x0e140a, fogD: .024, amb: 0x6a8050, ambI: .9, sun: 0xb0d080, sunI: .5, floor: 'flag', tint: [.72, .84, .62], bg: 0x070a05, shd: [.92, 1.02, .9] },
   d5:     { fog: 0x160a08, fogD: .02, amb: 0x74605a, ambI: 1.15, sun: 0xc08a68, sunI: .6, floor: 'flag', tint: [1.1, .85, .7], bg: 0x0c0403, ash: 1, shd: [1.08, .92, .84] },
   d2:     { fog: 0x1a0806, fogD: .02, amb: 0x70564c, ambI: 1.1, sun: 0xb87058, sunI: .5, floor: 'flag', tint: [.98, .82, .74], bg: 0x0d0302, ash: 1, shd: [1.08, .9, .82] },
 };
@@ -299,7 +299,7 @@ export class World {
           uniform sampler2D uVN, uEd; uniform vec2 uEs; float n(vec2 p){ return texture2D(uVN, p * .03125).r; }
           void main(){ vec2 p = vW.xz * .08; float a = n(p + vec2(uT * .03, uT * .01)) * .6 + n(p * 2.3 - vec2(uT * .02, uT * .04)) * .4; a = clamp(smoothstep(.35, .85, a) * uA, 0., 1.);${z.type === 'dungeon' ? ' a *= smoothstep(.98, .5, texture2D(uEd, vW.xz / uEs).r); /* duvar ardındaki boşluk siyah kalır */' : ''} gl_FragColor = vec4(uC, a); }` });
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), fm); fp.position.set(W * TILE / 2, .1, H * TILE / 2); fp.renderOrder = 2; root.add(fp); this.fogLayer = fp; }
-    this._W = W; this._H = H; try { buildAtmo(this, z, tiles, W, H, root, q, renderer, WALK); } catch (e) { console.warn('atmo', e); }
+    this._W = W; this._H = H; setWalk(tiles, W, H, TILE, WALK); try { buildAtmo(this, z, tiles, W, H, root, q, renderer, WALK); } catch (e) { console.warn('atmo', e); }
     try { zoneEnv(this.scene, z, renderer, q); } catch (e) { console.warn('env', e); }
     this.ashOn = !!th.ash || z.type === 'wilds'; this.ztype = z.type; this.fogBase = th.fogD; this.sunBase = this.sun.intensity; this.hemiBase = this.hemi.intensity; this.rain = 0; this.rainT = 60 + Math.random() * 120; this.raining = false;
     // mini harita
@@ -514,7 +514,7 @@ export class World {
       case 'crate': { if (this.pbr && Math.random() < .55) { const k = rnd(t === 'dungeon' ? ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_e_jug2', 'ph_e_jug3', 'ph_e_amph', 'ph_brass_pot_01', 'ph_planter_pot_clay'] : ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_wooden_bucket_01', 'ph_wicker_basket_01', 'ph_e_jug1']); const o = propClone(k, 1); if (o) { o.scale.setScalar(propFit(k, /crate/.test(k) ? .75 : .6)); o.rotation.y = Math.random() * 6.28; g.add(o); return true; } }
         return !!put(rnd(['crates_stacked', 'box_stacked', 'barrel_large', 'keg', 'barrel_small']), .5); }
       case 'bones': return !!put(rnd(['hb_ribcage', 'hb_bone_A']), .7);
-      case 'skull': return !!put('hb_skull', .7);
+      case 'skull': return !!put('hb_skull', .32);
       case 'chest': { const o = put(p.ev ? 'chest_gold' : 'chest', .6); if (!o) return false; g.userData.lid = null; g.userData.kchest = o; return true; }
     }
     return false;

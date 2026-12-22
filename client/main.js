@@ -275,7 +275,7 @@ class Game {
     // v18 akıcılık: kare başına model kopyalama bütçesi 6 ms (3 ağır kopya tek karede ~100 ms takılma yapıyordu — günlük 11); ilk kopya her zaman
     if (!force && ((this._mkN = (this._mkN || 0) + 1) > 3 || this._mkN > 1 && (this._mkMs || 0) > 6)) { const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; }
     const t0 = performance.now(); const m = gltfMonster(type); this._mkMs = (this._mkMs || 0) + performance.now() - t0;
-    if (elite) { const col = elite === 1 ? 0x3366ff : elite === 2 ? 0xffcc00 : 0xff3300; const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .7, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .7, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; ring.userData.own = 1; m.add(ring); m.userData.ring = ring; }
+    if (elite) { const col = elite === 1 ? 0x3366ff : elite === 2 ? 0xffcc00 : 0xff3300; const rg = new THREE.RingGeometry(.4, .76, 40, 4), ra = new Float32Array(rg.attributes.position.count * 4); /* v26: düz halka yerine kenarı eriyen kor iz */ for (let i = 0; i < ra.length / 4; i++) { const an = i % 41 / 40 * 6.283, w = [0, .22, .5, 1, 0][i / 41 | 0]; ra.set([1, 1, 1, w * (.72 + .28 * Math.sin(an * 5) * Math.sin(an * 3 + 1))], i * 4); } rg.setAttribute('color', new THREE.BufferAttribute(ra, 4)); const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: .62, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; ring.userData.own = 1; m.add(ring); m.userData.ring = ring; }
     return m;
   }
   // ---------- snapshot ----------

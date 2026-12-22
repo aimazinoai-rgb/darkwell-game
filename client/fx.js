@@ -1,6 +1,7 @@
 // Görsel efektler: doku atlaslı parçacıklar (alev, duman, kıvılcım, buz…), kılıç izleri, şok dalgaları,
 // yer izleri (yanık, çatlak, kan), yıldırım, buz dikenleri, ışık sütunları, mermiler ve ışık patlamaları.
 // Mobil için: tek çizim çağrılı iki parçacık sistemi (toplamalı + saydam), dokular bir kez kanvasta üretilir.
+import { WALKU } from './ground.js';
 import * as THREE from 'three';
 import { CLASSES } from '../shared/data.js';
 import { skillArt } from './skillfx.js';
@@ -167,12 +168,12 @@ export class FX {
   }
   /** v25 tehlike alanı: düz renkli daire yerine kor çatlaklı, kenarı yanan koyu mühür (tek gölgelendirici; daire, halka ve şerit) */
   dangerMat(color, r0 = 0, len = 0, wid = 0, h = 4, ho = []) {
-    return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, col: { value: new THREE.Color(color).lerp(new THREE.Color(0xb01808), .45) }, r0: { value: r0 }, box: { value: new THREE.Vector2(len, wid) }, wh: { value: h }, ho: { value: [0, 1, 2].map(i => new THREE.Vector3(...(ho[i] || [0, 0, 0]))) }, sd: { value: Math.random() * 50 } },
+    return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, col: { value: new THREE.Color(color).lerp(new THREE.Color(0xb01808), .45) }, r0: { value: r0 }, box: { value: new THREE.Vector2(len, wid) }, wh: { value: h }, ho: { value: [0, 1, 2].map(i => new THREE.Vector3(...(ho[i] || [0, 0, 0]))) }, sd: { value: Math.random() * 50 }, ...WALKU },
       vertexShader: 'varying vec2 v; varying vec2 w; void main(){ v = uv * 2. - 1.; vec4 p = modelMatrix * vec4(position, 1.); w = p.xz; gl_Position = projectionMatrix * viewMatrix * p; }',
-      fragmentShader: `varying vec2 v; varying vec2 w; uniform float k, r0, sd, wh; uniform vec3 ho[3]; uniform vec2 box; uniform vec3 col;
+      fragmentShader: `varying vec2 v; varying vec2 w; uniform float k, r0, sd, wh; uniform vec3 ho[3]; uniform vec2 box; uniform vec3 col; uniform sampler2D wk; uniform vec2 ws;
         vec2 h(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.xx + p.yx) * p.xy + vec2(0., .37)); }
         float cr(vec2 p){ vec2 n = floor(p), f = fract(p); float a = 8., b = 8.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(i, j), d = g + h(n + g) - f; float q = length(d); if (q < a) { b = a; a = q; } else b = min(b, q); } return b - a; }
-        void main(){ float d, e, g; if (box.x > 0.) { d = max(abs(v.x) * box.x, 0.) ; e = min(box.x * (1. - abs(v.x)), box.y * (1. - abs(v.y))); g = step((v.x + 1.) * .5, k); }
+        void main(){ if (texture2D(wk, w * ws).r < .4) discard; float d, e, g; if (box.x > 0.) { d = max(abs(v.x) * box.x, 0.) ; e = min(box.x * (1. - abs(v.x)), box.y * (1. - abs(v.y))); g = step((v.x + 1.) * .5, k); }
           else { d = length(v); if (d > 1. || d < r0) discard; e = min(1. - d, r0 > 0. ? d - r0 : 9.) * box.y; g = step(r0 + (1. - r0) * k, d) < .5 ? 1. : 0.;
             if (wh < 3.2) { float q = wh - abs(atan(v.y, v.x)); if (q < 0.) discard; e = min(e, q < 1.57 ? d * sin(q) * box.y : 9.); }
             for (int i = 0; i < 3; i++) if (ho[i].z > 0.) { float q = distance(v, ho[i].xy) - ho[i].z; if (q < 0.) discard; e = min(e, q * box.y); } }

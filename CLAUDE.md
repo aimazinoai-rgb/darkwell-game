@@ -4,6 +4,7 @@
 - **MOTTO: Çözüm yollarını bul ve yap — bu senin görevin.** Engelle karşılaşınca kullanıcıya iş bırakma; ücretsiz ve erişilebilir alternatifi kendin bul, uygula, doğrula. (Ayrıca: "Sınırlarını zorla".)
 - **EK NOT (Emre Bey, 2026-12-22): OYUN ZEVKİ EN ÖNEMLİ KISIMDIR.** Her kararda önce "oynaması daha zevkli mi?" sorulur; sayı, ölçüm ve optimizasyon bundan sonra gelir. Teslimden önce vuruş hissi, tempo, ödül sıklığı ve zorluk ayrıca denetlenir.
 - **10x NE DEMEK (Emre Bey, 2026-12-22): sayı çoğaltmak/azaltmak ya da zorluğu oynatmak DEĞİL. Optimizasyon, kalite, keyif, derinlik, hikâye, karakter/beceri ağacı, beceriler, eşyalar, çevre: her biri ayrı ayrı oyuncunun oynarken fark edeceği kadar iyileşecek. Denetim adetle değil, oyunun içinden bakılarak yapılır.**
+- **SINIF DENGESİ (Emre Bey, 2026-12-22): sınıflar arası denge çok önemli, ama oyuncunun seçimleri paralelinde.** Eşit emek/eşya ile sınıflar yakın olmalı; beceri ağacı, Kader Yolu, efsane ve oynayış seçimleri ise gerçek ve hissedilir fark yaratmalı (tek doğru seçim olmasın). Denge/beceri değişikliğinden sonra ölç: test/balance.mjs.
 - Kullanıcıya **"Emre Bey"** diye hitap et, **Türkçe** yaz.
 - Soru sorman gerekirse **yalnızca seçmeli** sor (AskUserQuestion aracı; "Önerilen" seçenek ilk sırada).
 - Minimum token, maksimum verim; kısa ve düzenli raporla. Teslimat = çalışan APK (`out/BabaMasallari_Sunucu.apk`).

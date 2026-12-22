@@ -22,3 +22,10 @@ export function raise(geo, tiles, W, H, d, amp) {
   for (let i = 0; i < h.length; i++) P.setY(i, h[i]); geo.computeVertexNormals();
   return (x, z) => { const u = Math.max(0, Math.min(W - .001, x / 2)), v = Math.max(0, Math.min(H - .001, z / 2)), a = u | 0, b = v | 0, s = u - a, t = v - b, k = b * (W + 1) + a; return (h[k] * (1 - s) + h[k + 1] * s) * (1 - t) + (h[k + W + 1] * (1 - s) + h[k + W + 2] * s) * t; };
 }
+
+/** v26: yürünen karo maskesi — tehlike işaretleri duvarın ötesindeki boşluğa taşmasın (fx.dangerMat kullanır) */
+export const WALKU = { wk: { value: null }, ws: { value: new THREE.Vector2(1, 1) } };
+export function setWalk(tiles, W, H, tile, walk) {
+  const d = new Uint8Array(W * H); for (let i = 0; i < d.length; i++) d[i] = walk(tiles[i]) ? 255 : 0;
+  WALKU.wk.value?.dispose(); const t = WALKU.wk.value = new THREE.DataTexture(d, W, H, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; WALKU.ws.value.set(1 / (W * tile), 1 / (H * tile));
+}
