@@ -81,7 +81,7 @@ class Game {
     this.applyRes();
     this.fx.setQuality(q); if (this.world.root) this.world.setQuality(q, this.renderer); else this.renderer.shadowMap.enabled = q > 0;
     if (this.composerQ !== q) {
-      if (this.composer) { this.composer.dispose?.(); this.composer = null; } this.composerQ = q; this.bloom = null;
+      if (this.composer) { for (const p of this.composer.passes) p.dispose?.(); this.composer.dispose(); this.composer = null; } this.composerQ = q; this.bloom = null;
       { // her kalitede aynı renk düzeni (renk/kenar kararması); düşükte yalnız ağır geçişler kapalı
         // MSAA (mobil karo tabanlı GPU'larda neredeyse bedava) + HDR ara görüntü; FXAA yalnız MSAA yoksa
         const F11 = { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type }, hdr = TOUCH && this.renderer.getContext().getExtension('EXT_color_buffer_float') ? F11 : { type: THREE.HalfFloatType }; // v25: telefonda 32 bit HDR (64 yerine) → bellek bant genişliği yarı, görüntü aynı
