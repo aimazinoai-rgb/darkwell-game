@@ -18,7 +18,7 @@ export function initIcons(renderer) {
   const k = new THREE.DirectionalLight(0xffffff, 3); k.position.set(2, 3, 4); scene.add(k);
   const r = new THREE.DirectionalLight(0xffb070, 2.5); r.position.set(-3, 1, -3); scene.add(r); L3 = [hl, k, r];
   rt = new THREE.WebGLRenderTarget(160, 160, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
-  rtP = new THREE.WebGLRenderTarget(256, 320, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace;
+  rtP = new THREE.WebGLRenderTarget(400, 560, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace;
 }
 function snap(obj, target, rar, yaw = .6, pitch = .25, pad = 1.15) {
   scene.add(obj); obj.updateMatrixWorld(true);
@@ -55,12 +55,12 @@ export function itemIconURL(it) {
     else if (slot === 'weapon') { obj = new THREE.Group(); const w = forgeWeapon(it.base, itemVar(it), it.rarity); w.rotation.z = -.78; obj.add(w); yaw = .25; pitch = .1; }
     else if (slot === 'ring' || slot === 'amulet') { obj = forgeJewel(slot, it.base, itemVar(it), it.rarity); yaw = .3; pitch = .15; }
     else if (slot === 'helm' && (rw = realWep(it.base, itemVar(it))) && rw.g) { obj = new THREE.Group(); obj.add(rw.g); yaw = .55; pitch = .12; }
-    else if (['chest', 'gloves', 'boots'].includes(slot) && (rw = realWep(it.base, itemVar(it))) && rw.g) { obj = new THREE.Group(); obj.add(gearMesh(rw.g, itemVar(it), it.up || 0)); yaw = slot === 'chest' ? .4 : .7; pitch = .12; }
+    else if (['chest', 'gloves', 'boots'].includes(slot) && (rw = realWep(it.base, itemVar(it))) && rw.g) { obj = new THREE.Group(); const q = gearMesh(rw.g, itemVar(it), it.up || 0); if (slot === 'gloves') q.rotation.z = -.7; obj.add(q); yaw = slot === 'chest' ? .4 : .7; pitch = .12; }
     else if (['chest', 'gloves', 'boots', 'helm'].includes(slot) && A.hero && (obj = heroPart(slot, it.rarity, it.up || 0, it.base))) { yaw = slot === 'helm' ? .5 : slot === 'chest' ? .35 : slot === 'gloves' ? 0 : .7; pitch = slot === 'boots' ? .5 : .15; if (slot === 'gloves') { obj.rotation.z = Math.PI / 2; obj.rotation.y = .4; } }
     else obj = jewel(slot, it.rarity);
   } catch (e) { obj = null; }
   if (obj && slot === 'weapon') obj.traverse(o => { if (o.isMesh && !o.userData.forged) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .38; if (ug) { o.material.emissive = canEm(o.material) && new THREE.Color(GLOW_COL(ug)); o.material.emissiveIntensity = .35; } } });
-  const url = obj ? snap(obj, rt, it.exc ? 'exc' : it.rarity, yaw, pitch, slot === 'weapon' ? .92 : slot === 'gloves' ? .8 : 1.1) : null; const wt = rw?.wait || obj?.children[0]?.userData.wait; if (wt) { wt.then(() => { if (it.id != null) document.querySelectorAll(`img[data-w="${it.id}"]`).forEach(i => { i.src = itemIconURL(it) || i.src; }); }); } else cache.set(key, url); if (obj) obj.traverse(o => { if (o.isMesh && o.userData.forged) o.geometry.dispose(); }); /* demirci geometrisi her ikon için yeni: GPU'da birikmesin */ return url;
+  const url = obj ? snap(obj, rt, it.exc ? 'exc' : it.rarity, yaw, pitch, slot === 'weapon' ? .92 : slot === 'gloves' ? .96 : slot === 'chest' ? .92 : 1) : null; const wt = rw?.wait || obj?.children[0]?.userData.wait; if (wt) { wt.then(() => { if (it.id != null) document.querySelectorAll(`img[data-w="${it.id}"]`).forEach(i => { i.src = itemIconURL(it) || i.src; }); }); } else cache.set(key, url); if (obj) obj.traverse(o => { if (o.isMesh && o.userData.forged) o.geometry.dispose(); }); /* demirci geometrisi her ikon için yeni: GPU'da birikmesin */ return url;
 }
 /** Karakter portresi (bekleme duruşunda, giyilen eşyalarla) */
 export function portraitURL(cls, race, RACE, look) {

@@ -33,3 +33,9 @@ test('seviye atlama: patlama, coşku, istemciye olay; mühür XP çarpanı işle
   const g = mk('barb', 4), M = arena(g, 6, 1e6); g.out.length = 0; g.sim._dbg.giveXp(g.p, D.xpFor(4)); run(g, .3); assert.equal(g.p.lvl, 5); assert.ok(g.out.find(o => o.t === 'lvlup' && o.lvl === 5 && o.from === 4)); assert.ok(g.p.buffs.find(b => b.id === 'lvlup')); assert.ok(M.every(m => m.hp < 1e6));
   g.p.lvl = 100; g.p.xp = 0; g.sim._dbg.giveXp(g.p, 100); const a = g.p.xp; g.p.xp = 0; g.z.nm = { xp: 2 }; g.sim._dbg.giveXp(g.p, 100); assert.ok(g.p.xp >= a * 1.9);
 });
+
+test('v26 açılış akışı: her sınıfta 3-31 arası en çok 2 seviye boş, tek seviyede en çok 3 beceri', () => {
+  for (const c of Object.keys(D.CLASSES)) { const u = D.CLASSES[c].tree.map(k => D.SKILLS[k].unlock); let run = 0;
+    for (let l = 3; l <= 31; l++) { const n = u.filter(q => q === l).length; assert.ok(n <= 3, `${c} Sv${l}: ${n} beceri`); run = n || D.FATE.some(f => f.lv === l) ? 0 : run + 1; assert.ok(run <= 2, `${c} Sv${l}: boşluk`); }
+    for (const k of D.CLASSES[c].tree) assert.ok(D.TIER_OF[k] >= 0 && D.SKILLS[k].unlock >= D.SKILL_TIERS[D.TIER_OF[k]].lv, k); }
+});

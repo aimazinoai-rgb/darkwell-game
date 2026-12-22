@@ -4,7 +4,7 @@ import { itemIconURL, portraitURL } from './icons.js';
 const $ = s => document.querySelector(s);
 const ICON = { 'Kılıç': '🗡', 'Savaş Baltası': '🪓', 'Asa': '🪄', 'Yay': '🏹', 'Topuz': '🔨', 'Hançer': '🔪', 'Tırpan': '⚔', helm: '⛑', chest: '🥋', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', ring1: '💍', ring2: '💍' };
 const emoji = it => it.slot === 'weapon' ? (ICON[it.base] || '⚔') : ICON[it.slot];
-export const itemIcon = it => { const u = itemIconURL(it); return u ? `<img src="${u}" class="iic"${it.slot === 'weapon' || it.slot === 'helm' ? ` data-w="${it.id}"` : ''}>` : emoji(it); };
+export const itemIcon = it => { const u = itemIconURL(it); return u ? `<img src="${u}" class="iic" data-w="${it.id}">` : emoji(it); };
 const rc = r => D.RARITY[r].color;
 
 const SC_N = { hpPct: 'Can %', hpRegen: 'Can yenilenme', dmgPct: 'Hasar %', critDmg: 'Kritik hasarı %', crit: 'Kritik %', cdr: 'Bekleme azaltma %', resRegen: 'Kaynak yenilenme', armorPct: 'Zırh %', eliteDmg: 'Elit hasarı %', asPct: 'Saldırı hızı %' };
@@ -146,7 +146,9 @@ export class UI {
     this.bind(B);
   }
   htmlEq(sel) {
-    return `<div class="eqgrid">${D.SLOTS.map(s => { const it = this.inv.eq[s]; return `<div><div class="it ${it ? '' : 'empty'} ${sel === 'e' + s ? 'sel' : ''}" data-eq="${s}" style="${it ? 'border-color:' + (it.set ? D.SET_COLOR : rc(it.rarity)) : ''}">${it ? itemIcon(it) + (it.up ? `<span class="up">+${it.up}</span>` : '') : D.SLOT_NAME[s]}</div><div class="eqs">${D.SLOT_NAME[s]}</div></div>`; }).join('')}</div>`;
+    const g = this.g, look = D.lookStr(this.inv.eq, this.inv.look), key = g.cls + g.race + look; if (this._dk !== key) { try { const u = portraitURL(g.cls, g.race, D.RACES[g.race], look); if (u) { this._du = u; this._dk = key; } } catch {} } // kahraman üstündekilerle ortada durur; görünüm değişmedikçe yeniden çizilmez
+    const cell = s => { const it = this.inv.eq[s]; return `<div><div class="it ${it ? '' : 'empty'} ${sel === 'e' + s ? 'sel' : ''}" data-eq="${s}" style="${it ? 'border-color:' + (it.set ? D.SET_COLOR : rc(it.rarity)) : ''}">${it ? itemIcon(it) + (it.up ? `<span class="up">+${it.up}</span>` : '') : D.SLOT_NAME[s]}</div></div>`; };
+    return `<div class="doll"><div>${['helm', 'chest', 'gloves', 'boots', 'wings'].map(cell).join('')}</div><div class="dolp">${this._du ? `<img src="${this._du}">` : ''}<b>${esc(g.name || '')}</b><small>${D.CLASSES[g.cls].name} • Sv ${this.inv.lvl}</small></div><div>${['weapon', 'amulet', 'ring1', 'ring2', 'pet'].map(cell).join('')}</div></div>`;
   }
   htmlGrid(items, prefix, sel) {
     let h = '<div class="grid">'; for (let i = 0; i < (prefix === 'i' ? D.BAG : Math.max(30, items.length)); i++) { const it = items[i]; h += it ? `<div class="it ${sel === prefix + i ? 'sel' : ''}" data-${prefix}="${i}" style="border-color:${it.set ? D.SET_COLOR : rc(it.rarity)};background:${it.rarity >= 3 ? 'radial-gradient(#3a1a05,#120a06)' : ''}">${itemIcon(it)}${it.up ? `<span class="up">+${it.up}</span>` : ''}</div>` : (prefix === 'i' ? '<div class="it empty"></div>' : ''); } return h + '</div>';
@@ -180,7 +182,7 @@ export class UI {
           for (const [ck, C] of Object.entries(D.COMPS)) if ((inv.cp || {})[ck] > 0 && D.compOk(ck, it)) acts += `<button data-act="comp" data-c="${ck}" style="border-color:${C.c}">🧩 ${C.n} (${inv.cp[ck]}) → ${D.bonusText(C.b)}${it.comp ? ' (eskisinin yerine)' : ''}</button>`;
           if (mode === 'chaos' && s[0] === 'i') for (const t of [1, 2, 3]) { const rc2 = D.WING_RECIPE[t], okSrc = t === 1 ? (it.up || 0) >= 4 && ['weapon', 'helm', 'chest', 'gloves', 'boots'].includes(it.slot) : it.slot === 'wings' && it.tier === t - 1 && (t < 3 || (it.up || 0) >= 9);
             if (okSrc) acts += `<button data-act="wing" data-t="${t}" style="border-color:#ffd040">🪽 ${t}. seviye kanat yap (%${rc2.ch}+) — ${rc2.chaos} Kaos, ${rc2.bless} Kutsama, ${rc2.soul} Ruh${rc2.creation ? ', ' + rc2.creation + ' Yaratılış' : ''}${rc2.life ? ', ' + rc2.life + ' Yaşam' : ''}, ${rc2.gold.toLocaleString('tr-TR')} 💰</button>`; } }
-        acts = `<div class="acts">${acts}</div><div style="font-size:13px">${this.itemHTML(it, s[0] !== 'e')}</div>`;
+        acts = `<div class="acts">${acts}</div><div class="tt">${this.itemHTML(it, s[0] !== 'e')}</div>`;
       }
     }
     if (mode === 'smith') { const tr = (this.trans ||= []).filter(i => inv.inv[i]); this.trans = tr; left = `<h3>⚗ Dönüştürme Kazanı (${tr.length}/3)</h3><small style="color:#998">Aynı nadirlikte 3 eşya → bir üst nadirlik. 3 efsanevi → yeni efsanevi (%20 eşsiz). Set ve mükemmel girmez.</small><div class="grid" style="min-height:58px">${tr.map(i => `<div class="it" style="border-color:${D.RARITY[inv.inv[i].rarity].color}">${inv.inv[i].name ? '' : ''}${D.itemTitle(inv.inv[i])}</div>`).join('')}</div>${tr.length === 3 ? '<button data-act="transmute">⚗ Dönüştür</button>' : ''}` + left; }
@@ -250,13 +252,14 @@ export class UI {
       return `<section class="${open ? '' : 'far'} ${open && !(c >= 0) ? 'now' : ''}"><header><b>${T.n}</b><small>${T.lv}. seviye</small><p>${T.t}</p></header><div class="fcs">${T.o.map((o, j) => `<button data-act="fate" data-i="${i}" data-c="${j}" class="fc ${c === j ? 'on' : c >= 0 ? 'no' : ''}" ${!open || c === j || (c >= 0 && !town) ? 'disabled' : ''}>${D.skIcon(o[3])}<b>${o[1]}</b><span>${o[2]}</span></button>`).join('')}</div></section>`; }).join('')}</div><p class="fnote">${town ? 'Kasabada seçimini istediğin zaman ücretsiz değiştirebilirsin.' : 'Seçimini değiştirmek için kasabaya dön.'}</p>`;
   }
   /** sıradaki büyük ödül: XP çubuğunun üstünde hep görünür */
-  nextGoal(lvl) { const f = D.FATE.find(T => T.lv > lvl), t = D.SKILL_TIERS.find(T => T.lv > lvl); return t && (!f || t.lv <= f.lv) ? [t.lv, t.n + ' becerileri'] : f ? [f.lv, 'Kader: ' + f.n] : null; }
+  nextGoal(lvl) { const f = D.FATE.find(T => T.lv > lvl), k = D.CLASSES[this.g.cls].tree.filter(q => D.SKILLS[q].unlock > lvl).sort((a, b) => D.SKILLS[a].unlock - D.SKILLS[b].unlock)[0], u = k && D.SKILLS[k].unlock;
+    return k && (!f || u < f.lv) ? [u, D.SKILLS[k].key ? 'Anahtar Pasif seçimi' : D.SKILLS[k].name] : f ? [f.lv, 'Kader: ' + f.n] : null; }
   /** seviye atlama anı: yeni seviye, açılan beceriler, bekleyen kader seçimi */
   levelUp(m) {
     let b = $('#lvup'); if (!b) { b = document.createElement('div'); b.id = 'lvup'; $('#hud').appendChild(b); }
     const T = D.CLASSES[this.g.cls].tree.filter(k => D.SKILLS[k].unlock > m.from && D.SKILLS[k].unlock <= m.lvl), F = D.FATE.find(f => f.lv > m.from && f.lv <= m.lvl), g = this.nextGoal(m.lvl);
-    b.innerHTML = `<i>SEVİYE</i><b>${m.lvl}</b><span>+${(m.lvl - m.from) * D.STAT_PER_LVL} istatistik, +${m.lvl - m.from} beceri puanı</span>${T.length ? `<div class="nw">${T.slice(0, 6).map(k => D.skIcon(k)).join('')}<em>${T.length} yeni beceri açıldı</em></div>` : ''}${F ? `<div class="ft">Kader seçimi: ${F.n}</div>` : g ? `<small>${g[0]}. seviyede ${g[1]}</small>` : ''}`;
-    b.className = ''; void b.offsetWidth; b.className = 'on' + (T.length || F ? ' big' : ''); clearTimeout(this._lt); this._lt = setTimeout(() => b.className = '', T.length || F ? 5200 : 3000);
+    b.innerHTML = `<i>SEVİYE</i><b>${m.lvl}</b><span>+${(m.lvl - m.from) * D.STAT_PER_LVL} istatistik, +${m.lvl - m.from} beceri puanı</span>${T.length ? `<div class="nw">${T.slice(0, 6).map(k => D.skIcon(k)).join('')}<em>${T.length > 2 ? `${T.length} yeni beceri açıldı` : 'Yeni beceri: ' + T.map(k => D.SKILLS[k].name).join(', ')}</em></div>` : ''}${F ? `<div class="ft">Kader seçimi: ${F.n}</div>` : g ? `<small>${g[0]}. seviyede ${g[1]}</small>` : ''}`;
+    b.className = ''; void b.offsetWidth; b.className = 'on' + (F ? ' big' : ''); clearTimeout(this._lt); this._lt = setTimeout(() => b.className = '', F ? 5200 : 3000);
   }
   htmlSettings() {
     const s = this.g.settings, Q = ['Düşük', 'Optimum', 'Yüksek', 'Ultra'];
@@ -542,13 +545,14 @@ export class UI {
   }
   // ---------- tooltip ----------
   itemHTML(it, compare) {
-    let h = `<div class="n" style="color:${it.set ? D.SET_COLOR : it.exc ? D.EXC_COLOR : rc(it.rarity)}">${esc(it.name)}${it.up ? ' +' + it.up : ''}</div><div class="ty">${it.set ? 'Antik Set' : it.exc ? 'Mükemmel' : D.RARITY[it.rarity].name} ${D.SLOT_NAME[it.slot]} • Eşya Sv ${it.ilvl}</div>`;
+    const rcol = it.set ? D.SET_COLOR : it.exc ? D.EXC_COLOR : rc(it.rarity);
+    let h = `<div class="th" style="--rc:${rcol}">${itemIcon(it)}<div><div class="n" style="color:${it.set ? D.SET_COLOR : it.exc ? D.EXC_COLOR : rc(it.rarity)}">${esc(it.name)}${it.up ? ' +' + it.up : ''}</div><div class="ty">${it.set ? 'Antik Set' : it.exc ? 'Mükemmel' : D.RARITY[it.rarity].name} ${D.SLOT_NAME[it.slot]} • Eşya Sv ${it.ilvl}</div></div></div>`;
     { const rq = D.itemReq(it), st = this.inv?.st; if (rq) h += Object.entries(rq).map(([k, v]) => `<div style="color:${(st?.[k] || 0) >= v ? '#9a9' : '#f55'};font-size:12px">Gereken ${D.STAT_NAME[k]}: ${v}</div>`).join(''); if (it.luck) h += '<div style="color:#8cf">+Şans (Kritik +%5, yükseltme şansı +%25)</div>'; if (it.skill) h += '<div style="color:#8cf">+Beceri (Hasar +%10)</div>'; }
     if (it.slot === 'wings') { const W = D.WING_STAT[it.tier || 1]; h += `<div class="bs">${it.tier}. seviye kanat</div><div class="af">+%${W.dmg + (it.up || 0) * 2} Hasar</div><div class="af">%${W.abs + (it.up || 0)} Hasar emme</div><div class="af">+${W.hp + (it.opt || 0) * 25} Can</div>`; }
     if (it.slot === 'pet' && D.PETS[it.base]) h += `<div class="af">${D.PETS[it.base].d}</div>`;
     const um = D.upMul(it);
-    if (it.dmg) h += `<div class="bs">${Math.round(it.dmg[0] * um)}–${Math.round(it.dmg[1] * um)} Hasar</div>`;
-    if (it.armor) h += `<div class="bs">${Math.round(it.armor * um)} Zırh</div>`;
+    if (it.dmg) h += `<div class="bs"><b>${Math.round(it.dmg[0] * um)}–${Math.round(it.dmg[1] * um)}</b> Hasar</div>`;
+    if (it.armor) h += `<div class="bs"><b>${Math.round(it.armor * um)}</b> Zırh</div>`;
     for (const a of it.aff) h += `<div class="af">${D.affixText({ k: a.k, v: Math.round(a.v * um * 10) / 10 })}</div>`;
     if (it.opt) h += `<div class="af" style="color:#7fd4ff">Ek seçenek: +${it.opt * 4} ${it.slot === 'weapon' ? 'Hasar' : it.slot === 'wings' ? '(Can)' : 'Zırh'}</div>`;
     if (it.exc) h += it.exc.map(k => `<div class="af" style="color:${D.EXC_COLOR}">${D.EXC_INFO[k].n}</div>`).join('');

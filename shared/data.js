@@ -58,7 +58,7 @@ export const ULT_TIME = 12;
 export const FLOORS = 3; // v10: Diablo gibi çok katlı zindanlar (boss son katta)
 export const STASH = 120; // profil kasası (kasabada)
 export const BAG = 64;   // MU gibi 8x8 çanta
-export const VERSION = '25.0.0';
+export const VERSION = '26.0.0';
 // Karakter görünüm düzenleyici paletleri (renk çarpanları)
 export const LOOK = {
   skin: [0xffffff, 0xf4dcc8, 0xdcb494, 0xb88a64, 0x8c6040, 0x6a4630, 0xc4dcac, 0xd6d0ff],
@@ -946,6 +946,9 @@ export const SKILL_TIERS = [
   { n: 'Nihai', lv: 25, d: 'Tek bir büyük beceri (uzun bekleme)' }, { n: 'Anahtar Pasif', lv: 35, d: 'Yalnızca BİRİNİ seçebilirsin' },
 ];
 export const TIER_OF = {}; for (const C of Object.values(CLASSES)) C.tree.forEach(k => { const lv = SKILLS[k].unlock; TIER_OF[k] = SKILL_TIERS.findIndex(t => t.lv === lv); });
+/** v26 açılış akışı: kademenin becerileri tek seviyede yığılmaz, sonraki kademeye kadar yayılır (neredeyse her seviyede yeni bir şey). Çubuktaki ana beceriler önde; anahtar pasifler bir seçimdir, birlikte açılır */
+for (const [c, C] of Object.entries(CLASSES)) { const bar = barOf(null, c); SKILL_TIERS.forEach((t, i) => { if (!i || !SKILL_TIERS[i + 1]) return; const L = C.tree.filter(k => TIER_OF[k] === i).sort((a, b) => (bar.includes(b) ? 1 : 0) - (bar.includes(a) ? 1 : 0)), W = i === 4 ? 6 : i === 3 ? 17 : SKILL_TIERS[i + 1].lv - t.lv;
+  L.forEach((k, n) => { SKILLS[k].unlock = t.lv + Math.floor(n * W / L.length); }); }); }
 export const MOD_RANK = 3;
 /** Güçlendirmeler (Diablo 4 "skill upgrade" / Grim Dawn "modifier"): 3. sıradan sonra iki seçenekten biri, kasabada ücretsiz değişir */
 export function skillMods(k) { const b = skillMods0(k), sk = SKILLS[k]; if (!b.length || !sk.dmg) return b;
