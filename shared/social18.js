@@ -54,4 +54,6 @@ export const PVP = { mul: .12, duelLvl: 5, eq: .035 }; // eq: Eşitler Meydanı 
 export const ADAPT = { lo: 1.2, hi: 3.5, step: 1.12, every: 6, max: 14, min: .6 }; // min: Sv30 altında zorlanana can ve hasar iner, ödül inmez
 export const EASE = l => Math.min(1, .34 + (l - 1) * .047);
 // v19.1 Katliam (D3 massacre): aralarında en çok `gap` sn olan öldürmeler zincirlenir; en az `min` öldürmede zincir XP'sinin n·per (en çok cap) katı bonus
-export const MASSACRE = { gap: 1.6, min: 10, per: .02, cap: 1 };
+export const MASSACRE = { gap: 1.6, min: 10, per: .02, cap: 2 };
+/** canlı katliam sayacı basamakları: [öldürme, ad, renk] */
+export const STREAK = [[10, 'KIYIM', '#e8b060'], [25, 'KATLİAM', '#ff8a3a'], [50, 'KIRIM', '#ff5a24'], [100, 'KIYAMET', '#ff2e1a'], [200, 'TEK BAŞINA ORDU', '#ffd9a0']];

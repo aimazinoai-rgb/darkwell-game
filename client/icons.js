@@ -10,13 +10,13 @@ import { A, RAR_COL, gltfPlayer, playLoop, heroPart, buildWings, buildPet, GLOW_
 // dokunun kendi rengini (yeşil korucu kıyafeti) bastırıp taban malzemesinin rengini öne çıkarır
 export function setIconEnv(env) { if (scene) scene.environment = env; }
 
-let R = null, scene, cam, rt, rtP;
+let R = null, scene, cam, rt, rtP, L3;
 const cache = new Map();
 export function initIcons(renderer) {
   R = renderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(28, 1, .05, 50);
-  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x302018, 2.2));
+  const hl = new THREE.HemisphereLight(0xfff4e0, 0x302018, 2.2); scene.add(hl);
   const k = new THREE.DirectionalLight(0xffffff, 3); k.position.set(2, 3, 4); scene.add(k);
-  const r = new THREE.DirectionalLight(0xffb070, 2.5); r.position.set(-3, 1, -3); scene.add(r);
+  const r = new THREE.DirectionalLight(0xffb070, 2.5); r.position.set(-3, 1, -3); scene.add(r); L3 = [hl, k, r];
   rt = new THREE.WebGLRenderTarget(160, 160, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
   rtP = new THREE.WebGLRenderTarget(256, 320, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace;
 }
@@ -66,7 +66,8 @@ export function itemIconURL(it) {
 export function portraitURL(cls, race, RACE, look) {
   if (!R || !A.ok) return null; const w = gltfPlayer(cls, race, RACE, look); if (!w) return null;
   playLoop(w, 'Idle'); w.userData.mixer.update(.6); w.rotation.y = -.35;
-  return snap(w, rtP, null, 0, .12, .95);
+  // portre ışığı: loş dolgu, soğuk yan ışık, sıcak kenar (eşya ikonlarının düz ışığı kahramanı oyuncak bebek gibi gösteriyordu)
+  const o = L3.map(l => l.intensity); [.75, 2.6, 5].forEach((v, i) => L3[i].intensity = v); L3[1].position.set(3.5, 3, 2); const u = snap(w, rtP, null, 0, .1, .92); L3[1].position.set(2, 3, 4); o.forEach((v, i) => L3[i].intensity = v); return u;
 }
 
 window.KP = portraitURL;

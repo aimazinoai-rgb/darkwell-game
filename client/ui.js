@@ -29,6 +29,7 @@ export class UI {
     { let u = document.getElementById('ultbtn'); if (!u) { u = document.createElement('div'); u.id = 'ultbtn'; u.title = 'Ultimate Saldırı (R)'; u.innerHTML = '<div class="uf"></div><span></span>'; document.getElementById('hud').appendChild(u); const go = e => { e.preventDefault(); e.stopPropagation(); this.g.send({ t: 'ult' }); }; u.addEventListener('click', go); u.addEventListener('touchstart', go, { passive: false }); }
       const U = D.ULT[this.g.cls], full = me.ug >= 100; u.querySelector('.uf').style.height = (me.ut ? me.ut / D.ULT_TIME * 100 : me.ug) + '%'; u.classList.toggle('full', full && !me.ut); u.classList.toggle('on', !!me.ut);
       u.querySelector('span').textContent = me.ut ? Math.ceil(me.ut) : full ? 'R' : me.ug + '%'; u.title = U ? `${U.n} — ${U.d} (R)` : ''; }
+    this.streak(me.ks);
     const hp = $('.globe.hp'), rs = $('.globe.res');
     hp.querySelector('.fill').style.setProperty('--f', (me.hp / me.mhp * 100) + '%'); hp.querySelector('span').textContent = `${me.hp}/${me.mhp}`;
     rs.querySelector('.fill').style.setProperty('--f', (me.res / me.mres * 100) + '%'); rs.querySelector('span').textContent = `${me.res}`;
@@ -56,6 +57,17 @@ export class UI {
   loreOf(k) { const [t, id] = k.split(':'); if (t === 'p') return { h: D.PROLOGUE.t, s: D.PROLOGUE.s }; if (t === 'z') { const L = D.ZONE_LORE[id]; return L && { h: L.t, s: L.s }; }
     if (t === 'r') { const L = D.REGION_LORE[+id]; return L && { h: L.t, s: L.s }; } const L = D.BOSS_LORE[id], M = D.MONSTERS[id]; return L && M && { h: M.name, sub: `${L.ep} • Günahı: ${L.sin}`, s: L.s, tip: L.tip }; }
   /** v25 sahne: karşılıklı konuşma + kalıcı seçim. Dokununca yazı tamamlanır / ilerler; oyun arkada sürer */
+  /** canlı katliam sayacı: her basamakta büyür ve ses verir; çubuk serinin sönmesine kalan süre */
+  streak(k) {
+    let e = this._ks; if (!k) { if (e && e.className) { e.className = ''; this._kn = this._kl = 0; } return; }
+    if (!e) { e = this._ks = document.createElement('div'); e.id = 'streak'; e.innerHTML = '<b></b><span></span><i><u></u></i><small></small>'; $('#hud').appendChild(e); }
+    const [n, f, best] = k; let l = 0; while (l < D.STREAK.length && n >= D.STREAK[l][0]) l++;
+    e.lastElementChild.previousElementSibling.firstElementChild.style.transform = `scaleX(${f})`;
+    if (n === this._kn) return; this._kn = n; e.firstElementChild.textContent = n; e.lastElementChild.textContent = best > 20 && n > best ? 'Yeni rekorun!' : D.STREAK[l] ? `${D.STREAK[l][0] - n} sonra ${D.STREAK[l][1]}` : '';
+    e.className = 'on'; e.style.setProperty('--c', l ? D.STREAK[l - 1][2] : '#c9b08a'); e.style.setProperty('--s', 1 + Math.min(l, 5) * .14); e.children[1].textContent = l ? D.STREAK[l - 1][1] : 'SERİ';
+    if (l > (this._kl || 0)) { e.animate([{ scale: 1.7, filter: 'brightness(2.2)' }, { scale: 1, filter: 'none' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }); this.g.sound.play(l >= 3 ? 'legend' : 'rare'); } else e.firstElementChild.animate([{ scale: 1.22 }, { scale: 1 }], { duration: 130 });
+    this._kl = l;
+  }
   /** yükleme ekranı: bölgenin tablosu, adı ve masaldan bir cümle */
   loadArt(z) {
     const A = { ds: 'd3', pvp: 'arena', equal: 'arena' }, k = z.zid || 'town', L = D.ZONE_LORE[k], s = L && L.s ? L.s.split(/(?<=[.!?…])\s/).slice(0, 2).join(' ') : '', g = this.g.me && this.nextGoal(this.g.me.lvl);
@@ -228,7 +240,7 @@ export class UI {
     const lnk = D.linksOf(sel, C.tree, D.SKILLS), n = mst[sel] || 0, ml = D.mastLv(n), sks = D.SKILLS[sel];
     const det = `<div class="skd">${card(sel)}${sks.type === 'passive' ? '' : `<div class="ms"><b>Ustalık: ${D.MASTERY_N[ml]}</b> <small>${ml < 5 ? `${n} / ${D.MASTERY[ml + 1]} öldürme` : `${n} öldürme`}</small><div class="mb"><i style="width:${ml < 5 ? Math.round((n - D.MASTERY[ml]) / (D.MASTERY[ml + 1] - D.MASTERY[ml]) * 100) : 100}%"></i></div>${D.MASTERY_D.map((d, i) => i ? `<div class="${i <= ml ? 'ok' : ''}">${D.MASTERY_N[i]}: ${d}</div>` : '').join('')}</div>${lnk.length ? `<div class="ms"><b>Kök bağları</b> <small>bağlı becerinin her sırası +%${D.LINK_PCT} hasar • şu an +%${Math.round((D.linkMul(sel, C.tree, D.SKILLS, inv.skills) - 1) * 100)}</small><div class="lk">${lnk.map(q => `<button data-act="sknode" data-k="${q}">${D.skIcon(q)}<span>${D.SKILLS[q].name} <small>${inv.skills[q] || 0}</small></span></button>`).join('')}</div></div>` : ''}`}<div class="ms"><small><b>Akış:</b> farklı becerileri art arda kullan; her biri +%${D.FLOW.pct} hasar, beşincide sonraki beceri bedelsiz ve yankılı çıkar. <b>Kusursuz kaçış:</b> uyarı alanından son yarım saniyede atıl; 3 sn +%${D.PERFECT.dmg} hasar.</small></div></div>`;
     if (this.skTab === 'fate') return this.skTabs() + this.htmlFate();
-    return `${this.skTabs()}<div class="skh">Beceri puanı: <b>${inv.pts}</b><button data-act="respec">Puanları sıfırla</button></div><div class="skw"><div class="skt" style="height:${y}px"><svg viewBox="0 0 100 ${y}" preserveAspectRatio="none">${lines}</svg>${heads}${nodes}</div>${det}</div>`;
+    return `${this.skTabs()}<div class="skh">Beceri puanı: <b>${inv.pts}</b><button data-act="respec">Puanları sıfırla</button></div><div class="skw"><div class="skt" style="height:${y}px;--art:url(assets/art/c_${this.g.cls}.webp)"><svg viewBox="0 0 100 ${y}" preserveAspectRatio="none">${lines}</svg>${heads}${nodes}</div>${det}</div>`;
   }
   skTabs() { const o = D.fateOpen(this.inv) >= 0; return `<div class="ftabs"><button data-act="sktab" data-k="tree" class="${this.skTab === 'fate' ? '' : 'on'}">Beceri Ağacı</button><button data-act="sktab" data-k="fate" class="${this.skTab === 'fate' ? 'on' : ''} ${o ? 'new' : ''}">Kader Yolu</button></div>`; }
   /** Kader Yolu: dönüm seviyelerinde üç yoldan biri. Seçilen parlak, sıradaki açık, ilerisi karanlıkta ama okunur (hedef). */

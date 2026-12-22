@@ -2,6 +2,7 @@
 import sys, os
 PORT = ', dark fantasy character concept art, full armor, standing, facing viewer, dramatic side light, black smoky background, highly detailed digital painting, grim, muted colors'
 LAND = ', dark fantasy matte painting, wide landscape, volumetric fog, moody light, highly detailed, grim, desaturated, epic scale'
+IN = ', dark fantasy digital painting, eye level, cinematic, warm candle light, deep shadows, highly detailed, grim'
 A = {
  'c_barb': 'massive bearded barbarian warrior with horned helmet, fur cloak, greataxe' + PORT,
  'c_sorc': 'old robed sorcerer with long beard, glowing blue staff, fire in the other hand' + PORT,
@@ -16,23 +17,23 @@ A = {
  'c_alch': 'old alchemist with goggles, leather apron, belt full of potion bottles, green flask glowing' + PORT,
  'menu': 'burning medieval caravan wagons at night on a plain of ash, lonely warrior silhouette, black ruined castle on the horizon' + LAND,
  'z_town': 'medieval refugee camp with wagons around a bonfire at night, wooden palisade, snow of ash' + LAND,
- 'z_wilds': 'endless plains of grey ash with dead trees, ruined windmill, distant fires' + LAND,
+ 'z_wilds': 'field of grey ash with burned dead trees and a broken wooden windmill, wooden fence, crows, no castle' + IN,
  'z_d1': 'rotten stone wine cellar with huge barrels, hanging meat hooks, dim torch light' + LAND,
- 'z_d2': 'catacomb corridor with walls made of skulls and bones, candles, stone coffins' + LAND,
+ 'z_d2': 'narrow underground tunnel, walls built from thousands of human skulls and bones, candles on the floor' + IN,
  'z_d3': 'gate of hell in a red mountain, rivers of lava, giant demon statues' + LAND,
  'z_d4': 'frozen ice cave with a throne hall buried in ice, blue light, icicles' + LAND,
  'z_d5': 'rotting swamp with giant mushrooms, green fog, twisted roots, sunken ruins' + LAND,
  'z_d6': 'dragon lair cavern with giant dragon bones, burning gold and embers' + LAND,
- 'z_d7': 'throne of ash in a colossal dark hall, burning crown above, ash falling' + LAND,
+ 'z_d7': 'stone throne covered with ash in a dark hall, a burning iron crown floating above it, embers' + IN,
  'z_rift': 'shattered world with floating rocks and broken towers, red violet sky rift' + LAND,
  'z_cave': 'hidden cave with glowing crystals and an old treasure chest' + LAND,
- 'z_raid': 'deep blood well pit with chains and stairs spiraling down, red glow' + LAND,
+ 'z_raid': 'looking down into a deep round stone well filled with red blood, rusty chains, spiral stone stairs' + IN,
  'z_arena': 'ancient blood stained gladiator arena at night, torches, iron gates' + LAND,
  'z_bc': 'gothic castle with a bridge over a red moat under a blood moon' + LAND,
  's_Kervanı Koru': 'old scarred captain talking to a hooded stranger by a campfire, wagons behind' + LAND,
- 's_Kasabın Sonu': 'bloody butcher hook and cleaver on a wooden table in a dark cellar, bread loaf' + LAND,
+ 's_Kasabın Sonu': 'bloody meat cleaver stuck in a wooden butcher table, meat hooks hanging, a loaf of bread, close view' + IN,
  's_Kahramanın İzi': 'broken armor and swords of dead soldiers on an ash plain, torn banner' + LAND,
- 's_Mantar Kral': 'dark swamp cottage with herbs and a small grave, giant mushrooms' + LAND,
+ 's_Mantar Kral': 'small grave with dried herbs beside a hut in a swamp, glowing mushrooms, fog' + IN,
  's_Kemik Kraliçe': 'mother with two children before a closed great wooden gate at night, seen from behind' + LAND,
  's_Şeytan Meydanı': 'torn army banner in a mountain pass, demon army silhouettes, fire' + LAND,
  's_Buz Kralı': 'frozen feast hall with frozen guests sitting at a long table, ice' + LAND,
