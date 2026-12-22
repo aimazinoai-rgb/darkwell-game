@@ -21,7 +21,7 @@ v24 = c039363, v25 = bu sürüm. FPS yalnız gerçek telefonda ölçülebilir; b
 | Yeni oyuncu, ilk 5 dk: işe yarar eşya | 2,9 | 30,1 | 10,4 | evet |
 | Yeni oyuncu, ilk 5 dk: ölüm (bot hiç kaçınmaz) | 24 | 3,2 | 7,4 kat az | **hayır** (0 ölüm sıkıcı olur, orta zorluk hedefi) |
 | Ova, kare başına çizim / üçgen | 375 / 0,65 M | 219 / 0,64 M | 1,7 / 1 kat az | **hayır** |
-| İlk zindan, çizim / üçgen | 166 / 0,64 M | 127 / 0,30 M | 1,3 / 2,1 kat az | **hayır** |
+| İlk zindan, çizim / üçgen (harita her girişte değişir) | 166 / 0,64 M | 127–151 / 0,30–0,68 M | aynı düzey ile 2,1 kat az arası | **hayır** |
 | Kasaba, çizim / üçgen | 512 / 0,74 M | 471 / 0,89 M | 1,1 az / 1,2 fazla | **hayır** |
 | Boss özel hamlesi (sunucu kodunda) | 25 | 284 | 11,4 | evet |
 | Çevredeki canavar, Sv50 ova (ortalama, 3 tohum × 11 sınıf) | 5,0 | 5,5 | 1,1 | **hayır** |
