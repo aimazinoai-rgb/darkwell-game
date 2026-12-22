@@ -221,3 +221,15 @@
 - **Uygulanan:** shared/fate.js Kader Yolu (15 dönüm, 45 seçenek, oynanış değiştirir), seviye atlama patlaması + ekranı, XP çubuğunda sıradaki hedef.
 - **Resim üretimi:** OpenVINO/LCM_Dreamshaper_v7-fp16-ov (huggingface.co, MIT), yerelde işlemciyle, hesapsız. FLUX.1-schnell Space hesapsız kotası dolu; FLUX yerelde bu makine için çok yavaş (hesap, denenmedi). openvino-genai (PyPI, Apache 2.0).
 - 2026-12-22 (v27): https://m.youtube.com/watch?v=oyqf3-T_gew — "Diablo Immortal Walkthrough Part 10 | Gameplay" (Metaphysical Gaming Reviews). Emre Bey'in gönderdiği bağlantı (share.google → www.google.com → YouTube). Yalnız başlık/açıklama okunabildi; video ve altyazı YouTube bot denetiminde kapalı (LOGIN_REQUIRED). İzlenmedi. Tekrar deneme; dosya olarak istenmeli.
+
+## v27 (2026-12-22): işleyiş kıyası (tek kusursuz bölüm için)
+| Kaynak | Ne alındı | Durum |
+|---|---|---|
+| Emre Bey'in 3 videosu: "All Character Classes (Gameplay)", "Diablo 4 – All Boss Fights & True Ending" (@meloo), "Grim Dawn All Bosses (4K)" (@walkthroughdatabase) | Boss 2,5–4 kahraman boyu; ince üst çubuk + evre çentiği + sersemletme çubuğu; arena dövüş içinde değişir; "savunmasız" penceresi; sayılar küçük ve beyaz; ölçülen ışık .11–.165, saf siyah %0–3 | kare kare incelendi |
+| d4builds.gg/database/class-skills (8 sınıf, sınıf başına 23–28 beceri) | Az beceri, her birinde küçük seçimler + 2–3 dönüşüm (element, atış biçimi ya da görev değişir); becerinin pasif ikinci hayatı → bizde **Dönüşüm** ve **Mühür Yuvası** (kendi tasarımımız) | tamamı okundu |
+| forums.crateentertainment.com konu 49673, 103495, 109523, 150895 ve kategori 21 | 1.434 ayrı kurulum dizini, 84 tam metin: kurulum = tek beceri + hasar türü çevirme + tetiklenen güçler; puanlama: tek hedef, alan, dayanıklılık, can yenileme, rahatlık, eşyaya ulaşım | okundu |
+| maxroll.gg/d4/resources/bosses-overview | boss mekanik özeti | okundu |
+| github.com/luccacerfz/character-factory-skills (MIT) | model denetim ölçütleri: basan ayak ≤0,1 cm/kare, döngü ≤2 mm, zemin altı yok | okundu |
+| grimtools.com/builds | Cloudflare 403 (yerine resmî forum kullanıldı) | KAPALI, tekrar deneme |
+| x.com luccacerf/2135158063698939918 ve kolko2damage/2133526825204920376 | giriş yapmadan video ve metin vermiyor; web aramasında da izi yok | KAPALI, tekrar deneme (Emre Bey dosya olarak atarsa incelenir) |
+| icy-veins.com | ağda engelli | KAPALI |

@@ -177,7 +177,7 @@ export class FX {
           else { d = length(v); if (d > 1. || d < r0) discard; e = min(1. - d, r0 > 0. ? d - r0 : 9.) * box.y; g = step(r0 + (1. - r0) * k, d) < .5 ? 1. : 0.;
             if (wh < 3.2) { float q = wh - abs(atan(v.y, v.x)); if (q < 0.) discard; e = min(e, q < 1.57 ? d * sin(q) * box.y : 9.); }
             for (int i = 0; i < 3; i++) if (ho[i].z > 0.) { float q = distance(v, ho[i].xy) - ho[i].z; if (q < 0.) discard; e = min(e, q * box.y); } }
-          float c = 1. - smoothstep(.0, .09, cr(w * 1.3 + sd)), rim = exp(-e * 9.), in2 = exp(-e * 1.4);
+          vec2 cw = w * 1.15 + .26 * sin(w.yx * 2.7 + sd) + .12 * sin(w.yx * 6.1 + sd * 1.7) + .05 * sin(w.yx * 14.3); float c = 1. - smoothstep(.0, .05 + .07 * (.5 + .5 * sin(w.x * 1.9 + w.y * 2.3 + sd)), cr(cw + sd)), /* v27: petek köşeleri yerine kıvrımlı, kalınlığı değişen çatlak */ rim = exp(-e * 9.), in2 = exp(-e * 1.4);
           float a = rim * .95 + in2 * .2 + c * (.18 + .75 * g * (.4 + k)) + .16 + g * .1; vec3 q = col * (rim * 1.5 + c * g * 1.8 + .22 + in2 * .35); q += vec3(1., .55, .2) * (rim * .35 + c * g * k * .5);
           gl_FragColor = vec4(q, min(a, .95) * smoothstep(0., .08, k)); }` });
   }
@@ -193,6 +193,23 @@ export class FX {
     m.rotation.x = -Math.PI / 2; if (q.s === 'w') m.rotation.z = -q.a; m.position.set(q.x, .065, q.y); m.scale.setScalar(q.r * 2 / this.plane.parameters.width); this.scene.add(m);
     this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mt.uniforms.k.value = stay ? 1 - k * .6 : k; } });
   }
+  /** v27 dönen iki ateş kolu (Gorvan'ın köz çarkı): sunucuyla aynı açı formülü */
+  wheel(x, z, a0, v, L, w, dur, rev) {
+    const g = new THREE.Group(), mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, o: { value: 0 }, nt: { value: streakTex() } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'varying vec2 v; uniform float t, o; uniform sampler2D nt; void main(){ float n = texture2D(nt, vec2(v.x * 1.4 - t * .5, v.y * .6 + t * .13)).r, n2 = texture2D(nt, vec2(v.x * 3.1 + t * .3, v.y * 1.3)).r; float e = 1. - abs(v.y * 2. - 1.); float f = smoothstep(.12, .95, e * (.75 + n * .9)) * (.55 + n2 * .8) * smoothstep(1., .9, v.x) * smoothstep(.06, .14, v.x); gl_FragColor = vec4(mix(vec3(.75, .08, .01), vec3(1., .62, .2), f * f) * f * 1.5 * o, 1.); }' });
+    for (const s of [0, Math.PI]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(L, w * 1.5), mt), q = new THREE.Group(); m.userData.ownGeo = 1; m.rotation.x = -Math.PI / 2; m.position.set(L / 2, .09, 0); q.rotation.y = -s; q.add(m); g.add(q); }
+    g.position.set(x, 0, z); this.scene.add(g); let acc = 0; const h = (rev || 6.3) - 1.6;
+    this.objs.push({ m: g, t: 0, d: dur, upd: (o, k, dt) => { const u = Math.max(0, o.t - 1.6), a = a0 + v * (u < h ? u : h - (u - h)), on = o.t > 1.6; g.rotation.y = -a; mt.uniforms.t.value = o.t; mt.uniforms.o.value = on ? Math.min(1, (dur - o.t) * 2) : .22 + .18 * Math.sin(o.t * 12); if (!on) return; acc += dt; if (acc < .045) return; acc = 0;
+      for (const s of [0, Math.PI]) for (let i = 0; i < (this.q > 1 ? 4 : 2); i++) { const r = 1.5 + Math.random() * (L - 1.8), c = a + s; this.fire(x + Math.cos(c) * r, .25, z + Math.sin(c) * r, .8 + Math.random() * .6, { sp: .4 }); } } });
+  }
+  stuck(x, z) { this.debris(x, z, 10, 1.6); this.decal(x, z, 2.2, T.crack, { dur: 9, opacity: .95 }); this.emit(x, .4, z, { n: 16, f: T.spark, c: 0xffe0b0, c2: 0xc05010, sp: 6, up: 5, life: .45, s: .35, grav: -16 }); }
+  gore(x, z) { this.emit(x, 1.4, z, { n: 26, f: T.glow, blend: 'alpha', c: 0x7a0a0c, c2: 0x2a0204, sp: 3, up: 3, life: .8, s: .28, grav: -12 }); }
+  /** v27 boss açık: ayağının çevresinde daralan altın halka — vurma vakti */
+  openMark(get, dur) { const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(T.wave), color: 0xffc860, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { const e = get(); if (!e) { m.visible = false; return; } m.position.set(e.x, .1, e.y); m.scale.setScalar(6.5 - 3.2 * k + Math.sin(o.t * 9) * .12); m.material.opacity = Math.min(1, o.t * 6) * (1 - k * .5) * .9; } }); }
+  /** v27 kanca: zincir uçar, geri döner */
+  hook(x, z, a, l) { const n = Math.max(6, l * 2.2 | 0), im = new THREE.InstancedMesh(new THREE.TorusGeometry(.17, .05, 6, 10), new THREE.MeshStandardMaterial({ color: 0x4a4440, metalness: .85, roughness: .5 }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1.5, 1, 1); im.frustumCulled = false; im.userData.ownGeo = 1; this.scene.add(im);
+    this.objs.push({ m: im, t: 0, d: .55, upd: (o, k) => { const R = l * (k < .3 ? k / .3 : 1 - (k - .3) / .7); for (let i = 0; i < n; i++) { const r = Math.min(R, i / n * l); P.set(x + Math.cos(a) * r, 1.2 + Math.sin(i * .7 + k * 9) * .06, z + Math.sin(a) * r); Q.setFromEuler(E.set(i % 2 ? 1.57 : 0, -a, 0)); M.compose(P, Q, S1); im.setMatrixAt(i, M); } im.instanceMatrix.needsUpdate = true; } }); this.emit(x + Math.cos(a) * l, 1, z + Math.sin(a) * l, { n: 14, f: T.spark, c: 0xffd8a0, c2: 0xaa3010, sp: 5, up: 3, life: .35, s: .3, grav: -12 }); }
   line(x, z, a, l, dur, w = 1.1, c = 0xff2200) {
     const mt = this.dangerMat(c, 0, l / 2, w), m = new THREE.Mesh(new THREE.PlaneGeometry(l, w * 2), mt); m.userData.ownGeo = 1;
     m.rotation.x = -Math.PI / 2; m.rotation.z = -a; m.position.set(x + Math.cos(a) * l / 2, .07, z + Math.sin(a) * l / 2); this.scene.add(m);
@@ -337,10 +354,10 @@ export class FX {
     for (let i = 0; i < 30 * this.mul; i++) { const aa = a + (Math.random() - .5) * arc, sp = r * (2 + Math.random() * 1.5); this.emit(x + Math.cos(a) * .7, 1.1, z + Math.sin(a) * .7, { n: 1, f: el === 'fire' ? T.flame : el === 'cold' ? T.shard : el === 'poison' || el === 'death' ? T.smoke : T.glow, blend: el === 'poison' || el === 'death' ? 'alpha' : undefined, c: lt(c, .3), c2: c, vx: Math.cos(aa) * sp, vz: Math.sin(aa) * sp, sp: .3, up: .4, life: .45, s: .45, drag: 1.5, a: .7 }); }
     this.light(x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5, c, 5, r * 1.5, .3); }
   orbit(get, r, dur, c, n, el) { let t = 0, acc = 0;
-    this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => { const E = get(); if (!E) return; t += dt; acc += dt; if (acc < .035) return; acc = 0;
+    this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => { const E = get(); if (!E) return; t += dt; acc += dt; if (acc < .035) return; acc = 0; if (el === 'fire') { for (let i = 0; i < n; i++) { const aa = t * 3.2 + i / n * 6.283, x = E.x + Math.cos(aa) * r, z = E.y + Math.sin(aa) * r; this.fire(x, 1, z, .75, { sp: .3 }); this.emit(x, 1.1, z, { n: 1, f: T.glow, c: 0xffb060, c2: c, sp: 0, up: 0, life: .16, s: .55, a: .8 }); } return; }
       for (let i = 0; i < n; i++) { const aa = t * 3.2 + i / n * 6.283, x = E.x + Math.cos(aa) * r, z = E.y + Math.sin(aa) * r; this.emit(x, 1.1, z, { n: 1, f: T.glow, c: lt(c, .35), c2: c, sp: 0, up: 0, life: .22, s: .7, a: .9 }); if (Math.random() < .25) this.elemFx(x, 1.1, z, el, .25); } } }); }
   mark(x, z, r, c, el) { this.decal(x, z, r * .95, T.rune, { dur: 2.2, color: c, add: true, spin: -.8, opacity: .8 }); this.ring(x, z, r, c, .6); this.pillar(x, z, r * .35, 3, c, .7); this.emit(x, .3, z, { n: 24, f: T.smoke, blend: 'alpha', c: lt(c, .1), c2: 0x0a0408, sp: r * .6, up: 1.2, life: 1.2, s: .7, a: .45 }); this.elemFx(x, .8, z, el, 1); }
-  impact(x, z, r, c, el) { this.emit(x, 6, z, { n: 1, f: T.glow, c: lt(c, .4), vy: -40, sp: 0, up: 0, life: .14, s: .9 }); this.ring(x, z, r, c, .3); this.elemFx(x, .4, z, el, .8); this.emit(x, .3, z, { n: 8, f: T.spark, c: lt(c, .5), c2: c, sp: 4, up: 3, life: .3, s: .25 }); }
+  impact(x, z, r, c, el) { if (r >= 1.4 && (el === 'fire' || el === 'cold')) { this.boom(x, z, r * .85, c); return; } this.emit(x, 6, z, { n: 1, f: T.glow, c: lt(c, .4), vy: -40, sp: 0, up: 0, life: .14, s: .9 }); this.ring(x, z, r, c, .3); this.elemFx(x, .4, z, el, .8); this.emit(x, .3, z, { n: 8, f: T.spark, c: lt(c, .5), c2: c, sp: 4, up: 3, life: .3, s: .25 }); }
   vortex(x, z, vx, vz, r, dur, c, el) { let acc = 0;
     this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => { x += vx * dt; z += vz * dt; acc += dt; if (acc < .04) return; acc = 0;
       for (let i = 0; i < 3; i++) { const aa = o.t * 7 + i * 2.1, rr = r * (.3 + Math.random() * .7); this.emit(x + Math.cos(aa) * rr, .3 + Math.random() * 2.2, z + Math.sin(aa) * rr, { n: 1, f: el === 'fire' ? T.flame : T.smoke, blend: el === 'fire' ? undefined : 'alpha', c: lt(c, .2), c2: c, sp: .5, up: 2, life: .6, s: .6, a: .55 }); }

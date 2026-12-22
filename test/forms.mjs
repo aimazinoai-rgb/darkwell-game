@@ -2,7 +2,7 @@
 import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js'; import fs from 'fs';
 const R0 = Math.random;
 /** rastgele düşen biçimlerde dört denemenin ortalaması */
-export function shot(cls, k, f, mons, T = 9) { const q = f >= 0 && D.FORMS[k][f].seq?.p, n = q === 'near' || q === 'hunt' ? 4 : 1; let v = 0; for (let i = 0; i < n; i++) v += one(cls, k, f, mons, T, 5 + i * 11) / n; return v; }
+export function shot(cls, k, f, mons, T = 9) { const q = f >= 0 && D.FORMS[k][f].seq?.p, n = q === 'near' || q === 'hunt' || [D.SKILLS[k].type, f >= 0 && D.SKILLS[k + ':' + f].type].includes('barrage') ? 6 : 1; let v = 0; for (let i = 0; i < n; i++) v += one(cls, k, f, mons, T, 5 + i * 11) / n; return v; }
 function one(cls, k, f, mons, T, seed) { let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const sim = createSim({ debug: true, send() {}, close() {}, save() {}, load: () => null, list: () => [], log() {} }); sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Ff', pass: '1234', cls, race: 'human' })); const p = [...sim._dbg.players.values()][0], C = D.CLASSES[cls];
   p.lvl = 60; for (const q of C.tree) p.skills[q] = D.SKILLS[q].type === 'passive' ? 0 : 5; const basic = D.SKILLS[k].basic; p.inv.bar = p.bar = basic ? [k, C.skills[1], '', '', ''] : [C.skills[0], k, '', '', '']; if (f >= 0) p.forms = { [k]: f }; sim._dbg.recalc(p); sim._dbg.enterZone(p, 'wilds'); const z = p.zone; z.mons.clear(); z.guardT = 1e9; z.tiles.fill(1); z.props = [];

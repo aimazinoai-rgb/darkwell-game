@@ -1,6 +1,7 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
-import { genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
+import { gorvan } from './gorvan.js';
+import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
 import { genArena, genTown, genWilds, genDungeon, WALK } from './mapgen.js';
 import { SCENES, WILD_SC, placeScene } from '../shared/scenes25.js';
 import { BossMind, Habit, packOrders, ctxOf } from './ai.js';
@@ -451,6 +452,7 @@ function feint(z, m, k) { for (const p of z.players) { if (p.dead || !p.hab || d
   if (simT - (p.hab.said || -99) > 25) { p.hab.said = simT; say(z, m, [`Yine mi geri çekileceksin, ${p.name}?`, `Hep aynı yana kaçıyorsun, ${p.name}.`, `Adımlarını ezberledim, ${p.name}.`, `Üstüme gelmeni bekliyordum, ${p.name}.`][d[2]]); }
   later(.35, () => { if (m.alive) warn(z, x, y, 2.3, 1.05, () => { hurtPlayersIn(z, x, y, 2.3, m.dmg * 1.1 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 2.3, c: m.def.proj ? m.def.proj.color : 0xff5500 }); }, 0xff5020); }); return; } }
 function bossBrain(z, m, tgt, td, dt) {
+  if (z.feast && z.feast.b === m) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return gorvan(MZ, z, m, tgt, td, dt); } // v27 elle kurulmuş dövüş
   z.mindM = m; const mind = mindOf(m);
   const hp = m.hp / m.mhp;
   if (!m.ph70 && hp < .7) { m.ph70 = 1; bossLine(z, m, 'p70'); m.shieldT = 1.6; m.stunT = 1.4; fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); fx(z, { k: 'nova', x: m.x, y: m.y, r: 6, c: 0xff8844, s: 'rite' });
@@ -1123,7 +1125,11 @@ function allyTick(z, dt) {
     const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
     else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
 }
-const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0') };
+const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0'),
+  now: () => simT, pick: a => D.pick(a), say: (z, m, k) => bossLine(z, m, k), smash: (z, o) => smashTable(MZ, z, o), free: (z, x, y, r) => canStand(z, x, y, r) || z.props.some(o => o.br && !z.opened.has(o.i) && Math.hypot(o.x - x, o.y - y) < 3.4), move: (z, m, dx, dy) => moveEnt(z, m, dx, dy, .8), kill: (z, g) => killMon(z, g, null),
+  hurtP: (z, p, d, m) => hurtPlayer(z, p, d, m.lvl, m), shove: (z, p, dx, dy) => { const x = p.x, y = p.y; for (let i = 0; i < 6; i++) moveEnt(z, p, dx / 6, dy / 6); if (p.x !== x || p.y !== y) send(p, { t: 'tele', x: p.x, y: p.y }); }, pullTo: (z, p, x, y) => { if (canStand(z, x, y)) { p.x = x; p.y = y; send(p, { t: 'tele', x, y }); } },
+  stag: (z, m, v) => { if (m.stagOn > simT) return; m.stag = Math.min(99, (m.stag || 0) + v); bossStagger(z, m, 0); },
+  cone: (z, m, a, h, r, t, dmg) => { const x = m.x, y = m.y; fx(z, { k: 'shp', q: { s: 'w', x, y, r, a, h }, t, c: 0xc02410 }); later(t, () => { if (!m.alive || m.stagOn > simT) return; fx(z, { k: 'swipe', id: m.id, x, y, a, r, h }); for (const p of [...z.players]) { if (p.dead) continue; const d = Math.hypot(p.x - x, p.y - y), q = Math.atan2(p.y - y, p.x - x) - a; if (d < r + .3 && (d < 1.2 || Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < h)) hurtPlayer(z, p, dmg, m.lvl, m); } }); } };
 function zoneTick(z, dt) {
   if (z.scn) mahzenTick(MZ, z, dt);
   packBrain(z, dt);
@@ -1821,7 +1827,7 @@ function onMessage(p, m) {
     case 'dbg_god': if (env.debug) p.god = !p.god; break;
     case 'dbg_lvl': if (env.debug) { p.lvl = Math.max(1, Math.min(D.MAX_LVL, m.lvl | 0)); recalc(p); sendInv(p); } break;
     case 'dbg_move': if (env.debug && z) { const b = [...z.mons.values()].find(q => q.alive && MOVES[q.type]), v = b && MOVES[b.type][m.i | 0]; if (v) { b.sigT = 9; castMove(MV, z, b, v, 1); } } break; // v25: hamle denemesi
-    case 'dbg_cast': if (env.debug && z && Object.hasOwn(SKILLS, m.k) && CLASSES[p.cls].tree.includes(m.k)) { p.skills[m.k] = Math.max(5, p.skills[m.k] || 0); p.bar = [...D.barOf(p, p.cls)]; p.bar[1] = m.k; p.cds = {}; p.chg = {}; p.lockT = 0; p.res = p.stats.maxRes; castSkill(p, 1, +m.x, +m.y); } break; // v20 görsel inceleme: herhangi bir beceriyi dene
+    case 'dbg_cast': if (env.debug && z && Object.hasOwn(SKILLS, m.k) && CLASSES[p.cls].tree.includes(m.k)) { p.skills[m.k] = Math.max(5, p.skills[m.k] || 0); if (m.f != null) (p.forms = p.forms || {})[m.k] = m.f | 0; p.bar = [...D.barOf(p, p.cls)]; p.bar[1] = m.k; p.cds = {}; p.chg = {}; p.lockT = 0; p.res = p.stats.maxRes; castSkill(p, 1, +m.x, +m.y); } break; // v20 görsel inceleme: herhangi bir beceriyi dene
     case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { type: ['curse', 'goblin', 'hero', 'ritual', 'wboss'].includes(m.ty) ? m.ty : 'curse', x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
     case 'dbg_spawn': if (env.debug && z && !z.def.safe) { const t = m.type; if (t && MONSTERS[t]) spawnMon(z, t, p.x + (m.dx ?? 4), p.y + (m.dy ?? 2), p.lvl, m.elite | 0, m.elite ? ['fast'] : []); else spawnPack(z, p.x + 5, p.y + 3, zoneLevel(z)); } break;
     case 'tr_req': {

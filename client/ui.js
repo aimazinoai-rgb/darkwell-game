@@ -116,7 +116,12 @@ export class UI {
     $('#party').innerHTML = list.filter(p => p.id !== myId).map(p => `<div class="pm ${p.leader ? 'lead' : ''}" data-pn="${esc(p.name)}"><b>${p.leader ? '👑' : ''}${esc(p.name)}</b> <small>Sv${p.lvl} ${D.CLASSES[p.cls].name} • ${esc(p.zone)}</small><div class="b"><i style="width:${p.hp / 10}%"></i></div></div>`).join('');
     $('#party').querySelectorAll('[data-pn]').forEach(el => el.onclick = () => this.open('party'));
   }
-  boss(b) { const el = $('#boss'); if (!b) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); el.querySelector('.bn').textContent = b.name; el.querySelector('.bf').style.width = (b.hp / 10) + '%'; el.querySelector('.bs').style.width = Math.min(100, b.stag || 0) + '%'; el.classList.toggle('brk', b.stag >= 100); }
+  boss(b) { const el = $('#boss'), q = c => el.querySelector(c); if (!b) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); q('.bn').textContent = b.name; q('.bf').style.width = (b.hp / 10) + '%';
+    if (!q('.bl')) { q('.bf').insertAdjacentHTML('beforebegin', '<div class="bl"></div>'); q('.bb').insertAdjacentHTML('beforeend', '<i style="left:66%"></i><i style="left:40%"></i>'); q('.bt').insertAdjacentHTML('afterend', '<div class="bo"></div>'); } // v27: gecikmeli can izi, evre çentikleri, durum yazısı
+    q('.bl').style.width = (b.hp / 10) + '%'; el.classList.toggle('hand', !!b.hand); const br = b.stag >= 100; q('.bs').style.width = b.eat ? b.eat * 100 + '%' : Math.min(100, b.stag || 0) + '%'; el.classList.toggle('brk', br); el.classList.toggle('open', !!b.open && !br); el.classList.toggle('eat', !!b.eat);
+    const t = b.eat ? 'Yemeğini böl!' : br ? 'Sendeledi' : b.open ? 'Savunmasız' : ''; if (q('.bo').textContent !== t) q('.bo').textContent = t; }
+  /** v27 evre geçişi: çubuk sarsılır, evre adı görünür */
+  bossPhase(n) { const el = $('#boss'); el.classList.remove('ph'); void el.offsetWidth; el.classList.add('ph'); this.phT = performance.now(); let b = $('#phb'); if (!b) { b = document.createElement('div'); b.id = 'phb'; $('#hud').appendChild(b); } b.innerHTML = `<small>${n}. perde</small>${['', '', 'Sofra Kalktı', 'Ocak Devrildi'][n] || ''}`; b.className = ''; void b.offsetWidth; b.className = 'on'; }
   // ---------- paneller ----------
   toggle(p, arg) { if (this.panel === p) this.close(); else this.open(p, arg); }
   popup(title, html) { this.popT = title; this.popH = html; this.open('pop'); }
