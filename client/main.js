@@ -17,7 +17,7 @@ import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
-import { warmArt } from './skillfx.js';
+import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js';
 import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
@@ -47,6 +47,9 @@ const lootBeam = (hex, h, op) => { const b = keep(new THREE.Mesh(dc('lbg', () =>
   vertexShader: 'uniform float h; varying vec2 u; void main(){ u = vec2(uv.x * 2. - 1., uv.y); vec4 w = modelMatrix * vec4(0., 0., 0., 1.); vec3 d = cameraPosition - w.xyz; vec2 s = normalize(vec2(d.z, -d.x) + 1e-5); w.xyz += vec3(s.x * position.x * .9, position.y * h, s.y * position.x * .9); gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: 'uniform vec3 c; uniform float t, op; varying vec2 u; void main(){ float w = mix(.34, .12, u.y), x = u.x / w, f = pow(1. - u.y, 1.6) * smoothstep(0., .03, u.y); float core = exp(-x * x * 9.), halo = exp(-x * x * 1.1) * .32; float p = .86 + .14 * sin(t * 1.3 + u.y * 9.); gl_FragColor = vec4((c * (core * .8 + halo) + vec3(core * core * .22)) * f * p * op, 1.); }' })))); b.frustumCulled = false; return b; };
 
+
+/** v27: dönüşüm dizisinin her darbesinin kendi görüntüsü */
+const seqArt = (fx, f) => { const A = f.sq && SKILL_ART[f.sq + '>']; if (A) artAt(fx, A, { id: null, x: f.x, z: f.y, a: Math.random() * 6.28, c: f.c, r: f.r, len: f.r, arc: 1.2 }); };
 class Game {
   constructor() {
     this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, zoom: .35, cap: 1 }, lsGet('kul_set', {}));
@@ -350,7 +353,7 @@ class Game {
       case 'stag': { const e = this.ents.get(f.id); if (e) { e.stag = f.v; if (f.v >= 100) { this.hitStop(.12); fx.shake = Math.max(fx.shake, this.settings.shake ? .5 : 0); setTimeout(() => { e.stag = 0; }, 3000); } } break; }
       case 'line': fx.line(f.x, f.y, f.a, f.l, f.t, f.w, f.c); break;
       case 'tether': (this.tethers ||= []).push({ a: f.a, b: f.b, t: f.t, c: f.c }); break;
-      case 'meteor': if (f.vis === 'bolt') { setTimeout(() => { fx.bolt(f.x, f.y, f.c); fx.shake = Math.max(fx.shake, .25); S.play('bolt', f.x, f.y); }, f.t * 1000); }
+      case 'meteor': seqArt(fx, f); if (f.vis === 'bolt') { setTimeout(() => { fx.bolt(f.x, f.y, f.c); fx.shake = Math.max(fx.shake, .25); S.play('bolt', f.x, f.y); }, f.t * 1000); }
         else if (f.vis === 'burst') { fx.warn(f.x, f.y, f.r, f.t, f.c); setTimeout(() => { fx.boom(f.x, f.y, f.r, f.c, false); fx.emit(f.x, .5, f.y, { n: 22, f: 13, c: 0x6a7a30, c2: 0x2a1a08, sp: 6, up: 5, life: .7, s: .2, grav: -12 }); fx.emit(f.x, .5, f.y, { n: 14, f: 2, blend: 'alpha', c: 0x7a9a2a, c2: 0x1a2a08, sp: 3, up: 1.5, life: 1.2, s: .8, a: .5 }); S.play('smallboom', f.x, f.y, .8); }, f.t * 1000); }
         else if (f.vis === 'grasp') { fx.warn(f.x, f.y, f.r, f.t, 0x88aa44); setTimeout(() => { fx.decal(f.x, f.y, f.r * .9, 15, { dur: 5 }); fx.debris(f.x, f.y, 10, 3); fx.dust(f.x, f.y, f.r * .5, 12); fx.emit(f.x, .2, f.y, { n: 20, f: 13, c: 0x6a5a40, sp: 2, up: 6, life: .8, s: .25, grav: -14, spread: f.r }); S.play('quake', f.x, f.y, .7); }, f.t * 1000); }
         else { fx.meteor(f.x, f.y, f.t, f.r); fx.warn(f.x, f.y, f.r, f.t, 0xff7700); } break;
@@ -370,7 +373,8 @@ class Game {
       case 'v27': play27(this, f); break;
       case 'orbit': fx.orbit(() => this.ents.get(f.id), f.r, f.t, f.c, f.n, f.el); break;
       case 'mark': fx.mark(f.x, f.y, f.r, f.c, f.el); S.play('shroud', f.x, f.y, .6); break;
-      case 'impact': fx.impact(f.x, f.y, f.r, f.c, f.el); if (Math.random() < .5) S.play('smallboom', f.x, f.y, .35); break;
+      case 'seal': if (E) { const x = E.mesh.position.x, y = E.mesh.position.z, c = D.SKILLS[f.s].color; fx.ring(x, y, 1.6, c, .45); fx.light(x, y, c, 6, 8, .35); if (f.id === this.myId) this.ui.sealFire(f.s); } break;
+      case 'impact': seqArt(fx, f); fx.impact(f.x, f.y, f.r, f.c, f.el); if (Math.random() < .5) S.play('smallboom', f.x, f.y, .35); break;
       case 'vortex': fx.vortex(f.x, f.y, f.vx, f.vy, f.r, f.t, f.c, f.el); break;
       case 'slam': { const a = f.a; this.phys.burst('rock', f.x, f.y, 5, { a: a + Math.PI, sp: 3.5, y: .8 }); fx.dust(f.x, f.y, .9, 8); if (E) { E.pop = .2; limbKick(E.mesh.userData, Math.cos(a), Math.sin(a), 16); } S.play('bash', f.x, f.y, .8); break; }
       case 'smash': { this.world.removeProp(f.i); for (const i of f.t) this.world.tiles[i] = 1; this.phys.burst('wood', f.x, f.y, 26, { sp: 9, up: 8, y: .6, dy: .6, size: 1.7 }); fx.emit(f.x, .6, f.y, { n: 26, f: 13, blend: 'alpha', c: 0x6a4a30, sp: 5, up: 2, life: 1.1, s: 1.1, a: .55 }); fx.shake = Math.max(fx.shake, .35); S.play('urnbreak', f.x, f.y, 1); break; }

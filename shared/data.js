@@ -955,6 +955,8 @@ export const TIER_OF = {}; for (const C of Object.values(CLASSES)) C.tree.forEac
 /** v26 açılış akışı: kademenin becerileri tek seviyede yığılmaz, sonraki kademeye kadar yayılır (neredeyse her seviyede yeni bir şey). Çubuktaki ana beceriler önde; anahtar pasifler bir seçimdir, birlikte açılır */
 for (const [c, C] of Object.entries(CLASSES)) { const bar = barOf(null, c); SKILL_TIERS.forEach((t, i) => { if (!i || !SKILL_TIERS[i + 1]) return; const L = C.tree.filter(k => TIER_OF[k] === i).sort((a, b) => (bar.includes(b) ? 1 : 0) - (bar.includes(a) ? 1 : 0)), W = i === 4 ? 6 : i === 3 ? 17 : SKILL_TIERS[i + 1].lv - t.lv;
   L.forEach((k, n) => { SKILLS[k].unlock = t.lv + Math.floor(n * W / L.length); }); }); }
+import { buildForms, hideIn } from './forms27.js'; export { FORMS, SEALS, ROLE27, FORM_RANK, SEAL_LV, FBAL } from './forms27.js';
+{ const F = buildForms(SKILLS), C = {}; for (const k in F) C[k] = SKCLS[F[k].base]; hideIn(SKILLS, F); hideIn(SKCLS, C); } // v27 dönüşümler
 export const MOD_RANK = 3;
 /** Güçlendirmeler (Diablo 4 "skill upgrade" / Grim Dawn "modifier"): 3. sıradan sonra iki seçenekten biri, kasabada ücretsiz değişir */
 export function skillMods(k) { const b = skillMods0(k), sk = SKILLS[k]; if (!b.length || !sk.dmg) return b;

@@ -309,7 +309,7 @@ test('zindan odaları: tapınak bulunur ve buff verir', () => {
   const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
   w.join(1, { name: 'Kasif', pass: '1234', cls: 'hunter', race: 'elf' });
   let found = 0;
-  for (let n = 0; n < 6 && !found; n++) { send({ t: 'portal', zone: 'town' }); send({ t: 'portal', zone: 'd1' }); w.sim.tick(.05);
+  for (let n = 0; n < 6 && !found; n++) { send({ t: 'portal', zone: 'town' }); send({ t: 'portal', zone: 'd2' }); w.sim.tick(.05);
     const props = (last(w.out.get(1), 'zone') || {}).props || [];
     const sh = props.find(p => p.k === 'shrine'); if (!sh) continue; found = 1;
     send({ t: 'dbg_tp', x: sh.x, y: sh.y + 1 }); send({ t: 'use', i: sh.i }); w.sim.tick(.05);
@@ -433,7 +433,7 @@ test('v12 İskelet Ordusu: 3 iskelet çağrılır, canavara saldırır, süre bi
   const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
   w.join(1, { name: 'Nekro', pass: '1234', cls: 'plague', race: 'orc' }); w.sim.close(1);
   const sv = JSON.parse(w.saves.nekro); sv.lvl = 20; sv.skills.skeletons = 3; sv.bar = ['rotblade', 'skeletons', 'cloud', 'shieldbash', 'shroud']; w.saves.nekro = JSON.stringify(sv);
-  w.join(1, { name: 'Nekro', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  w.join(1, { name: 'Nekro', pass: '1234' }); send({ t: 'portal', zone: 'd2' });
   const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999; p.invuln = 1e9;
   send({ t: 'cast', s: 1, x: p.x + 2, y: p.y }); assert.equal(z.allies.length, 3);
   const m = [...z.mons.values()][0]; m.x = p.x + 3; m.y = p.y; m.dmg = 0; const h0 = m.hp; for (let i = 0; i < 60; i++) { m.x = p.x + 3; m.y = p.y; w.sim.tick(.05); }
@@ -459,7 +459,7 @@ test('v13 yoldaşlar: Barbar 2 ata, Avcı 3 kurt çağırır ve canavara vururla
     const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
     w.join(1, { name: 'Y' + cls, pass: '1234', cls, race: 'orc' }); w.sim.close(1);
     const key = 'y' + cls, sv = JSON.parse(w.saves[key]); sv.lvl = 20; sv.skills[k] = 2; sv.bar = [D.CLASSES[cls].skills[0], k, ...D.CLASSES[cls].skills.slice(2)]; w.saves[key] = JSON.stringify(sv);
-    w.join(1, { name: 'Y' + cls, pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+    w.join(1, { name: 'Y' + cls, pass: '1234' }); send({ t: 'portal', zone: 'd2' });
     const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999; p.invuln = 1e9; send({ t: 'cast', s: 1, x: p.x + 2, y: p.y });
     assert.equal(z.allies.length, n); const m = [...z.mons.values()][0], h0 = m.hp; m.dmg = 0;
     for (let i = 0; i < 60; i++) { m.x = p.x + 3; m.y = p.y; w.sim.tick(.05); } assert.ok(m.hp < h0, cls + ' yoldaşları vurdu');
@@ -495,7 +495,7 @@ test('v13 revize: Zincirli Mızrak çeker, Ölümsüz Öfke ölümü engeller, �
   const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
   w.join(1, { name: 'Revize', pass: '1234', cls: 'barb', race: 'orc' }); w.sim.close(1);
   const sv = JSON.parse(w.saves.revize); sv.lvl = 30; Object.assign(sv.skills, { axethrow: 3, battlerage: 3, seismic: 3 }); sv.bar = ['cleave', 'axethrow', 'battlerage', 'seismic', 'whirl']; w.saves.revize = JSON.stringify(sv);
-  w.join(1, { name: 'Revize', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  w.join(1, { name: 'Revize', pass: '1234' }); send({ t: 'portal', zone: 'd2' });
   const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999;
   for (let i = 0; i < z.tiles.length; i++) z.tiles[i] = 1; for (const q of [...z.mons.values()].slice(1)) z.mons.delete(q.id); // engelsiz alan
   const m = [...z.mons.values()].find(q => !q.def.boss); m.x = p.x + 7; m.y = p.y; m.hp = m.mhp = 1e7; m.dmg = 0; m.stunT = 9; m.dgT = 99; // kaçınmayı kapat (çevik canavar)
@@ -508,7 +508,7 @@ test('v14 element kombosu: farklı element izi patlatır; Nekromant cesetleri t�
   const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
   w.join(1, { name: 'Kombo', pass: '1234', cls: 'necro', race: 'human' }); w.sim.close(1);
   const sv = JSON.parse(w.saves.kombo); sv.lvl = 30; Object.assign(sv.skills, { corpse: 3, soulfire: 3 }); sv.bar = ['soulfire', 'corpse', 'deathnova', 'bonearmor', 'golem']; w.saves.kombo = JSON.stringify(sv);
-  w.join(1, { name: 'Kombo', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
+  w.join(1, { name: 'Kombo', pass: '1234' }); send({ t: 'portal', zone: 'd2' });
   const p = [...w.sim._dbg.players.values()][0], z = p.zone; p.res = 999; p.invuln = 1e9;
   for (let i = 0; i < z.tiles.length; i++) z.tiles[i] = 1; for (const q of [...z.mons.values()].slice(1)) z.mons.delete(q.id);
   const m = [...z.mons.values()][0]; m.x = p.x + 3; m.y = p.y; m.hp = m.mhp = 1e9; m.dmg = 0; m.dgT = 99; m.stunT = 99;
