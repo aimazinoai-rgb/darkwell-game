@@ -218,5 +218,5 @@
   - Chris Wilson (Path of Exile): eşikli güç sıçraması, düz artıştan daha ödüllendirici. https://www.windowscentral.com/gaming/diablo-2-addictive-secret-chris-wilson
   - Diablo 3 katliam ödülü: XP'den çok eğlence için; uzun seri iki kısa seriden çok verir. https://di.diablowiki.net/Massacre
 - **Bizde bulunan açık:** beceriler 35. seviyede bitiyordu, 50'de Paragon tahtası, sonrası 150'ye kadar boş. Seviye atlama tek satır yazıydı, sıradaki ödül görünmüyordu.
-- **Uygulanan:** shared/fate.js Kader Yolu (13 dönüm, 39 seçenek, oynanış değiştirir), seviye atlama patlaması + ekranı, XP çubuğunda sıradaki hedef.
+- **Uygulanan:** shared/fate.js Kader Yolu (15 dönüm, 45 seçenek, oynanış değiştirir), seviye atlama patlaması + ekranı, XP çubuğunda sıradaki hedef.
 - **Resim üretimi:** OpenVINO/LCM_Dreamshaper_v7-fp16-ov (huggingface.co, MIT), yerelde işlemciyle, hesapsız. FLUX.1-schnell Space hesapsız kotası dolu; FLUX yerelde bu makine için çok yavaş (hesap, denenmedi). openvino-genai (PyPI, Apache 2.0).

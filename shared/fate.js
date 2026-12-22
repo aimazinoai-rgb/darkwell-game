@@ -21,10 +21,18 @@ export const FATE = [
     ['edge', 'Son Nefes', 'Canın %40’ın altındayken +%35 hasar verirsin.', 'battlerage'],
     ['cheat', 'Borçlu Ölüm', 'Ölümcül darbe seni öldürmez: %30 canla kalkar, çevreni savurursun (90 sn).', 'k_undying'],
     ['drink', 'Kana Kanan', 'Her öldürüş canının %2’sini, canın yarının altındaysa %5’ini doldurur.', 'feast']] },
+  { lv: 45, n: 'Yarım Yol', t: 'Geriye baktın: kervanın ateşi bir nokta. İleride hiç ışık yok.', o: [
+    ['comet', 'Düşen Yıldız', 'Her 8. becerin en yakın düşmanın üstüne bir göktaşı indirir (%500, 3 m).', 'meteor'],
+    ['opener', 'Kan Davası', 'Canı dolu seçkin ve bosslara vurduğun ilk darbe beş kat iner.', 'b_execute'],
+    ['second', 'Kanlı Mola', 'Katliam serin 50’ye ulaşınca canın ve iksirlerin tümüyle dolar.', 'p_bloodthirst']] },
   { lv: 50, n: 'Element Yemini', t: 'Taş, ateş ve fırtına adını duydu. Hangisi cevap verecek?', o: [
     ['arc', 'Zincir', 'Kritik vuruşların yakındaki 2 düşmana sıçrar (%110).', 'chainlight'],
     ['rime', 'Taş Kesen', 'Vuruşların %10 şansla düşmanı 0,8 sn sersemletir.', 'frostnova'],
     ['pool', 'Kara Toprak', 'Ölenlerin %30’u yerde 4 sn yakan bir leke bırakır.', 'cursedland']] },
+  { lv: 55, n: 'Karanlıkla Pazarlık', t: 'Kuyunun kenarında bir ses fiyat sordu. Pahalı değildi.', o: [
+    ['pact', 'Kan Sözleşmesi', '+%30 hasar, –%20 can.', 'bloodnova'],
+    ['shatter', 'Kıran', 'Sersemlemiş ya da yavaşlamış düşmana +%35 hasar verirsin.', 'frostnova'],
+    ['wave', 'Kızıl Dalga', '3 sn içinde 10 düşman öldürürsen kan dalgası 7 m yayılır (%300) ve sürüyü savurur (8 sn).', 'warcry']] },
   { lv: 60, n: 'Kan ve Demir', t: 'Zırhın artık bir eşya değil, bir alışkanlık.', o: [
     ['grind', 'Diş Bileyen', 'Aynı düşmana her vuruş ona +%2 hasar verir, %40’a kadar birikir.', 'b_sunder'],
     ['thorn', 'Kan Bedeli', 'Darbe alınca çevrene %180 hasar saçarsın (1 sn).', 'd_thorns'],
@@ -54,7 +62,7 @@ export const FATE = [
     ['fort', 'Son Kervan', 'Canın %30’un altına inince 5 sn hiçbir şey seni yaralayamaz (60 sn).', 'k_c1'],
     ['free', 'Sınırsız', 'Öldürüşlerin %5’i tüm bekleme sürelerini sıfırlar.', 'k_arcane']] },
 ];
-export const FATE_B = { giant: { hpPct: 25, armorPct: 15 }, fortune: { magicFind: 30, goldFind: 40 }, steel: { asPct: 12, cdr: 6 }, leech: { lifeSteal: 2 }, skill: { allSkills: 2 }, hunt: { eliteDmg: 20 } };
+export const FATE_B = { giant: { hpPct: 25, armorPct: 15 }, fortune: { magicFind: 30, goldFind: 40 }, steel: { asPct: 12, cdr: 6 }, leech: { lifeSteal: 2 }, skill: { allSkills: 2 }, hunt: { eliteDmg: 20 }, pact: { dmgPct: 30, hpPct: -20 } };
 /** seçilmiş yolları {ad: 1} olarak verir; seviyesi yetmeyen seçim sayılmaz */
 export const fateOf = ch => { const o = {}; FATE.forEach((T, i) => { const c = (ch.fate || {})[i]; if ((ch.lvl || 1) >= T.lv && T.o[c]) o[T.o[c][0]] = 1; }); return o; };
 /** seçim bekleyen ilk dönüm (yoksa -1) */

@@ -10,5 +10,5 @@ p = g.Text2ImagePipeline(model, 'CPU')
 for k, seed in J:
     f = f'{out}/{k}.jpg'
     if os.path.exists(f): continue
-    q = f'{P[k]}, {C[k]} glow, realistic, cinematic macro photo, black background, sharp detail'
+    q = f'{P[k]}, {C[k]} glow, medieval dark fantasy, realistic, cinematic macro photo, black background, sharp detail'
     Image.fromarray(p.generate(q, width=512, height=512, num_inference_steps=5, guidance_scale=8.0, rng_seed=int(seed)).data[0]).save(f, quality=94)

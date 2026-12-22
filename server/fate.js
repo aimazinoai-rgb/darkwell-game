@@ -9,6 +9,8 @@ export function dmgMul(p, m, now) {
   if (F.full && p.res > p.stats.maxRes * .8) k *= 1.25;
   if (F.leech && h > .98) k *= 1.12;
   if (F.grind && m && m.fgP === p.id) k *= 1 + Math.min(20, m.fgN) * .02;
+  if (F.opener && m && m.hp >= m.mhp && (m.elite || m.def?.boss)) k *= 5;
+  if (F.shatter && m && (m.stunT > 0 || m.slowT > 0)) k *= 1.35;
   if (p.breathU > now) k *= 2;
   return k;
 }
@@ -38,6 +40,8 @@ export function kill(S, z, p, m, n) {
   if (F.ghost && R() < .25 && ready(p, 'ghost', .2, now)) for (const q of near(z, m.x, m.y, 9, m).slice(0, 3)) { S.fx(z, { k: 'chain', pts: [[m.x, m.y], [q.x, q.y]], c: 0x80d0b0, el: 'death' }); S.hitMon(z, p, q, 1.5, { color: 0x80d0b0, el: 'death' }, { noProc: 1, key }); }
   // alan ölümleri iç içe saymasın diye toplu etkiler sonraki adımda
   if (F.rain && n && n % 20 === 0) near(z, p.x, p.y, 13).slice(0, 6).forEach((q, i) => S.later(.12 * i, () => { if (p.zone === z && q.alive) S.explode(z, p, q.x, q.y, 2.6, 3.5, 0xff4a14); }));
+  if (F.second && n === 50) { p.hp = s.maxHp; p.pot = p.mpot; S.fx(z, { k: 'buff', id: p.id, c: 0xff3a20 }); }
+  if (F.wave) { const L = p.ftW ||= []; L.push(now); while (L[0] < now - 3) L.shift(); if (L.length >= 10 && ready(p, 'wave', 8, now)) { L.length = 0; S.later(.05, () => { if (p.zone === z) shove(S, z, p, 7, 3, 0xc02818, 'blood', key); }); } }
   if (F.avatar && n === 40) { S.addBuff(p, { id: 'ft_avatar', dur: 10, dmgPct: 50, moveSpeed: 25 }); S.fx(z, { k: 'buff', id: p.id, c: 0xff5a14 }); S.send(p, { t: 'msg', text: 'KÜL HÜKÜMDARI', c: '#ff7a30', big: 1 }); }
   if (F.king && k % 77 === 0) S.later(.05, () => { if (p.zone !== z) return; S.fx(z, { k: 'nova', x: p.x, y: p.y, r: 14, c: 0xffb040 }); for (const q of near(z, p.x, p.y, 14)) S.hitMon(z, p, q, 7.77, { color: 0xffb040, el: 'holy' }, { noProc: 1, key }); });
 }
@@ -46,6 +50,7 @@ export function cast(S, z, p, slot, sk, x0, y0) {
   const F = p.stats.fate, now = S.now(); let r = null;
   if (F.breath && sk.dmg && slot && ready(p, 'breath', 6, now)) { p.breathU = now + .6; S.fx(z, { k: 'flowb', id: p.id, c: 0xffe0a0 }); }
   if (F.blast && ['dash', 'blink', 'leap', 'rush'].includes(sk.type)) S.explode(z, p, x0, y0, 4, 2.2, 0x8a5aff);
+  if (F.comet && slot && (p.ftM = (p.ftM || 0) + 1) % 8 === 0) { const q = near(z, p.x, p.y, 14).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (q) { const { x, y } = q; S.fx(z, { k: 'meteor', x, y, r: 3, t: .5, c: 0xff6a20 }); S.later(.5, () => { if (p.zone === z) S.explode(z, p, x, y, 3, 5, 0xff6a20); }); } }
   if (F.echo && slot && (p.ftC = (p.ftC || 0) + 1) % 6 === 0) r = 'echo';
   else if (F.twin && sk.dmg && R() < .12) r = 'twin';
   return r;
@@ -62,9 +67,11 @@ export function hurt(S, z, p, d) {
   return d;
 }
 export function potion(S, z, p) { if (p.stats.fate.flask && z && !z.def.safe) { S.explode(z, p, p.x, p.y, 5, 3, 0xff6a20); S.addBuff(p, { id: 'ft_flask', dur: 5, dmgPct: 20 }); } }
+/** çevreyi vurup savuran halka */
+function shove(S, z, p, r, k, c, el, key) { S.fx(z, { k: 'nova', x: p.x, y: p.y, r, c }); for (const m of near(z, p.x, p.y, r)) { S.hitMon(z, p, m, k, { color: c, el }, { noProc: 1, key }); if (m.alive && !m.def.boss) { const a = Math.atan2(m.y - p.y, m.x - p.x); m.charge = { vx: Math.cos(a) * 16, vy: Math.sin(a) * 16, t: .25, hit: new Set(), soft: 1 }; m.stunT = Math.max(m.stunT, .7); } } }
 /** seviye atlama: çevreyi savuran patlama + kısa coşku */
 export function levelUp(S, z, p) {
   if (!z || z.def.safe || p.dead) return;
   S.addBuff(p, { id: 'lvlup', dur: 6, dmgPct: 25, moveSpeed: 15 });
-  S.later(.05, () => { if (p.zone !== z) return; for (const m of near(z, p.x, p.y, 8)) { S.hitMon(z, p, m, 3, { color: 0xffb040, el: 'holy' }, { noProc: 1 }); if (m.alive && !m.def.boss) { const a = Math.atan2(m.y - p.y, m.x - p.x); m.charge = { vx: Math.cos(a) * 16, vy: Math.sin(a) * 16, t: .25, hit: new Set(), soft: 1 }; m.stunT = Math.max(m.stunT, .7); } } });
+  S.later(.05, () => { if (p.zone === z) shove(S, z, p, 8, 3, 0xffb040, 'holy'); });
 }

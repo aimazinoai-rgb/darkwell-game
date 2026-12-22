@@ -7,13 +7,13 @@ const swing = (g, n = 1) => { for (let i = 0; i < n; i++) { g.p.atkT = 0; g.sim.
 const only = (g, id) => { g.p.fate = {}; D.FATE.forEach((T, i) => T.o.forEach((o, j) => { if (o[0] === id) g.p.fate[i] = j; })); g.sim._dbg.recalc(g.p); };
 
 test('her seçenek tanımlı: simgesi gerçek beceri, açıklaması var, adı tek', () => {
-  const ids = D.FATE.flatMap(T => T.o.map(o => o[0])); assert.equal(new Set(ids).size, 39); for (const T of D.FATE) { assert.equal(T.o.length, 3); assert.ok(T.t.length > 20); for (const o of T.o) assert.ok(D.SKILLS[o[3]], o[3]); }
+  const ids = D.FATE.flatMap(T => T.o.map(o => o[0])); assert.equal(new Set(ids).size, 45); for (const T of D.FATE) { assert.equal(T.o.length, 3); assert.ok(T.t.length > 20); for (const o of T.o) assert.ok(D.SKILLS[o[3]], o[3]); }
 });
 test('seçim kuralları: seviye yetmezse olmaz, ilk seçim her yerde, değiştirmek yalnız kasabada, geçersiz girdi yok sayılır', () => {
   const g = mk('barb', 10), { sim, p } = g, S = o => sim.message(1, JSON.stringify({ t: 'fate', ...o })); S({ i: 2, c: 0 }); assert.equal(p.fate[2], undefined); S({ i: 0, c: 1 }); assert.equal(p.fate[0], 1); assert.ok(p.stats.fate.shell);
   S({ i: 0, c: 2 }); assert.equal(p.fate[0], 1); S({ i: 0, c: 9 }); S({ i: 99, c: 0 }); S({ i: '__proto__', c: 0 }); assert.equal(p.fate[0], 1); sim._dbg.enterZone(p, 'town'); S({ i: 0, c: 2 }); assert.equal(p.fate[0], 2); assert.equal(D.fateOpen(p), 1);
 });
-test('39 seçeneğin tamamı dövüşte hatasız', () => {
+test('45 seçeneğin tamamı dövüşte hatasız', () => {
   const g = mk('sorc'); g.p.st = { ...g.p.st }; for (const id of D.FATE.flatMap(T => T.o.map(o => o[0]))) { only(g, id); arena(g, 9, 30, 1); g.p.hp = g.p.stats.maxHp; swing(g, 3); g.sim.message(1, '{"t":"pot"}'); run(g, .3); } assert.deepEqual(g.errs.filter(e => /HATA|[Ee]rror|undefined|\bNaN\b/.test(e)), []); assert.ok(Number.isFinite(g.p.hp) && Number.isFinite(g.p.res));
 });
 test('hücum yolları hasarı gerçekten artırır', () => {
@@ -42,4 +42,9 @@ test('v26 açılış akışı: her sınıfta 3-31 arası en çok 2 seviye boş, 
 test('v26 efsanevi adları: her eşyada ad ve sahip hikâyesi var, aynı güç + yuva hep aynı adı alır', () => {
   const by = {}; for (let i = 0; i < 600; i++) { const it = D.genItem(60, 3, null, Object.keys(D.CLASSES)[i % 11]); assert.ok(it.name && !/undefined|NaN/.test(it.name) && D.OWNERS[it.ow][1].length > 20, it.name); const k = it.leg + it.slot; assert.equal(by[k] ||= it.name, it.name); }
   assert.ok(new Set(Object.values(by)).size > 150);
+});
+test('45 ve 55. seviye yolları: göktaşı, kızıl dalga, kanlı mola', () => {
+  let g = mk(); only(g, 'wave'); arena(g, 14, 1); g.out.length = 0; swing(g, 6); assert.ok(g.p.ftW && JSON.stringify(g.out).includes('"nova"'), 'dalga');
+  g = mk(); only(g, 'second'); assert.equal(g.p.stats.fate.second, 1);
+  g = mk(); only(g, 'pact'); const h1 = g.p.stats.maxHp; only(g, 'shatter'); assert.ok(h1 < g.p.stats.maxHp * .9, 'bedel');
 });
