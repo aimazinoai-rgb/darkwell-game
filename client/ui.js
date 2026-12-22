@@ -108,7 +108,7 @@ export class UI {
     else if (p === 'gamble') B.innerHTML = this.htmlGamble();
     else if (p === 'healer') B.innerHTML = this.htmlHealer();
     else if (p === 'waypoint') B.innerHTML = this.htmlWaypoint();
-    else if (p === 'side') B.innerHTML = this.htmlSide();
+    else if (p === 'side') B.innerHTML = this.htmlSide(); else if (p === 'bty') B.innerHTML = this.htmlBty();
     else if (p === 'pop') B.innerHTML = this.popH;
     else if (p === 'quest') B.innerHTML = this.htmlQuest();
     else if (p === 'lore') B.innerHTML = this.htmlLore();
@@ -278,6 +278,10 @@ export class UI {
     el.innerHTML = h; el.onclick = () => this.open('quest');
   }
   // v14 Grim Dawn tarzı yan görev: kabul → hedef → iki seçenekten biri (fraksiyon itibarı + ödül türü)
+  /** v25 ilan tahtası */
+  htmlBty() { const r = this.parg | 0, b = (this.inv.wx || {}).bt || {}, day = b.d ?? D.btyDay(), V = D.VILLAGES[r], tr = (b.tr || {})[r] || 0; let h = `<h2>İlan Tahtası</h2><p style="color:#a89878"><i>${esc(V.n)}. Kâğıtlar her gün değişir. Güven: ${tr} sözleşme${tr ? ` (+%${Math.min(10, tr) * 5} altın)` : ''}</i></p>`;
+    if (b.a) h += `<div class="qcard"><b>${esc(b.a.t)}</b> <small>${D.BTY_K[b.a.k]}, ${esc(D.REGIONS[b.a.r].n)}</small><br>İlerleme: ${b.p}/${b.a.n} <button data-act="btx">Bırak</button></div>`;
+    for (let i = 0; i < 5; i++) { const q = D.btyOf(r, i, day, D.REGIONS[r], t => D.MONSTERS[t].name), ok = (b.ok || []).includes(q.id), on = b.a && b.a.id === q.id; h += `<div class="vr"><b>${esc(q.t)}</b><span>${D.BTY_K[q.k]}</span><br><i style="color:#bba88c">“${esc(q.st)}”</i><br><small>Ödül: ${D.BTY_RW[q.rw]}, altın, deneyim</small> ${ok ? '<small style="color:#8a9a6a">Tamamlandı</small>' : on ? '<small style="color:#c98a4a">Üstünde</small>' : b.a ? '' : `<button data-act="bta" data-i="${i}">Al</button>`}</div>`; } return h; }
   htmlSide() {
     const q = D.SIDEQ[this.parg], w = this.inv.wx || {}, st = q && (w.side || {})[q.id]; if (!q) return '';
     const rp = r => Object.entries(r).map(([f, v]) => `<span style="color:${D.FACTIONS[f].c}">${D.FACTIONS[f].n} ${v > 0 ? '+' : ''}${v}</span>`).join(' • '), rw = { gold: '💰 altın', item: '◆ efsanevi eşya', lgem: '💠 efsanevi mücevher', comp: '🔩 bileşen' };
@@ -414,7 +418,7 @@ export class UI {
       if (a === 'equip') g.send({ t: 'equip', i: +k }); else if (a === 'unequip') g.send({ t: 'unequip', s: k }); else if (a === 'sell') g.send({ t: 'sell', i: +k });
       else if (a === 'craft') g.send({ t: 'craft', op: el.dataset.op, a: +el.dataset.a, ...(s[0] === 'e' ? { eq: k } : { i: +k }) });
       else if (a === 'buy') g.send({ t: 'buy', i: +k }); else if (a === 'upgrade') g.send(s[0] === 'e' ? { t: 'upgrade', eq: k } : { t: 'upgrade', i: +k }); else if (a === 'smithup') g.send({ t: 'smithup', prot: !!el.dataset.prot, ...(s[0] === 'e' ? { eq: k } : { i: +k }) });
-      else if (a === 'sacc') g.send({ t: 'sacc', q: this.parg }); else if (a === 'schoose') g.send({ t: 'schoose', q: this.parg, c: el.dataset.c });
+      else if (a === 'bta') g.send({ t: 'bty', r: this.parg, i: +el.dataset.i }); else if (a === 'btx') g.send({ t: 'bty', r: this.parg, i: 0, x: 1 }); else if (a === 'sacc') g.send({ t: 'sacc', q: this.parg }); else if (a === 'schoose') g.send({ t: 'schoose', q: this.parg, c: el.dataset.c });
       else if (a === 'scene') { const q = el.dataset.q; this.close && this.close(); this.scene(q); }
       else if (a === 'sknode') { this.skSel = el.dataset.k; const y = B.scrollTop; this.render(); B.scrollTop = y; }
       else if (a === 'sellall') { const r = +el.dataset.r; if (r === 9 && !confirm(`Çantadaki ${this.inv.inv.filter(it => it.slot !== 'pet' && it.slot !== 'wings').length} eşyanın HEPSİ (Mükemmel/Eşsiz/Antik dahil) satılsın mı? Kanat ve yoldaşlar satılmaz.`)) return; g.send({ t: 'sellall', r }); } else if (a === 'sortinv') g.send({ t: 'sortinv' }); else if (a === 'qclaim') g.send({ t: 'qclaim', b: el.dataset.b != null ? +el.dataset.b : null }); else if (a === 'rift') { g.send({ t: 'rift', L: +(B.querySelector('[data-rift]')?.value || 1) }); this.close(); } else if (a === 'buyrift') g.send({ t: 'buyrift' }); else if (a === 'riftjoin') { g.send({ t: 'riftjoin' }); this.close(); } else if (a === 'skillup') g.send({ t: 'skillup', k: el.dataset.k }); else if (a === 'respec') g.send({ t: 'respec' });

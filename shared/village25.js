@@ -38,3 +38,15 @@ export const SIDEQ25 = [
 /** oyuncuya göre köy durumu */
 export function vilStage(wx, r, SIDEQ) { if (!wx) return 0; const q = SIDEQ.filter(x => x.r === r), d = q.filter(x => (wx.side || {})[x.id] && wx.side[x.id].s === 3).length; if (d >= q.length) return 3; if (d >= 2) return 2; return d || (wx.camps || [])[r] ? 1 : 0; }
 export const vilBonus = (wx, SIDEQ) => { const o = {}; VILLAGES.forEach((V, r) => { if (vilStage(wx, r, SIDEQ) === 3) for (const k in V.b) o[k] = (o[k] || 0) + V.b[k]; }); return o; };
+
+/** v25 ilan tahtası: her köyde günde 5 sözleşme; gün ve köyden türetilir (herkeste aynı, kayıt gerekmez). RG = bölgenin REGIONS kaydı */
+const BN = { a: ['Kırık', 'Kör', 'Aç', 'Yanık', 'Dilsiz', 'Kara', 'Sağır', 'Yedi Yaralı', 'Topal', 'Süt Dişli'], b: ['Osman', 'Marta', 'Velkin', 'Gülsüm', 'Todor', 'Hekate', 'Bartu', 'İlda', 'Sivri', 'Kocabaş'] };
+const BW = { hunt: ['Kapıma bir el izi bıraktı. İçeriden.', 'Üç avcı gitti. Biri döndü, o da konuşmuyor.', 'Oğlumun yüzüğünü takıyormuş. Parmağıyla beraber.'], kill: ['Sayıları artıyor. Uyuyamıyoruz.', 'Tarlayı biçmek istiyoruz, bizi biçmesinler.', 'Her gece biraz daha yakından geliyorlar.'], col: ['Muska için gerek. Sorma nasıl yapıldığını.', 'Şifacı bunlardan merhem kaynatıyor.', 'Kapı eşiklerine gömeceğiz.'], elite: ['İçlerinde büyükler var. Onlar düşünüyor.', 'Sürüyü yönetenleri kes, gerisi dağılır.'], camp: ['Kampı yeniden kurmuşlar. Dumanı buradan görünüyor.', 'Ateşlerini söndür. Bir gece karanlıkta uyuyalım.'] };
+export const btyDay = () => Math.floor(Date.now() / 864e5);
+export function btyOf(r, i, day, RG, MN) {
+  let s = (day * 7919 + r * 104729 + i * 1299709 + 17) % 2147483647; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, P = a => a[(R() * a.length) | 0]; for (let j = 0; j < 4; j++) R();
+  const k = ['hunt', 'kill', 'col', P(['elite', 'camp']), 'hunt'][i], mt = P(RG.pool), n = { hunt: 1, camp: 1, elite: 3 + ((R() * 3) | 0), kill: 18 + ((R() * 5) | 0) * 4, col: 6 + ((R() * 4) | 0) }[k], nm = P(BN.a) + ' ' + P(BN.b), mn = MN(mt);
+  const t = { hunt: nm, kill: `${n} ${mn}`, col: `${n} ${P(['diş', 'kemik', 'pençe', 'kafa derisi'])} (${mn})`, elite: `${n} seçkin yaratık`, camp: `${RG.n} kampı` }[k];
+  return { id: `${day}.${r}.${i}`, r, i, k, mt, n, nm, t, st: P(BW[k]), rw: k === 'hunt' ? 'item' : k === 'elite' ? 'lgem' : k === 'col' ? 'comp' : 'gold' };
+}
+export const BTY_K = { hunt: 'Av', kill: 'Temizlik', col: 'Toplama', elite: 'Seçkin avı', camp: 'Kamp baskını' }, BTY_RW = { item: 'Nadir ya da daha iyi eşya', lgem: 'Efsanevi mücevher', comp: 'Bileşen', gold: 'Altın' };

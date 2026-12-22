@@ -767,7 +767,7 @@ function killMon(z, m, killer) {
   if (z.def.type === 'wilds') tideKill(z, m, killer);
   if (m.maiden) for (const p of z.players) if (!p.dead && dist(p, m) < 50) { const at = () => ({ x: m.x + D.rnd(-2, 2), y: m.y + D.rnd(-2, 2) }); const it = D.genItem(p.lvl + 3, 3, null, p.cls); addDrop(z, p, { kind: 'item', item: it, ...at() }); addDrop(z, p, { kind: 'jewel', j: 'sigil', ...at() }); addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); }
   if (m.nemesis) { z.nemesis = null; msgZone(z, '☠ Nemesis Varuun düştü! Tarikat bir süre sessiz kalacak.', '#ffb040'); for (const p of z.players) if (!p.dead && dist(p, m) < 45) { addRep(p, { tarikat: 800, muhafiz: 300 }); addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), x: m.x, y: m.y }); } }
-  if (z.def.type === 'wilds' && killer && killer.stats) { const rg = regionOf(z, m.x, m.y); if (D.CULT_TYPES.includes(m.type)) addRep(killer, { tarikat: -4, muhafiz: 2 }); if (rg >= 0) for (const p of z.players) if (!p.dead && dist(p, m) < 45) { sideProg(p, 'kill', rg); if (R() < .4) sideProg(p, 'col', rg); if (m.hunt) sideProg(p, 'hunt', D.SIDEQ.find(q => q.id === m.hunt).r, m.hunt); } }
+  if (z.def.type === 'wilds' && killer && killer.stats) { const rg = regionOf(z, m.x, m.y); if (D.CULT_TYPES.includes(m.type)) addRep(killer, { tarikat: -4, muhafiz: 2 }); if (rg >= 0) for (const p of z.players) if (!p.dead && dist(p, m) < 45) { btyProg(p, 'kill', m); if (R() < .5) btyProg(p, 'col', m); if (m.elite) btyProg(p, 'elite', m); if (m.bty === p.id) btyProg(p, 'hunt', m); sideProg(p, 'kill', rg); if (R() < .4) sideProg(p, 'col', rg); if (m.hunt) sideProg(p, 'hunt', D.SIDEQ.find(q => q.id === m.hunt).r, m.hunt); } }
   if (killer && killer.stats && !(killer.ultT > 0)) killer.ug = Math.min(100, (killer.ug || 0) + (m.def.boss ? 30 : m.elite ? 10 : 3));
   if (killer && killer.stats && ((killer.lgs && killer.lgs.length) || (killer.dev && killer.dev.reaper))) lgOnKill(z, killer, m);
   // MU tarzı yeniden doğma: canavar kendi yerinde tekrar doğar → sabit noktada kasılabilir
@@ -1209,7 +1209,7 @@ function setupVillage(z, r) {
   const V = z.vil[r] = { x: (tx + .5) * TILE, y: (ty + .5) * TILE, burn: 0, rt: 90 + R() * 200 }, h = [];
   [-118, -66, 0, 66, 118].forEach((g, i) => { const b = a + g * Math.PI / 180, hx = Math.round(tx + Math.cos(b) * 4.6), hy = Math.round(ty + Math.sin(b) * 4.6); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (Math.abs(dx) + Math.abs(dy) < 2) S(hx + dx, hy + dy, 6); h.push([(hx - tx) * TILE, (hy - ty) * TILE, +Math.atan2(tx - hx, ty - hy).toFixed(2), i]); });
   S(tx, ty, 6); return h; }
-function vilProps(z, r, h) { const V = z.vil[r], B = D.VILLAGES[r]; addProp(z, 'vil', V.x, V.y, { r: 0, v: r, h, name: B.n });
+function vilProps(z, r, h) { const V = z.vil[r], B = D.VILLAGES[r]; addProp(z, 'vil', V.x, V.y, { r: 0, v: r, h, name: B.n }); { const a = (r + .5) * 1.0472 + 3.14 - .75; addProp(z, 'board', V.x + Math.cos(a) * 5.2, V.y + Math.sin(a) * 5.2, { r: Math.atan2(-Math.cos(a), -Math.sin(a)), v: r, name: 'İlan Tahtası' }); }
   const a = (r + .5) * 1.0472 + 3.14, at = (g, d) => [V.x + Math.cos(a + g) * d, V.y + Math.sin(a + g) * d];
   D.SIDEQ.filter(q => q.r === r).forEach((q, i) => { const [x, y] = at([.9, -.9, 3.0][i % 3], 4.2); addProp(z, q.who, x, y, { sq: D.SIDEQ.indexOf(q), name: q.wn + ' (Yan görev)', v: r }); });
   const [x, y] = at(2.1, 4.4); addProp(z, 'npc_vendor', x, y, { name: B.n + ' Tüccarı', v: r }); const [wx, wy] = at(0, 5.2); addProp(z, 'waypoint', wx, wy, { rg: r });
@@ -1217,9 +1217,20 @@ function vilProps(z, r, h) { const V = z.vil[r], B = D.VILLAGES[r]; addProp(z, '
 const vilAt = (z, x, y, d) => { if (z.vil) for (let r = 0; r < z.vil.length; r++) if (Math.hypot(z.vil[r].x - x, z.vil[r].y - y) < d) return r; return -1; };
 /** ticaret serbest mi: kamp ya da toparlanan köy */
 const trade = p => p.zone && (p.zone.def.safe || (p.zone.vil && (r => r >= 0 && D.vilStage(p.wx, r, D.SIDEQ) >= 2 && !(p.zone.vil[r].burn > 0))(vilAt(p.zone, p.x, p.y, 12))));
+/** ilan tahtası: p.wx.bt = { d: gün, a: etkin sözleşme, p: ilerleme, ok: [biten] , tr: {köy: güven} } */
+const btyGet = (r, i, d) => D.btyOf(r, i, d, D.REGIONS[r], t => D.MONSTERS[t].name);
+function btySt(p) { const w = wxOf(p), d = D.btyDay(), b = (w.bt ||= { d, a: null, p: 0, ok: [], tr: {} }); if (b.d !== d) { b.d = d; b.ok = []; } return b; } // etkin sözleşme gün değişince de sürer
+function btyProg(p, k, m) { const b = btySt(p), a = b.a; if (!a || a.k !== k || (k === 'camp' ? m !== a.r : (k === 'kill' || k === 'col') && m.type !== a.mt)) return;
+  if (++b.p < a.n) { if (a.n < 10 || b.p % 5 === 0) send(p, { t: 'msg', text: `${a.t}: ${b.p}/${a.n}`, c: '#cdb' }); return; }
+  b.a = null; b.p = 0; b.ok.push(a.id); b.tr[a.r] = (b.tr[a.r] || 0) + 1; const lv = p.lvl, tr = Math.min(10, b.tr[a.r]), at = { x: p.x + D.rnd(-1, 1), y: p.y + 1.5 };
+  const v = Math.round((180 + lv * 70) * (1 + tr * .05) * (a.rw === 'gold' ? 2 : 1)); p.gold += v; send(p, { t: 'gold', v }); giveXp(p, D.xpFor(lv) * .06); addRep(p, { muhafiz: 40 });
+  if (a.rw === 'item') addDrop(p.zone, p, { kind: 'item', item: D.genItem(lv + 2, R() < .15 + tr * .02 ? 3 : 2, null, p.cls, .4), ...at }); else if (a.rw === 'lgem') addDrop(p.zone, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at }); else if (a.rw === 'comp') addDrop(p.zone, p, { kind: 'comp', c: D.pick(Object.keys(D.COMPS)), ...at });
+  send(p, { t: 'msg', text: `Sözleşme tamam: ${a.t}`, c: '#c9975a', big: 1 }); send(p, { t: 'sfx', n: 'rare' }); env.log(`SÖZLEŞME ${p.name}: ${a.t}`); sendInv(p); }
+function btyTick(z, p) { const b = btySt(p), a = b.a; if (!a || a.k !== 'hunt') return; const m = p.btM && z.mons.get(p.btM); if (m && m.alive && m.bty === p.id) { const X = Math.round(m.x), Y = Math.round(m.y); if (Math.hypot((a.x || 0) - X, (a.y || 0) - Y) > 6) { a.x = X; a.y = Y; sendInv(p); } return; }
+  const s = sectorSpot(z, a.r, .55, .92); if (!s) return; const g = spawnMon(z, a.mt, s.x, s.y, Math.max(p.lvl, 3) + 1, 2, Object.keys(D.ELITE_AFFIX).sort(() => R() - .5).slice(0, 2), { noRespawn: 1, golden: true, nm: a.nm, bty: p.id }); g.hp = g.mhp = g.mhp * 1.5; p.btM = g.id; a.x = Math.round(s.x); a.y = Math.round(s.y); sendInv(p); }
 function vilTick(z, dt) {
   if (!z.vil) return;
-  for (const p of z.players) { if (p.dead) continue; const w = wxOf(p), v = vilAt(z, p.x, p.y, 11);
+  for (const p of z.players) { if (p.dead) continue; const w = wxOf(p), v = vilAt(z, p.x, p.y, 11); if ((p.btT = (p.btT || 0) - dt) <= 0) { p.btT = 1; btyTick(z, p); }
     if (v !== p.vilIn) { p.vilIn = v; if (v >= 0) { const s = D.vilStage(w, v, D.SIDEQ); send(p, { t: 'vil', v, s, burn: z.vil[v].burn > 0 }); } }
     if (v >= 0 && !z.vraid && D.vilStage(w, v, D.SIDEQ) >= 1 && p.combatT <= 0) { p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * .08 * dt); if (p.pot < p.mpot && (p.vpT = (p.vpT || 0) + dt) > 4) { p.vpT = 0; p.pot++; } }
     for (const id in w.side) { const st = w.side[id]; if (st.s !== 1) continue; const q = D.SIDEQ.find(x => x.id === id); if (!q) continue;
@@ -1259,7 +1270,7 @@ function campKill(z, m) {
   c.done = true; c.rt = 600; const RG = D.REGIONS[m.camp]; msgZone(z, `⚑ ${RG.n} kampı dağıtıldı! Muhafızlar karakol kuruyor.`, '#ffd080');
   const pr = addProp(z, 'chest', c.x, c.y + 2, { ev: 1 }); fx(z, { k: 'prop', p: pr });
   for (const p of z.players) if (!p.dead && dist(p, c) < 45) { const w = wxOf(p); if (!w.camps[m.camp]) { w.camps[m.camp] = 1; giveXp(p, D.xpFor(p.lvl) * .08); } addRep(p, RG.fac === 'tarikat' ? { muhafiz: 120, tarikat: -120 } : { muhafiz: 120 });
-    sideProg(p, 'camp', m.camp); }
+    sideProg(p, 'camp', m.camp); btyProg(p, 'camp', m.camp); }
 }
 function sideProg(p, k, r, id2) { const w = wxOf(p); for (const [id, st] of Object.entries(w.side)) { const q = D.SIDEQ.find(x => x.id === id); if (!q || st.s !== 1 || q.r !== r || q.obj.k !== k) continue;
   if (id2 && id2 !== id) continue; st.p = (st.p || 0) + 1; if (!q.obj.n || st.p >= q.obj.n) { st.s = 2; send(p, { t: 'msg', text: `📜 ${q.t}: tamamlandı — ${q.wn} ile konuş`, c: '#8f8', big: 1 }); } else if (k === 'col' || st.p % 5 === 0) send(p, { t: 'msg', text: `📜 ${q.t}: ${st.p}/${q.obj.n}`, c: '#cdb' }); sendInv(p); } }
@@ -1679,6 +1690,8 @@ function onMessage(p, m) {
       else if (C.rw === 'lgem') addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at });
       else addDrop(z, p, { kind: 'comp', c: D.pick(Object.keys(D.COMPS)), ...at });
       giveXp(p, D.xpFor(lv) * .12); send(p, { t: 'sdone', q: m.q | 0, en: C.en }); env.log(`YAN GÖREV ${p.name}: ${q.t} → ${C.t}`); sendInv(p); break; }
+    case 'bty': { const r = m.r | 0, i = m.i | 0, b = btySt(p); if (!z || !z.vil || !z.vil[r] || i < 0 || i > 4 || dist(p, z.vil[r]) > 16) return; if (m.x) { if (b.a) { b.a = null; b.p = 0; sendInv(p); } return; }
+      const a = btyGet(r, i, b.d); if (b.a || b.ok.includes(a.id)) return; b.a = a; b.p = 0; send(p, { t: 'msg', text: `Sözleşme alındı: ${a.t}`, c: '#c9975a' }); btyTick(z, p); sendInv(p); break; }
     case 'clog': { const n = Date.now(); if (n - (p.clogT || 0) < 10000) return; p.clogT = n; env.log(`İSTEMCİ ${p.name}: ${String(m.s || '').replace(/[\r\n]/g, ' ').slice(0, 400)}`); break; } // v14.1 takılma/FPS teşhisi telefondaki günlüğe
     case 'chat': {
       const txt = String(m.text || '').trim().slice(0, 160); if (!txt) return; const ch = m.ch || 'g';

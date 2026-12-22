@@ -544,7 +544,7 @@ class Game {
     if (!p) return;
     if (p.k === 'evportal' || p.k === 'bcportal' || p.k === 'bcstatue') { this.send({ t: 'use', i: p.i }); return; }
     const map = { npc_quest: 'quest', npc_bard: 'lore', npc_vendor: 'vendor', npc_smith: 'smith', npc_gamble: 'gamble', npc_healer: 'healer', npc_goblin: 'chaos', chaosmachine: 'chaos', waypoint: 'waypoint' };
-    if (p.k.startsWith('npc_side') && p.sq != null) { this.ui.open('side', p.sq); return; }
+    if (p.k.startsWith('npc_side') && p.sq != null) { this.ui.open('side', p.sq); return; } if (p.k === 'board') { this.ui.open('bty', p.v); return; }
     if (map[p.k]) { this.ui._gres = null; this.ui.open(map[p.k]); } else this.send({ t: 'use', i: p.i });
   }
   interactNearest() {
@@ -775,6 +775,7 @@ class Game {
   goal() { // aktif yan görev hedefi > hazır görev NPC'si > en yakın keşfedilmemiş bölge
     const w = this.inv.wx, P = Object.values(this.world.props || {}).map(o => o.p), cx = this.world.w * D.TILE / 2, cy = this.world.h * D.TILE / 2;
     const reg = (x, y) => Math.hypot(x - cx, y - cy) < 14 * D.TILE ? -1 : Math.floor(((Math.atan2(y - cy, x - cx) + 6.2832) % 6.2832) / (6.2832 / D.REGIONS.length));
+    { const a = w.bt && w.bt.a; if (a) { if (a.x != null) return { x: a.x, y: a.y, t: '☠ ' + a.nm }; const V = P.find(p => p.k === (a.k === 'camp' ? 'campfire' : 'vil') && (a.k === 'camp' ? reg(p.x, p.y) === a.r : p.v === a.r)); if (V && reg(this.pos.x, this.pos.y) !== a.r) return { x: V.x, y: V.y, t: a.t }; if (V && a.k === 'camp') return { x: V.x, y: V.y, t: a.t }; } }
     for (const q of D.SIDEQ) { const st = (w.side || {})[q.id]; if (!st || st.s === 3) continue; const npc = P.find(p => p.sq === D.SIDEQ.indexOf(q));
       if (st.s === 2 && npc) return { x: npc.x, y: npc.y, t: '❗ ' + q.wn }; if (q.obj.k === 'camp') { const cf = P.find(p => p.k === 'campfire' && reg(p.x, p.y) === q.r); if (cf) return { x: cf.x, y: cf.y, t: '⚑ ' + q.t }; }
       const vl = v => P.find(p => p.k === 'vil' && p.v === v); if (q.obj.k === 'hunt' && st.x != null) return { x: st.x, y: st.y, t: '☠ ' + q.obj.nm }; if (q.obj.k === 'defend' || q.obj.k === 'talk') { const v = vl(q.obj.k === 'talk' ? q.obj.to : q.r); if (v) return { x: v.x, y: v.y, t: q.t }; }
