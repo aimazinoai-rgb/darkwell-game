@@ -424,7 +424,7 @@ export const ZONES = {
   arena: { name: 'Kan Arenası', type: 'dungeon', arena: 1, pvp: 1, w: 30, h: 30, pool: [], minLvl: 1, music: 'hell', theme: 2, hidden: 1 },
   town:  { name: 'Son Kervan', type: 'town', w: 23, h: 23, safe: true, music: 'town' },
   wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal', 'gravetroll'], minLvl: 1, music: 'wild' },
-  d1:    { name: 'Çürük Mahzen', type: 'dungeon', w: 50, h: 50, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'ghost', 'gravetroll'], boss: 'butcher', minLvl: 3, req: 1, music: 'dungeon', theme: 0 },
+  d1:    { name: 'Çürük Mahzen', hand: 1, type: 'dungeon', w: 50, h: 50, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'ghost', 'gravetroll'], boss: 'butcher', minLvl: 3, req: 1, music: 'dungeon', theme: 0 },
   d5:    { name: 'Çürümüş Bataklık', type: 'dungeon', w: 56, h: 56, pool: ['spikyblob', 'blobwizard', 'dino', 'bee', 'tribal', 'monkroose', 'gravetroll'], boss: 'mushking', minLvl: 5, req: 3, music: 'dungeon', theme: 4 },
   d2:    { name: 'Kemik Katakombu', type: 'dungeon', w: 54, h: 54, pool: ['skeleton', 'skelarcher', 'bonepriest', 'ghoul', 'ghostskull', 'ninja', 'bonegolem', 'lichlord'], boss: 'bonequeen', minLvl: 7, req: 5, music: 'dungeon', theme: 1 },
   d4:    { name: 'Donmuş Mağaralar', type: 'dungeon', w: 56, h: 56, pool: ['yeti', 'golem', 'ghost', 'ghostskull', 'squidle', 'icegolem'], boss: 'frostking', minLvl: 9, req: 8, music: 'dungeon', theme: 3 },

@@ -180,7 +180,7 @@ function lavaMat(mask, W, H) {
 const THEMES = {
   town:   { fog: 0x2a2620, fogD: .016, amb: 0x7a7266, ambI: .85, sun: 0xd8c0a0, sunI: 1.15, floor: 'dirt', tint: [.95, .92, .86], bg: 0x1c1915 },
   wilds:  { fog: 0x191b1e, fogD: .023, amb: 0x545a64, ambI: .8, sun: 0xcfc4b8, sunI: 1.15, floor: 'ash', tint: [.95, .9, .88], bg: 0x140c08, ash: 1 },
-  d0:     { fog: 0x0a0a09, fogD: .022, amb: 0x5e5a52, ambI: .8, sun: 0xa8a498, sunI: .5, floor: 'flag', tint: [.92, .9, .84], bg: 0x050505, shd: [.92, .96, 1.03] },
+  d0:     { fog: 0x121816, fogD: .03, amb: 0x74807a, ambI: .95, sun: 0xaab6b0, sunI: .6, floor: 'flag', tint: [.8, .86, .84], bg: 0x0a0e0d, shd: [.88, 1, 1], lf: [.034, .042, .039], tor: [0xe6c096, 15], fr: 1.15 },
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x565e70, ambI: .8, sun: 0x9098b0, sunI: .5, floor: 'flag', tint: [.86, .9, .98], bg: 0x05060a, shd: [.84, .94, 1.1] },
   d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
   d4:     { fog: 0x0e140a, fogD: .024, amb: 0x6a8050, ambI: .9, sun: 0xb0d080, sunI: .5, floor: 'flag', tint: [.72, .84, .62], bg: 0x070a05, shd: [.92, 1.02, .9] },
@@ -216,7 +216,7 @@ export class World {
     // ışıklar
     this.hemi = new THREE.HemisphereLight(th.amb, 0x0a0806, th.ambI * (z.type === 'dungeon' ? 1.25 : 1.6)); root.add(this.hemi);
     this.sun = new THREE.DirectionalLight(th.sun, th.sunI * (z.type === 'dungeon' ? 3.4 : 3.1)); this.sun.shadow.camera.layers.enable(1); this.sun.position.set(-20, 40, 20); root.add(this.sun); root.add(this.sun.target);
-    this.torch = new THREE.PointLight(0xffb070, 32, 22, 1.5); this.torch.position.y = 3; root.add(this.torch);
+    this.th = th; this.torch = new THREE.PointLight(th.tor ? th.tor[0] : 0xffb070, 32, 22, 1.5); this.torch.position.y = 3; root.add(this.torch);
     for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xff8833, 0, 14, 1.6); root.add(l); this.fireLights.push(l); }
     // zemin (vertex renkli ızgara)
     { const T = o => [Math.max(1, Math.min(W - 2, o.x / TILE | 0)), Math.max(1, Math.min(H - 2, o.y / TILE | 0))], pr = Object.values(z.props || {}); this.ed = edgeMap(tiles, W, H, z.type === 'wilds' && z.spawn ? T(z.spawn) : z.type === 'wilds' ? [W >> 1, (H >> 1) + 1] : null, z.type === 'wilds' ? pr.filter(o => o.k === 'vil' || o.k === 'campfire' || o.k === 'cave').map(T) : []); Object.assign(this.ed, { w: W, h: H }); }
@@ -287,7 +287,7 @@ export class World {
       const lm = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), lavaMat(mt, W, H)); lm.position.set(W * TILE / 2, .03, H * TILE / 2); lm.receiveShadow = true; root.add(lm); }
     // objeler
     this.props = {}; // v25: this.fires burada sıfırlanmaz — duvar meşaleleri yukarıda eklendi (eskiden ışıkları siliniyordu)
-    const op = new Set(z.op || []); this.urns = []; for (const p of z.props) { if (p.k === 'urn' && op.has(p.i)) continue; this.addProp(p); if (p.k === 'urn') this.urns.push(p); }
+    const op = new Set(z.op || []); this.urns = []; for (const p of z.props) { if ((p.k === 'urn' || p.br || p.k === 'kazan') && op.has(p.i)) continue; this.addProp(p); if (p.k === 'urn') this.urns.push(p); }
     this.fuseProps(z, root);
     // kül parçacıkları
     if (z.type === 'town' && A.ok) { const c = z.w / 2; for (let i = 0; i < 7; i++) { const kind = 'npc_villager' + (i % 4), m = gltfNpc(kind); if (!m) continue; const a = Math.random() * 6.28, r = 7 + Math.random() * 6, x = c + Math.cos(a) * r, zz = c + Math.sin(a) * r; m.position.set(x, 0, zz); root.add(m); this.npcs.push({ m, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, x, z: zz, k: 'villager', walk: { c, tx: x, tz: zz, wait: Math.random() * 4 }, base: 0, gT: 99 }); } }
@@ -297,7 +297,7 @@ export class World {
         vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `uniform float uT; uniform vec3 uC; uniform float uA; varying vec3 vW;
           uniform sampler2D uVN, uEd; uniform vec2 uEs; float n(vec2 p){ return texture2D(uVN, p * .03125).r; }
-          void main(){ vec2 p = vW.xz * .08; float a = n(p + vec2(uT * .03, uT * .01)) * .6 + n(p * 2.3 - vec2(uT * .02, uT * .04)) * .4; a = clamp(smoothstep(.35, .85, a) * uA, 0., 1.);${z.type === 'dungeon' ? ' a *= smoothstep(.98, .5, texture2D(uEd, vW.xz / uEs).r); /* duvar ardındaki boşluk siyah kalır */' : ''} gl_FragColor = vec4(uC, a); }` });
+          void main(){ vec2 p = vW.xz * .08; float a = n(p + vec2(uT * .03, uT * .01)) * .6 + n(p * 2.3 - vec2(uT * .02, uT * .04)) * .4; a = clamp(smoothstep(.35, .85, a) * uA, 0., 1.);${z.type === 'dungeon' ? ' a = mix(a, .5 + a * .5, smoothstep(.5, .98, texture2D(uEd, vW.xz / uEs).r)); /* v27: duvar ardı siyah boşluk değil, sis */' : ''} gl_FragColor = vec4(uC, a); }` });
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), fm); fp.position.set(W * TILE / 2, .1, H * TILE / 2); fp.renderOrder = 2; root.add(fp); this.fogLayer = fp; }
     this._W = W; this._H = H; setWalk(tiles, W, H, TILE, WALK); try { buildAtmo(this, z, tiles, W, H, root, q, renderer, WALK); } catch (e) { console.warn('atmo', e); }
     try { zoneEnv(this.scene, z, renderer, q); } catch (e) { console.warn('env', e); }
@@ -341,7 +341,13 @@ export class World {
         const RB = wallSet().rubble; if (!ring) for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283, o = add(RB[i % 3], rk, Math.cos(a) * (.86 + (i % 3) * .05), .06, Math.sin(a) * (.86 + (i % 2) * .06)); o.scale.setScalar(1 + (i * 5 % 4) * .2); o.rotation.set(i, i * 2.1, 0); } mergeKids(g); if (ring) ring.forEach(r => r && g.add(r)); } this.fires.push({ x: p.x, z: p.y, s: 1.4, c: 0xff7722, y: .3 }); break;
       case 'torch': add(new THREE.CylinderGeometry(.06, .08, 2.2, 5), wood, 0, 1.1, 0); add(new THREE.CylinderGeometry(.14, .08, .3, 6), dark, 0, 2.25, 0); this.fires.push({ x: p.x, z: p.y, s: .5, c: 0xff8833, y: 2.45 }); break;
       case 'brazier': add(new THREE.CylinderGeometry(.08, .12, 1, 6), M(0x3a3a3a, { m: .8, r: .4 }), 0, .5, 0); add(new THREE.CylinderGeometry(.45, .25, .35, 10), M(0x3a3a3a, { m: .8, r: .4 }), 0, 1.15, 0); this.fires.push({ x: p.x, z: p.y, s: .8, c: this.z.theme === 1 ? 0x55aaff : this.z.theme === 0 && this.z.type === 'dungeon' ? 0xff8a3a : 0xff7722, y: 1.35 }); break;
-      case 'deco': { const k = 'ph_' + p.m, o = A.ok && propClone(k, 1); if (!o) break; grime(o, /bust|statue|lion_head/.test(k) ? .38 : .8); g.add(o); const sc = p.s || propFit(k, p.h || 1); o.scale.setScalar(sc); o.position.y = -((A.propBox[k] && A.propBox[k].min.y) || 0) * sc; o.rotation.y = p.r || 0; break; }
+      case 'deco': { const k = 'ph_' + p.m, o = A.ok && propClone(k, 1); if (!o) break; grime(o, /bust|statue|lion_head/.test(k) ? .38 : .8); g.add(o); const sc = p.s || propFit(k, p.h || 1); o.scale.setScalar(sc); if (p.w && A.propBox[k]) { const bx = A.propBox[k], sx = bx.max.x - bx.min.x, sz = bx.max.z - bx.min.z, long = sz > sx; o.scale.set(long ? 2.1 / sx : p.w / sx, sc, long ? p.w / sz : 2.1 / sz); if (long) { o.position.y = -bx.min.y * sc; o.rotation.y = Math.PI / 2; break; } } if (p.tip) { o.rotation.set(Math.PI / 2, 0, p.r || 0); o.position.y = .8; break; } o.position.y = -((A.propBox[k] && A.propBox[k].min.y) || 0) * sc; o.rotation.y = p.r || 0; break; }
+      case 'fener': this.fires.push({ lan: 1, x: p.x, z: p.y, s: .3, c: 0xff9a4a, y: .5 }); break;
+      case 'kazan': { // üç ayaklı dökme demir kazan: altında kor, içinde kaynayan yağ
+        const iron = this.kzM ||= new THREE.MeshStandardMaterial({ color: 0x24201d, roughness: .62, metalness: .75 }), pot = this.kzG ||= new THREE.LatheGeometry([[.02, 0], [.42, .05], [.78, .3], [.95, .7], [.9, 1.05], [.78, 1.2], [.9, 1.3], [.86, 1.34], [.72, 1.24], [.82, 1.04], [.86, .7], [.7, .36], [.02, .14]].map(q => new THREE.Vector2(...q)), 28);
+        const body = new THREE.Group(); body.position.y = .42; g.add(body); const m = new THREE.Mesh(pot, iron); m.castShadow = m.receiveShadow = true; body.add(m); const oil = new THREE.Mesh(this.kzO ||= new THREE.CircleGeometry(.8, 24).rotateX(-Math.PI / 2), this.kzL ||= new THREE.MeshStandardMaterial({ color: 0x3a1404, emissive: 0x7a2406, emissiveIntensity: .7, roughness: .18 })); oil.position.y = 1.08; body.add(oil); g.userData.body = body; g.userData.oil = oil;
+        for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5, l = add(new THREE.CylinderGeometry(.07, .05, .62, 6), iron, Math.cos(a) * .66, .3, Math.sin(a) * .66); l.rotation.z = Math.cos(a) * .22; l.rotation.x = -Math.sin(a) * .22; } for (const s of [-1, 1]) { const h = new THREE.Mesh(this.kzH ||= new THREE.TorusGeometry(.17, .035, 6, 14), iron); h.position.set(s * .98, 1.05, 0); body.add(h); }
+        for (let i = 0; i < 5; i++) { const a = i * 1.257, l = add(new THREE.CylinderGeometry(.08, .1, 1, 6), wood, Math.cos(a) * .3, .1, Math.sin(a) * .3); l.rotation.set(Math.PI / 2, 0, -a, 'YXZ'); } this.fires.push({ x: p.x, z: p.y, s: .5, c: 0xff6a1e, y: .25 }); break; }
       case 'urn': { if (p.keg) { const o = A.ok && propClone('ph_wine_barrel_01', 1); if (o) { o.scale.setScalar(propFit('ph_wine_barrel_01', 1)); g.add(o); } else add(new THREE.CylinderGeometry(.32, .32, .9, 12), wood, 0, .45, 0); { const f = add(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a28 }), .12, .98, 0); f.userData.fuse = 1; } break; } const k = ['ph_e_jug2', 'ph_e_jug3', 'ph_e_amph', 'ph_wooden_bucket_01', 'ph_e_jug1'][(p.i * 7) % 5], o = A.ok && propClone(k, 1);
         if (o) { o.scale.setScalar(propFit(k, .7)); grime(o, .5); g.add(o); } else { add(new THREE.CylinderGeometry(.22, .3, .7, 10), M(0x8a5a3a), 0, .35, 0); add(new THREE.SphereGeometry(.28, 10, 8), M(0x8a5a3a), 0, .55, 0); } break; }
       case 'tent': { const t = add(new THREE.ConeGeometry(1.7, 2.4, 4), M(0x7a6448), 0, 1.2, 0); t.rotation.y = Math.PI / 4; add(new THREE.CylinderGeometry(.05, .05, 2.8, 4), wood, 0, 1.4, 0); break; }
@@ -379,7 +385,7 @@ export class World {
   fuseProps(z, root) {
     if (z.type === 'wilds') return; // açık dünya parça parça kırpılıyor; orada birleştirmek kırpmayı bozar
     const FIX = new Set(['deco', 'torch', 'brazier', 'pillar', 'statue', 'grave', 'campfire', 'crate', 'barrel']), by = new Map(); root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
-    for (const { g, p } of Object.values(this.props)) { if (!FIX.has(p.k) || p.keg || g.userData.spin) continue; g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences /* çoklu kopya şekil verisi taşımaz: çizim tümden durur */ || Array.isArray(o.material) || !o.visible) return; const k = o.geometry.uuid + o.material.uuid; (by.get(k) || by.set(k, []).get(k)).push(o); }); }
+    for (const { g, p } of Object.values(this.props)) { if (!FIX.has(p.k) || p.keg || p.br || g.userData.spin) continue; g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences /* çoklu kopya şekil verisi taşımaz: çizim tümden durur */ || Array.isArray(o.material) || !o.visible) return; const k = o.geometry.uuid + o.material.uuid; (by.get(k) || by.set(k, []).get(k)).push(o); }); }
     let n = 0; for (const l of by.values()) { if (l.length < 2) continue; const o0 = l[0], im = new THREE.InstancedMesh(o0.geometry, o0.material, l.length); l.forEach((o, i) => im.setMatrixAt(i, inv.clone().multiply(o.matrixWorld))); im.castShadow = o0.castShadow; im.receiveShadow = o0.receiveShadow; im.name = 'fuse'; im.computeBoundingSphere(); root.add(im); l.forEach(o => o.parent.remove(o)); n += l.length - 1; }
     this.fused = n;
   }
@@ -525,12 +531,12 @@ export class World {
     this.t += dt; const t = this.t;
     CUT.value.set(px, 0, pz);
     { const st = 52 / (this.sun.shadow.mapSize.x || 2048) * 2, sx = Math.round(px / st) * st, sz = Math.round(pz / st) * st; this.sun.position.set(sx - 18, 40, sz + 22); this.sun.target.position.set(sx, 0, sz); } // v18.7: gölge kamerası doku pikseline hizalı → hareket ederken gölge kenarı titremez
-    this.torch.position.set(px, 3.2, pz); this.torch.intensity = (this.ztype === 'wilds' ? 15 : 24) + Math.sin(t * 9) * 1.6 + Math.sin(t * 23) * 1.2;
+    this.torch.position.set(px, 3.2, pz); this.torch.intensity = (this.th?.tor ? this.th.tor[1] : this.ztype === 'wilds' ? 15 : 20) + Math.sin(t * 9) * 1.6 + Math.sin(t * 23) * 1.2;
     LAVA_T.value = t;
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.map(f => [f, (f.x - px) ** 2 + (f.z - pz) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
     if (this._fT === t && this.root) { const F = this.flm ||= flameMesh(); if (F.parent !== this.root) this.root.add(F); const P = F.geometry.attributes.iP, C = F.geometry.attributes.iC, L = this.fires.filter(f => !f.magic && !f.cnd && (f.x - px) ** 2 + (f.z - pz) ** 2 < 1200).slice(0, FLN), c = new THREE.Color(); L.forEach((f, i) => { P.setXYZW(i, f.x, (f.y || .6) - (f.lan ? .1 : .16), f.z, f.lan ? f.s * .45 : f.s * 1.15); c.setHex(f.c).toArray(C.array, i * 3); }); P.needsUpdate = C.needsUpdate = true; F.geometry.instanceCount = L.length; }
-    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
+    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * (this.th?.fr || .8) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
     for (let i = (this.near ? this.near.length : 0); i < this.fireLights.length; i++) this.fireLights[i].intensity = 0;
     // alevler
     for (const f of this.fires) {

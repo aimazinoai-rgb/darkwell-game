@@ -1,5 +1,6 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
+import { genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
 import { genArena, genTown, genWilds, genDungeon, WALK } from './mapgen.js';
 import { SCENES, WILD_SC, placeScene } from '../shared/scenes25.js';
 import { BossMind, Habit, packOrders, ctxOf } from './ai.js';
@@ -24,13 +25,13 @@ function getZone(key, creator) {
   const floor = !def.rift && !def.single && def.type === 'dungeon' && !def.arena ? Math.max(0, Math.min(D.FLOORS - 1, +flS || 0)) : 0;
   if (floor < D.FLOORS - 1 && !def.rift && !def.single && def.type === 'dungeon' && !def.arena) def = { ...def, boss: null, w: def.w - 6 + floor * 4, h: def.h - 6 + floor * 4 }; // ara katlar: boss yok, merdiven var
   if (def.rift) { const th = (R() * 6) | 0, pool = [...def.pool].sort(() => R() - .5).slice(0, 6); def = { ...def, theme: th, pool, music: th === 2 || th === 5 ? 'hell' : 'dungeon' }; }
-  const m = def.type === 'town' ? genTown(def) : def.type === 'wilds' ? genWilds(def) : def.arena ? genArena(def) : genDungeon(def);
+  const m = def.type === 'town' ? genTown(def) : def.type === 'wilds' ? genWilds(def) : def.arena ? genArena(def) : def.hand && !def.rift ? genMahzen(floor) : genDungeon(def);
   const z = { key, zid, def, tier, floor, w: m.w, h: m.h, tiles: m.tiles, props: m.props, spawn: m.spawn, rooms: m.rooms, bossRoom: m.bossRoom,
     mons: new Map(), projs: [], areas: [], drops: new Map(), players: new Set(), fx: [], flow: new Uint16Array(m.w * m.h), flowT: 0,
     spawnT: 0, emptyT: 0, event: null, eventT: 70 + R() * 40, eventN: 0, opened: new Set(), bossDead: false };
   let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs);
-  zones.set(key, z);
-  if (def.rift) populateRift(z, creator); else if (def.type === 'dungeon' && !def.arena) populateDungeon(z, creator);
+  zones.set(key, z); if (m.scenes) z.scenes = m.scenes;
+  if (m.hand) populateMahzen(MZ, z, creator); else if (def.rift) populateRift(z, creator); else if (def.type === 'dungeon' && !def.arena) populateDungeon(z, creator);
   if (def.raid) { const lv = Math.max(def.minLvl, creator ? creator.lvl : def.minLvl) + 2, b = spawnMon(z, def.boss, z.spawn.x, z.spawn.y - 14, lv); b.noRespawn = 1; z.raidLv = lv; } // v15 haftalık boss
   if (def.type === 'wilds') { setupWilds(z); for (let i = 0; i < 90; i++) { const pt = randomFloor(z, [z.spawn], 14); if (pt) spawnPack(z, pt.x, pt.y, wildsLevel(z, pt.x, pt.y)); } }
   return z;
@@ -1118,7 +1119,9 @@ function allyTick(z, dt) {
     const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
     else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
 }
+const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0') };
 function zoneTick(z, dt) {
+  if (z.scn) mahzenTick(MZ, z, dt);
   packBrain(z, dt);
   if (z.allies && z.allies.length) allyTick(z, dt);
   if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 4.5; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => hurtPlayersIn(z, tr.x, tr.y, 1.6, 6 * D.monsterLevelScale(lv).dmg, lv), 0xff7a20); } } // zemin tuzağı (uyarılı)
@@ -1739,6 +1742,7 @@ function onMessage(p, m) {
     case 'use': {
       const pr = z && at(z.props, m.i); if (!pr || Math.hypot(pr.x - p.x, pr.y - p.y) > 4) return;
       if (pr.k === 'urn') { openUrn(z, p, pr); return; }
+      if (pr.k === 'kazan') { tipKazan(MZ, z, p, pr); return; }
       if (pr.k === 'qobj') { const q = D.SIDEQ[pr.qi], st = q && wxOf(p).side[q.id]; if (!st || st.s !== 1) { send(p, { t: 'msg', text: pr.name, c: '#a89880' }); return; } (st.u ||= []); if (st.u.includes(pr.i)) return; st.u.push(pr.i); fx(z, { k: 'dig', x: pr.x, y: pr.y }); send(p, { t: 'msg', text: `${pr.name}: ${Math.min(q.obj.n, (st.p || 0) + 1)}/${q.obj.n}`, c: '#cdb' }); sideProg(p, 'use', q.r, q.id); return; }
       if ((pr.tc || pr.s === 'maiden') && z.def.type === 'wilds' && !z.opened.has(pr.i) && tideUse(z, p, pr)) return;
       if (pr.k === 'chest' && !z.opened.has(pr.i)) {

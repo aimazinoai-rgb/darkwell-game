@@ -287,3 +287,15 @@ body.touch #lvup{top:44px;width:min(440px,60vw)}body.touch #lvup.on:not(.big) sp
 #chg27{position:fixed;left:50%;top:61%;width:150px;height:9px;transform:translateX(-50%);background:#0a0705d0;border:1px solid #6a5030;display:none;z-index:20;pointer-events:none}#chg27.on{display:block}
 #chg27 i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#6a1c0c,#e0702a)}#chg27 b{position:absolute;left:74.4%;right:4%;top:-3px;bottom:-3px;border:1px solid #ffd890;background:#ffd89033}
 #chg27.pf i{background:#ffe0a0}#chg27.pf{box-shadow:0 0 14px #ffb040}
+
+/* v27 sade savaş ekranı: orta boş, bilgi kenarda */
+#mbtn{display:none}
+body.touch #mbtn{display:block;position:absolute;pointer-events:auto;top:max(6px,env(safe-area-inset-top));right:calc(var(--mini,110px) + 16px);width:38px;height:34px;font-size:19px;padding:0;background:#0b0a08a8;border:1px solid #4b4036;border-radius:6px;color:#cdbb94;z-index:3}
+body.touch #btns{display:none;top:calc(max(6px,env(safe-area-inset-top)) + 40px);background:#0b0a08e0;border:1px solid #4b4036;border-radius:8px;padding:6px;z-index:3;max-width:250px}
+body.touch.mopen #btns{display:flex}
+body.touch .globe{width:calc(var(--globe,66px)*.8);height:calc(var(--globe,66px)*.8)}body.touch .globe span{font-size:9.5px;opacity:.85}
+body.touch #qbox,body.touch #evbox{background:linear-gradient(90deg,#0009,#0000);border:0;box-shadow:none;font-size:11.5px;max-width:200px;transform-origin:0 0}
+body.touch #zname{font-size:15px;opacity:.8}
+body.fight #goal,body.fight #usebtn:not(.act){opacity:0;pointer-events:none;transition:opacity .3s}
+#boss .bb{height:9px}#boss .bn{font-size:14px;text-shadow:0 1px 3px #000;color:#d8b48c}
+body.touch #boss{width:34vw}body.touch #boss .bn{font-size:12.5px}

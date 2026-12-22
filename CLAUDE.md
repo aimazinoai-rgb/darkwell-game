@@ -13,6 +13,7 @@
 - **Etkileşimli çalış:** her karar noktasında seçmeli soru (Önerilen ilk); her geliştirmeden sonra **`./tools/qa.sh`** (derleme + testler + sunucu hata günlüğü + tarayıcıda çökme/kopma/GPU sızıntısı/telefon bütçesi) çalıştır, sonucu raporun başına TAMAM/UYARI/HATA olarak yaz; HATA varsa teslim etme, önce düzelt. Ölçüt: Poco F8 Ultra'da kasma ya da kopma varsa sorun bizdedir.
 - **Hiçbir geliştirme oyunun görsel ve oynanış zevkini/kalitesini bozmamalı** (performans/bellek düzeltmesi dahil: görüntü ve his aynı kalır).
 - **SON UYARI (Emre Bey, 2026-12-21): çizgi film tarzı görsel ve alakasız müzik YASAK.** Alt sınır Grim Dawn / Diablo Immortal havası: KayKit/Quaternius oyuncak modeller, parlak düz renkler, neşeli müzik oyuna giremez; yeni varlık önce ekran görüntüsüyle elenir.
+- **YÖNTEM (Emre Bey, 2026-12-22, v27): önce TEK KUSURSUZ BÖLÜM.** Büyücü + Çürük Mahzen + Kasap Gorvan baştan kurulur (dövüş, dünya, düşman/boss, eşya/yoldaş/gelişim); Emre Bey telefonda oynayıp onaylayınca aynı kalite 11 sınıfa ve bütün bölgelere yayılır. Her yere azar azar dokunmak = makyaj, YASAK.
 - **BOYUT (Emre Bey, 2026-12-22): oyun 3 GB'a kadar büyüyebilir, sorun değil; yeter ki talimatlar eksiksiz uygulansın.** Alan gerçek içeriğe (tarama model, doku, ses) harcanır; çalışma anındaki RAM yine bölge bölge yükleme ile sınırlı kalır.
 - Kalite ayarı yalnızca çözünürlüğü ve efekt yoğunluğunu değiştirir; görünüm (model, doku, renk) her cihazda aynı kalmalı.
 
