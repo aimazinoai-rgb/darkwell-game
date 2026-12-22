@@ -372,8 +372,8 @@ function packBrain(z, dt) {
 }
 /** önder ölünce: korkaklar dağılır, ölümsüzler çıldırır */
 function morale(z, m) { for (const o of z.mons.values()) { if (o === m || !o.alive || o.elite || o.def.boss || dist(o, m) > 11) continue; if (/skelet|zombie|ghoul|lich|bone|ghost|golem/i.test(o.type)) { o.buffT = 4; o.enrage = true; } else if (R() < .6) { o.fleeT = 1.4 + R() * 1.2; o.fled = true; } } }
-/** sürü yaratığı can damlatır; her 12 (Sv20+ 45) sürü ölümünde en zayıf yuvana uygun bir eşya düşer: kalabalığa dalmak ödüllü */
-function hordeLoot(z, m, p) { healP(p, p.stats.maxHp * (p.lvl < 20 ? .012 : .003)); p.hrK = (p.hrK || 0) + 1; if (p.hrK % (p.lvl < 20 ? 12 : 45) === 0) { const sl = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet'], pw = i => i ? (i.rarity + 1) * (i.ilvl || 1) : 0, val = k => k === 'ring' ? Math.min(pw(p.eq.ring1), pw(p.eq.ring2)) : pw(p.eq[k]), slot = sl.sort((a, b) => val(a) - val(b))[0]; addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 1, p.lvl >= 20 || R() < .35 ? 2 : 1, slot, p.cls), x: m.x, y: m.y }); } return true; }
+/** sürü yaratığı can damlatır; her 8 (Sv20+ 45) sürü ölümünde en zayıf yuvana uygun bir eşya düşer: kalabalığa dalmak ödüllü */
+function hordeLoot(z, m, p) { healP(p, p.stats.maxHp * (p.lvl < 20 ? .012 : .003)); p.hrK = (p.hrK || 0) + 1; if (p.hrK % (p.lvl < 20 ? 8 : 45) === 0) { const sl = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet'], pw = i => i ? (i.rarity + 1) * (i.ilvl || 1) : 0, val = k => k === 'ring' ? Math.min(pw(p.eq.ring1), pw(p.eq.ring2)) : pw(p.eq[k]), slot = sl.sort((a, b) => val(a) - val(b))[0], il = Math.max(m.lvl, p.lvl) + 1; let ra = p.lvl >= 20 || R() < .35 ? 2 : 1; if (ra < 2 && (ra + 1) * il <= val(slot)) ra = 2; /* ödül gerçekten işe yarasın */ addDrop(z, p, { kind: 'item', item: D.genItem(il, ra, slot, p.cls), x: m.x, y: m.y }); } return true; }
 /** Sürü baskını: hızlı kırımda çevreden zayıf ama kalabalık bir dalga boşanır (ödülü canı kadar) */
 const HORDE = { need: 8, gap: 8, gapHi: 11, max: 60 }; // v25: sık ve kalabalık ama tek vuruşluk sürüler; ekrandaki toplam canavar üst sınırı aynı (max)
 function hordeKill(z, m, p) {
