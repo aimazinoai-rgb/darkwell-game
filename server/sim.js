@@ -766,7 +766,7 @@ function explode(z, p, x, y, r, mul, c) { fx(z, { k: 'boom', x, y, r, c }); for 
 function damageMon(z, m, d, crit, p, o = {}) {
   if (!m.alive) return;
   if (m.pvp) { if (p && p.stats && p !== m.pvp && !m.pvp.dead && !(m.pvp.party && m.pvp.party === p.party)) { if (z.def.equal) { const base = Math.max(1, (p.stats.dmg[0] + p.stats.dmg[1]) / 2 * (1 + (p.stats.dmgPct || 0) / 100)), T = m.pvp; T.hp -= Math.min(T.stats.maxHp * .3, T.stats.maxHp * d / base * D.PVP.eq); fx(z, { k: 'dmg', x: T.x, y: T.y, v: Math.round(d / base * D.PVP.eq * 100) + '%', p: T.id }); if (T.hp <= 0) pvpDown(z, T, p); } else hurtPlayer(z, m.pvp, d * D.PVP.mul, p.lvl, p); } return; } // v19 Eşitler Meydanı: hasar ekipmandan bağımsız (beceri gücü × rakibin canı) // v18.6 gölge hedef: hasar oyuncuya (parti dostu vurmaz)
-  if (p && p.cls) { d *= D.CLS_DMG[p.cls] || 1; if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
+  if (p && p.cls) { d *= D.clsDmg(p.cls, p.lvl); if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
   if (m.shieldT > 0) { fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p && p.id, im: 1 }); return; }
   if (m.hit0 == null && p && p.stats) m.hit0 = simT;
   if (m.crackU > simT) d *= 1.1;

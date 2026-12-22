@@ -547,6 +547,8 @@ for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight'
     for (const k of C.tree) { if (need <= 0) break; const sk = SKILLS[k]; if (!sk || sk.type === 'passive' || sk.basic || have.has(k) || !T[sk.type]) continue; const [adj, fx, d] = T[sk.type];
       const key = LEGENDS['c_' + k] ? 'c_' + cls + '_' + k : 'c_' + k; LEGENDS[key] = fx ? { cls, sk: k, fx, n: `${adj} ${sk.name}`, d: d(sk.name) } : { cls, sk: k, rep: { n: 1, delay: .25, mul: .8 }, n: `${adj} ${sk.name}`, d: d(sk.name) }; have.add(k); need--; } } }
 // v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
+const EARLY = { hunter: .8, necro: 1.2, alch: .7 }; /** v26: Sv60'a göre ölçülen sınıf katsayısı Sv1→40 arası yavaş yavaş devreye girer; açılış temposu değişmez */
+export const clsDmg = (c, l) => { const k = Math.min(1, (l || 1) / 40), e = EARLY[c] || 1; return e + ((CLS_DMG[c] || 1) - e) * k; };
 export const CLS_DMG = CLS_BAL; for (const k in SK_BAL) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], dmg: Math.round(SKILLS[k].dmg * SK_BAL[k] * 100) / 100 }; // v26 ölçülmüş denge (bal26.js)
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
 // sınıf kaynak kuralı (sınıf seçim kartında gösterilir)
