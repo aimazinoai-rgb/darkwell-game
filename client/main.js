@@ -170,6 +170,7 @@ class Game {
         else { this.pos.x = m.x; this.pos.y = m.y; this.fx.emit(m.x, 1, m.y, { n: 20, c: 0xaa88ff, sp: 2, up: 3, life: .5, s: .3 }); }
         this.moveTarget = null; break;
       }
+      case 'flow': { const F = $('#flow'); [...F.children].forEach((c, i) => c.classList.toggle('on', i < m.n)); F.classList.toggle('full', m.n >= 5); F.style.opacity = m.n ? 1 : .0; clearTimeout(this._flT); this._flT = setTimeout(() => { F.style.opacity = 0; }, 6000); break; }
       case 'gold': this.sound.play('gold', this.pos.x, this.pos.y, .7); this.addNum(this.pos.x, this.pos.y, '+' + m.v + ' 💰', '#ffd34a', 14); break;
       case 'sfx': this.sound.play(m.n === 'pickup' && m.r >= 3 ? 'legend' : m.n); break;
       case 'nores': if (performance.now() - (this._nr || 0) > 1500) { this._nr = performance.now(); this.sound.play('nores'); this.ui.msg('Yetersiz ' + D.CLASSES[this.cls].res, '#8af'); } break;
@@ -321,6 +322,8 @@ class Game {
       case 'nova': fx.ring(f.x, f.y, f.r, f.c, .45); fx.ring(f.x, f.y, f.r * .8, f.c, .3, true); for (let i = 0; i < 28 * fx.mul; i++) { const a = Math.random() * 6.28; fx.emit(f.x + Math.cos(a) * .5, .6, f.y + Math.sin(a) * .5, { n: 1, f: 0, c: 0xffffff, c2: f.c, vx: Math.cos(a) * f.r * 2.4, vz: Math.sin(a) * f.r * 2.4, sp: 0, up: 1, life: .45, s: .45, drag: 2 }); } fx.light(f.x, f.y, f.c, 6, f.r * 2.5, .35); if (f.r >= 7 && this.settings.shake) fx.shake = .7; break;
       case 'warn': fx.warn(f.x, f.y, f.r, f.t, f.c); break;
       case 'ring': fx.ringWarn(f.x, f.y, f.r0, f.r, f.t, f.c); break;
+      case 'flowb': { if (E) { const x = E.mesh.position.x, y = E.mesh.position.z; fx.shockwave(x, y, 3, f.c || 0xffa040, .5, 1.3); fx.light(x, y, f.c || 0xffa040, 10, 12, .4); S.play('slam', x, y, .5); } break; }
+      case 'perfect': { if (f.id === this.myId) { this.hitStop(.16, .35); this.ui.msg('KUSURSUZ KAÇIŞ', '#ffe0a0', 1); fx.shake = Math.max(fx.shake, this.settings.shake ? .15 : 0); } fx.shockwave(f.x, f.y, 2.2, 0xd0c0a0, .45, 1.1); S.play('blink', f.x, f.y, .9); S.play('crit', f.x, f.y, .7); break; }
       case 'dig': { this.phys.burst('rock', f.x, f.y, 4, { sp: 3, up: 5, y: .1, size: .7 }); fx.dust(f.x, f.y, .9, 7); S.play('smallboom', f.x, f.y, .35); break; }
       case 'horde': { this.ui.msg('Toprak kabarıyor… sürü geliyor!', '#ff6a3a', 1); S.play('roar', f.x, f.y, 1); setTimeout(() => S.play('mgrowl', f.x + 8, f.y, .9), 260); setTimeout(() => S.play('roar', f.x - 8, f.y, .8), 620); this._hordeT = performance.now(); fx.shake = Math.max(fx.shake, this.settings.shake ? .35 : 0); break; }
       case 'stag': { const e = this.ents.get(f.id); if (e) { e.stag = f.v; if (f.v >= 100) { this.hitStop(.12); fx.shake = Math.max(fx.shake, this.settings.shake ? .5 : 0); setTimeout(() => { e.stag = 0; }, 3000); } } break; }

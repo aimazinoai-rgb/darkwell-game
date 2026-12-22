@@ -216,3 +216,19 @@ button.big{background:linear-gradient(#54150f,#260605);border-color:#97743e}
 #boss .bb{border:1px solid #6d5a3e;box-shadow:0 0 0 2px #0b0907,0 0 0 3px #40352a;background:#120505;position:relative}#boss .bf{background:linear-gradient(#a81c12,#4c0604)}
 #boss .bt{height:5px;background:#0d0a07;border:1px solid #40352a;margin-top:5px}#boss .bs{height:100%;width:0;background:linear-gradient(#d8c27a,#7a5c20);transition:width .15s}#boss.brk .bs{background:#fff0c0;box-shadow:0 0 14px #ffd070}
 #ultbtn{border:1px solid #8d774f;box-shadow:0 0 0 2px #0b0907,0 0 0 4px #40352a}#ultbtn .uf{background:linear-gradient(0deg,#5c0e06,#c0561c);opacity:.8}
+
+/* v25 beceri ağacı */
+.skh{display:flex;gap:6px;align-items:center;margin-bottom:6px}.skh b{color:#e8c070;font-size:18px}
+.skw{display:grid;grid-template-columns:minmax(300px,1.25fr) minmax(250px,1fr);gap:14px;align-items:start}
+.skt{position:relative;background:radial-gradient(ellipse at 50% 20%,#1c1512,#0a0807 75%);border:1px solid #3a2c1e;box-shadow:inset 0 0 40px #000}
+.skt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.skt path{fill:none;stroke:#3b2e22;stroke-width:2}.skt path.act{stroke:#a5702c;stroke-width:2.5}.skt path.hi{stroke:#e8b860;stroke-width:3}
+.skt .th{position:absolute;left:0;right:0;height:22px;line-height:22px;padding:0 10px;font:600 13px BMSimge,Cinzel,Georgia;color:#b9975c;background:linear-gradient(90deg,#2a1d12cc,#0000);letter-spacing:.5px}.skt .th small{margin-left:8px;color:#8a7a66;font-weight:400}.skt .th.lock{opacity:.6}
+.nd{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:3px;border-radius:9px;border:0;background:conic-gradient(#d99a3a var(--m),#2c221a 0);box-shadow:0 2px 8px #000;cursor:pointer;min-width:0}
+.nd .ski,.nd img{width:42px;height:42px;border-radius:7px;display:block;background:#0c0a09}.nd:not(.on) .ski{filter:grayscale(1) brightness(.55)}.nd.ps{border-radius:50%}.nd.ps .ski{border-radius:50%}.nd.ky{transform:rotate(45deg)}.nd.ky .ski{transform:rotate(-45deg) scale(.82)}.nd.ky i{transform:rotate(-45deg)}
+.nd i{position:absolute;right:-5px;bottom:-5px;min-width:17px;height:17px;line-height:17px;font:600 12px/17px Alegreya,Georgia;text-align:center;background:#120d0a;border:1px solid #5c4428;color:#e6cf9c;border-radius:3px}.nd.lk{opacity:.5}.nd.sel{outline:2px solid #f0cc80;outline-offset:2px}.nd.m3,.nd.m4{box-shadow:0 0 10px #c07a2088}.nd.m5{box-shadow:0 0 14px #ff9a30}
+.skd{position:sticky;top:0}.skd .skc{margin:0 0 8px}.ms{background:#120e0bcc;border:1px solid #33271b;padding:8px 10px;margin-bottom:8px;font-size:13px;color:#8d7f6c}.ms b{color:#d9b878}.ms .ok{color:#e2c98e}.ms .mb{height:6px;background:#050403;border:1px solid #3c2e1e;margin:5px 0}.ms .mb i{display:block;height:100%;background:linear-gradient(#e0a040,#7a4412)}
+.lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lk button{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;font-size:13px}.lk .ski{width:26px;height:26px}
+@media(max-width:760px){.skw{grid-template-columns:1fr}.skd{position:static}}
+#flow{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none;transition:opacity .4s}#flow i{width:15px;height:15px;transform:rotate(45deg);background:#0d0a08;border:1px solid #5b4428;transition:.15s}#flow i.on{background:radial-gradient(#ffd890,#b4621a);border-color:#ffcf80;box-shadow:0 0 8px #ff8a20}#flow.full i{animation:flw .5s infinite alternate}@keyframes flw{to{box-shadow:0 0 16px #ffb040;background:#fff0c0}}
+
+body{font-variant-numeric:lining-nums}.skh button{margin-left:auto}

@@ -4,6 +4,7 @@ import { paragonBonus } from './endgame18.js';
 export * from './endgame18.js';
 export * from './social18.js';
 export * from './lore20.js';
+export * from './tree25.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -959,7 +960,7 @@ function skillMods0(k) {
 export function modSkill(sk, fx) {
   const o = { ...sk }, m = (k, f) => { if (o[k] != null && fx[f] != null) o[k] *= fx[f]; };
   m('dmg', 'dmg'); m('radius', 'radius'); m('range', 'range'); m('arc', 'arc'); m('cd', 'cd'); m('size', 'size'); m('dur', 'dur'); m('gen', 'gen');
-  m('width', 'width'); if (fx.jumps) o.jumps = (sk.jumps || 3) + fx.jumps;
+  m('width', 'width'); m('cost', 'cost'); if (o.cost) o.cost = Math.round(o.cost); if (fx.jumps) o.jumps = (sk.jumps || 3) + fx.jumps;
   if (fx.count) o.count = (sk.count || 1) + fx.count; if (fx.stun) o.stun = (sk.stun || 0) + fx.stun;
   if (fx.bdur && sk.buff) o.buff = { ...sk.buff, dur: sk.buff.dur * fx.bdur };
   if (fx.addBuff) o.buff = { ...(sk.buff || {}), ...fx.addBuff };
