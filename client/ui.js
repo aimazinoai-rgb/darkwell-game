@@ -546,7 +546,7 @@ export class UI {
   // ---------- tooltip ----------
   itemHTML(it, compare) {
     const rcol = it.set ? D.SET_COLOR : it.exc ? D.EXC_COLOR : rc(it.rarity);
-    let h = `<div class="th" style="--rc:${rcol}">${itemIcon(it)}<div><div class="n" style="color:${it.set ? D.SET_COLOR : it.exc ? D.EXC_COLOR : rc(it.rarity)}">${esc(it.name)}${it.up ? ' +' + it.up : ''}</div><div class="ty">${it.set ? 'Antik Set' : it.exc ? 'Mükemmel' : D.RARITY[it.rarity].name} ${D.SLOT_NAME[it.slot]} • Eşya Sv ${it.ilvl}</div></div></div>`;
+    let h = `<div class="th" style="--rc:${rcol}">${itemIcon(it)}<div><div class="n" style="color:${it.set ? D.SET_COLOR : it.exc ? D.EXC_COLOR : rc(it.rarity)}">${esc(it.name)}${it.up ? ' +' + it.up : ''}</div><div class="ty">${it.set ? 'Antik Set' : it.exc ? 'Mükemmel' : D.RARITY[it.rarity].name} ${it.base && it.slot !== 'wings' && it.slot !== 'pet' ? it.base : D.SLOT_NAME[it.slot]} • Eşya Sv ${it.ilvl}</div></div></div>`;
     { const rq = D.itemReq(it), st = this.inv?.st; if (rq) h += Object.entries(rq).map(([k, v]) => `<div style="color:${(st?.[k] || 0) >= v ? '#9a9' : '#f55'};font-size:12px">Gereken ${D.STAT_NAME[k]}: ${v}</div>`).join(''); if (it.luck) h += '<div style="color:#8cf">+Şans (Kritik +%5, yükseltme şansı +%25)</div>'; if (it.skill) h += '<div style="color:#8cf">+Beceri (Hasar +%10)</div>'; }
     if (it.slot === 'wings') { const W = D.WING_STAT[it.tier || 1]; h += `<div class="bs">${it.tier}. seviye kanat</div><div class="af">+%${W.dmg + (it.up || 0) * 2} Hasar</div><div class="af">%${W.abs + (it.up || 0)} Hasar emme</div><div class="af">+${W.hp + (it.opt || 0) * 25} Can</div>`; }
     if (it.slot === 'pet' && D.PETS[it.base]) h += `<div class="af">${D.PETS[it.base].d}</div>`;
@@ -560,6 +560,7 @@ export class UI {
     if (it.slot === 'weapon' && it.rarity >= 3) { const a = D.awakeLv(it), k = it.k || 0, n = D.AWAKE[a + 1]; h += `<div class="aw"><b>${D.AWAKE_N[a]}</b> <small>${n ? `${k} / ${n} can` : `${k} can`}</small><div class="awb">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= a ? 'on' : ''}" style="--p:${i === a + 1 ? Math.round((k - D.AWAKE[a]) / (n - D.AWAKE[a]) * 100) : 0}%"></i>`).join('')}</div>${a ? `<div class="ok">${D.AWAKE_D[a]}</div>` : ''}${n ? `<div>Sıradaki: ${D.AWAKE_D[a + 1]}</div>` : ''}</div>`; }
     if (it.comp && D.COMPS[it.comp]) h += `<div style="color:${D.COMPS[it.comp].c}">🧩 ${D.COMPS[it.comp].n}: ${D.bonusText(D.COMPS[it.comp].b)}</div>`;
     if (it.set && D.SETS[it.set]) { const S = D.SETS[it.set], n = D.setCounts(this.inv?.eq)[it.set] || 0; h += `<div style="color:${D.SET_COLOR};margin-top:4px">◆ ${S.n} (${n}/5 kuşanılı)</div>` + [2, 3, 5].map(k => `<div style="color:${n >= k ? D.SET_COLOR : '#667'};font-size:12px">(${k}) ${D.setBonusText(S.b[k])}</div>`).join(''); }
+    if (it.ow != null && D.OWNERS[it.ow]) h += `<div class="fl">${D.OWNERS[it.ow][1]}</div>`;
     h += `<div class="v">Değer: ${D.itemValue(it)} 💰</div>`;
     if (compare && this.inv) {
       const g = this.g, base = { cls: g.cls, race: g.race, lvl: this.inv.lvl, para: this.inv.para, eq: this.inv.eq, st: this.inv.st, skills: this.inv.skills }, s0 = D.computeStats(base);

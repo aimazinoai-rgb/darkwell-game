@@ -5,6 +5,7 @@ export * from './endgame18.js';
 export * from './social18.js';
 export * from './lore20.js';
 export * from './tree25.js';
+import { legName, OWNERS } from './names26.js'; export { OWNERS };
 import { sceneBonus, BOSS_P15 } from './story25.js';
 export * from './story25.js';
 import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
@@ -365,15 +366,15 @@ export const MONSTERS = {
 
 // Canavar/boss konuşmaları (tepki sistemi)
 export const BARKS = {
-  _: { aggro: ['Taze et!', 'Kokunu aldım!', 'Buraya gel!', 'Hrrr!'], flee: ['Kaçın!', 'Geri çekil!', 'Çok güçlü!'], fear: ['Kardeşim düştü!', 'Bu bir canavar!'], rage: ['Öcünü alacağım!', 'Kan dökülecek!'], kill: ['Bir tane daha!', 'Zayıf!', 'Hah!'], help: ['Yardım edin!', 'Hepiniz gelin!'] },
+  _: { aggro: ['Kokunu aldım…', 'Sıcak kan…', 'Buradan dönüş yok.', '*hırıltı*'], flee: ['Kaçın!', 'Geri çekil!', 'Çok güçlü!'], fear: ['Kardeşim düştü!', 'Bu insan değil…'], rage: ['Öcünü alacağım!', 'Kan dökülecek!'], kill: ['Küle karış.', 'Soğuyor…', 'Bir tane daha.'], help: ['Sürü, bana!', 'Kan çağırıyor!', 'Onu parçalayın!'] },
   skeleton: { aggro: ['*takırtı*', 'Kemiklerin benim olacak…'], kill: ['Bize katıl…'] }, skelarcher: { aggro: ['*takırtı*', 'Nişan al…'] },
-  zombie: { aggro: ['Beyiiin…', 'Hhhaaa…'], kill: ['Açım…'] }, ghoul: { aggro: ['Leş kokusu!', 'Yemek!'] }, hound: { aggro: ['*hırlama*', '*havlama*'], flee: ['*inleme*'] },
+  zombie: { aggro: ['Sıcaksın… hâlâ sıcaksın…', 'Hhhaaa…'], kill: ['Açım…'] }, ghoul: { aggro: ['Ölmeni bekleyemem…', '*dişler gıcırdar*'] }, hound: { aggro: ['*hırlama*', '*havlama*'], flee: ['*inleme*'] },
   cultist: { aggro: ['Kül için!', 'Kurban bulduk!'], help: ['Ayine katılın!'] }, bonepriest: { aggro: ['Ölüm döngüsü sürsün…'], help: ['Kalkın kardeşlerim!'] },
   orc: { aggro: ['Keseni bırak!', 'Yakalayın onu!'], kill: ['Ceplerine bakın!'] }, orcskull: { aggro: ['Yeminim ölümle bozuldu…', 'Diz çök!'], kill: ['Bir ruh daha.'] }, ninja: { aggro: ['…', 'Gölgelerden geldim.'], flee: ['*duman*'] },
-  gravetroll: { aggro: ['ET! ÇOK ET!', '*homurtu*'], kill: ['Çıtır…'] }, minotaur: { aggro: ['*böğürme*', 'Labirentim seni yutacak!'] }, bonegolem: { aggro: ['*yüz kemik birden takırdar*'] }, firegolem: { aggro: ['*kor çatırtısı*'] }, icegolem: { aggro: ['*buz gıcırtısı*'] }, lichlord: { aggro: ['Adını mezar taşına kazıdım bile.', 'Ölüm bir kapıdır. Gir.'], help: ['Ayini tamamlayın!'] },
-  yeti: { aggro: ['GRAAAH!', '*kükreme*'] }, golem: { aggro: ['YABANCI… EZ…'], kill: ['TAŞ… KALIR…'] }, ghost: { aggro: ['Huuuu…', 'Soğuk… çok soğuk…'] }, ghostskull: { aggro: ['Ruhunu ver…'] },
-  dragonling: { aggro: ['*kıvılcım*', 'Grr!'] }, bee: { aggro: ['*tıkırtı*'] }, spikyblob: { aggro: ['*cıyaklama*'] }, blobwizard: { aggro: ['Glub glub büyü!'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
-  demon: { aggro: ['Cehennem seni çağırıyor!', 'Ruhun yanacak!'] }, bluedemon: { aggro: ['Mavi alev seni yakacak!'] }, imp: { aggro: ['Hihihi!', 'Yan bakalım!'] },
+  gravetroll: { aggro: ['Et… taze et…', '*homurtu*'], kill: ['*kemik kırılır*'] }, minotaur: { aggro: ['*böğürme*', 'Labirentim seni yutacak!'] }, bonegolem: { aggro: ['*yüz kemik birden takırdar*'] }, firegolem: { aggro: ['*kor çatırtısı*'] }, icegolem: { aggro: ['*buz gıcırtısı*'] }, lichlord: { aggro: ['Adını mezar taşına kazıdım bile.', 'Ölüm bir kapıdır. Gir.'], help: ['Ayini tamamlayın!'] },
+  yeti: { aggro: ['*dağı titreten bir kükreme*', '*kükreme*'] }, golem: { aggro: ['YABANCI… EZ…'], kill: ['TAŞ… KALIR…'] }, ghost: { aggro: ['Huuuu…', 'Soğuk… çok soğuk…'] }, ghostskull: { aggro: ['Ruhunu ver…'] },
+  dragonling: { aggro: ['*kıvılcım*', '*kül kokan bir nefes*'] }, bee: { aggro: ['*tıkırtı*'] }, spikyblob: { aggro: ['*cıyaklama*'] }, blobwizard: { aggro: ['Çürüğün içinden doğduk…'] }, tribal: { aggro: ['Kan, kana çağırır!'] },
+  demon: { aggro: ['Kapı senin için açıldı.', 'Ruhun yanacak!'] }, bluedemon: { aggro: ['Mavi alev kemiği de yakar.'] }, imp: { aggro: ['Etin ince, ateşim sabırsız.', 'Yavaş yavaş yan.'] },
 };
 // v15 haftalık parti bossu (Diablo Immortal Helliquary): haftada bir büyük ödül, 4 kişiye kadar ölçeklenir
 export const RAID_WEEK = () => Math.floor((Date.now() / 86400000 + 3) / 7); // pazartesi sıfırlanır
@@ -382,16 +383,16 @@ export const FAM_AFFIX = { undead: ['frozen', 'vampire', 'linked', 'split', 'shi
 export const MON_FAM = { zombie: 'undead', ghoul: 'undead', skeleton: 'undead', skelarcher: 'undead', bonepriest: 'undead', ghost: 'spirit', ghostskull: 'spirit', whirl: 'spirit', squidle: 'spirit',
   demon: 'demon', imp: 'demon', bluedemon: 'demon', dragonling: 'demon', orcskull: 'demon', golem: 'demon', hound: 'beast', monkroose: 'beast', yeti: 'beast', dino: 'beast', bee: 'beast', spikyblob: 'beast',
   cultist: 'human', orc: 'human', ninja: 'human', tribal: 'human', blobwizard: 'spirit', gravetroll: 'beast', minotaur: 'beast', bonegolem: 'undead', firegolem: 'demon', icegolem: 'spirit', lichlord: 'undead' };
-export const BOSS_LINES = {
-  raidboss: { intro: 'RUHLARINIZ… KUYUMU DOLDURACAK.', p70: 'Daha derine!', p40: 'KUYU AÇ!', kill: 'Bir ruh daha.', die: 'Kuyu… kurudu…', summon: 'Kuyunun çocukları, yükselin!' },
-  butcher: { intro: 'Taze et! Kasap Gorvan aç!', p70: 'Kancam seni bulacak!', p40: 'KAN! DAHA FAZLA KAN!', kill: 'Bir parça daha!', die: 'Bıçağım… kırıldı…', summon: 'Kalkın leşler!' },
-  bonequeen: { intro: 'Çocuklarımı mı getirdin? …Hayır. Sen onlar değilsin.', p70: 'Kemikler, uyanın!', p40: 'Yanımda kalın… sonsuza dek!', kill: 'Bir kemik daha tahtıma…', die: 'Bu… son değil…', summon: 'Kalkın askerlerim!' },
-  azgarath: { intro: 'Ölümlüler… Cehennem Kapısı\'na hoş geldiniz.', p70: 'Ateşimi hissedin!', p40: 'GERÇEK GÜCÜMÜ GÖRÜN!', kill: 'Ruhun artık benim.', die: 'Ben… geri… döneceğim…', summon: 'Lejyonum, gel!' },
-  frostking: { intro: 'Buzlarım bin yıldır erimedi.', p70: 'Kar fırtınası başlasın!', p40: 'DONUN VE PARÇALANIN!', kill: 'Bir heykel daha.', die: 'Bahar… geliyor…', summon: 'Buz muhafızları!' },
-  mushking: { intro: 'Sporlarım her yerde… nefes al bakalım.', p70: 'Çürüyün güzelce!', p40: 'BATAKLIK BENİM!', kill: 'Gübre oldun.', die: 'Spo… rlar…', summon: 'Çocuklarım, büyüyün!' },
-  ashdragon: { intro: 'KÜÇÜK ÖLÜMLÜLER… YUVAMA GELDİNİZ.', p70: 'Kül olun!', p40: 'GÖKYÜZÜ YANACAK!', kill: 'Bir kemirgen daha.', die: 'Kül… küle…', summon: 'Yavrularım, avlanın!' },
-  ashking: { intro: 'Yedi mührü kırdın… şimdi tahtımın önünde diz çök.', p70: 'Küller benimle konuşur!', p40: 'BU DÜNYA BENİM RÜYAM!', kill: 'Bir masal daha bitti.', die: 'Rüya… bitiyor… kervan… yaşasın…', summon: 'Kül ordum, kalk!' },
-  warlord: { intro: 'Kral emretti: tahtı koru. Emir hâlâ geçerli!', p70: 'Askerlerim, saldırın!', p40: 'Öfkemi tadın!', kill: 'Zayıf!', die: 'Kül… geri… döner…', summon: 'Gelin!' },
+export const BOSS_LINES = { // v26: her bekçi kendi hikâyesinden konuşur (lore20 BOSS_LORE); canı azaldıkça kim olduğunu hatırlar
+  raidboss: { intro: 'Bekçilerimi siz öldürdünüz, ben yedim. Sofraya hoş geldiniz.', p70: 'İçimde altı ses var. Yedincisi senin olacak.', p40: 'Kuyunun dibi yok. Düştükçe anlayacaksın.', kill: 'Adını da yedim.', die: 'Hepsi… birden… bağırıyor…', summon: 'Yediklerim, kusun kendinizi.' },
+  butcher: { intro: 'Kazan kaynıyor. Bu gece kimse aç yatmayacak.', p70: 'Yemişlerdi. Hepsi yemişti. Kimse sormadı.', p40: 'Açım. Hâlâ açım. Neden hâlâ açım?', kill: 'Kervana yeter bu.', die: 'Kazanın altını… söndürün…', summon: 'Sofraya kalkın, soğuyor.' },
+  bonequeen: { intro: 'Çocuklarımı mı getirdin? …Hayır. Sen onlar değilsin.', p70: 'Sessiz olun, uyuyorlar.', p40: 'Beklerim dedim. Sonsuza kadar beklerim dedim!', kill: 'Sen de bekle benimle.', die: 'Ayak sesleri… geldiniz mi…', summon: 'Uyanın yavrularım, misafir var.' },
+  azgarath: { intro: 'Beni ölüme yollayan da böyle duruyordu karşımda.', p70: 'Emir verdiler, gittim. Kimse geri çağırmadı.', p40: 'YER BENİM ÖFKEMLE YARILDI, SENİNLE Mİ KAPANACAK?', kill: 'Bir asker daha. Unutulacak.', die: 'Komutanım… görev… tamam…', summon: 'Terk edilenler, safa geçin.' },
+  frostking: { intro: 'Kapıyı kapatmıştım. İçeri kim aldı seni?', p70: 'Dışarıda ağlıyorlardı. Buz sesi sandım.', p40: 'KAPILAR AÇILMAYACAK!', kill: 'Sen de dışarıda kaldın.', die: 'Açın… kapıları… üşüyorlar…', summon: 'Halkım, duvarı tutun.' },
+  mushking: { intro: 'Hastasın. Belli. Uzan, iyileştireyim.', p70: 'Ölüm bir hastalıktır. Ben çaresini buldum.', p40: 'KÖK SALDINIZ HEPİNİZ, HÂLÂ TEŞEKKÜR ETMEDİNİZ!', kill: 'Baharda yeniden yeşerirsin.', die: 'Kendimi… iyileştiremedim…', summon: 'Hastalarım, kalkın.' },
+  ashdragon: { intro: 'Diz çöken köyler hâlâ ayakta. Sen ayaktasın.', p70: 'Onları ben korudum. Bana taş attılar.', p40: 'BİR TANRININ YANDIĞINI GÖRMEDİNİZ DAHA!', kill: 'Duan geç kaldı.', die: 'Köyler… kim koruyacak…', summon: 'Kanatlarımın altındakiler, uçun.' },
+  ashking: { intro: 'Altı günahı ben taşıdım, siz rahat uyuyun diye. Uyudunuz mu?', p70: 'Bekçileri öldürdün. Yükleri bana döndü.', p40: 'TACI SEN TAK, BAK KAÇ GÜN İNSAN KALIYORSUN!', kill: 'Bir masal daha bitti.', die: 'Hafifledi… kervan… yola çıksın…', summon: 'Küllerim, son bir kez kalkın.' },
+  warlord: { intro: 'Kral “tahtı koru” dedi. Kral öldü. Emir ölmedi.', p70: 'Hat bozulmayacak!', p40: 'Kırk yıldır nöbetteyim. Kimse değiştirmeye gelmedi!', kill: 'Mevzi korundu.', die: 'Nöbeti… devrediyorum…', summon: 'Yedekler, ileri!' },
 };
 for (const k in BOSS_P15) if (BOSS_LINES[k]) BOSS_LINES[k].p15 = BOSS_P15[k];
 
@@ -725,7 +726,7 @@ export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null, bar = null) {
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
     else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);
-    else it.name = LEGENDS[it.leg].n + ' ' + it.base;
+    else [it.name, it.ow] = legName(it.leg, it.slot);
   }
   if (['weapon', 'helm', 'chest', 'gloves', 'boots'].includes(it.slot)) { if (Math.random() < .22) it.luck = 1; if (it.slot === 'weapon' && Math.random() < .3) it.skill = 1; }
   const qm = [1, 1.1, 1.25, 1.45, 1.6][rarity];

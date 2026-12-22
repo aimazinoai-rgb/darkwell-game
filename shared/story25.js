@@ -37,4 +37,4 @@ export const BOSS_OATH = {
   ashdragon: { m: 'Yuvamdaki son yumurta… Senin kokun var üstünde.', h: 'YAVRUMUN KANI ELLERİNDE!', b: 'Mühürlediğin kabuk çatlayacak, küçük kral.' },
   ashking: { m: 'Yine paylaşmaya mı geldin? Yine yetmeyecek.', h: 'Dört kez öfkeyle geldin. Dört kez kaldın.', b: 'Bu kez hatırlıyorsun. Demek bu kez başka.' },
 };
-export const BOSS_P15 = { butcher: 'Aç… hâlâ… açım!', mushking: 'Köklerim… sizi de çeker!', bonequeen: 'Çocuklar, anneniz geliyor!', frostking: 'Kapıları… kapatın!', azgarath: 'EMRİ… YERİNE GETİR!', ashdragon: 'BENİ UNUTAMAZSINIZ!', ashking: 'Tacı al! Al da gör!', raidboss: 'KUYU TAŞIYOR!', warlord: 'Taht… düşmeyecek!' };
+export const BOSS_P15 = { butcher: 'Kemiğine kadar… dibini sıyırın kazanın!', mushking: 'Köklerim… sizi de çeker!', bonequeen: 'Çocuklar, anneniz geliyor!', frostking: 'Kapıları… kapatın!', azgarath: 'EMRİ… YERİNE GETİR!', ashdragon: 'BENİ UNUTAMAZSINIZ!', ashking: 'Rüya bitiyor… uyandırmayın beni!', raidboss: 'KUYU TAŞIYOR!', warlord: 'Taht… düşmeyecek!' };

@@ -39,3 +39,7 @@ test('v26 açılış akışı: her sınıfta 3-31 arası en çok 2 seviye boş, 
     for (let l = 3; l <= 31; l++) { const n = u.filter(q => q === l).length; assert.ok(n <= 3, `${c} Sv${l}: ${n} beceri`); run = n || D.FATE.some(f => f.lv === l) ? 0 : run + 1; assert.ok(run <= 2, `${c} Sv${l}: boşluk`); }
     for (const k of D.CLASSES[c].tree) assert.ok(D.TIER_OF[k] >= 0 && D.SKILLS[k].unlock >= D.SKILL_TIERS[D.TIER_OF[k]].lv, k); }
 });
+test('v26 efsanevi adları: her eşyada ad ve sahip hikâyesi var, aynı güç + yuva hep aynı adı alır', () => {
+  const by = {}; for (let i = 0; i < 600; i++) { const it = D.genItem(60, 3, null, Object.keys(D.CLASSES)[i % 11]); assert.ok(it.name && !/undefined|NaN/.test(it.name) && D.OWNERS[it.ow][1].length > 20, it.name); const k = it.leg + it.slot; assert.equal(by[k] ||= it.name, it.name); }
+  assert.ok(new Set(Object.values(by)).size > 150);
+});
