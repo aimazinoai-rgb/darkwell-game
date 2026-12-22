@@ -150,13 +150,14 @@ export class FX {
   /** v11 hacimli şok dalgası: yerden yükselen, dışa genişleyen ışık duvarı (nova/deprem/patlama) */
   shockwave(x, z, r, color, dur = .5, h = 1.6) {
     if (this.dup('sw', x, z, r * .25, 120)) return;
+    if (this.objs.reduce((a, o) => a + !!o.sw, 0) >= [4, 6, 8, 10][this.q ?? 2]) return; // sürü patlamasında ekran halka dolmasın
     this.swGeo ||= new THREE.CylinderGeometry(1.16, .96, 1, 56, 1, true).translate(0, .5, 0);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, uniforms: { c: { value: (q => q.multiply(q).multiplyScalar(.62))(new THREE.Color(color)) }, o: { value: 1 }, k: { value: 0 }, nt: { value: noiseTex() }, sd: { value: Math.random() * 9 } },
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, uniforms: { c: { value: (q => { const h = q.getHSL({}); return q.setHSL(h.s < .12 ? .075 : h.h, Math.max(.7, h.s), Math.min(.3, h.l)); })(new THREE.Color(color)) }, o: { value: 1 }, k: { value: 0 }, nt: { value: noiseTex() }, sd: { value: Math.random() * 9 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // v25: camsı parlak silindir yerine yerden kopan toz + kor perdesi (gürültüyle aşınır)
       fragmentShader: 'uniform vec3 c; uniform float o, k, sd; uniform sampler2D nt; varying vec2 vUv; void main(){ float y = clamp(vUv.y, 0., 1.); float n = texture2D(nt, vec2(vUv.x * 4., y * .22 - k * .3 + sd)).r * .55 + texture2D(nt, vec2(vUv.x * 13., y * .6 - k * .8 + sd)).g * .45; float d = smoothstep(.0, .6, (1. - y) * smoothstep(0., .12, y + .03) * 1.15 - n * (.95 + k * .8) + .12); float e = smoothstep(.35, .95, d) * (1. - k); float a = d * .42 * o; gl_FragColor = vec4((c * e * 1.1 + mix(vec3(.10, .085, .07), c * .25, .3) * d * .42) * clamp(o, 0., 1.), clamp(a, 0., 1.)); }' });
     const m = new THREE.Mesh(this.swGeo, mat); m.position.set(x, .02, z); this.scene.add(m);
-    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { const e = 1 - Math.pow(1 - k, 3), rr = .3 + r * e; m.scale.set(rr, h * (1 - k * .6), rr); mat.uniforms.o.value = Math.pow(1 - k, 1.1); mat.uniforms.k.value = k; } });
+    this.objs.push({ m, sw: 1, t: 0, d: dur, upd: (o, k) => { const e = 1 - Math.pow(1 - k, 3), rr = .3 + r * e; m.scale.set(rr, h * (1 - k * .6), rr); mat.uniforms.o.value = Math.pow(1 - k, 1.1); mat.uniforms.k.value = k; } });
   }
   ring(x, z, r, color, dur = .45, filled = false, y = .08) {
     const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(filled ? T.glow : T.wave), color, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));

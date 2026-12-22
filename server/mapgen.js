@@ -209,7 +209,7 @@ function dressDungeon(def, m, order) {
     [['GothicCommode_01', 'gothic_statue', 'gothic_coffee_table', 'large_castle_door', 'large_iron_gate', 'WoodenTable_03'], ['ornate_medieval_dagger', 'brass_vase_01', 'brass_vase_02', 'wooden_candlestick', 'kite_shield', 'lion_head', 'brass_vase_03', 'brass_vase_04', 'brass_pot_02', 'brass_pan_01']],
     [['bull_head', 'horse_head', 'kite_shield', 'e_barrel', 'cannon_01'], ['hatchet', 'wooden_axe_02', 'wooden_handle_saber', 'ornate_war_hammer', 'ornate_medieval_mace', 'antique_estoc', 'wooden_axe', 'e_jug1', 'street_rat']],
     [['coast_rocks_01', 'namaqualand_rocks_01', 'dead_quiver_branch_02', 'gothic_statue'], ['kite_shield', 'antique_estoc', 'wooden_axe_03', 'hatchet', 'ornate_war_hammer']],
-    [['tree_stump_02', 'root_cluster_01', 'tree_small_02', 'dead_quiver_branch_02', 'coast_rocks_05', 'fir_sapling_medium', 'pine_sapling_medium'], ['single_root', 'moss_01', 'fern_02', 'wicker_basket_02', 'weed_plant_02', 'dry_branches_medium_01']],
+    [['tree_stump_02', 'root_cluster_01', 'tree_small_02', 'dead_quiver_branch_02', 'coast_rocks_05', 'fir_sapling_medium', 'pine_sapling_medium'], ['moss_01', 'fern_02', 'wicker_basket_02', 'weed_plant_02', 'dry_branches_medium_01']],
     [['gothic_statue', 'coast_rocks_05', 'namaqualand_rocks_01', 'dead_quiver_branch_02', 'bull_head'], ['ornate_medieval_mace', 'kite_shield', 'wooden_axe_03', 'antique_estoc', 'ornate_war_hammer', 'hatchet']],
   ][def.theme] || [[], []];
   for (const r of order) { if (r === start) continue;
