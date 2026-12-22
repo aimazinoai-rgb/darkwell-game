@@ -19,7 +19,7 @@ const BUDGET = { calls: 1100, tris: 2.0e6, loadMs: 60000 }; // Poco F8 Ultra 60 
     const t0 = Date.now();
     if (zk !== 'town') { await pg.evaluate(k => game.send({ t: 'portal', zone: k }), zk); await pg.waitForFunction(k => game.zone && game.zone.zid === k && game._shown && game.zoneReady, zk, { timeout: 300000 }); }
     await pg.waitForTimeout(4000); const ms = Date.now() - t0;
-    const r = await pg.evaluate(() => { const i = game.renderer.info; return { calls: i.render.calls, tris: i.render.triangles }; });
+    const r = await pg.evaluate(async () => { const I = game.renderer.info, f = I.reset.bind(I), o = []; I.reset = () => { o.push([I.render.calls, I.render.triangles]); f(); }; const t = Date.now(); while (Date.now() - t < 12000 || (o.length < 5 && Date.now() - t < 40000)) await new Promise(r => setTimeout(r, 200)); I.reset = f; o.sort((a, b) => a[1] - b[1]); const m = o[o.length >> 1] || [I.render.calls, I.render.triangles]; return { calls: m[0], tris: m[1] }; }); // ortanca kare (ısıtma karesi yanıltmasın)
     const s = `${zk}: yükleme ${(ms / 1000).toFixed(1)} sn, çizim ${r.calls}, üçgen ${(r.tris / 1e6).toFixed(2)}M`;
     if (zk !== 'town' && ms > BUDGET.loadMs) fail(s + ' (yükleme çok uzun)'); else if (r.calls > BUDGET.calls || r.tris > BUDGET.tris) warn(s + ' (telefon bütçesi aşıldı)'); else ok(s);
   }
@@ -27,7 +27,7 @@ const BUDGET = { calls: 1100, tris: 2.0e6, loadMs: 60000 }; // Poco F8 Ultra 60 
   const dd = await pg.evaluate(async () => { const w = t => new Promise(r => setTimeout(r, t)); game.send({ t: 'dbg_god' }); for (let i = 0; i < 6; i++) game.send({ t: 'dbg_spawn', type: 'skeleton', dx: i - 3, dy: 2 }); await w(6000); game.send({ t: 'dbg_kill', n: 6 }); let c = 0, p = 0; for (let i = 0; i < 12; i++) { await w(500); c = Math.max(c, [...game.ents.values()].filter(e => e.dying).length); p = Math.max(p, game.physN || 0); } return { c, p }; });
   (dd.c > 0 && dd.p > 0 ? ok : fail)(`ölüm: ${dd.c} ceset, ${dd.p} fizik parçası`);
   const logs = await pg.evaluate(() => (game.logs || []).filter(l => /BAĞLANTI|HATA/.test(l)).slice(-5));
-  (logs.some(l => /koptu/.test(l)) ? fail : ok)('bağlantı: ' + (logs.length ? logs.join(' | ').slice(0, 300) : 'kopma yok'));
+  (logs.some(l => /koptu|HATA/.test(l)) ? fail : ok)('bağlantı ve istemci günlüğü: ' + (logs.length ? logs.join(' | ').slice(0, 300) : 'kopma yok'));
   (errs.length ? fail : ok)('sayfa hataları: ' + (errs.length ? errs.slice(0, 4).join(' | ') : 'yok'));
   console.log(out.join('\n')); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('HATA  qa betiği: ' + String(e).slice(0, 300)); process.exit(1); });
