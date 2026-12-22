@@ -79,6 +79,8 @@ export function genWilds(def) {
     else if (R() < .035) m.tiles[i] = 5;
     else m.tiles[i] = n3[i] > .55 ? 2 : 1;
   }
+  // v25: korular ve kaya çıkıntıları — düz ova yerine siper, dar geçit ve pusu yeri
+  for (let i = 0; i < 74; i++) { const x = ri(5, m.w - 6), y = ri(5, m.h - 6), rr = 1.2 + R() * 1.9, k = R() < .55 ? 5 : 4; if (Math.hypot(x - cx, y - cy) < 8) continue; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dy) < rr && R() < (k === 5 ? .42 : .7) && WALK(get(m, x + dx, y + dy))) set(m, x + dx, y + dy, k); }
   floodKeep(m, cx, cy, 4);
   prop(m, 'waypoint', cx, cy - 3, true);
   // harabeler & mangallar

@@ -1248,9 +1248,19 @@ function vilTick(z, dt) {
   else if (Q.t <= 0 || (!up.length && Q.w)) { z.vraid = null; V.burn = 180; V.rt = 420; for (const id of Q.ids) { const m = z.mons.get(id); if (m) m.vr = 0; } msgZone(z, `${D.VILLAGES[Q.v].n} yanıyor. Üç dakika boyunca hizmet yok.`, '#ff5030'); fx(z, { k: 'vil', v: Q.v, b: 1 }); }
 }
 function vilRaid(z, v) { if (z.vraid) return; z.vraid = { v, t: 150, w: 0, next: 5, ids: [] }; const V = z.vil[v]; msgZone(z, `${D.VILLAGES[v].n} baskın altında! Köyü savun.`, '#ff6040'); fx(z, { k: 'snd', n: 'horn', x: V.x, y: V.y }); fx(z, { k: 'vil', v, b: 2 }); }
+/** v25 harabeler: yıkık bina ayak izleri (duvarların bir kısmı çökmüş, içi gezilir). Tek 'ruins' nesnesi bütün parçaları taşır */
+function ruins(z) {
+  const L = []; const T = (x, y) => z.tiles[y * z.w + x];
+  for (let n = 0, k = 0; n < 20 && k < 400; k++) { const w = 3 + (R() * 4 | 0), h = 3 + (R() * 3 | 0), x0 = 5 + (R() * (z.w - 14) | 0), y0 = 5 + (R() * (z.h - 14) | 0), X = (x0 + w / 2) * TILE, Y = (y0 + h / 2) * TILE;
+    if (Math.hypot(X - z.spawn.x, Y - z.spawn.y) < 17 || z.vil.some(v => Math.hypot(v.x - X, v.y - Y) < 24) || L.some(l => Math.hypot(l.X - X, l.Y - Y) < 18)) continue; let ok = 0; for (let y = y0; y <= y0 + h; y++) for (let x = x0; x <= x0 + w; x++) if (WALK(T(x, y))) ok++; if (ok < (w + 1) * (h + 1) * .8) continue;
+    const c = [], door = R() * 4 | 0; for (let y = y0; y <= y0 + h; y++) for (let x = x0; x <= x0 + w; x++) { const ex = x === x0 ? 1 : x === x0 + w ? 2 : 0, ey = y === y0 ? 3 : y === y0 + h ? 4 : 0; if (!ex && !ey || !WALK(T(x, y))) continue; if (z.props.some(p => (p.x / TILE | 0) === x && (p.y / TILE | 0) === y)) continue;
+      const cor = ex && ey, side = (ex || ey) - 1, mid = ex ? Math.abs(y - y0 - h / 2) < 1 : Math.abs(x - x0 - w / 2) < 1; if (!cor && (side === door && mid || R() < .34)) continue; z.tiles[y * z.w + x] = 6; c.push(x, y, cor ? 2 : ex ? 1 : 0, cor ? 3 : R() * 3 | 0); }
+    if (c.length > 16) { L.push({ X, Y, c }); n++; } }
+  if (L.length) addProp(z, 'ruins', L[0].X, L[0].Y, { r: 0, c: L.flatMap(l => l.c) });
+}
 function setupWilds(z) {
   z.camps = []; z.vil = []; let note = 0; const vh = D.REGIONS.map((_, r) => setupVillage(z, r)); z.carved = 1; reachMap(z);
-  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) { carveRegion(z, r); reachMap(z); } }); D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
+  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) { carveRegion(z, r); reachMap(z); } }); ruins(z); reachMap(z); D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
   if (z.carved) { let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs); }
   D.REGIONS.forEach((RG, r) => {
     const c = sectorSpot(z, r, .66, .85); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }
