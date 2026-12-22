@@ -5,7 +5,7 @@ const canEm = m => !!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.i
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { forgeWeapon, forgeHelm, forgeJewel, realWep } from './forge.js';
 import { itemVar } from '../shared/data.js';
-import { A, RAR_COL, gltfPlayer, playLoop, heroPart, buildWings, buildPet, GLOW_COL } from './assets.js';
+import { A, RAR_COL, gltfPlayer, playLoop, heroPart, buildWings, buildPet, GLOW_COL, gearMesh } from './assets.js';
 // zırh tabanlarının malzemesi: [renk, metallik, pürüz]
 // dokunun kendi rengini (yeşil korucu kıyafeti) bastırıp taban malzemesinin rengini öne çıkarır
 export function setIconEnv(env) { if (scene) scene.environment = env; }
@@ -55,6 +55,7 @@ export function itemIconURL(it) {
     else if (slot === 'weapon') { obj = new THREE.Group(); const w = forgeWeapon(it.base, itemVar(it), it.rarity); w.rotation.z = -.78; obj.add(w); yaw = .25; pitch = .1; }
     else if (slot === 'ring' || slot === 'amulet') { obj = forgeJewel(slot, it.base, itemVar(it), it.rarity); yaw = .3; pitch = .15; }
     else if (slot === 'helm' && (rw = realWep(it.base, itemVar(it))) && rw.g) { obj = new THREE.Group(); obj.add(rw.g); yaw = .55; pitch = .12; }
+    else if (['chest', 'gloves', 'boots'].includes(slot) && (rw = realWep(it.base, itemVar(it))) && rw.g) { obj = new THREE.Group(); obj.add(gearMesh(rw.g, itemVar(it), it.up || 0)); yaw = slot === 'chest' ? .4 : .7; pitch = .12; }
     else if (['chest', 'gloves', 'boots', 'helm'].includes(slot) && A.hero && (obj = heroPart(slot, it.rarity, it.up || 0, it.base))) { yaw = slot === 'helm' ? .5 : slot === 'chest' ? .35 : slot === 'gloves' ? 0 : .7; pitch = slot === 'boots' ? .5 : .15; if (slot === 'gloves') { obj.rotation.z = Math.PI / 2; obj.rotation.y = .4; } }
     else obj = jewel(slot, it.rarity);
   } catch (e) { obj = null; }

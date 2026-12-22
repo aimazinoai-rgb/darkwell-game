@@ -42,3 +42,8 @@ Objaverse (Sketchfab) kaynaklı; sadeleştirildi, ölçüsü ve dokusu yeniden d
 | e_dragon.glb | Dragon Skull | dgeraci | CC BY 4.0 | https://sketchfab.com/3d-models/239e53da30624980990c43a1f2415255 |
 | e_skel.glb | Skeleton | thunderpwn | CC BY 4.0 | https://sketchfab.com/3d-models/bbe2722578d74bddbbfa9b531ab0db21 |
 | e_skull.glb | Freebie - Game Art:: Petrified Skull | filip.alecsandru | CC BY 4.0 | https://sketchfab.com/3d-models/c854b3d7a57348cb83e7a7c59bd159d2 |
+| art.glb (at) | Horse statuette | norgeotloic | CC BY 4.0 | https://sketchfab.com/3d-models/609840130f004e94be201cfce0e6cbd9 |
+| art.glb (kafatası) | Freebie - Game Art:: Petrified Skull | filip.alecsandru | CC BY 4.0 | https://sketchfab.com/3d-models/c854b3d7a57348cb83e7a7c59bd159d2 |
+| art.glb (iblis kafası) | Demon Skull | AuxiarMolkhun | CC BY 4.0 | https://sketchfab.com/3d-models/0cb0efd8bd8a405f89ce5f757ecf6e8d |
+| art.glb (iskelet kolu) | Skeleton Arm | CohiTrippy | CC BY 4.0 | https://sketchfab.com/3d-models/d106d3a0a91a4e11a4db07f72441e27d |
+| art.glb (kazan) | Cauldron : The Witch's House | ReinoFeanor | CC BY 4.0 | https://sketchfab.com/3d-models/4604543653494c789f6ab7a981bf8996 |

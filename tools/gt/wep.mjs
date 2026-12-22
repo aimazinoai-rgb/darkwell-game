@@ -1,10 +1,10 @@
 // v25 gerçek silah/kalkan modelleri (Objaverse, CC0/CC BY) → public/assets/wep/<no>.glb + list.json + CREDITS.md
 // Kullanım: node tools/gt/wep.mjs <aday.json> <glb_klasör> [no...]
 // Tek çizim, ≤2600 üçgen, +Y baş, +X geniş kenar, kabza sıfır noktasında; 1024 renk, 512 normal + pürüz/metal.
-import fs from 'fs'; import os from 'os'; import { createHash } from 'crypto'; import { Matrix4, Vector3 } from 'three';
+import fs from 'fs'; import os from 'os'; import { createHash } from 'crypto'; import { Matrix4, Vector3, Euler } from 'three';
 import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions';
 import { metalRough, weld, simplify, prune, dedup, quantize, meshopt, unpartition, dequantize } from '@gltf-transform/functions';
-import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import { WEP, FIX } from './wep_jobs.mjs';
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import { WEP, FIX, GEAR } from './wep_jobs.mjs';
 const [CF, DIR, ...ONLY] = process.argv.slice(2), C = JSON.parse(fs.readFileSync(CF)), OUT = 'public/assets/wep/', TRI = 2600; fs.mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -25,6 +25,9 @@ function pca(P, th) { const n = P.length / 3, c = [0, 0, 0]; for (let i = 0; i <
   const a = snap(top(K)), l = K => { const v = [0, 1, 2].map(r => K[r * 3] * a[0] + K[r * 3 + 1] * a[1] + K[r * 3 + 2] * a[2]); return v[0] * a[0] + v[1] * a[1] + v[2] * a[2]; }, la = l(K); const K2 = K.map((x, i) => x - la * a[i / 3 | 0] * a[i % 3]);
   let b = snap(top(K2)); const dt = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b = b.map((x, i) => x - dt * a[i]); const bl = Math.hypot(...b); return [a, b.map(x => x / bl)]; }
 /** miğfer: baş kemiğine göre metre; +Z yüz. Kubbe genişliği (boynuz/kanat hariç) alt dilimlerin ortancasından */
+/** zırh parçası: döndür, hedef kutuya oturt */
+function gear(pos, nor, g) { const E = new Matrix4().makeRotationFromEuler(new Euler(...g.r.map(q => q * Math.PI / 180))), v = new Vector3(); for (const A of [pos, nor]) for (let i = 0; i < A.length; i += 3) v.fromArray(A, i).applyMatrix4(E).toArray(A, i);
+  for (let k = 0; k < 3; k++) { let a = 1e9, b = -1e9; for (let i = k; i < pos.length; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); } const s = (g.b[k * 2 + 1] - g.b[k * 2]) / (b - a); for (let i = k; i < pos.length; i += 3) { pos[i] = g.b[k * 2] + (pos[i] - a) * s; nor[i] /= s; } } for (let i = 0; i < nor.length; i += 3) v.fromArray(nor, i).normalize().toArray(nor, i); }
 function helm(pos, nor, fx) { const a = (fx.r || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); for (const A of [pos, nor]) for (let i = 0; i < A.length; i += 3) { const x = A[i], z = A[i + 2]; A[i] = x * c + z * s; A[i + 2] = -x * s + z * c; }
   const ext = (k, f = () => true) => { let a = 1e9, b = -1e9; for (let i = 0; i < pos.length; i += 3) if (f(i)) { a = Math.min(a, pos[i + k]); b = Math.max(b, pos[i + k]); } return [a, b]; }, [y0, y1] = ext(1), H = y1 - y0, W = []; for (let q = .1; q < .65; q += .05) { const f = i => Math.abs((pos[i + 1] - y0) / H - q) < .03, [a, b] = ext(0, f); if (b > a) { const cx = (a + b) / 2, z = ext(2, i => f(i) && Math.abs(pos[i] - cx) < (b - a) * .3); W.push([b - a, cx, (z[0] + z[1]) / 2]); } }
   W.sort((a, b) => a[0] - b[0]); const [w, cx, cz] = W[W.length >> 1], [, top] = ext(1, i => Math.hypot(pos[i] - cx, pos[i + 2] - cz) < w * .22), k = .25 / w * (fx.s || 1); for (let i = 0; i < pos.length; i += 3) { pos[i] = (pos[i] - cx) * k; pos[i + 1] = (pos[i + 1] - top) * k + .178 + (fx.y || 0); pos[i + 2] = (pos[i + 2] - cz) * k + .01 + (fx.z || 0); } }
@@ -37,7 +40,7 @@ for (const base in WEP) for (const no of WEP[base]) { if (ONLY.length && !ONLY.i
     if (wrap) console.log(no, 'uyarı: doku koordinatı taşıyor', m?.getName());
     for (let i = 0; i < n; i++) { P.getElement(i, e); v.fromArray(e).applyMatrix4(W); pos.push(v.x, v.y, v.z); if (N) { N.getElement(i, e); v.fromArray(e).transformDirection(nm); } else v.set(0, 0, 0); nor.push(v.x, v.y, v.z); if (U) U.getElement(i, e); else e[0] = e[1] = .5; let a = e[0], b = e[1]; if (g2 > 1) { a = a > 1.02 || a < -.02 ? a - Math.floor(a) : a; b = b > 1.02 || b < -.02 ? b - Math.floor(b) : b; a = (cx + Math.min(.995, Math.max(.005, a))) / g2; b = (cy + Math.min(.995, Math.max(.005, b))) / g2; } uv.push(a, b); }
     const I = p.getIndices(), k = I ? I.getCount() : n; for (let i = 0; i < k; i += 3) { const a = [0, 1, 2].map(j => vo + (I ? I.getScalar(i + j) : i + j)); if (det) a.reverse(); idx.push(...a); } vo += n; }
-  const hel = base === 'Miğfer' || base === 'Kemik Taç'; let L = 1, pk = 0; if (hel) helm(pos, nor, fx); else {
+  const hel = base === 'Miğfer' || base === 'Kemik Taç'; let L = 1, pk = 0; if (GEAR[no]) gear(pos, nor, GEAR[no]); else if (hel) helm(pos, nor, fx); else {
   // yön: uzun eksen +Y, geniş kenar +X
   let [A, B] = pca(pos, base === 'Kılıç' || base === 'Hançer' ? .9995 : .9); const Z = new Vector3(...B).cross(new Vector3(...A)), put = (arr, sc = 1, off = [0, 0, 0]) => { for (let i = 0; i < arr.length; i += 3) { const p = [arr[i], arr[i + 1], arr[i + 2]], d = (q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; arr[i] = d(B) * sc - off[0]; arr[i + 1] = d(A) * sc - off[1]; arr[i + 2] = d([Z.x, Z.y, Z.z]) * sc - off[2]; } };
   put(pos); put(nor); const mm = k => { let a = 1e9, b = -1e9; for (let i = k; i < pos.length; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); } return [a, b]; };

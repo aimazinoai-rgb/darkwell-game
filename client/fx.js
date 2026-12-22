@@ -97,8 +97,8 @@ function slashGeo(r0, r1, arc, seg = 28) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('ar', new THREE.Float32BufferAttribute(ar, 2)); g.setIndex(idx); return g;
 }
 // ışık sütunu: dikey yumuşak silindir
-const PIL_FS = `uniform vec3 uC; uniform float uO; varying vec2 vU; varying float vF; void main(){ float ed = smoothstep(.12, .95, vF); /* kenarı yok olur: ışık huzmesi, cam boru değil */ float st = .55 + .25 * sin(vU.x * 44. + uO * 9.) + .2 * sin(vU.x * 101. - uO * 17. + vU.y * 5.); float a = pow(max(1. - vU.y, 0.), 1.7) * ed * ed * st * smoothstep(0., .06, vU.y + .03); gl_FragColor = vec4(uC * 1.15, a * uO); }`;
-const PIL_VS = `varying vec2 vU; varying float vF; void main(){ vU = uv; vec4 m = modelViewMatrix * vec4(position, 1.); vec3 n = normalize(normalMatrix * vec3(position.x, 0., position.z)), v = normalize(-m.xyz); vec3 up = normalize(normalMatrix * vec3(0., 1., 0.)); v = normalize(v - up * dot(v, up)); vF = abs(dot(n, v)); gl_Position = projectionMatrix * m; }`;
+const PIL_FS = `uniform vec3 uC; uniform float uO; varying vec2 vU; void main(){ float x = abs(vU.x), y = vU.y; /* kameraya dönük huzme: çekirdek + geniş hale + ince ışın telleri, düz kenar ya da taban halkası yok */ float w = mix(.62, 1., y), q = x / w; float core = exp(-q * q * 26.), halo = exp(-q * q * 5.) * smoothstep(1., .55, q); float st = .72 + .28 * sin(vU.x * 17. + uO * 7. + y * 1.5) * sin(vU.x * 41. - uO * 11.); float a = (core * .75 + halo * .3 * st) * pow(1. - y, 1.5) * smoothstep(0., .07, y); gl_FragColor = vec4(mix(uC, vec3(1.), core * .35), a * uO); }`;
+const PIL_VS = `varying vec2 vU; void main(){ vU = position.xy; vec3 o = vec3(modelMatrix[3]), up = vec3(0., length(modelMatrix[1]), 0.), sd = normalize(cross(vec3(0., 1., 0.), cameraPosition - o)) * length(modelMatrix[0]); gl_Position = projectionMatrix * viewMatrix * vec4(o + up * position.y + sd * position.x * 1.9, 1.); }`;
 
 let NTX = null; /** tekrarlı fbm gürültüsü (iki bağımsız kanal), tüm hacimli efektler paylaşır */
 export function noiseTex() { if (NTX) return NTX; const S = 256, d = new Uint8Array(S * S * 4), F = c => { const o = new Float32Array(S * S); let amp = .5; for (const f of [4, 8, 16, 32, 64]) { const g = Float32Array.from({ length: f * f }, Math.random); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x * f / S, Y = y * f / S, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), G = (p, q) => g[((q + f) % f) * f + (p + f) % f]; o[y * S + x] += amp * ((G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v); } amp *= .55; } let mn = 9, mx = -9; for (const v of o) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < o.length; i++) d[i * 4 + c] = (o[i] - mn) / (mx - mn) * 255; };
@@ -114,7 +114,7 @@ export class FX {
     for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.position.y = 1.5; scene.add(l); this.lights.push({ l, t: 0, d: 1, follow: null }); }
     this.ringGeo = new THREE.RingGeometry(.92, 1, 48); this.discGeo = new THREE.CircleGeometry(1, 40); this.plane = new THREE.PlaneGeometry(2, 2);
     this.sph = new THREE.SphereGeometry(1, 12, 10); this.cone = new THREE.OctahedronGeometry(.3, 0); this.cone.scale(.75, 2.8, .75); this.cone.translate(0, .55, 0); this.cone.computeVertexNormals(); /* buz kristali (koni değil) */
-    this.pil = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true); this.pil.translate(0, .5, 0);
+    this.pil = new THREE.PlaneGeometry(2, 1).translate(0, .5, 0);
     this.iceMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x3a8ae0, emissiveIntensity: .9, /* v20: karanlıkta gri değil, buz parıltısı */ roughness: .05, metalness: .2, transparent: true, opacity: .72, flatShading: true, depthWrite: false });
     this.rockMat = new THREE.MeshStandardMaterial({ color: 0x4a3c30, roughness: 1, flatShading: true });
     this.rockGeo = new THREE.DodecahedronGeometry(.25, 0);
@@ -202,9 +202,11 @@ export class FX {
     this.objs.push({ m, t: 0, d: dur + .12, upd: (o, k) => { const p = Math.min(1.9, o.t / dur * 1.9); mat.uniforms.uP.value = p; mat.uniforms.uO.value = o.t > dur ? Math.max(0, 1 - (o.t - dur) / .12) : 1; }, dispose: () => g.dispose() });
   }
   pillar(x, z, r, h, color, dur = .7) {
+    const nP = this.objs.reduce((a, o) => a + !!o.pil, 0); if (nP > 6) return; const dim = 1 / (1 + nP * .22); // çok huzme üst üste binip ekranı beyazlatmasın
+    this.decal(x, z, r * 2.6, T.glow, { dur, color, add: true, opacity: .45 * dim });
     const mat = new THREE.ShaderMaterial({ vertexShader: PIL_VS, fragmentShader: PIL_FS, uniforms: { uC: { value: new THREE.Color(color) }, uO: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(this.pil, mat); m.position.set(x, 0, z); m.scale.set(r, h, r); this.scene.add(m);
-    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mat.uniforms.uO.value = (1 - k) * Math.min(1, k * 8); m.scale.set(r * (1 - k * .5), h * (.6 + k * .4), r * (1 - k * .5)); } });
+    const m = new THREE.Mesh(this.pil, mat); m.frustumCulled = false; m.position.set(x, 0, z); m.scale.set(r, h, r); this.scene.add(m);
+    this.objs.push({ m, pil: 1, t: 0, d: dur, upd: (o, k) => { mat.uniforms.uO.value = (1 - k) * Math.min(1, k * 8) * dim; m.scale.set(r * (1 - k * .5), h * (.6 + k * .4), r * (1 - k * .5)); } });
   }
   iceSpikes(x, z, r, n = 12) {
     for (let i = 0; i < n * Math.max(.6, this.mul); i++) {

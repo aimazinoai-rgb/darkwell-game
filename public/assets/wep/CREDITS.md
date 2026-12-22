@@ -106,6 +106,14 @@ Objaverse (Sketchfab) kaynaklı; sadeleştirildi, yönü ve dokusu yeniden düze
 | 34072.glb | Helmet with Horns | julia_dar | CC BY 4.0 | https://sketchfab.com/3d-models/f2da9f229e6f4fdda13803fcb587de15 |
 | 16582.glb | Crown | BlakkMato | CC BY 4.0 | https://sketchfab.com/3d-models/6d49eead8a614346bca83b10f09d651a |
 | 51360.glb | Demon Mask | silentegor | CC BY 4.0 | https://sketchfab.com/3d-models/e8f1ddf1cd344a50bdb4a30beaff8333 |
+| 12140.glb | Breastplate - metal | Multipainkiller_Studio | CC BY 4.0 | https://sketchfab.com/3d-models/bac83c715d48430c812f154100908095 |
+| 49855.glb | Armor Breastplate | Raikojou | CC BY 4.0 | https://sketchfab.com/3d-models/677053371f4b485c9b3f55a44a0145f2 |
+| 23733.glb | Strange body armor "ZEVRYA" | VALIDOLOVICH | CC BY 4.0 | https://sketchfab.com/3d-models/e3550f31da9f445d9319e889d614d4ce |
+| 31761.glb | Homemade body armor "B6-SeZeva" - [Badly] | VALIDOLOVICH | CC BY 4.0 | https://sketchfab.com/3d-models/539e490ba92c4792992c7b0b439a7d70 |
+| 34233.glb | Body Armor Female | khalouihamzaa | CC BY 4.0 | https://sketchfab.com/3d-models/33ee4f1f77244a03aa6bd0d6458ad759 |
+| 6884.glb | Shoulder Armor | ilyaballz | CC BY 4.0 | https://sketchfab.com/3d-models/053d84b1034c429ab476778022d64ff5 |
+| 51706.glb | Bracer of Golemmion's Protection | tonken | CC BY 4.0 | https://sketchfab.com/3d-models/9d8138da62a442bd8f743e777677dc4d |
+| 277.glb | Leather Boots | Flenehens | CC BY 4.0 | https://sketchfab.com/3d-models/01e35903910841fdb2f3c4dc41ff8b74 |
 | 7754.glb | Medieval Wood Heater Shield | iedalton | CC BY 4.0 | https://sketchfab.com/3d-models/2a3aba2c1ef041168fab0c595e2e5882 |
 | 16245.glb | Viking Shield | jp3d81 | CC BY 4.0 | https://sketchfab.com/3d-models/1a6200bbe4504f9ebd43727f66d830a6 |
 | 27664.glb | Medieval Shield | Kirhl | CC BY 4.0 | https://sketchfab.com/3d-models/471f1dfb2d1d40d6994be92047de3645 |
