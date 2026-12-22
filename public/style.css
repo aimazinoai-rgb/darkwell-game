@@ -275,3 +275,4 @@ body.touch #lvup{padding:8px 0 10px}
 @media(max-height:520px),(max-width:700px){.doll{grid-template-columns:52px minmax(110px,1fr) 52px;gap:6px}.doll>div:not(.dolp){gap:4px}:is(#tip,.tt) .th .iic{width:48px;height:48px}}
 .tt{font-size:13px;line-height:1.45;padding:10px;margin-top:8px;border:1px solid #4a3826;background:#0c0a08cc;max-width:430px}
 .tt .fl,#tip .fl{margin:9px 0 6px;padding-top:7px;border-top:1px solid #3a2c1e;font-style:italic;color:#a8977c;line-height:1.35}
+body.touch #lvup{top:44px;width:min(440px,60vw)}body.touch #lvup.on:not(.big) span,body.touch #lvup.on:not(.big) small{display:none}body.touch #lvup>b{font-size:40px}body.touch #lvup .nw{margin-top:3px;align-items:center}body.touch #lvup .nw em{flex-basis:auto}body.touch #streak{top:27%}

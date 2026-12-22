@@ -173,6 +173,7 @@ function riftOpen(p, L) {
 const today = () => { const d = new Date(Date.now() + 3 * 3600e3); return d.toISOString().slice(0, 10); }; // Türkiye günü
 function qInit(p) {
   p.q ||= { i: 0, p: 0, ready: 0 }; const day = today();
+  for (const it of [...(p.inv || []), ...Object.values(p.eq || {}), ...(p.stash || [])]) if (it && it.rarity === 3 && it.leg && !it.set && it.ow == null && D.LEGENDS[it.leg]) [it.name, it.ow] = D.legName(it.leg, it.slot); // v26 göç: eski efsaneviler de adını ve hikâyesini alır
   if (p.q.t == null) p.q.t = D.OLD_QUESTS[p.q.i] ?? null; { const qi = D.QUESTS.findIndex(q => q.t === p.q.t); if (qi >= 0) p.q.i = qi; } // v10.6 göç: görev sırası ada göre
   if (!p.qb || p.qb.day !== day) { let h = 7; for (const ch of p.name + day) h = (h * 31 + ch.charCodeAt(0)) >>> 0; p.qb = { day, list: D.genBounties(p.lvl, h) }; }
   qStatic(p);
@@ -887,7 +888,7 @@ function dropLoot(z, p, m) {
     if (r === 0 && (m.lvl >= 10 || R() < .6)) continue; /* Loot 2.0: Sv10 üstü özelliksiz eşya düşmez */
     addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + (boss ? 2 : 0), r, undefined, boss || r >= 2 || R() < .75 ? p.cls : null, boss ? .5 : el === 2 ? .25 : 0, null, D.barOf(p, p.cls)), ...at() }); }
   // v15 boss garantisi (Diablo IV): her boss en az bir efsanevi (%20 eşsiz), %25 Kadim (+%25 özellik), seviyesinin 2 üstü
-  if (boss) { const own = D.BOSS_UNIQ[m.type] && R() < .16 + Math.min(z.tier, 10) * .02, it = D.genItem(m.lvl + 2, own || R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls, .6, own ? m.type : null, D.barOf(p, p.cls)); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); it.name = 'Kadim ' + it.name; } addDrop(z, p, { kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
+  if (boss) { const own = D.BOSS_UNIQ[m.type] && R() < .16 + Math.min(z.tier, 10) * .02, it = D.genItem(m.lvl + 2, own || R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls, .6, own ? m.type : null, D.barOf(p, p.cls)); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); if (it.ow == null) it.name = 'Kadim ' + it.name; } addDrop(z, p, { kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
   if (el === 2 && R() < .25) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 1, Math.max(2, D.rollRarity(s.magicFind, z.tier, true)), undefined, p.cls), ...at() });
   // MU: mücevherler ve mükemmel eşyalar
   const jm = (boss ? 25 : el === 2 ? 6 : el === 1 ? 3 : 1) * (m.golden ? 8 : 1) * (1 + z.tier * .15) * (1 + Math.min(1, m.lvl / 40));

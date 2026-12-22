@@ -5,7 +5,7 @@ export * from './endgame18.js';
 export * from './social18.js';
 export * from './lore20.js';
 export * from './tree25.js';
-import { legName, OWNERS } from './names26.js'; export { OWNERS };
+import { legName, OWNERS } from './names26.js'; export { OWNERS, legName };
 import { sceneBonus, BOSS_P15 } from './story25.js';
 export * from './story25.js';
 import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
