@@ -2,6 +2,7 @@
 import * as D from '../shared/data.js';
 import { genArena, genTown, genWilds, genDungeon, WALK } from './mapgen.js';
 import { BossMind, Habit, packOrders, ctxOf } from './ai.js';
+import { MOVES, PAT, draw as drawMoves, cast as castMove, inShape } from './moves25.js';
 import { passHash } from '../shared/sha256.js';
 const { TILE, TICK, CLASSES, RACES, SKILLS, MONSTERS, ZONES, SLOTS } = D;
 
@@ -447,7 +448,7 @@ function bossBrain(z, m, tgt, td, dt) {
   if (!m.ph15 && hp < .15) { m.ph15 = 1; m.shieldT = 1.2; m.sigT = .4; bossLine(z, m, 'p15'); fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); fx(z, { k: 'boom', x: m.x, y: m.y, r: 7, c: 0xff1808, shake: 1 }); K.ringWave(z, m, 1); return true; } // v25 son direniş
   if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } }
   // kişiliğe özgü mekanik: kabus kademesi ve seviye ile sıklaşır ve güçlenir
-  const kit = BOSS_KIT[m.type]; if (kit && !m.channel) { m.sigT = (m.sigT ?? 3) - dt * (1 + z.tier * .04); if (m.sigT <= 0) { const kk = 1 + z.tier * .06; let cd = 0, many = 0; for (const p of z.players) if (!p.dead && dist(p, m) < 12) many++; const cx = ctxOf(td, tgt.cls, many > 1), nm = kit.map((f, i) => f.name + i); for (const q of mind.order(nm, cx, m.kitL, mind.zeal())) { const j = nm.indexOf(q); if (q === m.kitL) continue; cd = kit[j](z, m, kk); if (cd) { m.kitI = j; m.kitL = q; mind.begin(q, cx); feint(z, m, kk); break; } } m.sigT = Math.max(3, (cd || 3) * .55) * (m.enrage ? .75 : 1); if (cd) return true; } } // v25: hamleyi öğrenen akıl seçer (aynısı art arda gelmez); bekleme hamle süresinin ~yarısı
+  const kit = BOSS_KIT[m.type]; if (kit && !m.channel) { m.sigT = (m.sigT ?? 3) - dt * (1 + z.tier * .04); if (m.sigT <= 0) { const kk = 1 + z.tier * .06; let cd = 0, many = 0; for (const p of z.players) if (!p.dead && dist(p, m) < 12) many++; const cx = ctxOf(td, tgt.cls, many > 1), mvs = bossMoves(z, m), nm = mvs.map(v => v.id); for (const q of mind.order(nm, cx, (m.kitR ||= []).slice(0, nm.length * .7 | 0), mind.zeal())) { const e = mvs[nm.indexOf(q)]; if (q === m.kitL) continue; cd = e.v ? castMove(MV, z, m, e.v, kk) : e.f(z, m, kk); if (cd) { m.kitL = q; m.kitR.unshift(q); m.kitR.length = Math.min(24, m.kitR.length); mind.begin(q, cx); if (!e.v) feint(z, m, kk); else { cd *= 1.45; const nx = m.ph40 && R() < .3 && m.deck.find(v => v !== e.v && v.ph === 1 && R() < .4); /* son faz: iki hamle zincirlenir */ if (nx) later(cd * .4, () => { if (m.alive && !(m.stagOn > simT)) castMove(MV, z, m, nx, kk, .7); }); } break; } } m.sigT = Math.max(3, (cd || 3) * .55) * (m.enrage ? .75 : 1); if (cd) return true; } } // v25: hamleyi öğrenen akıl seçer (aynısı art arda gelmez); bekleme hamle süresinin ~yarısı
   m.adT = (m.adT ?? 8) - dt; if (m.adT <= 0) { m.adT = 7; bossAdapt(z, m); }
   // Grim Dawn gibi: savaş uzadıkça boss güçlenir (3 dk sonra her 20 sn +%12 hasar, en çok +%120)
   m.fightT = (m.fightT || 0) + dt; if (m.fightT > 180 && (m.furyT = (m.furyT ?? 0) - dt) <= 0) { m.furyT = 20; m.fury = Math.min(10, (m.fury || 0) + 1); m.dmg = (m.baseDmg ??= m.dmg) * (1 + m.fury * .12); fx(z, { k: 'say', id: m.id, s: m.fury === 1 ? 'Sabrım tükeniyor!' : 'Öfkem büyüyor!', b: 1 }); fx(z, { k: 'nova', x: m.x, y: m.y, r: 4, c: 0xff2000, s: 'rite' }); }
@@ -579,6 +580,18 @@ const BOSS_KIT = {
   raidboss: [K.soulPull, K.shades, K.soulOrbs, K.twins, K.healLink, K.ringWave, K.hunt],
   warlord: [BOSS_SIG.warlord, K.spearRain, K.banner, K.wrathCharge],
 };
+/** v25 koreografi araçları (moves25.js) */
+const MV = { later, R, fx, hurtPlayer, canStand, aim, knock, send, say, alivePl, bossTgt, pick: D.pick, now: () => simT, msg: (z, s) => msgZone(z, s, '#ffb060'),
+  shuffle: a => { for (let i = a.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  watch(z, m, q, t) { for (const p of z.players) if (!p.dead && p.hab && inShape(q, p.x, p.y)) { const X = p.x, Y = p.y; later(t, () => p.hab.learn(X - m.x, Y - m.y, p.x - X, p.y - Y)); } }, // kaçış alışkanlığını öğrenir
+  spawn(z, x, y, m) { const g = spawnMon(z, D.pick(z.def.pool || ['zombie']), x, y, m.lvl, 0, [], { noRespawn: 1 }); if (g) { g.target = m.target; g.aggro = 30; } return g; },
+  shot(z, m, a, sp, mul, mv) { const p = { id: EID++, x: m.x, y: m.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 14 / sp, size: .32, from: 'm', dmg: m.dmg * mul, lvl: m.lvl, slow: mv.ex.slow, src: m, c: mv.c }; z.projs.push(p); fx(z, { k: 'proj', id: p.id, x: p.x, y: p.y, vx: p.vx, vy: p.vy, c: p.c, s: p.size, l: p.life }); } };
+/** dövüşün hamle listesi: eski imza hamleleri + faz ilerledikçe açılan deste */
+function bossMoves(z, m) {
+  const ph = m.hp < m.mhp * .4 ? 3 : m.hp < m.mhp * .7 ? 2 : 1, D1 = m.deck ||= [];
+  while ((m.deckP || 0) < ph) { m.deckP = (m.deckP || 0) + 1; drawMoves(m.type, D1, m.deckP, m.deckP === 1 ? 6 : 4, mindOf(m).mem.m, R); }
+  return [...(BOSS_KIT[m.type] || []).map((f, i) => ({ id: f.name + i, f })), ...D1.map(v => ({ id: v.id, v }))];
+}
 /** Boss uyarlanır: oyuncular uzaktan vuruyorsa yaklaşır (kanca/hücum), yakında kuşatıyorsa itici alan saldırılarına geçer */
 function bossAdapt(z, m) { const r = m.rngD || 0, l = m.melD || 0, t = r + l; if (t < m.mhp * .05) return; const sh = r / t; m.rngD = m.melD = 0;
   const mode = sh > .6 ? 'av' : sh < .35 ? 'it' : null; if (!mode || mode === m.mode) return; m.mode = mode;
@@ -1731,6 +1744,7 @@ function onMessage(p, m) {
     case 'dbg_item': if (env.debug) { const it = D.genItem(m.lvl || p.lvl, m.r ?? 3, m.slot, p.cls, .5, m.bu); if (m.k) it.k = m.k; if (m.base) it.base = m.base; if (m.eq) { const k = it.slot === 'ring' ? 'ring1' : it.slot; p.eq[k] = it; } else p.inv.push(it); recalc(p); sendInv(p); } break;
     case 'dbg_god': if (env.debug) p.god = !p.god; break;
     case 'dbg_lvl': if (env.debug) { p.lvl = Math.max(1, Math.min(D.MAX_LVL, m.lvl | 0)); recalc(p); sendInv(p); } break;
+    case 'dbg_move': if (env.debug && z) { const b = [...z.mons.values()].find(q => q.alive && MOVES[q.type]), v = b && MOVES[b.type][m.i | 0]; if (v) { b.sigT = 9; castMove(MV, z, b, v, 1); } } break; // v25: hamle denemesi
     case 'dbg_cast': if (env.debug && z && Object.hasOwn(SKILLS, m.k) && CLASSES[p.cls].tree.includes(m.k)) { p.skills[m.k] = Math.max(5, p.skills[m.k] || 0); p.bar = [...D.barOf(p, p.cls)]; p.bar[1] = m.k; p.cds = {}; p.chg = {}; p.lockT = 0; p.res = p.stats.maxRes; castSkill(p, 1, +m.x, +m.y); } break; // v20 görsel inceleme: herhangi bir beceriyi dene
     case 'dbg_event': if (env.debug && z && z.key === 'wilds') { z.event = { type: ['curse', 'goblin', 'hero', 'ritual', 'wboss'].includes(m.ty) ? m.ty : 'curse', x: p.x + 3, y: p.y, state: 'wait', t: 60, wave: 0, kills: 0, boss: !!m.boss }; } break;
     case 'dbg_spawn': if (env.debug && z && !z.def.safe) { const t = m.type; if (t && MONSTERS[t]) spawnMon(z, t, p.x + (m.dx ?? 4), p.y + (m.dy ?? 2), p.lvl, m.elite | 0, m.elite ? ['fast'] : []); else spawnPack(z, p.x + 5, p.y + 3, zoneLevel(z)); } break;

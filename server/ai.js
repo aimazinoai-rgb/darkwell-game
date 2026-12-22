@@ -10,10 +10,10 @@ export class BossMind {
   st(src, c, k) { return (src[c] ||= {})[k] || [0, 0]; }
   /** ödül: son hamleden beri oyunculara verilen hasar (toplam can oranı) */
   settle() { const c = this.cur; if (!c) return; const v = Math.min(1, this.dealt), up = (o, cap) => { const s = (o[c.ctx] ||= {})[c.k] ||= [0, 0]; s[0] = Math.min(cap, s[0] + 1); s[1] += (v - s[1]) / s[0]; }; up(this.now, 40); up(this.mem.m, 60); this.cur = null; this.dealt = 0; }
-  /** sıralı aday listesi (en umutlu önce); last: art arda aynısı gelmesin */
+  /** sıralı aday listesi (en umutlu önce); last: son hamle ya da son hamleler (yeniden eskiye) — dinlenmeden tekrar gelmez, yoksa boss en iyi iki hamleye kilitlenir */
   order(keys, ctx, last, zeal = 1) {
-    this.settle(); let N = 1; for (const k of keys) N += this.st(this.now, ctx, k)[0]; const sc = {};
-    for (const k of keys) { const a = this.st(this.now, ctx, k), b = this.st(this.mem.m, ctx, k), w = Math.min(4, b[0]) * .5, n = a[0] + w, mean = n ? (a[1] * a[0] + b[1] * w) / n : .12; sc[k] = mean * zeal + .22 * Math.sqrt(Math.log(N + 1) / (n + .6)) + this.r() * .05 - (k === last ? 9 : 0); }
+    this.settle(); const rc = [].concat(last ?? []); let N = 1; for (const k of keys) N += this.st(this.now, ctx, k)[0]; const sc = {};
+    for (const k of keys) { const a = this.st(this.now, ctx, k), b = this.st(this.mem.m, ctx, k), w = Math.min(4, b[0]) * .5, n = a[0] + w, mean = n ? (a[1] * a[0] + b[1] * w) / n : .12; sc[k] = mean * zeal + .22 * Math.sqrt(Math.log(N + 1) / (n + .6)) + this.r() * .05 - (rc.includes(k) ? 9 + rc.length - rc.indexOf(k) : 0); }
     return [...keys].sort((a, b) => sc[b] - sc[a]);
   }
   begin(k, ctx) { this.cur = { k, ctx }; this.dealt = 0; }
