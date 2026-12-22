@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
 import { LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
 import { forgeWeapon, forgeShield, setForgeMats } from './forge.js';
@@ -103,7 +104,7 @@ const MON_DEF = {
   gravetroll: { um: 'oga_troll', h: 1.95, tint: 0xa0a488 }, minotaur: { um: 'oga_minotaur', h: 2.1 }, bonegolem: { um: 'oga_bonegolem', h: 2.0, tint: 0xd8ccb0 }, firegolem: { um: 'oga_firegolem', h: 2.0, eyes: 0xa02804 }, icegolem: { um: 'oga_icegolem', h: 2.0 }, lichlord: { um: 'oga_priest', h: 2.2, tint: 0xa088b0, eyes: 0x300860 },
   ghost: { um: 'oga_skeleton', hide: ['bow', 'shield'], wraith: 0x0c1c30, tint: 0x5c6878 }, ghostskull: { um: 'oga_priest', h: 2.0, wraith: 0x08201c, tint: 0x566a64 }, squidle: { um: 'oga_priest', h: 1.8, wraith: 0x180a2a, tint: 0x5e5068 }, whirl: { um: 'oga_thinzombie', h: 1.8, wraith: 0x16161c, tint: 0x6c6c78 },
   butcher: { um: 'oga_troll', h: 1.95, tint: 0xb08078, eyes: 0x500804 }, bonequeen: { um: 'oga_priest', h: 2.1, tint: 0xf0e8d8, eyes: 0x3070a0 }, azgarath: { um: 'oga_minotaur', h: 2.0, tint: 0x9a5444, eyes: 0x701002 }, frostking: { um: 'oga_icegolem', h: 1.95 },
-  mushking: { um: 'oga_forest', h: 1.25 }, ashdragon: { um: 'oga_dragon', h: 1.6, tint: 0xffd8c8, eyes: 0x802008 }, raidboss: { um: 'unv_tyrant', h: 1.5, tint: 0x8a3050, eyes: 0xff2060 },
+  mushking: { um: 'oga_forest', h: 1.9 }, ashdragon: { um: 'oga_dragon', h: 1.6, tint: 0xffd8c8, eyes: 0x802008 }, raidboss: { um: 'unv_tyrant', h: 1.5, tint: 0x8a3050, eyes: 0xff2060 },
 };
 const UM_FILES = [...new Set(Object.values(MON_DEF).map(d => d.um))];
 const UM_AN = { oga: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, unv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, zad: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null } };
@@ -168,6 +169,7 @@ function heroMerge(src, list, tint) {
 }
 /** v25 karakter yüzeyi: arka kenar ışığı (siluet ortamdan ayrılır), gözenek/çizik ince kabartması, düzensiz parlaklık ve ayağa doğru kir. Kahraman, NPC ve tüm canavarlarda ortak */
 export const RIM = { value: new THREE.Color(.5, .56, .7) };
+export const VT = { value: 0 };
 let DTL = null; function detailTex() { if (DTL) return DTL; const S = 256, h = new Float32Array(S * S), R = Math.random; // tekrarlı: gözenek + çizik + leke; rg = eğim, b = leke
   const dab = (x, y, r, a) => { for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) { const d = Math.hypot(i, j) / r; if (d < 1) h[((y + j + S) % S | 0) * S + ((x + i + S) % S | 0)] += a * (1 - d * d); } };
   for (let i = 0; i < 5200; i++) dab(R() * S, R() * S, 1.2 + R() * 2.2, -.35 * R()); for (let i = 0; i < 260; i++) dab(R() * S, R() * S, 5 + R() * 12, (R() - .5) * .5); for (let i = 0; i < 90; i++) { let x = R() * S, y = R() * S, a = R() * 6.28; for (let k = 0; k < 24; k++) { dab(x, y, 1.1, -.5); x += Math.cos(a); y += Math.sin(a); a += (R() - .5) * .2; } }
@@ -175,7 +177,7 @@ let DTL = null; function detailTex() { if (DTL) return DTL; const S = 256, h = n
   const d = new Uint8Array(S * S * 4), at = (x, y) => h[((y + S) % S) * S + (x + S) % S]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = (y * S + x) * 4; d[o] = Math.max(0, Math.min(255, 128 + (at(x + 1, y) - at(x - 1, y)) * 110)); d[o + 1] = Math.max(0, Math.min(255, 128 + (at(x, y + 1) - at(x, y - 1)) * 110)); d[o + 2] = Math.max(0, Math.min(255, m[y * S + x] * 255)); d[o + 3] = 255; }
   DTL = new THREE.DataTexture(d, S, S); DTL.wrapS = DTL.wrapT = THREE.RepeatWrapping; DTL.magFilter = THREE.LinearFilter; DTL.minFilter = THREE.LinearMipmapLinearFilter; DTL.generateMipmaps = true; DTL.anisotropy = 4; DTL.needsUpdate = true; return DTL; }
 export function charShade(mat, o = {}) {
-  if (!mat || !mat.isMeshStandardMaterial || mat.userData.cs) return mat; mat.userData.cs = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), U = { uRim: RIM, uDt: { value: detailTex() }, uDk: { value: new THREE.Vector3(o.scale ?? 5, o.bump ?? .5, o.rim ?? 1) } };
+  if (!mat || !mat.isMeshStandardMaterial || mat.userData.cs) return mat; mat.userData.cs = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), U = { uRim: RIM, uDt: { value: detailTex() }, uDk: { value: new THREE.Vector3(o.scale ?? 5, o.bump ?? .5, o.rim ?? 1) } }; if (o.vein) Object.assign(U, { uVn: { value: new THREE.Color(o.vein) }, uVt: VT });
   mat.onBeforeCompile = (sh, r) => { prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP; varying float vCY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP = position;').replace('#include <project_vertex>', '#include <project_vertex>\nvCY = (modelMatrix * vec4(transformed, 1.)).y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -187,8 +189,9 @@ export function charShade(mat, o = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec2 g = (csD.xy - .502) * 2. * uDk.y; vec3 T = normalize(dFdx(vViewPosition) + 1e-6); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + T * g.x + cross(normal, T) * g.y); }`)
       .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float f = 1. - saturate(dot(normal, V)); vec3 up = (viewMatrix * vec4(0., .55, -.83, 0.)).xyz; float b = saturate(dot(normal, up) * .75 + .25); outgoingLight += uRim * uDk.z * f * f * f * b * (.35 + diffuseColor.rgb * 1.6); }
-      #include <opaque_fragment>`); };
-  mat.customProgramCacheKey = () => pk() + 'cs'; return mat;
+      ${o.vein ? `{ vec3 w = abs(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); vec3 p = vCP * uDk.x * .42; w = w * w * w; w /= w.x + w.y + w.z; float q = texture2D(uDt, p.zy).z * w.x + texture2D(uDt, p.xz).z * w.y + texture2D(uDt, p.xy).z * w.z; float d = abs(q - .5), a = .75 + .25 * sin(uVt + vCP.y * 4.); outgoingLight = mix(outgoingLight, outgoingLight * .35, smoothstep(.09, .02, d)); outgoingLight += uVn * (smoothstep(.028, .006, d) * 1.7 + smoothstep(.11, .0, d) * .22) * a; }` : ''}
+      #include <opaque_fragment>`); if (o.vein) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVn; uniform float uVt;'); };
+  mat.customProgramCacheKey = () => pk() + 'cs' + (o.vein ? 'v' : ''); return mat;
 }
 /** v25 pelerin kumaşı: hızın tersine yatar, dönüşte savrulur, dururken hafif dalgalanır (yay + gölgelendirici; kemik gerekmez) */
 let CAPE_Y = null; function capeMat(c) {
@@ -318,8 +321,8 @@ const MON_HERO = {
   warlord: { g: 'm', set: 'plate', cape: 1, extra: ['Horn_barb'], L: { skinHex: 0x7a6a60, clothHex: 0x2a2a2a, capeHex: 0x3a3a3a, hr: 2, cr: 2, gr: 2, br: 2, w: 4, eyes: 0xffaa20 }, wb: 'Savaş Baltası' },
 };
 // v21 Grim Dawn/Diablo görünümü: canavar malzemeleri soldurulur, koyulaşır, matlaşır (oyuncak/çizgi film doygunluğu yerine) — malzemeler kopyaya özel
-const _gc = new THREE.Color(); function grimify(o) { o.traverse(c => { if (!c.isMesh || !c.material) return; for (const m of [].concat(c.material)) { if (m.userData.grim || !m.color) continue; m.userData.grim = 1; if (!m.transparent) charShade(m, { bump: .7 }); const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(_gc.setRGB(l, l, l), .35).multiplyScalar(.82); if (m.roughness != null) m.roughness = Math.max(m.roughness, .72); } }); return o; }
-export function gltfMonster(type, size) { const r = gltfMonster0(type, size); return r && grimify(r); }
+const _gc = new THREE.Color(); function grimify(o, vein) { o.traverse(c => { if (!c.isMesh || !c.material) return; for (const m of [].concat(c.material)) { if (m.userData.grim || !m.color) continue; m.userData.grim = 1; if (!m.transparent) { const ge = c.geometry; if (!ge.boundingBox) ge.computeBoundingBox(); const bs = ge.boundingBox.getSize(new THREE.Vector3()); charShade(m, { bump: .7, vein, scale: (/fungi|forest|mush/i.test(m.name + c.name) || vein === 0x8aa818 ? 3.4 : 9) / (Math.max(bs.x, bs.y, bs.z) || 1) }); } const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(_gc.setRGB(l, l, l), .35).multiplyScalar(.82); if (m.roughness != null) m.roughness = Math.max(m.roughness, .72); } }); return o; }
+export function gltfMonster(type, size) { const r = gltfMonster0(type, size); if (!r) return r; grimify(r, bossVein(type)); return dressBoss(type, r, A, charShade); }
 function gltfMonster0(type, size) {
   const h = MON_HERO[type];
   if (h && A.hero) { const w = heroBuild(h.g, { cls: h.wb === 'Asa' ? 'sorc' : 'barb' }); if (w) { const L = Object.assign({ s: 0, c: 0, k: 0, h: 2, w: 2, g: h.g === 'f' ? 1 : 0, y: 0, hc: 0, wb: h.wb || '', wr: 0, wu: 0, hb: '', hr: -1, cr: -1, gr: -1, br: -1 }, h.L); w.userData.mon = 1; Object.assign(w.userData, { set: h.set, extra: h.extra, cape: h.cape }); applyLook(w, L); if (h.scale) w.userData.root.scale.multiplyScalar(h.scale); w.userData.mon = 1; if (h.wb === 'Asa' || type === 'cultist') { w.userData.def.atk = 'Spell_Simple_Shoot'; w.userData.def.idle = 'Spell_Simple_Idle_Loop'; } if (type === 'zombie' || type === 'ghoul') w.userData.def.atk = 'Punch_Cross'; return w; } }

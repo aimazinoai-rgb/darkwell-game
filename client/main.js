@@ -14,7 +14,7 @@ import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js';
-import { RIM, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, PH19_WILD } from './assets.js';
+import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, PH19_WILD } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { forgeWeapon, forgeJewel } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -641,7 +641,7 @@ class Game {
         if (r >= Math.max(1, lf) && Math.hypot(d.x - this.pos.x, d.y - this.pos.y) < 3.5) { this.send({ t: 'pick', id: d.id }); break; } } }
     for (const o of this.drops.values()) { const u = o.mesh.userData; u.t += dt; if (u.t < .4) o.mesh.position.y = Math.sin(u.t / .4 * Math.PI) * 1.2; else o.mesh.position.y = 0;  }
     this.world.update(dt, this.pos.x, this.pos.y, this.fx); this.npcBrain(dt);
-    this.fx.update(vdt); this.physN = this.phys.update(vdt, this.fx.wallAt);
+    this.fx.update(vdt); VT.value = (performance.now() * .0024) % 6.2832; this.physN = this.phys.update(vdt, this.fx.wallAt);
     // cehennem zinciri: iki oyuncu arasında titreşen kırmızı bağ (uzaklaşırlarsa ikisi de yanar)
     if (this.tethers && this.tethers.length) { for (const T of this.tethers) { T.t -= vdt; const A = this.ents.get(T.a), B = this.ents.get(T.b); // uçlardan biri oyuncu da olabilir
         if (!T.mesh) { T.mesh = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: T.c, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(T.mesh); }
@@ -835,5 +835,5 @@ class Game {
     if (this.ev) { const dx = this.ev.x * scale - cx, dy = this.ev.y * scale - cy, d = Math.hypot(dx, dy) * zoom; if (d > S / 2 - 6) { const a = Math.atan2(dy, dx); c.fillStyle = '#f33'; c.beginPath(); c.arc(S / 2 + Math.cos(a) * (S / 2 - 7), S / 2 + Math.sin(a) * (S / 2 - 7), 4, 0, 7); c.fill(); } }
   }
 }
-window.game = new Game(); window.game.D = D; window.game.THREE = THREE;
+window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
 window.KA = A;
