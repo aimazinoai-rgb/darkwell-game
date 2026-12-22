@@ -376,7 +376,7 @@ export class World {
   fuseProps(z, root) {
     if (z.type === 'wilds') return; // açık dünya parça parça kırpılıyor; orada birleştirmek kırpmayı bozar
     const FIX = new Set(['deco', 'torch', 'brazier', 'pillar', 'statue', 'grave', 'campfire', 'crate', 'barrel']), by = new Map(); root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
-    for (const { g, p } of Object.values(this.props)) { if (!FIX.has(p.k) || p.keg || g.userData.spin) continue; g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible) return; const k = o.geometry.uuid + o.material.uuid; (by.get(k) || by.set(k, []).get(k)).push(o); }); }
+    for (const { g, p } of Object.values(this.props)) { if (!FIX.has(p.k) || p.keg || g.userData.spin) continue; g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences /* çoklu kopya şekil verisi taşımaz: çizim tümden durur */ || Array.isArray(o.material) || !o.visible) return; const k = o.geometry.uuid + o.material.uuid; (by.get(k) || by.set(k, []).get(k)).push(o); }); }
     let n = 0; for (const l of by.values()) { if (l.length < 2) continue; const o0 = l[0], im = new THREE.InstancedMesh(o0.geometry, o0.material, l.length); l.forEach((o, i) => im.setMatrixAt(i, inv.clone().multiply(o.matrixWorld))); im.castShadow = o0.castShadow; im.receiveShadow = o0.receiveShadow; im.name = 'fuse'; im.computeBoundingSphere(); root.add(im); l.forEach(o => o.parent.remove(o)); n += l.length - 1; }
     this.fused = n;
   }

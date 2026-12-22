@@ -36,7 +36,7 @@ export const SIDEQ25 = [
   { id: 'v5c', who: 'npc_side2', wn: 'Dönek Rahip Ansel', r: 5, t: 'Mühür Taşları', after: 'tap', st: 'Tapınağın çevresindeki dört taşı ben diktim. Hepsini kır. Kırarken adımı söylersen duyarlar.', obj: { k: 'use', n: 4, it: 'Mühür taşı', pk: 'seal' }, a: ch('Ansel’i bağışla', 'Ansel elini ocağa uzattı, sonra geri çekti. Yaşamayı seçti.', rp(200, 0, -300), 'lgem'), b: ch('Ansel’i köye teslim et', 'Köy oy verdi. Sonucu sana söylemediler.', rp(150, -80, -300), 'gold') },
 ];
 /** oyuncuya göre köy durumu */
-export function vilStage(wx, r, SIDEQ) { if (!wx) return 0; const q = SIDEQ.filter(x => x.r === r), d = q.filter(x => (wx.side || {})[x.id] && wx.side[x.id].s === 3).length; if (d >= q.length) return 3; if (d >= 2) return 2; return d || (wx.camps || [])[r] ? 1 : 0; }
+export function vilStage(wx, r, SIDEQ) { if (!wx) return 0; const q = SIDEQ.filter(x => x.r === r), d = q.filter(x => (wx.side || {})[x.id] && wx.side[x.id].s === 3).length; if (d >= 3) return 3; /* ilk üç iş müttefik yapar; zincirin gerisi kendi ödülünü verir */ if (d >= 2) return 2; return d || (wx.camps || [])[r] ? 1 : 0; }
 export const vilBonus = (wx, SIDEQ) => { const o = {}; VILLAGES.forEach((V, r) => { if (vilStage(wx, r, SIDEQ) === 3) for (const k in V.b) o[k] = (o[k] || 0) + V.b[k]; }); return o; };
 
 /** v25 ilan tahtası: her köyde günde 5 sözleşme; gün ve köyden türetilir (herkeste aynı, kayıt gerekmez). RG = bölgenin REGIONS kaydı */

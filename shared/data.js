@@ -10,6 +10,9 @@ export * from './story25.js';
 import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
 export * from './items25.js';
 import { SIDEQ25, vilBonus } from './village25.js';
+import { chain25, sideAt as sideAt0 } from './quests25.js';
+import { legends25 } from './legends25.js';
+import { MON25, FAM25, BARK25, POOL25, REG25 } from './mon25.js';
 export * from './village25.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
@@ -704,7 +707,7 @@ const GOOD_AFF = ['dmgPct', 'crit', 'critDmg', 'atkSpd', 'hp', 'armor', 'allSkil
 const CLS_WB = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz', sword: 'Kılıç', dagger: 'Hançer', scythe: 'Tırpan' };
 function smartBase(slot, cls) { const C = CLASSES[cls]; if (!C || Math.random() >= .75) return null; if (slot === 'weapon') return CLS_WB[C.weapon] || null;
   const R = { str: REQ_STR, agi: REQ_AGI, ene: REQ_ENE }[C.prim] || [], ok = (BASES[slot] || []).filter(b => R.includes(b) || !(REQ_STR.includes(b) || REQ_AGI.includes(b) || REQ_ENE.includes(b))); return ok.length ? pick(ok) : null; }
-export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null) {
+export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null, bar = null) { // bar: oyuncunun kullandığı beceriler (efsanevi güç çoğunlukla onlardan birine gelir)
   slot = slot || pick(['weapon', 'weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring']);
   const it = { id: itemId(), slot, ilvl, rarity, up: 0, aff: [] };
   if (rarity === 4) {
@@ -716,7 +719,7 @@ export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null) {
     const n = [0, 1 + (Math.random() < .5 ? 1 : 0), 3 + (Math.random() < .4 ? 1 : 0), 4][rarity];
     let pool = affixPoolFor(slot).sort(() => Math.random() - .5); if (cls && rarity >= 2) { const good = pool.filter(k => GOOD_AFF.includes(k)), rest = pool.filter(k => !GOOD_AFF.includes(k)); pool = [...good.slice(0, q ? 3 : 2), ...[...good.slice(q ? 3 : 2), ...rest].sort(() => Math.random() - .5)]; } // v20.1: en az 2 (boss: 3) iyi özellik
     for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1, q) });
-    if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && !LEGENDS[k].bu && k !== 'goldpurse'); const r = Math.random(); it.leg = own.length && r < .8 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
+    if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && !LEGENDS[k].bu && k !== 'goldpurse'); const r = Math.random(); const use = bar ? own.filter(k => bar.includes(LEGENDS[k].sk)) : []; it.leg = use.length && r < .65 ? pick(use) : own.length && r < .85 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
     else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);
@@ -778,7 +781,7 @@ export function computeStats(ch) {
       if (a.k === 'hp') s.maxHp += v; else if (a.k === 'moveSpeed') msPct += v; else if (a.k === 'atkSpd') asPct += v; else s[a.k] += v;
     }
     if (it.luck) s.crit += 5; if (it.skill) s.dmgPct += 10;
-    if (it.leg) s.legs[it.leg] = 1;
+    if (it.leg) { s.legs[it.leg] = 1; const L = LEGENDS[it.leg]; if (L && L.pw) ((s.lp ||= {})[L.sk] ||= {})[L.pw] = 1; } // v25 beceri gücü
   }
   // set bonusları
   let armorPas = 0;
@@ -914,7 +917,8 @@ export const SIDEQ = [
     a: { t: 'Oren\'i Muhafızlara teslim et', en: 'Oren mahkemede tarikatın bütün sırlarını anlattı. Tarikat senin adını lanetle anıyor.', rep: { muhafiz: 400, tarikat: -600 }, rw: 'lgem' },
     b: { t: 'Oren\'i Sürgünlerle kaçır', en: 'Oren karanlıkta kayboldu. Bir hafta sonra Sürgün kampından sana bir hediye geldi.', rep: { surgun: 450, tarikat: -200 }, rw: 'comp' } },
 ];
-SIDEQ.push(...SIDEQ25);
+SIDEQ.push(...SIDEQ25); SIDEQ.push(...chain25(SIDEQ)); // v25: 18 sahip + 42 zincir halkası = 60 yan görev
+export const SIDE_ID = Object.fromEntries(SIDEQ.map((q, i) => [q.id, i])), sideRoot = i => { const q = SIDEQ[i]; return q ? SIDE_ID[q.root || q.id] : i; }, sideAt = (wx, i) => sideAt0(SIDEQ, wx, i);
 export const ACTS = ['', 'Küllerin Gölgesi', 'Çürüyen Topraklar', 'Ölülerin Kraliçesi', 'Buzun Sessizliği', 'Kapının Ötesi', 'Ejderin Mirası', 'Kül Kralı'];
 export const OLD_QUESTS = ["Kervanı Koru", "Mahzendeki Koku", "Kasabın Sonu", "Bataklık Vebası", "Mantar Kral", "Kemik Avcısı", "Kemik Kraliçe", "Şeytan Meydanı", "Buzun Kalbi", "Buz Kralı", "Kırık Diyar", "Cehennem Kapısı", "Dehşet Lordu", "Usta Demirci", "Ejder Kuluçkası", "Kül Ejderi", "Antik Miras", "Kabus Avcısı", "Diyar Yürüyüşçüsü", "Efsanelerin Efsanesi"]; // v10.6 öncesi sıra (kayıt göçü)
 export const QUEST_GIVER = 'Komutan Darius';
@@ -979,3 +983,6 @@ export function modSkill(sk, fx) {
   if (fx.el) { o.el = fx.el; o.color = fx.color; }
   return o;
 }
+Object.assign(LEGENDS, legends25(CLASSES, SKILLS)); // v25: beceri başına 3 güç
+// v25 yeni canavarlar bölge havuzlarına eklenir
+Object.assign(MONSTERS, MON25); Object.assign(MON_FAM, FAM25); Object.assign(BARKS, BARK25); for (const z in POOL25) ZONES[z].pool.push(...POOL25[z]); REG25.forEach((l, i) => REGIONS[i].pool.push(...l));

@@ -71,7 +71,6 @@ export async function loadAssets(onProg, R, hd, lean) {
   if (A.hd && !lean) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]); // telefonda yok: HD model gölgeyi de çizer (bellek)
   for (const n of PH_VL) jobs.push(['p', 'phvl_' + n, `assets/ph_lo/${n}.glb`]); // çok kopyalı dağıtım için sadeleştirilmiş (%20 üçgen) sürüm // Ultra: gölge için hafif kopya (gölge geçişi 3-4 kat ucuz)
   for (const n of CASTLE) jobs.push(['p', 'cs_' + n, `assets/castle${PHD}/${n}.glb`]);
-  for (const n of UM_FILES) jobs.push(['u', n, `assets/mon/${n}.glb`]);
   jobs.push(['k', '', 'assets/props.glb']);
   const HV = A.lowq && !hd ? '_lo' : ''; /* zayıf cihaz: %47 üçgenli sade kahraman (kasabada 16 insan 1M üçgen ediyordu) */
   jobs.push(['h', 'm', `assets/hero/m${HV}.glb`], ['h', 'f', `assets/hero/f${HV}.glb`]);
@@ -81,7 +80,7 @@ export async function loadAssets(onProg, R, hd, lean) {
   const pool = (arr, n, fn) => { let i = 0; const w = async () => { while (i < arr.length) { const j = arr[i++]; await fn(j); } }; return Promise.all(Array.from({ length: n }, w)); };
   A.loading = pool(jobs, 6, async ([t, key, url]) => {
     try {
-      const g = await (t === 'p' ? lazyL(url) : L).loadAsync(url); if (t === 'p' && key.startsWith('ph_')) await slim(g.scene); if (t === 'u') g.scene.traverse(o => { if (o.material) /* kahraman ('h') hariç: ikon çizicisi aynı dokuyu ikinci bağlama da yükler */ for (const m of [].concat(o.material)) for (const k in m) m[k] && m[k].isTexture && freeMips(m[k]); });
+      const g = await (t === 'p' ? lazyL(url) : L).loadAsync(url); if (t === 'p' && key.startsWith('ph_')) await slim(g.scene);
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } });
       if (t === 'h') { const hs = { parts: {} }; let sk = null; const ms = []; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) { ms.push(o); sk ||= o.skeleton; } }); // v25: gerçekçi kahraman — parçalar düz dizilere çevrilir, görünüme göre malzeme başına tek ağda birleşir
         for (const o of ms) { const n = o.name.replace(/_\d+$/, ''), q = o.geometry, A_ = q.attributes, N = A_.position.count, mt = o.material.name, r = { mat: mt, n: N, pos: new Float32Array(N * 3), nor: new Int8Array(N * 3), uv: new Float32Array(N * 2), col: new Float32Array(N), si: new Uint8Array(N * 4), sw: new Uint8Array(N * 4), idx: q.index.array };
@@ -89,11 +88,6 @@ export async function loadAssets(onProg, R, hd, lean) {
             let k = 255; const W = [A_.skinWeight.getX(i), A_.skinWeight.getY(i), A_.skinWeight.getZ(i), A_.skinWeight.getW(i)].map(v => Math.round(v * 255)); k -= W[0] + W[1] + W[2] + W[3]; W[0] += k; r.sw.set(W, i * 4); r.si[i * 4] = A_.skinIndex.getX(i); r.si[i * 4 + 1] = A_.skinIndex.getY(i); r.si[i * 4 + 2] = A_.skinIndex.getZ(i); r.si[i * 4 + 3] = A_.skinIndex.getW(i); }
           (hs.parts[n] ||= []).push(r); if (key === 'm' || mt === 'Skin') (hs.mats ||= {})[mt] ||= o.material; o.removeFromParent(); }
         const hd = hs.parts.Skin_Head[0]; let top = 0; for (let i = 1; i < hd.pos.length; i += 3) top = Math.max(top, hd.pos[i]); if (key === 'm') setForgeMats(hs.mats); HERO[key] = Object.assign(hs, { scene: g.scene, h: top, names: sk.bones.map(b => b.name), inv: sk.boneInverses }); }
-      else if (t === 'u') { const clips = {}; for (const c of g.animations) { c.name = c.name.replace(/^.*\|/, ''); clips[c.name] = c; }
-        g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); let box = new THREE.Box3(); g.scene.updateMatrixWorld(true);
-        g.scene.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else if (o.isMesh) box.union(new THREE.Box3().setFromObject(o)); });
-        if (key.startsWith('oga_')) { g.scene.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(g.scene, true); } // v23: kesin (kemik dönüşümlü) ölçüm // v23: Mixamo/Blender iskelet ölçeği (kesin, kemik dönüşümlü ölçüm)
-        A.um[key] = { scene: g.scene, clips, h: Math.max(.3, box.max.y - box.min.y), minY: box.min.y }; }
       else if (t === 'k') { g.scene.updateMatrixWorld(true); for (const o of [...g.scene.children]) { const w = new THREE.Group(); w.add(o); w.updateMatrixWorld(true); A.props[o.name] = w; A.propBox[o.name] = new THREE.Box3().setFromObject(w); } }
       else { if (/^ph(vl|lo)_/.test(key)) fixUV(g.scene); g.scene.updateMatrixWorld(true); A.props[key] = g.scene; const bb = new THREE.Box3().setFromObject(g.scene); A.propBox[key] = bb; }
     } catch (e) { console.warn('model yüklenemedi', url, e); }
@@ -106,6 +100,16 @@ export async function loadAssets(onProg, R, hd, lean) {
 let LZF, LZL = null, LZD = ''; const LZ = {};
 /** v25: tarama süs modelleri 7000 üçgendi (ekranda 30 piksellik kâse bile). Yüklenirken hata sınırlı sadeleşir: köşeler, UV ve dokular aynı, yalnız dizin kısalır. Yaprak/ot (alfa) ve Ultra dokunulmaz */
 let SIMP = false; MeshoptSimplifier.ready.then(() => { SIMP = MeshoptSimplifier.supported; }).catch(() => { });
+/** v25: canavar modelleri bölge bölge yüklenir (açılışta hepsi değil): türler → gereken dosyalar; keep verilirse listede olmayanlar bellekten atılır */
+const UMP = {};
+function loadUM(key) { const url = `assets/mon/${key}.glb`; return LZL.loadAsync(url).then(g => { const clips = {}; for (const c of g.animations) { c.name = c.name.replace(/^.*\|/, ''); clips[c.name] = c; }
+    g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) { if (m.map) m.map.anisotropy = 4; for (const k in m) m[k] && m[k].isTexture && freeMips(m[k]); } });
+    let box = new THREE.Box3(); g.scene.updateMatrixWorld(true); if (/^o(ga|bv)_/.test(key)) box.setFromObject(g.scene, true); /* kesin (kemik dönüşümlü) ölçüm: Mixamo/Blender iskelet ölçeği */ else g.scene.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else if (o.isMesh) box.union(new THREE.Box3().setFromObject(o)); });
+    A.um[key] = { scene: g.scene, clips, h: Math.max(1e-3, box.max.y - box.min.y) /* küçük birimle dışa aktarılmış iskelet de doğru boya gelsin */, minY: box.min.y }; }).catch(e => { console.warn('canavar yüklenemedi', key, e); delete UMP[key]; }); }
+export function ensureUM(types, evict) { if (!LZL) return Promise.resolve(); const need = new Set(types.map(t => MON_DEF[t] && MON_DEF[t].um).filter(Boolean));
+  if (evict) for (const k in A.um) if (!need.has(k)) { A.um[k].scene.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const q in m) if (m[q] && m[q].isTexture) { m[q].dispose(); m[q].version = 0; } m.dispose(); } }); delete A.um[k]; delete UMP[k]; }
+  return Promise.all([...need].map(k => UMP[k] ||= loadUM(k))); }
+export const umWait = type => { const d = MON_DEF[type]; return A.ok && !!d && !A.um[d.um]; };
 /** dizini hata sınırıyla kısaltır (köşe verisi, UV, kemik ağırlığı aynı) */
 function thin(g, ratio, err) { const P = g.attributes.position, n = g.index ? g.index.count : 0; if (!SIMP || n < 900 || g.userData.slim) return; const f = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { f[i * 3] = P.getX(i); f[i * 3 + 1] = P.getY(i); f[i * 3 + 2] = P.getZ(i); }
   const [ix] = MeshoptSimplifier.simplify(new Uint32Array(g.index.array), f, 3, Math.ceil(n * ratio / 3) * 3, err); if (ix.length > 90) g.setIndex(new THREE.BufferAttribute(P.count > 65535 ? ix : new Uint16Array(ix), 1)); g.userData.slim = 1; }
@@ -125,6 +129,7 @@ const CLASS_DEF = {
 };
 const MON_DEF = {
   // v25: oyuncak/çizgi film modeli yok; her tür gerçekçi model (oga_/pbr_/unv_/zad_) ya da gerçekçi insan (MON_HERO)
+  spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'obv_ratboss', h: 0.95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'obv_goblin', h: 2.1 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'obv_lavaman', h: 1.95 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'obv_cyclops', h: 1.9 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
   hound: { um: 'zad_wolf', h: .85, tint: 0x6a605a, eyes: 0xff5010 }, skeleton: { um: 'oga_skeleton', hide: ['bow'] }, skelarcher: { um: 'oga_skeleton', tint: 0xcfc0a0, hide: ['sword', 'kabza', 'shield'] },
   zombie: { um: 'oga_cityzombie' }, ghoul: { um: 'oga_thinzombie', tint: 0xb0a090 }, spikyblob: { um: 'unv_dretch', h: .8 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, dino: { um: 'unv_marauder', h: 1.2 },
   bonepriest: { um: 'oga_priest', h: 2.1 }, blobwizard: { um: 'oga_priest', h: 1.9, tint: 0x8aa860 }, tribal: { um: 'oga_skinny', h: 2.2, tint: 0xa08a70 },
@@ -132,17 +137,17 @@ const MON_DEF = {
   monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'zad_polarbear', h: 1.25, tint: 0x5a5c62 }, golem: { um: 'oga_rockgolem', h: 1.9 }, dragonling: { um: 'oga_dragon', h: 1.2, tint: 0xe0b0a0, eyes: 0xff6010 },
   gravetroll: { um: 'oga_troll', h: 1.95, tint: 0xa0a488 }, minotaur: { um: 'oga_minotaur', h: 2.1 }, bonegolem: { um: 'oga_bonegolem', h: 2.0, tint: 0xd8ccb0 }, firegolem: { um: 'oga_firegolem', h: 2.0, eyes: 0xa02804 }, icegolem: { um: 'oga_icegolem', h: 2.0 }, lichlord: { um: 'oga_priest', h: 2.2, tint: 0xa088b0, eyes: 0x300860 },
   ghost: { um: 'oga_skeleton', hide: ['bow', 'shield'], wraith: 0x0c1c30, tint: 0x5c6878 }, ghostskull: { um: 'oga_priest', h: 2.0, wraith: 0x08201c, tint: 0x566a64 }, squidle: { um: 'oga_priest', h: 1.8, wraith: 0x180a2a, tint: 0x5e5068 }, whirl: { um: 'oga_thinzombie', h: 1.8, wraith: 0x16161c, tint: 0x6c6c78 },
-  butcher: { um: 'oga_troll', h: 1.95, tint: 0xb08078, eyes: 0x500804 }, bonequeen: { um: 'oga_priest', h: 2.1, tint: 0xf0e8d8, eyes: 0x3070a0 }, azgarath: { um: 'oga_minotaur', h: 2.0, tint: 0x9a5444, eyes: 0x701002 }, frostking: { um: 'oga_icegolem', h: 1.95 },
-  mushking: { um: 'oga_forest', h: 1.9 }, ashdragon: { um: 'oga_dragon', h: 1.6, tint: 0xffd8c8, eyes: 0x802008 }, raidboss: { um: 'unv_tyrant', h: 1.5, tint: 0x8a3050, eyes: 0xff2060 },
+  butcher: { um: 'obv_troll', h: 1.95, tint: 0xd0a8a0 }, bonequeen: { um: 'obv_arachne', h: 2.1, tint: 0xf0e4cc }, azgarath: { um: 'oga_minotaur', h: 2.0, tint: 0x9a5444, eyes: 0x701002 }, frostking: { um: 'obv_knight', h: 1.95, tint: 0xa8c8f0 },
+  mushking: { um: 'oga_forest', h: 1.9 }, ashdragon: { um: 'obv_icedragon', h: 1.05, tint: 0xff9a78, eyes: 0x902808 }, raidboss: { um: 'obv_void', h: .95, tint: 0xffd0c8 },
 };
-const UM_FILES = [...new Set(Object.values(MON_DEF).map(d => d.um))];
-const UM_AN = { oga: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, unv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, zad: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null } };
+
+const UM_AN = { obv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, oga: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, unv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, zad: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null } };
 export const hasGltfMonster = type => { const d = MON_DEF[type]; return A.ok && (d ? !!A.um[d.um] : !!MON_HERO[type] && A.hero); }; // v25: kutu adam yedeği yalnız varlıklar hiç yüklenemezse
 function umBuild(def, height) {
   const src = A.um[def.um]; if (!src) return null; const fam = def.um.split('_')[0], N = { ...UM_AN[fam] }; if (!src.clips.Run) N.run = 'Walk'; if (!src.clips.Hit) { N.hit = []; N.stun = 'Idle'; }
   const root = SkeletonUtils.clone(src.scene), mats = [], tint = def.tint ? new THREE.Color(def.tint) : null;
   root.traverse(o => { if (!o.isMesh) return; if (def.hide && def.hide.some(n => o.name.startsWith(n) || o.parent && o.parent.name.startsWith(n))) { o.visible = false; return; } o.frustumCulled = false; o.castShadow = true; o.material = o.material.clone(); if (tint) o.material.color.multiply(tint); if (def.eyes && canEm(o.material)) { o.material.emissive = new THREE.Color(def.eyes); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .22; } /* v14 bozulma ışıltısı: dokunun açık yerleri kor gibi yanar */ if (def.wraith) { const m = o.material; m.transparent = true; m.opacity = .62; m.depthWrite = false; if (canEm(m)) m.emissive = new THREE.Color(def.wraith); m.emissiveIntensity = .9; } o.material.roughness = .85; o.material.roughness = Math.max(.55, o.material.roughness ?? .8); mats.push(o.material); });
-  const wrap = new THREE.Group(), s = height / src.h; root.scale.setScalar(s); root.position.y = -src.minY * s + (def.wraith ? .35 : 0); wrap.add(root);
+  const wrap = new THREE.Group(), s = height / src.h; root.scale.setScalar(s); if (def.ry) root.rotation.y = def.ry; root.position.y = -src.minY * s + (def.wraith ? .35 : 0); wrap.add(root);
   const mixer = new THREE.AnimationMixer(root), d = { idle: N.idle, walk: N.walk, atk: def.atk && src.clips[def.atk] ? def.atk : N.atk };
   wrap.userData = { gltf: true, um: true, root, mixer, clips: src.clips, def: d, an: N, mats, emis: mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]), cur: null, curName: '', one: null };
   playLoop(wrap, N.idle); return wrap;

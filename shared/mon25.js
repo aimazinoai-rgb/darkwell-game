@@ -1,0 +1,22 @@
+// v25 yeni canavarlar: her türün kendine özgü bir hamlesi var (sig: moves25 kalıbı; yerde uyarı gösterir, kaçılabilir).
+// sig: [kalıp, sayı, etki, renk, bekleme sn]. Modeller public/assets/mon/obv_* (CC-BY/CC0, atıf CREDITS_OBV.md).
+export const MON25 = {
+  spider:     { name: 'Mezar Örümceği', prey: 1, hp: 34, dmg: 7, speed: 5.2, range: 1.6, cd: 1.0, xp: 14, model: 'hound', color: 0x5a4030, size: .75, sig: ['zipkin', 0, 's', 0xd8d8c8, 9] },
+  brainspider:{ name: 'Akıl Emen', hp: 96, dmg: 14, speed: 3.6, range: 2.2, cd: 1.5, xp: 30, model: 'hound', color: 0x804050, size: 1.2, sig: ['ucgen', 0, 'r', 0xc04070, 10] },
+  plaguerat:  { name: 'Veba Sıçanı', prey: 1, hitrun: 1, hp: 30, dmg: 6, speed: 5.6, range: 1.6, cd: .9, xp: 12, model: 'hound', color: 0x4a4a38, size: .8, sig: ['takip', 2, 'b', 0x86a022, 9] },
+  worm:       { name: 'Ölüm Solucanı', hp: 110, dmg: 16, speed: 3.4, range: 2.4, cd: 1.6, xp: 32, model: 'brute', color: 0x8a4038, size: 1.2, sig: ['zipla', 1, 'k', 0xb05030, 8] },
+  werewolf:   { name: 'Lanetli Kurt Adam', hp: 88, dmg: 15, speed: 5.0, range: 2.0, cd: 1.1, xp: 30, model: 'brute', color: 0x5a5048, size: 1.2, sig: ['hucum', 2, 'b', 0xb02020, 9] },
+  horror:     { name: 'Derisi Yüzülmüş', hp: 64, dmg: 13, speed: 3.8, range: 1.9, cd: 1.2, xp: 26, model: 'zombie', color: 0x9a4040, size: 1.1, sig: ['arkadan', 1, 'b', 0xa01818, 9] },
+  goblin:     { name: 'Goblin Şaman', support: 'heal', hp: 40, dmg: 11, speed: 3.2, range: 11, cd: 2.2, xp: 22, model: 'imp', color: 0x5a5a28, size: .8, proj: { speed: 11, color: 0x9ac040, size: .4, aoe: 1.5 }, keep: 7, sig: ['meteor', 4, 's', 0x7a9a20, 9] },
+  drakee:     { name: 'Boynuzlu Leşçi', hp: 92, dmg: 15, speed: 4.4, range: 2.1, cd: 1.4, xp: 28, model: 'hound', color: 0xc0a070, size: 1.2, sig: ['hucum', 1, 'k', 0xe0a060, 7] },
+  lavaman:    { name: 'Kor Adam', burst: 'fire', hp: 105, dmg: 16, speed: 3.0, range: 2.0, cd: 1.5, xp: 32, model: 'demon', color: 0xff5010, size: 1.25, sig: ['iz', 0, 'b', 0xff5a10, 10] },
+  hellhound:  { name: 'Cehennem Köpeği', prey: 1, hp: 70, dmg: 13, speed: 5.4, range: 1.9, cd: 1.1, xp: 26, model: 'hound', color: 0xa01810, size: 1.15, sig: ['yelpaze', 1, 'b', 0xff5010, 8] },
+  cyclops:    { name: 'Zincirli Tepegöz', hp: 165, dmg: 20, speed: 2.9, range: 2.5, cd: 1.8, xp: 42, model: 'brute', color: 0x8a4a48, size: 1.5, sig: ['yilan', 1, 'k', 0xc06040, 8] },
+  clawzombie: { name: 'Pençeli Ölü', hp: 58, dmg: 11, speed: 3.6, range: 2.0, cd: 1.1, xp: 20, model: 'zombie', color: 0xc8b898, size: 1.05, sig: ['serit', 2, 'b', 0xb8a080, 8] },
+};
+export const FAM25 = { spider: 'beast', brainspider: 'spirit', plaguerat: 'beast', worm: 'beast', werewolf: 'beast', horror: 'undead', goblin: 'human', drakee: 'beast', lavaman: 'demon', hellhound: 'demon', cyclops: 'beast', clawzombie: 'undead' };
+export const BARK25 = { spider: { aggro: ['*tıkır tıkır*'] }, brainspider: { aggro: ['Düşünceni duyuyorum…'], kill: ['Aklın lezzetliydi.'] }, plaguerat: { aggro: ['*ciyaklama*'] }, worm: { aggro: ['*toprak uğuldar*'] }, werewolf: { aggro: ['*uluma*', 'Ay… beni… çağırıyor!'], kill: ['Affet beni…'] }, horror: { aggro: ['Derimi geri ver!', 'Seninki bana olur…'], kill: ['Sıcacık…'] },
+  goblin: { aggro: ['Kemikler seni gösterdi!', 'Asam aç!'], help: ['Otlar iyileştirir!'] }, drakee: { aggro: ['*boynuz gıcırtısı*'] }, lavaman: { aggro: ['Yan… benimle…'] }, hellhound: { aggro: ['*kor soluma*'] }, cyclops: { aggro: ['Göz… görüyor!', 'Zincirimi kim çözdü?'], kill: ['Ezildi.'] }, clawzombie: { aggro: ['Kes… kes… kes…'] } };
+/** hangi bölgede çıkarlar (ZONES havuzuna eklenir); ova bölgeleri REG25 */
+export const POOL25 = { wilds: ['spider', 'plaguerat', 'werewolf', 'goblin', 'drakee', 'clawzombie'], d1: ['clawzombie', 'plaguerat', 'horror', 'spider'], d5: ['spider', 'brainspider', 'worm', 'goblin'], d2: ['clawzombie', 'horror', 'spider', 'brainspider'], d4: ['werewolf', 'cyclops', 'spider'], d3: ['lavaman', 'hellhound', 'horror', 'cyclops'], d6: ['lavaman', 'hellhound', 'drakee', 'worm'], d7: ['lavaman', 'hellhound', 'cyclops', 'horror'], cave: ['spider', 'plaguerat', 'worm', 'goblin'], ds: ['hellhound', 'lavaman', 'cyclops'], raid: ['horror', 'worm', 'lavaman'], bc: ['clawzombie', 'werewolf', 'horror'], rift: ['spider', 'brainspider', 'plaguerat', 'worm', 'werewolf', 'horror', 'goblin', 'drakee', 'lavaman', 'hellhound', 'cyclops', 'clawzombie'] };
+export const REG25 = [['goblin'], ['clawzombie', 'spider'], ['drakee', 'plaguerat'], ['werewolf'], ['goblin', 'drakee'], ['horror']];

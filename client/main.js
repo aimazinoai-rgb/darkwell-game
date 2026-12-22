@@ -16,7 +16,7 @@ import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
-import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, PH19_WILD, texFlush } from './assets.js';
+import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -229,7 +229,7 @@ class Game {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
     for (const e of this.ents.values()) this.freeEnt(e.mesh); this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
-    $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { await ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : [])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
+    $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set(town ? W : mt)], !town); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); RIM.value.setHex({ d2: 0xb06040, d5: 0xb06a48, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
@@ -263,6 +263,7 @@ class Game {
   }
   goldify(mesh) { mesh.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.setHex(0xffcc44); o.material.metalness = 1; o.material.roughness = .25; o.material.emissive = new THREE.Color(0x885500); o.material.emissiveIntensity = .9; } }); } // ışık eklenmez: ışık sayısı değişince tüm gölgelendiriciler yeniden derlenir (takılma/hata)
   mkMonster(type, def, elite, force) {
+    if (umWait(type)) { ensureUM([type]); const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; } // v25: bölge listesinde olmayan tür (olay, çağrı) görününce yüklenir
     if (!hasGltfMonster(type)) return monsterModel(type, def, elite);
     // kare başına en fazla 3 ağır model kopyası: kalanlar sonraki karelerde (ani FPS düşüşü olmasın)
     // v18 akıcılık: kare başına model kopyalama bütçesi 6 ms (3 ağır kopya tek karede ~100 ms takılma yapıyordu — günlük 11); ilk kopya her zaman
@@ -424,7 +425,7 @@ class Game {
       if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }); break; } }
   }
   // ses ailesi (Grim Dawn gibi her canavar türünün kendi sesi)
-  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; const UV = { spikyblob: 'unv0', bee: 'unv1', dino: 'unv2', dragonling: 'unv3', monkroose: 'unv4', ashdragon: 'unv4', raidboss: 'unv4' }[t]; if (UV) return UV; /* v17: modelin kendi sesi (Unvanquished) */ if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking', 'raidboss', 'dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
+  voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; const N25 = { spider: 'bug', brainspider: 'bug', plaguerat: 'imp', worm: 'slime', werewolf: 'beast', horror: 'undead', goblin: 'imp', drakee: 'unv2', lavaman: 'demon', hellhound: 'demon', cyclops: 'brute', clawzombie: 'undead' }[t]; if (N25) return N25; const UV = { spikyblob: 'unv0', bee: 'unv1', dino: 'unv2', dragonling: 'unv3', monkroose: 'unv4', ashdragon: 'unv4', raidboss: 'unv4' }[t]; if (UV) return UV; /* v17: modelin kendi sesi (Unvanquished) */ if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking', 'raidboss', 'dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
   voice(E, kind, vol, fb) { const k = 'v_' + this.voiceFam(E) + '_' + kind; this.sound.play(this.sound.samples && this.sound.samples[k] ? k : fb, E.x, E.y, vol * (E.info.def?.boss ? 1.4 : 1)); }
   sndEl(el, cls) { cls ||= this.cls; return !el ? 'phys' : el === 'phys' && (cls === 'crusader' || cls === 'monk') ? 'holy' : el; } // haçlı/keşiş fiziksel = kutsal tını
   matKind(E) { const t = E.info.type, m = E.info.def?.model; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (m === 'skeleton' || m === 'queen' || t === 'golem') return 'bone'; if (['imp', 'dragonling', 'ashdragon'].includes(t)) return 'fire'; return 'flesh'; }
@@ -557,7 +558,7 @@ class Game {
     if (!p) return;
     if (p.k === 'evportal' || p.k === 'bcportal' || p.k === 'bcstatue') { this.send({ t: 'use', i: p.i }); return; }
     const map = { npc_quest: 'quest', npc_bard: 'lore', npc_vendor: 'vendor', npc_smith: 'smith', npc_gamble: 'gamble', npc_healer: 'healer', npc_goblin: 'chaos', chaosmachine: 'chaos', waypoint: 'waypoint' };
-    if (p.k.startsWith('npc_side') && p.sq != null) { this.ui.open('side', p.sq); return; } if (p.k === 'board') { this.ui.open('bty', p.v); return; }
+    if (p.k.startsWith('npc_side') && p.sq != null) { this.ui.open('side', D.sideAt(this.inv && this.inv.wx, p.sq)); return; } if (p.k === 'board') { this.ui.open('bty', p.v); return; }
     if (map[p.k]) { this.ui._gres = null; this.ui.open(map[p.k]); } else this.send({ t: 'use', i: p.i });
   }
   interactNearest() {
@@ -746,7 +747,7 @@ class Game {
     for (const [id, e] of this.ents) {
       if (id === this.myId) { this.anim(e, dt); continue; }
       if (e.mesh.userData.pending && e.dying) { this.freeEnt(e.mesh); this.ents.delete(id); continue; } // modeli hiç yüklenmeden öldü: ayakta ceset kalmasın
-      if (e.mesh.userData.pending && (this._mkN = (this._mkN || 0) + 1) <= 3 && (this._mkN === 1 || (this._mkMs || 0) < 6)) { const P = e.mesh.userData.pending, old = e.mesh, nm = this.mkMonster(P.type, P.def, P.elite, true); nm.scale.copy(old.scale); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if (/^Altın /.test(e.info.name)) this.goldify(nm); this.scene.remove(old); this.scene.add(nm); e.mesh = nm; }
+      if (e.mesh.userData.pending && !umWait(e.mesh.userData.pending.type) && (this._mkN = (this._mkN || 0) + 1) <= 3 && (this._mkN === 1 || (this._mkMs || 0) < 6)) { const P = e.mesh.userData.pending, old = e.mesh, nm = this.mkMonster(P.type, P.def, P.elite, true); nm.scale.copy(old.scale); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if (/^Altın /.test(e.info.name)) this.goldify(nm); this.scene.remove(old); this.scene.add(nm); e.mesh = nm; }
       if (e.dying) { e.dieT += dt; if (e.dieT > 14 || (e.gib && e.dieT > .05) || (e.dieT > 2 && this.corpses() > [10, 16, 30, 36][this.settings.q])) { this.freeEnt(e.mesh); this.ents.delete(id); continue; }
         if (e.dieT > 12) { e.mesh.position.y = -(e.dieT - 12) * .6 * (e.info.size || 1); continue; } // ceset yavaşça toprağa gömülür
         { const ud = e.mesh.userData, F = e.fl; if (F && ud.limb) { const h = Math.max(dt, .008); ud.fax = F.px == null ? 0 : (F.vx - F.px) / h * .35; ud.faz = F.pz == null ? 0 : (F.vz - F.pz) / h * .35; F.px = F.vx; F.pz = F.vz; ud.limbE = 1; } else ud.fax = ud.faz = 0; }
@@ -790,7 +791,7 @@ class Game {
     const w = this.inv.wx, P = Object.values(this.world.props || {}).map(o => o.p), cx = this.world.w * D.TILE / 2, cy = this.world.h * D.TILE / 2;
     const reg = (x, y) => Math.hypot(x - cx, y - cy) < 14 * D.TILE ? -1 : Math.floor(((Math.atan2(y - cy, x - cx) + 6.2832) % 6.2832) / (6.2832 / D.REGIONS.length));
     { const a = w.bt && w.bt.a; if (a) { if (a.x != null) return { x: a.x, y: a.y, t: '☠ ' + a.nm }; const V = P.find(p => p.k === (a.k === 'camp' ? 'campfire' : 'vil') && (a.k === 'camp' ? reg(p.x, p.y) === a.r : p.v === a.r)); if (V && reg(this.pos.x, this.pos.y) !== a.r) return { x: V.x, y: V.y, t: a.t }; if (V && a.k === 'camp') return { x: V.x, y: V.y, t: a.t }; } }
-    for (const q of D.SIDEQ) { const st = (w.side || {})[q.id]; if (!st || st.s === 3) continue; const npc = P.find(p => p.sq === D.SIDEQ.indexOf(q));
+    for (const q of D.SIDEQ) { const st = (w.side || {})[q.id]; if (!st || st.s === 3) continue; const npc = P.find(p => p.sq === D.sideRoot(D.SIDE_ID[q.id]));
       if (st.s === 2 && npc) return { x: npc.x, y: npc.y, t: '❗ ' + q.wn }; if (q.obj.k === 'camp') { const cf = P.find(p => p.k === 'campfire' && reg(p.x, p.y) === q.r); if (cf) return { x: cf.x, y: cf.y, t: '⚑ ' + q.t }; }
       const vl = v => P.find(p => p.k === 'vil' && p.v === v); if (q.obj.k === 'hunt' && st.x != null) return { x: st.x, y: st.y, t: '☠ ' + q.obj.nm }; if (q.obj.k === 'defend' || q.obj.k === 'talk') { const v = vl(q.obj.k === 'talk' ? q.obj.to : q.r); if (v) return { x: v.x, y: v.y, t: q.t }; }
       if (q.obj.k === 'use') { let b = null, d = 1e9; for (const p of P) if (p.k === 'qobj' && p.qi === D.SIDEQ.indexOf(q) && !(st.u || []).includes(p.i)) { const e = Math.hypot(p.x - this.pos.x, p.y - this.pos.y); if (e < d) { d = e; b = p; } } if (b) return { x: b.x, y: b.y, t: q.obj.it }; } }

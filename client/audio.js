@@ -41,6 +41,7 @@ export class Sound {
   }
   async loadSamples() {
     try {
+      fetch('assets/snd2/pool.json').then(r => r.ok ? r.json() : null).then(j => { this.pool = j; }).catch(() => { });
       // önce oyunla gelen CC0 ses paketi (assets/snd), sonra kullanıcının kendi paketi (/sounds) — kullanıcınınki aynı adı ezer
       for (const base of ['assets/snd/', '/sounds/']) {
         let list = []; try { list = await (await fetch(base + 'manifest.json')).json(); } catch { continue; }
@@ -91,12 +92,15 @@ export class Sound {
     return this._pl[k] = b;
   }
   pluck(dest, t, freq, vol = .3) { const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(freq); const g = this.ctx.createGain(); g.gain.value = vol; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500; s.connect(f).connect(g).connect(dest); s.start(t); }
+  /** v25: çalınan kayıt, geniş havuzdan (assets/snd2) yeni bir kayıtla değişir: aynı sesi iki kez duymazsın, bellekteki kayıt sayısı sabit kalır */
+  renew(name, arr, i) { const n = this.pool && this.pool[name], t = performance.now(); if (!n || this._rn || t - (this._rt || 0) < 450) return; this._rn = 1; this._rt = t;
+    const k = 1 + ((Math.random() * n) | 0); fetch(`assets/snd2/${name}_${k}.ogg`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => this.ctx.decodeAudioData(b)).then(b => { arr[i] = b; }).catch(() => { }).finally(() => { this._rn = 0; }); }
   sample(name, x, y, vol = 1) {
     const arr = this.samples[name]; if (!arr) return false; if ((this._sN || 0) >= 20 && vol < .7) return true; /* aynı anda en çok 20 efekt: kalabalıkta duvar gibi ses olmasın */ const g = this.out(x, y, vol, DRY.test(name)); if (!g) return true;
     // aynı anda en çok 9 canavar sesi / aynı ses 60 ms içinde tekrar etmez (kalabalıkta kulak tırmalamasın)
     const now = this.ctx.currentTime, voice = name[0] === 'v' && name[1] === '_'; this._last ||= {}; if (now - (this._last[name] || 0) < .06) { g.disconnect(); return true; } this._last[name] = now;
     if (voice && (this._vN || 0) >= 9) { g.disconnect(); return true; }
-    const s = this.ctx.createBufferSource(); s.buffer = arr[(Math.random() * arr.length) | 0]; s.playbackRate.value = .94 + Math.random() * .12; s.connect(g); this._sN = (this._sN || 0) + 1; s.addEventListener('ended', () => { this._sN--; g.disconnect(); }); if (voice) { this._vN = (this._vN || 0) + 1; s.onended = () => this._vN--; } s.start(); return true;
+    const si = (Math.random() * arr.length) | 0, s = this.ctx.createBufferSource(); s.buffer = arr[si]; this.renew(name, arr, si); s.playbackRate.value = .94 + Math.random() * .12; s.connect(g); this._sN = (this._sN || 0) + 1; s.addEventListener('ended', () => { this._sN--; g.disconnect(); }); if (voice) { this._vN = (this._vN || 0) + 1; s.onended = () => this._vN--; } s.start(); return true;
   }
   /** v25 savaş nabzı: heatT (0-1) hedefi oyundan gelir (yakındaki düşman + kırım hızı + boss); davullar ona göre girer, hızlanır, susar. Vuruşlar gerçek kayıtların (yer darbesi, sarsıntı, zırh) pesleştirilmişi */
   drum(name, t, rate, vol) { const arr = this.samples[name]; if (!arr) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = arr[(Math.random() * arr.length) | 0]; s.playbackRate.value = rate * (.97 + Math.random() * .06); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.1); s.connect(g).connect(this.warLP); s.start(t); s.stop(t + 1.2); s.onended = () => g.disconnect(); }

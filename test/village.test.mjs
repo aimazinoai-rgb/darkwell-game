@@ -28,3 +28,6 @@ test('zindan: her bölgede boss odası dahil bütün zemin yürünerek ulaşıl�
     let miss = 0; m.tiles.forEach((t, i) => { if (ok(t) && !s[i]) miss++; }); assert.equal(miss, 0, k + ' ulaşılamayan karo: ' + miss);
   }
 });
+test('60 yan görev: zincirler sırayla açılır, hedefler gerçekten var, her tür ilerler', () => { assert.equal(D.SIDEQ.length, 60); assert.equal(new Set(D.SIDEQ.map(q => q.t)).size, 60); const kinds = new Set();
+  D.SIDEQ.forEach((q, i) => { const o = q.obj; kinds.add(o.k); assert.ok(q.st.length > 20 && q.a.en && q.b.en && q.a.rw && q.b.rw, q.id); if (o.ty) assert.ok(D.MONSTERS[o.ty], o.ty); if (o.k === 'type') assert.ok(D.REGIONS[q.r].pool.includes(o.ty), `${q.t}: ${o.ty} bölgede çıkmıyor`); if (o.k === 'boss') assert.ok(Object.values(D.ZONES).some(z => z.boss === o.ty), o.ty); if (o.type) assert.ok(D.MONSTERS[o.type]); if (q.after) assert.ok(D.SIDE_ID[q.after] < i, q.id); if (q.root) assert.equal(D.SIDEQ[D.sideRoot(i)].wn, q.wn); });
+  assert.ok(kinds.size >= 10, [...kinds].join()); const S = {}, wx = { side: S }; let i = D.SIDE_ID.deg; for (let n = 0; n < 4; n++) { const j = D.sideAt(wx, i); assert.equal(D.sideRoot(j), i); assert.ok(!S[D.SIDEQ[j].id]); S[D.SIDEQ[j].id] = { s: 3 }; } assert.equal(D.sideAt(wx, i), D.SIDE_ID.deg_4); });
