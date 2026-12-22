@@ -147,8 +147,8 @@ const dropTop = t => { if (t && t.isCompressedTexture && t.mipmaps.length > 2 &&
 export function wepReady(base, v = 0) { const no = wepNo(base, v); if (!no || !WLD) return null; let e = WC.get(no); if (e) { WC.delete(no); WC.set(no, e); return e.p; }
   e = { g: null, p: null }; WC.set(no, e); e.p = WLD.loader.loadAsync(`assets/wep/${no}.glb`).then(g => { let me = null; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh) me = o; }); const m = me.material; me.geometry.applyMatrix4(me.matrixWorld); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { if (WLD.low) dropTop(m[k]); if (m[k]) m[k].anisotropy = 4; } m.envMapIntensity = 1.15; e.g = { geo: me.geometry, mat: m };
     for (const [k, o] of WC) { if (WC.size <= WMAX) break; if (!o.g || o === e) continue; WC.delete(k); o.g.geo.dispose(); for (const t of ['map', 'normalMap', 'roughnessMap', 'aoMap']) o.g.mat[t]?.dispose(); o.g.mat.dispose(); } return e; }).catch(() => { e.bad = 1; return e; }); return e.p; }
-function realWep(base, v) { const no = wepNo(base, v); const p = no && wepReady(base, v), e = p && WC.get(no); if (!e || e.bad) return null; if (!e.g) return { wait: p };
-  const g = new THREE.Group(), m = new THREE.Mesh(e.g.geo, e.g.mat); m.scale.setScalar(g.userData.len = WLEN[base] * (1 + (v >> 3 & 7) * .03)); m.castShadow = true; m.userData.forged = 1; g.userData.real = no; g.add(m); return { g }; }
+export function realWep(base, v) { const no = wepNo(base, v); const p = no && wepReady(base, v), e = p && WC.get(no); if (!e || e.bad) return null; if (!e.g) return { wait: p };
+  const g = new THREE.Group(), m = new THREE.Mesh(e.g.geo, e.g.mat); m.scale.setScalar(g.userData.len = WLEN[base] ? WLEN[base] * (1 + (v >> 3 & 7) * .03) : 1); /* miğfer: baş kemiğine göre gerçek ölçüde */ m.castShadow = true; m.userData.forged = 1; g.userData.real = no; g.add(m); return { g }; }
 export function forgeWeapon(base, v = 0, rar = 0, real = true) {
   const rw = real && realWep(base, v); if (rw && rw.g) return rw.g;
   const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);

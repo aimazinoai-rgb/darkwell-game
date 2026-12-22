@@ -16,18 +16,20 @@ const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08
 const PBR_WALL = { d0: ['granite_wall', 'rock_wall_10', 'rough_block_wall', 'castle_wall_slates', 'medieval_blocks_03'], d1: ['castle_wall_slates', 'granite_wall', 'rock_wall_13', 'medieval_blocks_03', 'defense_wall'], d2: ['rock_wall_13', 'rock_wall_08', 'granite_wall', 'quarry_wall'], d3: ['rock_wall_10', 'aerial_rocks_02', 'rock_boulder_dry', 'stacked_stone_wall', 'old_stone_wall', 'rustic_stone_wall_02', 'coral_fort_wall_03'], d4: ['rock_face_03', 'rocks_ground_05', 'japanese_stone_wall', 'mossy_stone_wall', 'rustic_stone_wall', 'moss_wood', 'weathered_brown_planks'], d5: ['rock_wall_08', 'rock_face_03', 'large_sandstone_blocks', 'rabdentse_ruins_wall', 'stone_wall_04', 'sandstone_blocks_05', 'brick_wall_001', 'red_bricks_04'] };
 /** v10 kesit (Diablo IV / Grim Dawn tarzı): duvarlar hiç hareket etmez; oyuncuyla kamera arasındaki kısım piksel düzeyinde noktalı şeffaflaşır */
 const CUT = { value: new THREE.Vector3(0, -999, 0) };
+export const CUTB = { value: new THREE.Vector3() }; // dövüşülen boss: x, yarı genişlik (0 = yok), z
 function addCut(mat, rock) {
   if (!mat || mat.userData.cut) return; mat.userData.cut = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-  mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r); sh.uniforms.uCut = CUT;
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r); sh.uniforms.uCut = CUT; sh.uniforms.uCutB = CUTB;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW;').replace('#include <project_vertex>', `#include <project_vertex>
       vec4 cw = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         cw = instanceMatrix * cw;
       #endif
       vCutW = (modelMatrix * cw).xyz;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW; uniform vec3 uCut;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW; uniform vec3 uCut, uCutB;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       { float dz = vCutW.z - uCut.z, dx = abs(vCutW.x - uCut.x);
-        float a = ${rock === 'h' ? 'smoothstep(.3, 1.1, dz) * (1. - smoothstep(13., 15., dz)) * (1. - smoothstep(1.9 + dz * .2, 2.8 + dz * .2, dx)) * smoothstep(.5, 1.1, vCutW.y)' : rock ? 'smoothstep(.4, 1.2, dz) * (1. - smoothstep(5., 6.5, dz)) * (1. - smoothstep(1.1 + dz * .22, 1.8 + dz * .22, dx)) * smoothstep(.9, 1.6, vCutW.y)' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx)) * smoothstep(.25, .7, vCutW.y)'} ; // v17.4: kayalarda yalnız oyuncunun tam önü ve üst kısım (doku sürekli kaybolmasın, yol kenarı görünsün)
+        float a = ${rock === 'h' ? 'smoothstep(.3, 1.1, dz) * (1. - smoothstep(13., 15., dz)) * (1. - smoothstep(1.9 + dz * .2, 2.8 + dz * .2, dx)) * smoothstep(.5, 1.1, vCutW.y)' : rock ? 'smoothstep(.4, 1.2, dz) * (1. - smoothstep(5., 6.5, dz)) * (1. - smoothstep(1.1 + dz * .22, 1.8 + dz * .22, dx)) * smoothstep(.9, 1.6, vCutW.y)' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx)) * smoothstep(.25, .7, vCutW.y)'};
+        if (uCutB.y > .5) { dz = vCutW.z - uCutB.z; dx = max(0., abs(vCutW.x - uCutB.x) - uCutB.y); a = max(a, ${rock === 'h' ? 'smoothstep(.3, 1.1, dz) * (1. - smoothstep(13., 15., dz)) * (1. - smoothstep(1.9 + dz * .2, 2.8 + dz * .2, dx)) * smoothstep(.5, 1.1, vCutW.y)' : rock ? 'smoothstep(.4, 1.2, dz) * (1. - smoothstep(5., 6.5, dz)) * (1. - smoothstep(1.1 + dz * .22, 1.8 + dz * .22, dx)) * smoothstep(.9, 1.6, vCutW.y)' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx)) * smoothstep(.25, .7, vCutW.y)'}); } /* boss da duvar/kaya arkasında kalmaz */ // v17.4: kayalarda yalnız oyuncunun tam önü ve üst kısım (doku sürekli kaybolmasın, yol kenarı görünsün)
         vec3 cb = floor(vCutW * vec3(1.7, 2.6, 1.7)); float br = fract(sin(mod(dot(cb, vec3(12.99, 78.2, 37.7)), 6.2831)) * 437.58), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
         if (smoothstep(.47, .55, a + (br - .5) * .34) > n * .98 + .01) discard; }`); };
   mat.customProgramCacheKey = () => pk() + '|cut' + (rock === 'h' ? 'h' : rock ? 'r' : 'w'); mat.needsUpdate = true;
@@ -182,8 +184,8 @@ const THEMES = {
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x565e70, ambI: .8, sun: 0x9098b0, sunI: .5, floor: 'flag', tint: [.86, .9, .98], bg: 0x05060a, shd: [.84, .94, 1.1] },
   d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
   d4:     { fog: 0x0e140a, fogD: .024, amb: 0x6a8050, ambI: .9, sun: 0xb0d080, sunI: .5, floor: 'flag', tint: [.9, 1.05, .8], bg: 0x070a05, shd: [.92, 1.02, .9] },
-  d5:     { fog: 0x160806, fogD: .02, amb: 0x705044, ambI: .85, sun: 0xc08a68, sunI: .6, floor: 'flag', tint: [1.1, .85, .7], bg: 0x0c0403, ash: 1, shd: [1.08, .92, .84] },
-  d2:     { fog: 0x1a0604, fogD: .02, amb: 0x6a4436, ambI: .8, sun: 0xb87058, sunI: .5, floor: 'flag', tint: [.98, .82, .74], bg: 0x0d0302, ash: 1, shd: [1.08, .9, .82] },
+  d5:     { fog: 0x160a08, fogD: .02, amb: 0x74605a, ambI: 1.15, sun: 0xc08a68, sunI: .6, floor: 'flag', tint: [1.1, .85, .7], bg: 0x0c0403, ash: 1, shd: [1.08, .92, .84] },
+  d2:     { fog: 0x1a0806, fogD: .02, amb: 0x70564c, ambI: 1.1, sun: 0xb87058, sunI: .5, floor: 'flag', tint: [.98, .82, .74], bg: 0x0d0302, ash: 1, shd: [1.08, .9, .82] },
 };
 
 /** v25 alevler: bölgedeki en yakın 40 ateş tek çizimde; gürültüyle yalpalayan, tabanı parlak ucu kopuk alev dili */
@@ -338,7 +340,7 @@ export class World {
         const RB = wallSet().rubble; for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283, o = add(RB[i % 3], rk, Math.cos(a) * (.86 + (i % 3) * .05), .06, Math.sin(a) * (.86 + (i % 2) * .06)); o.scale.setScalar(1 + (i * 5 % 4) * .2); o.rotation.set(i, i * 2.1, 0); } mergeKids(g); } this.fires.push({ x: p.x, z: p.y, s: 1.4, c: 0xff7722, y: .3 }); break;
       case 'torch': add(new THREE.CylinderGeometry(.06, .08, 2.2, 5), wood, 0, 1.1, 0); add(new THREE.CylinderGeometry(.14, .08, .3, 6), dark, 0, 2.25, 0); this.fires.push({ x: p.x, z: p.y, s: .5, c: 0xff8833, y: 2.45 }); break;
       case 'brazier': add(new THREE.CylinderGeometry(.08, .12, 1, 6), M(0x3a3a3a, { m: .8, r: .4 }), 0, .5, 0); add(new THREE.CylinderGeometry(.45, .25, .35, 10), M(0x3a3a3a, { m: .8, r: .4 }), 0, 1.15, 0); this.fires.push({ x: p.x, z: p.y, s: .8, c: this.z.theme === 1 ? 0x55aaff : this.z.theme === 0 && this.z.type === 'dungeon' ? 0xff8a3a : 0xff7722, y: 1.35 }); break;
-      case 'deco': { const k = 'ph_' + p.m, o = A.ok && propClone(k, 1); if (!o) break; grime(o, /bust|statue|lion_head/.test(k) ? .38 : .8); g.add(o); const sc = propFit(k, p.h || 1); o.scale.setScalar(sc); o.position.y = -((A.propBox[k] && A.propBox[k].min.y) || 0) * sc; o.rotation.y = p.r || 0; break; }
+      case 'deco': { const k = 'ph_' + p.m, o = A.ok && propClone(k, 1); if (!o) break; grime(o, /bust|statue|lion_head/.test(k) ? .38 : .8); g.add(o); const sc = p.s || propFit(k, p.h || 1); o.scale.setScalar(sc); o.position.y = -((A.propBox[k] && A.propBox[k].min.y) || 0) * sc; o.rotation.y = p.r || 0; break; }
       case 'urn': { if (p.keg) { const o = A.ok && propClone('ph_wine_barrel_01', 1); if (o) { o.scale.setScalar(propFit('ph_wine_barrel_01', 1)); g.add(o); } else add(new THREE.CylinderGeometry(.32, .32, .9, 12), wood, 0, .45, 0); { const f = add(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a28 }), .12, .98, 0); f.userData.fuse = 1; } break; } const k = ['ph_ceramic_vase_01', 'ph_ceramic_vase_03', 'ph_antique_ceramic_vase_01', 'ph_wooden_bucket_01', 'ph_jug_01'][(p.i * 7) % 5], o = A.ok && propClone(k, 1);
         if (o) { o.scale.setScalar(propFit(k, .7)); grime(o, .5); g.add(o); } else { add(new THREE.CylinderGeometry(.22, .3, .7, 10), M(0x8a5a3a), 0, .35, 0); add(new THREE.SphereGeometry(.28, 10, 8), M(0x8a5a3a), 0, .55, 0); } break; }
       case 'tent': { const t = add(new THREE.ConeGeometry(1.7, 2.4, 4), M(0x7a6448), 0, 1.2, 0); t.rotation.y = Math.PI / 4; add(new THREE.CylinderGeometry(.05, .05, 2.8, 4), wood, 0, 1.4, 0); break; }

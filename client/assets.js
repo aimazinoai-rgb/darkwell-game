@@ -1,5 +1,6 @@
 // Gerçek 3D model kütüphanesi (KayKit CC0 paketleri): animasyonlu karakterler + zindan/mezarlık objeleri
 import * as THREE from 'three';
+import { ENV25 } from '../shared/scenes25.js';
 /** yalnız ışıma alanı olan malzemelere ışıma ver (MeshBasic'e verilirse çizim çöker) */
 const canEm = m => !!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial);
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -11,7 +12,7 @@ import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
 import { LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { forgeWeapon, forgeShield, setForgeMats, initWep } from './forge.js';
+import { forgeWeapon, forgeShield, setForgeMats, initWep, realWep } from './forge.js';
 
 // v25: KayKit süsleri yerine tek kasvetli paket (tools/gt/v25_props.py → assets/props.glb; düğüm adı = süs adı) + aynı işlevli Poly Haven modelleri
 const ALIAS = { barrel_large: ['wine_barrel_01', 2], barrel_small: ['wine_barrel_01', 1.3], keg: ['wooden_barrels_01', 2], crates_stacked: ['wooden_crate_01', 1.7], box_stacked: ['wooden_military_crate', 1.5], chest: ['treasure_chest', 1.5], chest_gold: ['treasure_chest', 1.7], table_long_decorated_A: ['WoodenTable_01', 1.6], stool: ['wooden_stool_01', 1], shelves: ['wooden_bookshelf_worn', 3.8] };
@@ -34,7 +35,7 @@ const sane = n => n.replace(/[\s.\[\]:\/]/g, '');
 
 // Poly Haven (CC0) doğa/eşya modelleri ve Leonhart kale eşyaları (CC0)
 export const PH18 = ['Barrel_01', 'Barrel_02', 'barrel_03', 'wooden_military_crate', 'GothicBed_01', 'gothic_statue', 'gothic_coffee_table', 'ornate_medieval_dagger', 'hatchet', 'wooden_axe_02', 'wooden_axe_03', 'wooden_handle_saber', 'wooden_lantern_01', 'wooden_ladder', 'wooden_bowl_01', 'wooden_hammer_01', 'rusted_spade_01', 'drawer_cabinet', 'coast_rocks_05', 'moon_rock_02', 'moon_rock_03', 'moon_rock_05', 'moon_rock_06', 'moon_rock_07', 'namaqualand_stones_01', 'tree_small_02', 'dead_quiver_branch_02', 'searsia_burchellii', 'searsia_lucida', 'island_tree_02']; // v18 Poly Haven (CC0)
-export const PH19 = ['WoodenTable_03', 'antique_katana_01', 'book_encyclopedia_set_01', 'brass_diya_lantern', 'brass_pan_01', 'brass_pot_02', 'brass_vase_03', 'brass_vase_04', 'cannon_01', 'cheiridopsis_succulent', 'chess_set', 'coastal_cliff_04', 'didelta_spinosa', 'fir_sapling', 'fir_sapling_medium', 'fir_tree_01', 'flower_empodium', 'flower_gazania', 'flower_heliophila', 'flower_ursinia', 'food_apple_01', 'food_pomegranate_01', 'grass_bermuda_01', 'jacaranda_tree', 'ladder_sectioned_01', 'lambis_shell', 'large_castle_door', 'large_iron_gate', 'leipoldtia_schultzei', 'magnifying_glass_01', 'modular_fort_01', 'ornate_mirror_01', 'othonna_cerarioides', 'painted_wooden_stool', 'periwinkle_plant', 'pine_sapling_medium', 'pine_tree_01', 'small_wooden_table_01', 'street_rat', 'vintage_grandfather_clock_01', 'vintage_wooden_drawer_01', 'watering_can_metal_01', 'weed_plant_02', 'wooden_cutting_board', 'wooden_table_02']; // v19 Poly Haven modelleri (CC0) — tembel yüklenir (ensurePH)
+export const PH19 = ['WoodenTable_03', 'antique_katana_01', 'book_encyclopedia_set_01', 'brass_diya_lantern', 'brass_pan_01', 'brass_pot_02', 'brass_vase_03', 'brass_vase_04', 'cannon_01', 'cheiridopsis_succulent', 'chess_set', 'coastal_cliff_04', 'didelta_spinosa', 'fir_sapling', 'fir_sapling_medium', 'fir_tree_01', 'flower_empodium', 'flower_gazania', 'flower_heliophila', 'flower_ursinia', 'food_apple_01', 'food_pomegranate_01', 'grass_bermuda_01', 'jacaranda_tree', 'ladder_sectioned_01', 'lambis_shell', 'large_castle_door', 'large_iron_gate', 'leipoldtia_schultzei', 'magnifying_glass_01', 'modular_fort_01', 'ornate_mirror_01', 'othonna_cerarioides', 'painted_wooden_stool', 'periwinkle_plant', 'pine_sapling_medium', 'pine_tree_01', 'small_wooden_table_01', 'street_rat', 'vintage_grandfather_clock_01', 'vintage_wooden_drawer_01', 'watering_can_metal_01', 'weed_plant_02', 'wooden_cutting_board', 'wooden_table_02', ...ENV25]; // v19 Poly Haven modelleri (CC0) — tembel yüklenir (ensurePH)
 export const PH19_WILD = ['fir_tree_01', 'pine_tree_01', 'jacaranda_tree', 'fir_sapling', 'grass_bermuda_01', 'weed_plant_02', 'flower_heliophila', 'flower_empodium', 'periwinkle_plant', 'flower_gazania', 'flower_ursinia', 'didelta_spinosa', 'othonna_cerarioides', 'leipoldtia_schultzei', 'cheiridopsis_succulent', 'coastal_cliff_04'];
 export const PH = [...PH18, 'boulder_01', 'namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_05', 'namaqualand_cliff_01', 'namaqualand_cliff_02', 'coastal_cliff_02', 'rock_face_01', 'rock_face_02', 'rock_07', 'rock_09', 'stone_01', 'dead_tree_trunk', 'dead_tree_trunk_02', 'tree_stump_01', 'quiver_tree_01', 'quiver_tree_02', 'root_cluster_02', 'dry_branches_medium_01', 'shrub_02', 'shrub_04', 'wild_rooibos_bush', 'nettle_plant', 'treasure_chest', 'stone_fire_pit', 'Lantern_01', 'wooden_crate_01', 'wooden_crate_02', 'wooden_bucket_01', 'wicker_basket_01', 'wooden_stool_01', 'ceramic_vase_01', 'ceramic_vase_03', 'antique_ceramic_vase_01', 'brass_candleholders', 'brass_goblets', 'brass_pot_01', 'planter_pot_clay', 'jug_01', 'island_tree_01', 'island_tree_03', 'pine_sapling_small', 'grass_medium_01', 'wooden_candlestick', 'vintage_oil_lamp', 'wooden_barrels_01', 'wooden_bucket_02', 'wicker_basket_02', 'GothicCabinet_01', 'GothicCommode_01', 'wooden_bookshelf_worn', 'Shelf_01', 'WoodenTable_01', 'WoodenTable_02', 'round_wooden_table_01', 'wooden_stool_02', 'folding_wooden_stool', 'painted_wooden_bench', 'bull_head', 'horse_head', 'lion_head', 'marble_bust_01', 'horse_statue_01', 'kite_shield', 'ornate_medieval_mace', 'ornate_war_hammer', 'antique_estoc', 'wooden_axe', 'brass_vase_01', 'brass_vase_02', 'metal_jug', 'wine_bottles_01', 'rock_moss_set_01', 'rock_moss_set_02', 'tree_stump_02', 'root_cluster_01', 'moss_01', 'fern_02', 'coast_rocks_01', 'namaqualand_boulder_04', 'namaqualand_boulder_06', 'namaqualand_rocks_01', 'dead_quiver_trunk', 'dead_quiver_branch_01', 'shrub_01', 'shrub_03', 'single_root', 'pine_roots', 'grass_medium_02', 'celandine_01', 'dandelion_01', 'wine_barrel_01'];
 const PH_VL = ['moon_rock_05', 'moon_rock_03', 'single_root', 'didelta_spinosa', 'celandine_01', 'searsia_burchellii', 'dead_quiver_branch_02', /* v22: v19 serpme modelleri (üçgen bütçesi) */ 'boulder_01', 'coastal_cliff_02', 'dead_tree_trunk', 'dead_tree_trunk_02', 'dry_branches_medium_01', 'namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_05', 'namaqualand_cliff_01', 'namaqualand_cliff_02', 'nettle_plant', 'quiver_tree_01', 'quiver_tree_02', 'rock_07', 'rock_09', 'rock_face_01', 'rock_face_02', 'root_cluster_02', 'shrub_02', 'shrub_04', 'stone_01', 'tree_stump_01', 'wild_rooibos_bush'];
@@ -54,6 +55,8 @@ export function texNeed(root) { root.traverse(o => { if (o.material) for (const 
 /** bölge kurulunca: bekleyen dokular bitince ara tamponlar bırakılır */
 export function texFlush() { const q = LZQ; LZQ = []; return Promise.all(q).then(() => { if (!LZQ.length) { for (const k in LZG) delete LZG[k]; for (const k in LZI) delete LZI[k]; } }); }
 /** Poly Haven PBR doku seti (diff/nor/rough, KTX2). Döndürür: Promise<{map, normalMap, roughnessMap}> */
+// dokusu henüz gelmemiş malzeme (0 örneklenir) ayna gibi parlayıp beyaz patlama yapıyordu: 0 pürüz = mat say
+THREE.ShaderChunk.roughnessmap_fragment = THREE.ShaderChunk.roughnessmap_fragment.replace('roughnessFactor *= texelRoughness.g;', 'roughnessFactor *= texelRoughness.g > .004 ? texelRoughness.g : 1.;');
 const TEXU = {}; let TEXG = 0;
 /** v18 bellek: her bölge girişinde çağrılır; son iki bölgede kullanılmayan doku setlerini GPU'dan atar (48 yeni setle bellek birikmesin) */
 export function texEvict() { TEXG++; for (const [t, S] of LZS) if (S.g < TEXG - 1) { LZS.delete(t); t.dispose(); t.version = 0; t.mipmaps = []; } for (const id in TEXC) if ((TEXU[id] ?? -9) < TEXG - 1) { const p = TEXC[id]; delete TEXC[id]; p.then(t => { if (t) for (const k in t) t[k] && t[k].dispose && t[k].dispose(); }); } }
@@ -117,7 +120,7 @@ const slim = async root => { root.traverse(o => { for (const m of [].concat(o.ma
   for (const o of L) thin(o.geometry, 7200 / T, .008); };
 export function ensurePH(names) { if (!LZL) return Promise.resolve(); const need = new Set(names.filter(n => PH19.includes(n)));
   for (const n of PH19) if (!need.has(n) && A.props['ph_' + n]) { A.props['ph_' + n].traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const k in m) if (m[k] && m[k].isTexture) { LZS.delete(m[k]); m[k].dispose(); m[k].version = 0; m[k].mipmaps = []; } m.dispose(); } } }); delete A.props['ph_' + n]; delete A.propBox['ph_' + n]; delete LZ[n]; }
-  return Promise.all([...need].map(n => LZ[n] ||= LZF(`assets/ph${LZD}/${n}.glb`).loadAsync(`assets/ph${LZD}/${n}.glb`).then(async g => { await slim(g.scene); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } }); g.scene.updateMatrixWorld(true); A.props['ph_' + n] = g.scene; A.propBox['ph_' + n] = new THREE.Box3().setFromObject(g.scene); }).catch(e => console.warn('model yüklenemedi', n, e)))); }
+  return Promise.all([...need].map(n => LZ[n] ||= (u => LZF(u).loadAsync(u))(n.startsWith('e_') ? `assets/env/${n}.glb` : `assets/ph${LZD}/${n}.glb`).then(async g => { await slim(g.scene); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } }); g.scene.updateMatrixWorld(true); A.props['ph_' + n] = g.scene; A.propBox['ph_' + n] = new THREE.Box3().setFromObject(g.scene); }).catch(e => console.warn('model yüklenemedi', n, e)))); }
 
 // ---------- karakter tanımları ----------
 const CLASS_DEF = {
@@ -188,9 +191,9 @@ function heroParts(u, L) {
   if (glove || (chest && b === 'robe')) P.push(['Arms_' + (glove ? k('A', L.gb) : 'robe'), glove ? L.gr : L.cr]); else P.push(['Skin_Arms', -1], ['Skin_Hands', -1], ...(bare ? [] : [['Arms_rag', -1]]));
   if (boot) P.push(['Legs_' + (BSET[L.bb] || S.L), L.br], ['Feet_' + k('F', L.bb), L.br]); else P.push(...(chest ? [['Legs_' + b, L.cr]] : [['Legs_rag', -1], ['Skin_Legs', -1]]), ['Feet_rag', -1]);
   if (chest && L.cr >= 1) P.push([(L.cr >= 3 ? 'PauldronBig_' : 'Pauldron_') + k('P', L.cb), L.cr]); if ((chest && L.cr >= 2 || u.cape) && !L.wing) P.push(['Cape', L.cr]);
-  if (helm) { const h = k('H', L.hb); P.push(['Head_' + h, L.hr]); if (L.hb === 'Kemik Taç' || u.cls === 'bloodknight') P.push(['Horn_blood', L.hr]); else if (u.cls === 'barb') P.push(['Horn_barb', L.hr]); if (u.cls === 'crusader') P.push(['Wing_crus', L.hr]); if (u.cls === 'druid') P.push(['Antler_druid', L.hr]); }
+  if (helm && u.rh) { if (u.cls === 'druid') P.push(['Antler_druid', L.hr]); } else if (helm) { const h = k('H', L.hb); P.push(['Head_' + h, L.hr]); if (L.hb === 'Kemik Taç' || u.cls === 'bloodknight') P.push(['Horn_blood', L.hr]); else if (u.cls === 'barb') P.push(['Horn_barb', L.hr]); if (u.cls === 'crusader') P.push(['Wing_crus', L.hr]); if (u.cls === 'druid') P.push(['Antler_druid', L.hr]); }
   else for (const n of (HAIR[u.g] || HAIR.m)[L.y % 4]) if (!(u.race === 'dwarf' && n === 'Hair_Beard')) P.push([n, -1]);
-  if (u.cls === 'plague') P.push(['Beak_plague', L.hr]); if (u.race === 'dwarf' && u.g !== 'f') P.push(['Hair_BeardLong', -1]); if (u.race === 'elf') P.push(['Ear_elf', -1]); if (u.race === 'orc') P.push(['Tusk_orc', -1]);
+  if (u.cls === 'plague' && !u.rh) P.push(['Beak_plague', L.hr]); if (u.race === 'dwarf' && u.g !== 'f') P.push(['Hair_BeardLong', -1]); if (u.race === 'elf' && !u.rh) P.push(['Ear_elf', -1]); if (u.race === 'orc') P.push(['Tusk_orc', -1]);
   for (const x of u.extra || []) P.push([x, L.hr]); return P;
 }
 /** parçaları malzeme başına tek ağda birleştirir; renkler köşe renginde (ortam karartması × boya) */
@@ -202,6 +205,8 @@ function heroMerge(src, list, tint) {
   return out;
 }
 /** v25 karakter yüzeyi: arka kenar ışığı (siluet ortamdan ayrılır), gözenek/çizik ince kabartması, düzensiz parlaklık ve ayağa doğru kir. Kahraman, NPC ve tüm canavarlarda ortak */
+/** karakter dolgu ışığı: zindan karanlık kalır, canavar/kahraman okunur (bölgeye göre main.js ayarlar) */
+export const FILL = { value: new THREE.Color(.3, .32, .36) };
 export const RIM = { value: new THREE.Color(.5, .56, .7) };
 export const VT = { value: 0 };
 let DTL = null; function detailTex() { if (DTL) return DTL; const S = 256, h = new Float32Array(S * S), R = Math.random; // tekrarlı: gözenek + çizik + leke; rg = eğim, b = leke
@@ -211,18 +216,18 @@ let DTL = null; function detailTex() { if (DTL) return DTL; const S = 256, h = n
   const d = new Uint8Array(S * S * 4), at = (x, y) => h[((y + S) % S) * S + (x + S) % S]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = (y * S + x) * 4; d[o] = Math.max(0, Math.min(255, 128 + (at(x + 1, y) - at(x - 1, y)) * 110)); d[o + 1] = Math.max(0, Math.min(255, 128 + (at(x, y + 1) - at(x, y - 1)) * 110)); d[o + 2] = Math.max(0, Math.min(255, m[y * S + x] * 255)); d[o + 3] = 255; }
   DTL = new THREE.DataTexture(d, S, S); DTL.wrapS = DTL.wrapT = THREE.RepeatWrapping; DTL.magFilter = THREE.LinearFilter; DTL.minFilter = THREE.LinearMipmapLinearFilter; DTL.generateMipmaps = true; DTL.anisotropy = 4; DTL.needsUpdate = true; return DTL; }
 export function charShade(mat, o = {}) {
-  if (!mat || !mat.isMeshStandardMaterial || mat.userData.cs) return mat; mat.userData.cs = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), U = { uRim: RIM, uDt: { value: detailTex() }, uDk: { value: new THREE.Vector3(o.scale ?? 5, o.bump ?? .5, o.rim ?? 1) } }; if (o.vein) Object.assign(U, { uVn: { value: new THREE.Color(o.vein) }, uVt: VT });
+  if (!mat || !mat.isMeshStandardMaterial || mat.userData.cs) return mat; mat.userData.cs = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), U = { uRim: RIM, uFill: FILL, uDt: { value: detailTex() }, uDk: { value: new THREE.Vector3(o.scale ?? 5, o.bump ?? .5, o.rim ?? 1) } }; if (o.vein) Object.assign(U, { uVn: { value: new THREE.Color(o.vein) }, uVt: VT });
   mat.onBeforeCompile = (sh, r) => { prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP; varying float vCY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP = position;').replace('#include <project_vertex>', '#include <project_vertex>\nvCY = (modelMatrix * vec4(transformed, 1.)).y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vCP; varying float vCY; uniform vec3 uRim; uniform sampler2D uDt; uniform vec3 uDk; vec3 csD;
+      varying vec3 vCP; varying float vCY; uniform vec3 uRim, uFill; uniform sampler2D uDt; uniform vec3 uDk; vec3 csD;
       vec3 csT(vec3 n) { vec3 w = abs(n); w = w * w; w /= w.x + w.y + w.z + 1e-4; vec3 p = vCP * uDk.x; return texture2D(uDt, p.zy).xyz * w.x + texture2D(uDt, p.xz).xyz * w.y + texture2D(uDt, p.xy).xyz * w.z; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       csD = csT(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); diffuseColor.rgb *= (.62 + .76 * csD.z) * (.5 + .5 * smoothstep(-.05, .75, vCY));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (csD.z - .5) * .5, .12, 1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec2 g = (csD.xy - .502) * 2. * uDk.y; vec3 T = normalize(dFdx(vViewPosition) + 1e-6); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + T * g.x + cross(normal, T) * g.y); }`)
-      .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float f = 1. - saturate(dot(normal, V)); vec3 up = (viewMatrix * vec4(0., .55, -.83, 0.)).xyz; float b = saturate(dot(normal, up) * .75 + .25); outgoingLight += uRim * uDk.z * f * f * f * b * (.35 + diffuseColor.rgb * 1.6); }
+      .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float f = 1. - saturate(dot(normal, V)); vec3 up = (viewMatrix * vec4(0., .55, -.83, 0.)).xyz; float b = saturate(dot(normal, up) * .75 + .25); outgoingLight += uRim * uDk.z * f * f * f * b * (.5 + diffuseColor.rgb * 1.6) + diffuseColor.rgb * uFill * (.35 + .65 * saturate(dot(normal, up) * .5 + .5)) * (.55 + .45 * (1. - f)); }
       ${o.vein ? `{ vec3 w = abs(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); vec3 p = vCP * uDk.x * .42; w = w * w * w; w /= w.x + w.y + w.z; float q = texture2D(uDt, p.zy).z * w.x + texture2D(uDt, p.xz).z * w.y + texture2D(uDt, p.xy).z * w.z; float d = abs(q - .5), a = .75 + .25 * sin(uVt + vCP.y * 4.); outgoingLight = mix(outgoingLight, outgoingLight * .35, smoothstep(.09, .02, d)); outgoingLight += uVn * (smoothstep(.028, .006, d) * 1.7 + smoothstep(.11, .0, d) * .22) * a; }` : ''}
       #include <opaque_fragment>`); if (o.vein) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVn; uniform float uVt;'); };
   mat.customProgramCacheKey = () => pk() + 'cs' + (o.vein ? 'v' : ''); return mat;
@@ -343,6 +348,7 @@ function heroLook(w, L) {
   const RS = RACE_SKIN[u.race], LK = LOOK, SR = new THREE.Color(SKIN_REF), sk = new THREE.Color(L.skinHex ?? (RS ? RS[Math.min(L.s, RS.length - 1)] : LK.skin[L.s]) ?? 0xffffff), skin = L.skinHex || L.s || u.race !== 'human' ? new THREE.Color(Math.min(1, sk.r / SR.r), Math.min(1, sk.g / SR.g), Math.min(1, sk.b / SR.b)) : new THREE.Color(1, 1, 1);
   const pal = (CPAL[u.cls] || NPAL).slice(), dye = (i, hex, k) => { if (hex != null && hex !== 0xffffff) pal[i] = new THREE.Color(pal[i]).lerp(new THREE.Color(hex).multiplyScalar(.45), k).getHex(); }; if (L.clothHex) pal[0] = L.clothHex; else dye(0, LK.cloth[L.c], .55); if (L.capeHex) pal[1] = L.capeHex; else dye(1, LK.cape[L.k], .7); if (L.steelHex) pal[2] = L.steelHex;
   if (u.npc) for (let i = 0; i < pal.length; i++) { if (i === 0 && L.clothHex || i === 1 && L.capeHex) continue; const c = new THREE.Color(pal[i]), h = c.getHSL({}); pal[i] = c.setHSL(h.h * .6 + .03, h.s * .38, h.l * .85).getHex(); } // v25: köylüler soluk, topraklı kumaş giyer
+  const rh = !u.mon && !u.npc && L.hr >= 0 && L.hb ? realWep(L.hb, L.hv || 0) : null; u.wepL = L; u.rh = !!(rh && rh.g); if (rh && rh.wait) rh.wait.then(() => { if (u.wepL === L && !w.userData.gone) heroLook(w, L); }); // v25 gerçek miğfer
   const list = heroParts(u, L), tint = heroTint(pal, skin, new THREE.Color(LK.hair[L.hc] ?? 0x3a2618)), shared = u.mon || u.npc, key = shared && u.g + JSON.stringify([list, pal, L.skinHex, L.s, L.hc]); let G = shared && HGEO.get(key); if (!G) { G = heroMerge(src, list, tint); if (u.npc && !A.hd) for (const m in G) thin(G[m], .4, .004); if (shared) HGEO.set(key, G); }
   const one = (shared || A.lowq && Math.max(L.cu, L.gu, L.bu, L.hu) < 7) && !u.sep && !G.All && heroOne(G, u.g); if (one) { G = one; if (shared) HGEO.set(key, G); }
   for (const m in G) { if (m === 'Eyes' && shared && A.lowq && !L.eyes) continue; /* kuş bakışında pikselden küçük */ const o = new THREE.SkinnedMesh(G[m], m === 'All' ? oneMat() : HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') u.capeU = o.material.userData.U; o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
@@ -352,7 +358,7 @@ function heroLook(w, L) {
   root.scale.copy(u.baseScale).multiply(new THREE.Vector3(LK.w[L.w] ?? 1, LK.h[L.h] ?? 1, LK.w[L.w] ?? 1));
   raceBody(w, u.race, L, skin);
   root.updateMatrixWorld(true);
-  u.wepL = L; const attach = (name, side, rar, up, fw) => { if (fw?.userData.wait) fw.userData.wait.then(() => { if (u.wepL === L && !u.gone) heroLook(w, L); }); const sn = fw, b = u.bones['hand_' + side]; if (!sn || !b) return;
+  const attach = (name, side, rar, up, fw) => { if (fw?.userData.wait) fw.userData.wait.then(() => { if (u.wepL === L && !u.gone) heroLook(w, L); }); const sn = fw, b = u.bones['hand_' + side]; if (!sn || !b) return;
     const c = fw; c.traverse(q => { if (q.isMesh) { q.material = q.material.clone(); q.userData.forged = 0; q.userData.own = 1; } });
     const bb = new THREE.Box3().setFromObject(c), sz = bb.getSize(new THREE.Vector3()), len = Math.max(sz.x, sz.y, sz.z);
     const hs = new THREE.Vector3(); b.getWorldScale(hs); const hold = new THREE.Group(); const ax = name === 'Shield' ? 'x' : ['x', 'y', 'z'].reduce((a, k) => sz[k] > sz[a] ? k : a, 'x') /* kalkanın boyu düşey dursun */, wdir = new THREE.Vector3(); wdir[ax] = Math.abs(bb.max[ax]) >= Math.abs(bb.min[ax]) ? 1 : -1;
@@ -376,6 +382,7 @@ function heroLook(w, L) {
     const bp = new THREE.Vector3().setFromMatrixPosition(bk.matrixWorld), inv = w.matrixWorld.clone().invert(); bp.applyMatrix4(inv);
     const Wm = new THREE.Matrix4().compose(new THREE.Vector3(0, bp.y + .02, bp.z - .16), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)).premultiply(w.matrixWorld);
     const loc = bk.matrixWorld.clone().invert().multiply(Wm); loc.decompose(wg.position, wg.quaternion, wg.scale); bk.add(wg); u.attached.push(wg); u.wings = wg; } else u.wings = null;
+  if (u.rh && u.bones.Head) { const hg = rh.g; hg.traverse(q => { if (q.isMesh) { q.material = q.material.clone(); q.userData.forged = 0; q.userData.own = 1; if (L.hu >= 7) { q.material.emissive = new THREE.Color(GLOW_COL(L.hu)); q.material.emissiveIntensity = .05 + (L.hu - 7) * .02; } } }); if (u.g === 'f') hg.scale.setScalar(.93); u.bones.Head.add(hg); u.attached.push(hg); }
   if (L.pet) { const pt = buildPet(L.pet); pt.position.set(.75, 2.1, -.3); w.add(pt); u.attached.push(pt); u.pet = pt; } else u.pet = null;
   u.lookKey = JSON.stringify(L);
 }

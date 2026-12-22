@@ -3,6 +3,7 @@
 // Mobil için: tek çizim çağrılı iki parçacık sistemi (toplamalı + saydam), dokular bir kez kanvasta üretilir.
 import * as THREE from 'three';
 import { CLASSES } from '../shared/data.js';
+import { skillArt } from './skillfx.js';
 // beceri → sınıf (v13 sınıf imza efektleri için)
 const SK_CLS = {}; for (const [c, C] of Object.entries(CLASSES)) for (const k of C.tree || []) SK_CLS[k] = c;
 
@@ -96,8 +97,8 @@ function slashGeo(r0, r1, arc, seg = 28) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('ar', new THREE.Float32BufferAttribute(ar, 2)); g.setIndex(idx); return g;
 }
 // ışık sütunu: dikey yumuşak silindir
-const PIL_FS = `uniform vec3 uC; uniform float uO; varying vec2 vU; void main(){ float a=pow(max(1.-vU.y,0.),1.5)*(.6+.4*sin(vU.x*40.+uO*20.)); gl_FragColor=vec4(uC*1.8, a*uO); }`;
-const PIL_VS = `varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const PIL_FS = `uniform vec3 uC; uniform float uO; varying vec2 vU; varying float vF; void main(){ float ed = smoothstep(.12, .95, vF); /* kenarı yok olur: ışık huzmesi, cam boru değil */ float st = .55 + .25 * sin(vU.x * 44. + uO * 9.) + .2 * sin(vU.x * 101. - uO * 17. + vU.y * 5.); float a = pow(max(1. - vU.y, 0.), 1.7) * ed * ed * st * smoothstep(0., .06, vU.y + .03); gl_FragColor = vec4(uC * 1.15, a * uO); }`;
+const PIL_VS = `varying vec2 vU; varying float vF; void main(){ vU = uv; vec4 m = modelViewMatrix * vec4(position, 1.); vec3 n = normalize(normalMatrix * vec3(position.x, 0., position.z)), v = normalize(-m.xyz); vec3 up = normalize(normalMatrix * vec3(0., 1., 0.)); v = normalize(v - up * dot(v, up)); vF = abs(dot(n, v)); gl_Position = projectionMatrix * m; }`;
 
 let NTX = null; /** tekrarlı fbm gürültüsü (iki bağımsız kanal), tüm hacimli efektler paylaşır */
 export function noiseTex() { if (NTX) return NTX; const S = 256, d = new Uint8Array(S * S * 4), F = c => { const o = new Float32Array(S * S); let amp = .5; for (const f of [4, 8, 16, 32, 64]) { const g = Float32Array.from({ length: f * f }, Math.random); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x * f / S, Y = y * f / S, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), G = (p, q) => g[((q + f) % f) * f + (p + f) % f]; o[y * S + x] += amp * ((G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v); } amp *= .55; } let mn = 9, mx = -9; for (const v of o) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < o.length; i++) d[i * 4 + c] = (o[i] - mn) / (mx - mn) * 255; };
@@ -275,6 +276,7 @@ export class FX {
   flip(name, x, y, z, size, dur, o = {}) {
     if (this.dup(name, x, z, size * .22, 110)) return;
     if (name === 'boom' && o.color != null) { const q = new THREE.Color(o.color), h = q.getHSL({}); if (h.l > .6 || h.s < .35) o = { ...o, color: q.setHSL(h.s < .12 ? .07 : h.h, Math.min(.75, h.s + .15), Math.min(h.l, .46)).getHex() }; } // soluk renkler krem bulut değil kor/toz olur
+    const ov = this.vols = (this.vols || []).filter(v => v.e > performance.now()), near = ov.filter(v => Math.hypot(v.x - x, v.z - z) < (v.s + size) * .4).length; if (near >= 4) return; ov.push({ x, z, s: size, e: performance.now() + dur * 700 }); o = { ...o, opacity: (o.opacity ?? 1) * Math.min(1, Math.max(.5, 4.2 / size)) * [1, .8, .62, .5][near] }; // okunurluk: üst üste binen alev/duman canavarı ve uyarı işaretini örtemez
     if (this.q < 1 && name !== 'boom') return; const kind = name === 'boom' ? 0 : name === 'smoke' ? 1 : 2, c = new THREE.Color(o.color ?? (kind === 1 ? 0x2a2420 : 0xff5a14)).lerp(new THREE.Color(0x5a5048), kind === 0 ? .22 : 0), hot = c.clone().lerp(new THREE.Color(0xffb066), kind === 1 ? 0 : .5);
     this.volGeo ||= new THREE.PlaneGeometry(1, 1); this.volBase ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: {},
       vertexShader: 'uniform vec2 sz; varying vec2 p; void main(){ p = uv * 2. - 1.; vec4 m = modelViewMatrix * vec4(0., 0., 0., 1.); m.xy += position.xy * sz; m.z += min(sz.x * .22, 1.2); gl_Position = projectionMatrix * m; }',
@@ -413,6 +415,7 @@ export class FX {
   skillCast(key, sk, f) {
     const x = f.x, z = f.y, a = f.a ?? 0, c = sk.color || 0xffffff;
     this.motif(SK_CLS[key], key, sk, x, z, f.tx ?? x, f.ty ?? z, a, c); // v25: her beceride (eskiden yalnız genel daldakilerde çıkıyordu)
+    const art = skillArt(this, key, sk, f); // v25 beceriye özel 3B görsel (skillfx.js)
     switch (key) {
       case 'cleave': this.slash(x, z, a, sk.range * 1.05, sk.arc || 2.4, c, { tilt: -.25 }); this.slash(x, z, a, sk.range * .8, (sk.arc || 2.4) * .8, new THREE.Color(c).lerp(new THREE.Color(0xffffff), .35).getHex(), { tilt: -.25, dur: .18 }); break;
       case 'rotblade': this.slash(x, z, a, sk.range, sk.arc || 2, c, { tilt: .3, reverse: true }); this.emit(x + Math.cos(a) * 1.5, 1, z + Math.sin(a) * 1.5, { n: 6, f: T.smoke, blend: 'alpha', c: 0x5a8a22, sp: 2, up: 1, life: .8, s: .5, a: .5 }); break;
@@ -458,7 +461,7 @@ export class FX {
         else if (sk.type === 'buff') { this.pillar(x, z, 1.1, 4, c, .6); this.ring(x, z, 2.6, c, .5); this.emit(x, .3, z, { n: 26, f: T.ember, c: lt(c, .4), c2: c, sp: 1.5, up: 5, life: .9, s: .16, spread: 1 }); }
         else if (sk.type === 'leap') { this.dust(x, z, 1.2, 10); this.shockwave(tx, tz, sk.radius || 3, c, .4, 1.4); }
         else if (sk.type === 'blink' || sk.type === 'dash') { this.pillar(x, z, .8, 4, c, .5); this.emit(x, 1, z, { n: 20, f: T.smoke, blend: 'alpha', c: lt(c, .2), c2: 0x05020a, sp: 2, up: 1, life: .8, s: .6, a: .5 }); if (f.tx != null) this.pillar(f.tx, f.ty, .8, 4, c, .6); }
-        else if (sk.type === 'summon') { this.decal(x, z, 3, T.rune, { dur: 1.4, color: c, add: true, spin: -1.5 }); this.pillar(x, z, 1.4, 5, c, .7); this.light(x, z, c, 6, 10, .6); }
+        else if (sk.type === 'summon') { this.decal(x, z, 2.4, T.rune, { dur: 1.4, color: new THREE.Color(c).multiplyScalar(.45).getHex(), add: true, spin: -1.5 }); this.pillar(x, z, 1.4, 5, c, .7); this.light(x, z, c, 6, 10, .6); }
         else if (['chain', 'beam', 'cone', 'rush', 'mark', 'barrage', 'wall'].includes(sk.type)) { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .14, s: 1.8, grow: 1.4, spin: 0, a: .9 }); this.elemFx(hx, 1.2, hz, f.el || sk.el, .5); }
         else if (sk.type === 'orbit' || sk.type === 'turret' || sk.type === 'totem') { this.ring(x, z, sk.radius || 2.5, c, .5); this.pillar(f.tx ?? x, f.ty ?? z, .9, 3.5, c, .6); }
         else if (sk.type === 'proj') { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .12, s: 1.6, grow: 1.4, spin: 0, a: .9 }); this.sparks(hx, 1.2, hz, c, 5, 4); } }

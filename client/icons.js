@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /** yalnız ışıma alanı olan malzemelere ışıma ver (MeshBasic'e verilirse çizim çöker) */
 const canEm = m => !!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial);
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { forgeWeapon, forgeHelm, forgeJewel } from './forge.js';
+import { forgeWeapon, forgeHelm, forgeJewel, realWep } from './forge.js';
 import { itemVar } from '../shared/data.js';
 import { A, RAR_COL, gltfPlayer, playLoop, heroPart, buildWings, buildPet, GLOW_COL } from './assets.js';
 // zırh tabanlarının malzemesi: [renk, metallik, pürüz]
@@ -48,17 +48,18 @@ function jewel(slot, rar) {
 export function itemIconURL(it) {
   if (!R || !A.ok) return null; const slot = it.slot === 'ring1' || it.slot === 'ring2' ? 'ring' : it.slot, ug = (it.up || 0) >= 13 ? 13 : (it.up || 0) >= 11 ? 11 : (it.up || 0) >= 9 ? 9 : (it.up || 0) >= 7 ? 7 : 0, key = slot + '|' + it.base + '|' + it.rarity + '|' + ug + '|' + (it.exc ? 1 : 0) + '|' + itemVar(it);
   if (cache.has(key)) return cache.get(key);
-  let obj = null, yaw = .6, pitch = .25;
+  let obj = null, yaw = .6, pitch = .25, rw = null;
   try {
     if (slot === 'wings') { obj = buildWings(it.base, it.up || 0); yaw = 0; pitch = .1; obj.traverse(o => { if (o.isSprite) o.visible = false; if (o.isMesh && o.material.emissiveIntensity != null) { o.material = o.material.clone(); o.material.emissiveIntensity *= .25; if (o.material.color) o.material.color.multiplyScalar(.55); } }); }
     else if (slot === 'pet') { obj = buildPet(it.base); yaw = .4; obj.traverse(o => { if (o.isSprite) o.material.opacity = .35; }); }
     else if (slot === 'weapon') { obj = new THREE.Group(); const w = forgeWeapon(it.base, itemVar(it), it.rarity); w.rotation.z = -.78; obj.add(w); yaw = .25; pitch = .1; }
     else if (slot === 'ring' || slot === 'amulet') { obj = forgeJewel(slot, it.base, itemVar(it), it.rarity); yaw = .3; pitch = .15; }
+    else if (slot === 'helm' && (rw = realWep(it.base, itemVar(it))) && rw.g) { obj = new THREE.Group(); obj.add(rw.g); yaw = .55; pitch = .12; }
     else if (['chest', 'gloves', 'boots', 'helm'].includes(slot) && A.hero && (obj = heroPart(slot, it.rarity, it.up || 0, it.base))) { yaw = slot === 'helm' ? .5 : slot === 'chest' ? .35 : slot === 'gloves' ? 0 : .7; pitch = slot === 'boots' ? .5 : .15; if (slot === 'gloves') { obj.rotation.z = Math.PI / 2; obj.rotation.y = .4; } }
     else obj = jewel(slot, it.rarity);
   } catch (e) { obj = null; }
   if (obj && slot === 'weapon') obj.traverse(o => { if (o.isMesh && !o.userData.forged) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .38; if (ug) { o.material.emissive = canEm(o.material) && new THREE.Color(GLOW_COL(ug)); o.material.emissiveIntensity = .35; } } });
-  const url = obj ? snap(obj, rt, it.exc ? 'exc' : it.rarity, yaw, pitch, slot === 'weapon' ? .92 : slot === 'gloves' ? .8 : 1.1) : null; if (obj && obj.children[0]?.userData.wait) { obj.children[0].userData.wait.then(() => { if (it.id != null) document.querySelectorAll(`img[data-w="${it.id}"]`).forEach(i => { i.src = itemIconURL(it) || i.src; }); }); } else cache.set(key, url); if (obj) obj.traverse(o => { if (o.isMesh && o.userData.forged) o.geometry.dispose(); }); /* demirci geometrisi her ikon için yeni: GPU'da birikmesin */ return url;
+  const url = obj ? snap(obj, rt, it.exc ? 'exc' : it.rarity, yaw, pitch, slot === 'weapon' ? .92 : slot === 'gloves' ? .8 : 1.1) : null; const wt = rw?.wait || obj?.children[0]?.userData.wait; if (wt) { wt.then(() => { if (it.id != null) document.querySelectorAll(`img[data-w="${it.id}"]`).forEach(i => { i.src = itemIconURL(it) || i.src; }); }); } else cache.set(key, url); if (obj) obj.traverse(o => { if (o.isMesh && o.userData.forged) o.geometry.dispose(); }); /* demirci geometrisi her ikon için yeni: GPU'da birikmesin */ return url;
 }
 /** Karakter portresi (bekleme duruşunda, giyilen eşyalarla) */
 export function portraitURL(cls, race, RACE, look) {

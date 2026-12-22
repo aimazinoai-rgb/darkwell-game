@@ -4,7 +4,7 @@ import { itemIconURL, portraitURL } from './icons.js';
 const $ = s => document.querySelector(s);
 const ICON = { 'Kılıç': '🗡', 'Savaş Baltası': '🪓', 'Asa': '🪄', 'Yay': '🏹', 'Topuz': '🔨', 'Hançer': '🔪', 'Tırpan': '⚔', helm: '⛑', chest: '🥋', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', ring1: '💍', ring2: '💍' };
 const emoji = it => it.slot === 'weapon' ? (ICON[it.base] || '⚔') : ICON[it.slot];
-export const itemIcon = it => { const u = itemIconURL(it); return u ? `<img src="${u}" class="iic"${it.slot === 'weapon' ? ` data-w="${it.id}"` : ''}>` : emoji(it); };
+export const itemIcon = it => { const u = itemIconURL(it); return u ? `<img src="${u}" class="iic"${it.slot === 'weapon' || it.slot === 'helm' ? ` data-w="${it.id}"` : ''}>` : emoji(it); };
 const rc = r => D.RARITY[r].color;
 
 const SC_N = { hpPct: 'Can %', hpRegen: 'Can yenilenme', dmgPct: 'Hasar %', critDmg: 'Kritik hasarı %', crit: 'Kritik %', cdr: 'Bekleme azaltma %', resRegen: 'Kaynak yenilenme', armorPct: 'Zırh %', eliteDmg: 'Elit hasarı %', asPct: 'Saldırı hızı %' };

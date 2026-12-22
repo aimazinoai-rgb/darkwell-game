@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { LuminosityHighPassShader } from 'three/examples/jsm/shaders/LuminosityHighPassShader.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import * as D from '../shared/data.js';
-import { World } from './world.js';
+import { World, CUTB } from './world.js';
 import { setWingDefs } from './assets.js';
 import { setIconEnv } from './icons.js';
 setWingDefs(D.WINGS);
@@ -16,7 +17,8 @@ import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
-import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
+import { warmArt } from './skillfx.js';
+import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -58,6 +60,7 @@ class Game {
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(38, 1, .5, 220);
     const pm = new THREE.PMREMGenerator(R); this.scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; this.scene.environmentIntensity = .3; initIcons(R); setIconEnv(this.scene.environment);
     this.fx = new FX(this.scene, this.camera); this.world = new World(this.scene); this.phys = this.fx.phys = new Phys(this.scene, k => A.H.m && A.H.m.mats[k]); this.fx.wallAt = (x, z, r) => this.world.blocked(x, z, r); this.phys.onHit = (K, b) => { if (K.mu > .9) this.fx.decal(b.p.x, b.p.z, .3 + Math.random() * .35, 12, { dur: 7, opacity: .85 }); };
+    this.fx.fol = id => { const e = this.ents.get(id); return e ? { x: e.mesh.position.x, z: e.mesh.position.z } : null; };
     this.fx.onBlast = (x, z, r) => { this.phys.blast(x, z, r * 1.5, 4 + r * 1.4); for (const e of this.ents.values()) if (e.dying && !e.gib && e.dieT < 11 && !e.info.def?.boss) { const dx = e.mesh.position.x - x, dz = e.mesh.position.z - z, d = Math.hypot(dx, dz); if (d < r * 1.3) { const f = (3 + r) * (1 - d / (r * 1.5)) / Math.sqrt(e.info.size || 1); e.fl = { vx: dx / (d || 1) * f, vz: dz / (d || 1) * f, vy: 2.5 + f * .5, sp: (Math.random() - .5) * 8, tilt: e.fl ? e.fl.tilt : 0 }; if (e.dieT > 2) e.dieT = 2; } } }; this.world.onWeather = on => { this.sound.weather(on); if (on) this.ui.msg('⛈ Fırtına yaklaşıyor…', '#9ab8d8'); }; this.world.onThunder = () => { setTimeout(() => this.sound.play('quake', undefined, undefined, .3), 300 + Math.random() * 900); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .12); }; this.sound = new Sound(); this.ui = new UI(this); this.logs = []; this.party = [];
     addEventListener('error', e => { const k = (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno, E = (this._errs ||= {}); E[k] = (E[k] || 0) + 1; if (E[k] <= 2 || E[k] % 500 === 0) this.log('HATA', k + (E[k] > 1 ? ' (x' + E[k] + ')' : '')); });
     this.ov = $('#ov'); this.ctx = this.ov.getContext('2d');
@@ -90,7 +93,7 @@ class Game {
         if (q >= 2 && !TOUCH) { const ao = new GTAOPass(this.scene, this.camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.4, thickness: 1.2, scale: 1.2 }); ao.blendIntensity = .85; C.addPass(ao);
           // GTAO yalnız katı nesnelerden gölge hesaplasın: kamera yönlü efekt kareleri (parçacık, iz, çıkartma, ışın) AO'ya girince yerde siyah dikdörtgenler çıkıyordu
           ao._overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { if (!o.visible) return; const m = o.material, tr = m && (Array.isArray(m) ? m.some(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)); if (o.isPoints || o.isLine || o.isLine2 || o.isSprite || tr) { o.visible = false; cache.push(o); } }); }; }
-        if (q >= 1) { const bs = q >= 2 && !TOUCH ? 1 : .5; /* v18 ısınma: telefonda parıltı yarım çözünürlükte (bulanık efekt → görünür fark yok) */ this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) if (hdr === F11) Object.assign(t.texture, F11); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
+        if (q >= 1) { const bs = q >= 2 && !TOUCH ? 1 : .5; /* v18 ısınma: telefonda parıltı yarım çözünürlükte (bulanık efekt → görünür fark yok) */ LuminosityHighPassShader.fragmentShader = LuminosityHighPassShader.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv ); if (!(texel.r + texel.g + texel.b < 1e4)) texel = vec4(0., 0., 0., 1.);'); /* tek bozuk piksel bütün ekranı karartamaz */ this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) if (hdr === F11) Object.assign(t.texture, F11); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
         C.addPass(new OutputPass()); this.fxaa = null; if (q < 2) { this.fxaa = new ShaderPass(FXAAShader); C.addPass(this.fxaa); }
         C.addPass(this.grade = new ShaderPass(GradeShader)); this.resize(); // son geçiş tam çözünürlükte: iç görüntüyü keskinleştirerek büyütür (v25 uyarlanır iç çözünürlük)
       }
@@ -230,7 +233,7 @@ class Game {
     for (const e of this.ents.values()) this.freeEnt(e.mesh); this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
     $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set(town ? W : mt)], !town); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
-    this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); RIM.value.setHex({ d2: 0xb06040, d5: 0xb06a48, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
+    this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
     this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
@@ -239,7 +242,7 @@ class Game {
     await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 25000))]);
     this.cull.clear(); await this.prewarm(z); this.cull.scan(this.world.root);
     // eşya ikonları (her biri ayrı gölgelendirici + GPU okuması) oyun açılınca takılma yapıyordu: yükleme ekranındayken çiz
-    if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); const t0 = performance.now(); for (const it of its) { try { if (it.slot === 'weapon' && performance.now() - t0 < 4000) await wepReady(it.base, D.itemVar(it)); itemIconURL(it); } catch {} } }
+    if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); const t0 = performance.now(); for (const it of its) { try { if ((it.slot === 'weapon' || it.slot === 'helm') && performance.now() - t0 < 4000) await wepReady(it.base, D.itemVar(it)); itemIconURL(it); } catch {} } }
     if (!this._portraitWarm && this.inv) { this._portraitWarm = 1; try { portraitURL(this.cls, this.race, D.RACES[this.race], D.lookStr(this.inv.eq, this.inv.look)); } catch {} } // karakter paneli ilk açılışta takılmasın
     this._prgSeen = new Set(this.renderer.info.programs || []);
     setTimeout(() => { $('#loading').classList.add('hidden'); this._shown = 1; }, 50);
@@ -387,6 +390,7 @@ class Game {
       if (!this.warmed.has('forge')) { this.warmed.add('forge'); D.BASES.weapon.forEach((b, i) => { for (const v of [3, 35]) { const fw = forgeWeapon(b, v, v > 8 ? 3 : 0); fw.position.set(this.pos.x + i * .3, 0, this.pos.y); warm.add(fw); } }); }
       // efekt malzemeleri (parçacık, iz, sütun, buz, yıldırım)
       const F = this.fx, x = this.pos.x, y = this.pos.y; F.slash(x, y, 0, 2, 2, 0xffffff, { dur: .01 }); F.pillar(x, y, .5, 1, 0xffffff, .01); F.iceSpikes(x, y, 1, 2); F.ring(x, y, 1, 0xffffff, .01); F.decal(x, y, .5, 10, { dur: .01 }); F.emit(x, 1, y, { n: 2, f: 2, blend: 'alpha', life: .01 }); F.emit(x, 1, y, { n: 2, life: .01 });
+      if (!this.warmed.has('art')) { this.warmed.add('art'); warmArt(warm); }
       this.scene.add(warm); this.camera.updateMatrixWorld();
       // gölgelendiriciler ekrana değil efekt zincirinin ara hedefine çizilecek: aynı varyantı derle (yoksa her obje görüş alanına girince yeniden derleniyordu)
       const rt = this.composer ? this.composer.readBuffer : null, prevRT = R.getRenderTarget(); R.setRenderTarget(rt);
@@ -640,6 +644,9 @@ class Game {
     if (P.t >= 60 && !this._qHint && this.settings.q > 0 && (this.iq || 1) < .6 && P.sum / P.n < 30) { this._qHint = 1; this.ui.msg(`FPS düşük (ortalama ${Math.round(P.sum / P.n)}). Ayarlar → Kalite: "${['Düşük', 'Optimum', 'Yüksek'][this.settings.q - 1]}" seçin, oyun daha akıcı olur.`, '#ffcc66', 1); this.log('GRAFİK', 'düşük FPS: kalite önerisi gösterildi'); }
     if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${(this.renderer.getPixelRatio() * (this.iq || 1)).toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
+  /** v25 boss kadrajı: yakındaki boss ile oyuncu birlikte görünsün (kamera yumuşakça geri çekilir ve arasına kayar) */
+  bossFrame(dt) { const F = this._bf ||= { k: 0, x: 0, y: 0 }; let b = null, bd = 17; for (const e of this.ents.values()) if (e.k === 'm' && e.info.elite === 3 && !e.dying) { const d = Math.hypot(e.x - this.pos.x, e.y - this.pos.y); if (d < bd) { bd = d; b = e; } }
+    CUTB.value.set(b ? b.x : 0, b ? Math.min(2.6, .8 * (b.info.size || 1)) : 0, b ? b.y : 0); const f = 1 - Math.exp(-dt * 1.8), w = b ? Math.min(1, (17 - bd) / 4) : 0, c = v => Math.max(-4, Math.min(4, v)); F.k += (w - F.k) * f; F.x += ((b ? c((b.x - this.pos.x) * .38) * w : 0) - F.x) * f; F.y += ((b ? c((b.y - this.pos.y) * .38) * w : 0) - F.y) * f; return F; }
   applyRes(now) { if (!now && this.zone) { this._resQ = 1; return; } this._resQ = 0; const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
   /** v25 uyarlanır iç çözünürlük: tuval sabit kalır (yanıp sönme yok), 3B görüntü GPU'nun yetiştiği ölçekte çizilip keskinleştirilerek büyütülür. Yazı ve arayüz hep tam çözünürlük */
   autoRes(ms) {
@@ -680,7 +687,7 @@ class Game {
         if (!A || !B || T.t <= 0) { T.mesh.visible = false; continue; } const a = A.mesh.position, b = B.mesh.position, d = a.distanceTo(b); T.mesh.visible = true; T.mesh.position.set((a.x + b.x) / 2, 1.2, (a.z + b.z) / 2); T.mesh.scale.set(1 + Math.sin(performance.now() / 60) * .3, d, 1); T.mesh.lookAt(b.x, 1.2, b.z); T.mesh.rotateX(Math.PI / 2); T.mesh.material.color.setHex(d > 8 ? 0xff2010 : 0xff9040); }
       this.tethers = this.tethers.filter(T => { if (T.t > 0) return true; if (T.mesh) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); T.mesh.material.dispose(); } return false; }); }
     // kamera
-    const z = .54 + this.settings.zoom * .72, target = new THREE.Vector3(this.pos.x, 0, this.pos.y);
+    const bz = this.bossFrame(dt), z = (.54 + this.settings.zoom * .72) * (1 + bz.k * .22), target = new THREE.Vector3(this.pos.x + bz.x, 0, this.pos.y + bz.y);
     const want = target.clone().add(new THREE.Vector3(0, 13 * z, 13.5 * z));
     if (this.snapCam) { this.camPos.copy(want); this.snapCam = false; } else this.camPos.lerp(want, 1 - Math.exp(-dt * 8));
     this.camera.position.copy(this.camPos);

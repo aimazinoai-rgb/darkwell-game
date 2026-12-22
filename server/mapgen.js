@@ -1,5 +1,6 @@
 // Harita üretimi. Karo kodları: 0 duvar, 1 zemin, 2 zemin(alt), 3 lav/su, 4 kaya, 5 ölü ağaç, 6 obje-engeli
 import { TILE } from '../shared/data.js';
+import { DUN_SC, SCENES, placeScene } from '../shared/scenes25.js';
 
 export const WALK = t => t === 1 || t === 2;
 const R = Math.random;
@@ -191,6 +192,12 @@ function dressDungeon(def, m, order) {
   }
   // v25 sahne parçaları: lahit, kırık sütun, mum öbeği, zemin mührü. Engel yalnız çevresi tümüyle boş karoya konur → yol asla kapanmaz
   const sc = [], free = (x0, y0, x1, y1) => { for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (!WALK(get(m, x, y)) || m.props.some(p => (p.x / 2 | 0) === x && (p.y / 2 | 0) === y)) return false; return true; };
+  // v25 bölgeye özel gerçek modeller: geniş odalarda sahne, duvar diplerinde tek parça. Engel yalnız çevresi boş karoya konur
+  const DS = DUN_SC[def.theme] || DUN_SC[0], blk = (x, y, b) => { if (b <= 0) return; const n = b > 1.2 ? 1 : 0; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (WALK(get(m, (x / 2 | 0) + i, (y / 2 | 0) + j))) set(m, (x / 2 | 0) + i, (y / 2 | 0) + j, 6); };
+  const SM = new Set(['bones', 'skull']), open = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!WALK(get(m, x + i, y + j))) return false; return !m.props.some(p => !SM.has(p.k) && Math.hypot(p.x - W(x), p.y - W(y)) < 2.4); }, clr = (x, y, d) => { for (const p of m.props) if (SM.has(p.k) && Math.hypot(p.x - x, p.y - y) < d) { p.k = 'deco'; p.m = 'e_skull'; p.s = .9; } }; // mahzende kemik yığını yerine gerçek kafatası
+  let nsc = 0; for (const r of order) { if (r === start || r === boss) continue; const cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1);
+    if (nsc < 2 && Math.min(r.w, r.h) >= 8 && !r.kind) { const k = pick3(DS[0]), P = placeScene(k, W(cx), W(cy), ((R() * 4) | 0) * 1.5708); if (P.every(([, x, y, , , b]) => b <= 0 || WALK(get(m, x / 2 | 0, y / 2 | 0)))) { nsc++; for (const [mm, x, y, a, s, b] of P) { m.props.push({ i: m.props.length, k: 'deco', x, y, m: mm, s, r: a }); blk(x, y, b); } continue; } }
+    for (let k = 0, n = 0; k < 14 && n < 2; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (Math.hypot(x - cx, y - cy) < Math.min(2.6, Math.min(r.w, r.h) * .28) || !open(x, y)) continue; n++; clr(W(x), W(y), 1.5); set(m, x, y, 6); m.props.push({ i: m.props.length, k: 'deco', x: W(x), y: W(y), m: pick3(DS[1]), s: 1, r: Math.atan2(cx - x, cy - y) }); } }
   if (def.theme < 3 || def.theme === 5) for (const r of order) { const cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1); if (r === boss) sc.push(W(cx), W(cy), 5, Math.min(r.w, r.h, 11) * 1.4);
     for (let k = 0, n = Math.min(12, r.w * r.h / 8 | 0); k < n; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (Math.hypot(x - cx, y - cy) < (r === boss ? 4.5 : 2.6)) continue; const t = R(), v = R() < .5, lz = t < (def.theme === 1 ? .6 : .35);
       if (lz ? !free(x, y, x + (v ? 0 : 1), y + (v ? 1 : 0)) : !free(x, y, x, y)) continue; set(m, x, y, 6); if (lz) set(m, x + (v ? 0 : 1), y + (v ? 1 : 0), 6);

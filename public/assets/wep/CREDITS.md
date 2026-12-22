@@ -82,6 +82,30 @@ Objaverse (Sketchfab) kaynaklı; sadeleştirildi, yönü ve dokusu yeniden düze
 | 40759.glb | Scythe of Death | golddog | CC BY 4.0 | https://sketchfab.com/3d-models/22ecdf5cef59464a83b9562079c355dc |
 | 11116.glb | Axe Scythe Remake | jenniferociana | CC BY 4.0 | https://sketchfab.com/3d-models/eef3bffa791b4ed7a40dc7983d6e9b7a |
 | 2633.glb | Devil scythe | Maxscorpionz | CC BY 4.0 | https://sketchfab.com/3d-models/8fb28e66143d4045aeab06676572b150 |
+| 732.glb | Norwegian Viking Helmet [Gjermundbu type) | JohnyNawalony | CC BY 4.0 | https://sketchfab.com/3d-models/b0b7e489f934497599cd08957c7a48ea |
+| 15237.glb | Helmet test | Faolan | CC BY 4.0 | https://sketchfab.com/3d-models/eb13368bf9d242bfa869ba8828b5ac8f |
+| 6771.glb | Helmet - Archery | Multipainkiller_Studio | CC BY 4.0 | https://sketchfab.com/3d-models/5b082c77519345b2a37d3beaff65418a |
+| 7305.glb | Salada type helmet | WirtualneMuzeaMalopolski | CC0 1.0 | https://sketchfab.com/3d-models/c1d459a7014442889b1729460b0e4228 |
+| 253.glb | Helmet | CoFate | CC BY 4.0 | https://sketchfab.com/3d-models/049c234ae04f42adaed9b2fed13765d1 |
+| 28229.glb | Simple Steel Helmet (Game Model) | makivic | CC BY 4.0 | https://sketchfab.com/3d-models/1603f60804c941cba0ffeacea20a7f32 |
+| 14120.glb | Barbuta Helmet | Multipainkiller_Studio | CC BY 4.0 | https://sketchfab.com/3d-models/69c05f5b114f4ec1a92eea3d36e1b078 |
+| 45126.glb | Visored Barbuta Helmet | Multipainkiller_Studio | CC BY 4.0 | https://sketchfab.com/3d-models/8ce8003e097a4e30a5b96f612200f986 |
+| 47522.glb | Great Helm | FrenchBaguette | CC BY 4.0 | https://sketchfab.com/3d-models/620ca8f54ce64561829809a8b782e78c |
+| 44851.glb | Crusader Helmet | rookieray | CC BY 4.0 | https://sketchfab.com/3d-models/62f2b06e7adc4cd29ba9dccbede57ddb |
+| 2486.glb | Viking Helm (Iron variant) | imaunicyclerider | CC BY 4.0 | https://sketchfab.com/3d-models/f86f23863e5b49b0ad96ee9cbc55491e |
+| 33837.glb | Ottoman Helmet | mustafaduyar | CC BY 4.0 | https://sketchfab.com/3d-models/cb7f69c469cf44e099b75d9ef179c3ce |
+| 22912.glb | Greek Helmet | emelyarules | CC BY 4.0 | https://sketchfab.com/3d-models/e62e1115e4e841bf9ce689df64cb5ff8 |
+| 9279.glb | PBR Corinthian Helmet | timothyhsu | CC BY 4.0 | https://sketchfab.com/3d-models/793a3eb779454e8db5552ac934f20098 |
+| 22698.glb | Medieval Knight Helm | PaulCarstens | CC BY 4.0 | https://sketchfab.com/3d-models/f9a8cb4c7ba346b7a6ebe49de56b70b8 |
+| 1021.glb | Low poly helmet | raystani50 | CC BY 4.0 | https://sketchfab.com/3d-models/ae3a2b2ea8e9492fae8a4a6bea9f3505 |
+| 4022.glb | Knight's Helm | aptyphawk22 | CC BY 4.0 | https://sketchfab.com/3d-models/bdde181ac1e64b97ad92d9e2ab5a4dbb |
+| 32668.glb | Fantasy helmet | Aartee | CC BY 4.0 | https://sketchfab.com/3d-models/ed8fc64c4f0743508b0a71be13cca047 |
+| 14581.glb | Viking Helm | kevinruiz | CC BY 4.0 | https://sketchfab.com/3d-models/7f0002a6e8e341ecbf36d9461135fc12 |
+| 30040.glb | Helmet Viking | Luckkk3d | CC BY 4.0 | https://sketchfab.com/3d-models/c4f4f9810f45462cbc5bcb6068be19c8 |
+| 3330.glb | Viking Helmet | NikolasAntonio | CC BY 4.0 | https://sketchfab.com/3d-models/3a331e50283644a6b496606a09285105 |
+| 34072.glb | Helmet with Horns | julia_dar | CC BY 4.0 | https://sketchfab.com/3d-models/f2da9f229e6f4fdda13803fcb587de15 |
+| 16582.glb | Crown | BlakkMato | CC BY 4.0 | https://sketchfab.com/3d-models/6d49eead8a614346bca83b10f09d651a |
+| 51360.glb | Demon Mask | silentegor | CC BY 4.0 | https://sketchfab.com/3d-models/e8f1ddf1cd344a50bdb4a30beaff8333 |
 | 7754.glb | Medieval Wood Heater Shield | iedalton | CC BY 4.0 | https://sketchfab.com/3d-models/2a3aba2c1ef041168fab0c595e2e5882 |
 | 16245.glb | Viking Shield | jp3d81 | CC BY 4.0 | https://sketchfab.com/3d-models/1a6200bbe4504f9ebd43727f66d830a6 |
 | 27664.glb | Medieval Shield | Kirhl | CC BY 4.0 | https://sketchfab.com/3d-models/471f1dfb2d1d40d6994be92047de3645 |
