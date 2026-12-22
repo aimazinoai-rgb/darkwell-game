@@ -166,6 +166,30 @@ function heroMerge(src, list, tint) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); out[m] = g; }
   return out;
 }
+/** v25 karakter yüzeyi: arka kenar ışığı (siluet ortamdan ayrılır), gözenek/çizik ince kabartması, düzensiz parlaklık ve ayağa doğru kir. Kahraman, NPC ve tüm canavarlarda ortak */
+export const RIM = { value: new THREE.Color(.5, .56, .7) };
+let DTL = null; function detailTex() { if (DTL) return DTL; const S = 256, h = new Float32Array(S * S), R = Math.random; // tekrarlı: gözenek + çizik + leke; rg = eğim, b = leke
+  const dab = (x, y, r, a) => { for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) { const d = Math.hypot(i, j) / r; if (d < 1) h[((y + j + S) % S | 0) * S + ((x + i + S) % S | 0)] += a * (1 - d * d); } };
+  for (let i = 0; i < 5200; i++) dab(R() * S, R() * S, 1.2 + R() * 2.2, -.35 * R()); for (let i = 0; i < 260; i++) dab(R() * S, R() * S, 5 + R() * 12, (R() - .5) * .5); for (let i = 0; i < 90; i++) { let x = R() * S, y = R() * S, a = R() * 6.28; for (let k = 0; k < 24; k++) { dab(x, y, 1.1, -.5); x += Math.cos(a); y += Math.sin(a); a += (R() - .5) * .2; } }
+  const m = new Float32Array(S * S); { const t = h; const L = [[1, 9], [2, 23], [4, 61]]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = 0; for (const [f, q] of L) v += (Math.sin((x * f + 40 * Math.sin(y * f * 6.283 / S + q)) * 6.283 / S) * Math.sin((y * f + 30 * Math.sin(x * f * 6.283 / S + q * 2)) * 6.283 / S)) / f; m[y * S + x] = v * .28 + .5; } }
+  const d = new Uint8Array(S * S * 4), at = (x, y) => h[((y + S) % S) * S + (x + S) % S]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = (y * S + x) * 4; d[o] = Math.max(0, Math.min(255, 128 + (at(x + 1, y) - at(x - 1, y)) * 110)); d[o + 1] = Math.max(0, Math.min(255, 128 + (at(x, y + 1) - at(x, y - 1)) * 110)); d[o + 2] = Math.max(0, Math.min(255, m[y * S + x] * 255)); d[o + 3] = 255; }
+  DTL = new THREE.DataTexture(d, S, S); DTL.wrapS = DTL.wrapT = THREE.RepeatWrapping; DTL.magFilter = THREE.LinearFilter; DTL.minFilter = THREE.LinearMipmapLinearFilter; DTL.generateMipmaps = true; DTL.anisotropy = 4; DTL.needsUpdate = true; return DTL; }
+export function charShade(mat, o = {}) {
+  if (!mat || !mat.isMeshStandardMaterial || mat.userData.cs) return mat; mat.userData.cs = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), U = { uRim: RIM, uDt: { value: detailTex() }, uDk: { value: new THREE.Vector3(o.scale ?? 5, o.bump ?? .5, o.rim ?? 1) } };
+  mat.onBeforeCompile = (sh, r) => { prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP; varying float vCY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP = position;').replace('#include <project_vertex>', '#include <project_vertex>\nvCY = (modelMatrix * vec4(transformed, 1.)).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vCP; varying float vCY; uniform vec3 uRim; uniform sampler2D uDt; uniform vec3 uDk; vec3 csD;
+      vec3 csT(vec3 n) { vec3 w = abs(n); w = w * w; w /= w.x + w.y + w.z + 1e-4; vec3 p = vCP * uDk.x; return texture2D(uDt, p.zy).xyz * w.x + texture2D(uDt, p.xz).xyz * w.y + texture2D(uDt, p.xy).xyz * w.z; }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      csD = csT(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); diffuseColor.rgb *= (.62 + .76 * csD.z) * (.5 + .5 * smoothstep(-.05, .75, vCY));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (csD.z - .5) * .5, .12, 1.);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec2 g = (csD.xy - .502) * 2. * uDk.y; vec3 T = normalize(dFdx(vViewPosition) + 1e-6); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + T * g.x + cross(normal, T) * g.y); }`)
+      .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float f = 1. - saturate(dot(normal, V)); vec3 up = (viewMatrix * vec4(0., .55, -.83, 0.)).xyz; float b = saturate(dot(normal, up) * .75 + .25); outgoingLight += uRim * uDk.z * f * f * f * b * (.35 + diffuseColor.rgb * 1.6); }
+      #include <opaque_fragment>`); };
+  mat.customProgramCacheKey = () => pk() + 'cs'; return mat;
+}
 /** v25 pelerin kumaşı: hızın tersine yatar, dönüşte savrulur, dururken hafif dalgalanır (yay + gölgelendirici; kemik gerekmez) */
 let CAPE_Y = null; function capeMat(c) {
   if (!CAPE_Y) { let a = 9, b = -9; for (const r of HERO.m.parts.Cape || []) for (let i = 1; i < r.pos.length; i += 3) { a = Math.min(a, r.pos[i]); b = Math.max(b, r.pos[i]); } CAPE_Y = [b, b - a || 1]; }
@@ -180,7 +204,7 @@ function capeSway(w, u, dt) {
   const c = Math.cos(w.rotation.y), s = Math.sin(w.rotation.y), k = Math.min(1, 9 / (Math.hypot(dx, dz) || 1)); dx *= k; dz *= k; const f = dx * s + dz * c, l = dx * c - dz * s, tb = Math.max(-.12, Math.min(.62, f * .075)), ta = Math.max(-.4, Math.min(.4, -l * .05 - dr * .035));
   S.va += ((ta - S.a) * 70 - S.va * 7) * h; S.vb += ((tb - S.b) * 70 - S.vb * 8) * h; S.a += S.va * h; S.b += S.vb * h; S.t += h * (1 + Math.min(3, Math.abs(S.b) * 5)); u.capeU.uSw.value.set(S.a, S.b, S.t);
 }
-const HMAT = (src, m) => { const c = (m === 'Skin' ? src : HERO.m).mats[m].clone(); c.color.setScalar(HMUL[m] || 1); if (m === 'Cape') capeMat(c); return c; }, HGEO = new Map();
+const HMAT = (src, m) => { const c = (m === 'Skin' ? src : HERO.m).mats[m].clone(); c.color.setScalar(HMUL[m] || 1); if (m === 'Cape') capeMat(c); if (m !== 'Eyes') charShade(c, m === 'Skin' ? { bump: .28, scale: 7 } : m === 'Steel' ? { bump: .3, scale: 4 } : m === 'Hair' ? { bump: .1 } : {}); return c; }, HGEO = new Map();
 // ---------- MU tarzı kanatlar (prosedürel: tüy / zar / peri), yoldaşlar ve +seviye parıltısı ----------
 const WTEX = {};
 function featherTex() { if (WTEX.f) return WTEX.f; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
@@ -294,7 +318,7 @@ const MON_HERO = {
   warlord: { g: 'm', set: 'plate', cape: 1, extra: ['Horn_barb'], L: { skinHex: 0x7a6a60, clothHex: 0x2a2a2a, capeHex: 0x3a3a3a, hr: 2, cr: 2, gr: 2, br: 2, w: 4, eyes: 0xffaa20 }, wb: 'Savaş Baltası' },
 };
 // v21 Grim Dawn/Diablo görünümü: canavar malzemeleri soldurulur, koyulaşır, matlaşır (oyuncak/çizgi film doygunluğu yerine) — malzemeler kopyaya özel
-const _gc = new THREE.Color(); function grimify(o) { o.traverse(c => { if (!c.isMesh || !c.material) return; for (const m of [].concat(c.material)) { if (m.userData.grim || !m.color) continue; m.userData.grim = 1; const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(_gc.setRGB(l, l, l), .35).multiplyScalar(.82); if (m.roughness != null) m.roughness = Math.max(m.roughness, .72); } }); return o; }
+const _gc = new THREE.Color(); function grimify(o) { o.traverse(c => { if (!c.isMesh || !c.material) return; for (const m of [].concat(c.material)) { if (m.userData.grim || !m.color) continue; m.userData.grim = 1; if (!m.transparent) charShade(m, { bump: .7 }); const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(_gc.setRGB(l, l, l), .35).multiplyScalar(.82); if (m.roughness != null) m.roughness = Math.max(m.roughness, .72); } }); return o; }
 export function gltfMonster(type, size) { const r = gltfMonster0(type, size); return r && grimify(r); }
 function gltfMonster0(type, size) {
   const h = MON_HERO[type];

@@ -175,8 +175,8 @@ export class World {
     const tiles = this.tiles = Uint8Array.from(atob(z.tiles), c => c.charCodeAt(0)); const W = z.w, H = z.h; this.w = W; this.h = H;
     this.scene.fog = new THREE.FogExp2(th.fog, th.fogD); this.scene.background = new THREE.Color(th.bg);
     // ışıklar
-    this.hemi = new THREE.HemisphereLight(th.amb, 0x0a0806, th.ambI * 2.2); root.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(th.sun, th.sunI * 2.2); this.sun.shadow.camera.layers.enable(1); this.sun.position.set(-20, 40, 20); root.add(this.sun); root.add(this.sun.target);
+    this.hemi = new THREE.HemisphereLight(th.amb, 0x0a0806, th.ambI * (z.type === 'dungeon' ? 1.25 : 1.6)); root.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(th.sun, th.sunI * (z.type === 'dungeon' ? 3.4 : 3.1)); this.sun.shadow.camera.layers.enable(1); this.sun.position.set(-20, 40, 20); root.add(this.sun); root.add(this.sun.target);
     this.torch = new THREE.PointLight(0xffb070, 32, 22, 1.5); this.torch.position.y = 3; root.add(this.torch);
     for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xff8833, 0, 14, 1.6); root.add(l); this.fireLights.push(l); }
     // zemin (vertex renkli ızgara)
