@@ -656,7 +656,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god && !(p.v && p.v
   if (s.legs.bu_gate && simT - (p.gateT ?? -9) > 6) { p.gateT = simT; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0x9fd4ff, s: 'frostnova' }); for (const q of z.mons.values()) if (q.alive && !q.pvp && dist(q, p) < 5) { hitMon(z, p, q, 2, { color: 0x9fd4ff, el: 'cold' }, { noProc: 1 }); if (!q.def.boss) q.stunT = Math.max(q.stunT || 0, 2); } }
   const L = s.lg || {}; if (L.berserk) d *= 1.05; if (L.respite) d *= 1 - (2 + L.respite * 2) / 100 * (1 - p.hp / s.maxHp); if (p.lgShield > 0) d *= .35;
   if (s.fate) { d = FT.hurt(LPS, z, p, d); if (!d) { fx(z, { k: 'dmg', x: p.x, y: p.y, v: 'EMİLDİ', p: p.id }); return; } }
-  d = Math.max(1, Math.round(d)); p.hp -= d; if (src && src.mind) src.mind.hurt(d / s.maxHp); if (p.cls === 'barb' || p.cls === 'crusader') p.res = Math.min(p.stats.maxRes, p.res + d / p.stats.maxHp * (p.cls === 'barb' ? 60 : 30)); /* v18.1 öfke/inanç darbe aldıkça dolar */ if (p.hp < 1 && buffSum(p, 'undying') > 0) p.hp = 1; // v13 Ölümsüz Öfke
+  d = Math.max(1, Math.round(d)); p.hp -= d; if (p.v) V27.took(A27, z, p, d, simT); if (src && src.mind) src.mind.hurt(d / s.maxHp); if (p.cls === 'barb' || p.cls === 'crusader') p.res = Math.min(p.stats.maxRes, p.res + d / p.stats.maxHp * (p.cls === 'barb' ? 60 : 30)); /* v18.1 öfke/inanç darbe aldıkça dolar */ if (p.hp < 1 && buffSum(p, 'undying') > 0) p.hp = 1; // v13 Ölümsüz Öfke
   if (p.dev && p.dev.bear && !(p.lgT.bear_d > 0) && R() < .15) { p.lgT.bear_d = 10; p.lgShield = Math.max(p.lgShield || 0, 3); fx(z, { k: 'buff', id: p.id, c: 0xa07040 }); }
   if (L.blessing && !(p.lgT.blessing > 0) && R() < .2) { p.lgT.blessing = 12; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0xffd080 }); for (const q of [...z.mons.values()]) if (q.alive && dist(q, p) < 5) damageMon(z, q, s.maxHp * (8 + L.blessing * 3) / 100, false, p, { c: 0xffd080 }); }
   if (p.hp <= 0 && L.phoenix && !(p.lgT.phoenix > 0)) { p.lgT.phoenix = 200 - L.phoenix * 20; p.hp = s.maxHp * .3; p.lgShield = 4 + L.phoenix; fx(z, { k: 'nova', x: p.x, y: p.y, r: 4, c: 0xff7a10 }); fx(z, { k: 'buff', id: p.id, c: 0xff7a10 }); send(p, { t: 'msg', text: '🔥 Anka Külleri seni ölümden döndürdü!', c: '#ff7a10', big: 1 }); }
@@ -797,6 +797,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 function killMon(z, m, killer) {
   if (m.pvp) return;
   if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
+  if (killer && killer.v) V27.kill(A27, z, killer);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
@@ -969,6 +970,8 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   else if (p.cls === 'necro' && (key === 'skeletons' || key === 'golem')) { const cs = takeCorpses(z, p, p.x, p.y, 10, key === 'golem' ? 4 : 3); if (cs.length) sk = { ...sk, count: (sk.count || 3) + (key === 'golem' ? 0 : cs.length), dmg: sk.dmg * (1 + cs.length * (key === 'golem' ? .25 : .1)), dur: sk.dur * 1.3 }; }
   else if (key === 'soulharvest' || key === 'deathnova') { const cs = takeCorpses(z, p, p.x, p.y, sk.radius + 1, 5); if (cs.length) { mul *= 1 + cs.length * .15; healP(p, s.maxHp * .015 * cs.length); } }
   if (V27.T.has(sk.type)) { V27.cast(A27, z, p, sk, key, mul, a, gx, gy, echo, spent); return; }
+  if (sk.act && !echo) { const ox = p.x, oy = p.y; later(0, () => { if (p.zone === z && !p.dead) V27.act(A27, z, p, key, sk, ox, oy); }); } // v27 yeniden tasarım
+  if (!echo && p.v) { mul *= V27.ambush(A27, z, p, key, sk); if (slot === 0) V27.basic(A27, z, p); }
   switch (sk.type) {
     case 'melee':
       for (const m of z.mons.values()) {

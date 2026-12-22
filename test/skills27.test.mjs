@@ -1,6 +1,6 @@
 // v27 ikinci basışlı/zamanlamalı beceriler: her mekanik oyuncunun yaptığına göre farklı sonuç vermeli
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js'; import { SK27, TREE27, MODS27 } from '../shared/skills27.js';
+import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js'; import { SK27, TREE27, MODS27, ACT27 } from '../shared/skills27.js';
 function arena(cls, bar, mons = 4, seed = 5) {
   let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = [];
   const sim = createSim({ debug: true, send(c, m) { try { const o = JSON.parse(m); if (o.fx) fx.push(...o.fx); } catch { } }, close() {}, save() {}, load: () => null, list: () => [], log() {} });
@@ -41,3 +41,10 @@ test('geri çağır: silahlar oyuncunun YENİ yerine döner, aradakini keser', (
   const A = arena('hunter', ['v_h_return'], 1), m = A.M[0]; m.x = A.p.x + 5; m.y = A.p.y + 14; A.press(); A.run(.5); assert.equal(A.lost(m), 0, 'gidişte vurmamalı'); A.p.y += 22; A.press(); A.run(.2); assert.ok(A.lost(m) > 0, 'dönüşte kesmedi'); });
 test('dönüşüm: temel saldırı değişir, ikinci basış bitirir', () => {
   const A = arena('druid', ['v_d_moon']); const atk = () => { A.heal(); for (let i = 0; i < 40; i++) { A.press(0); A.run(.1); } return A.all(); }; const a = atk(); A.press(); A.run(.5); assert.ok(atk() > a * 1.25, 'pençe güçlü değil'); A.press(); assert.ok(!A.p.v?.v_d_moon); });
+
+test('yeniden tasarlanan 40 güçlendirme/kaçış becerisi gerçek beceri ve hepsi oynanışa dokunur', () => { assert.equal(Object.keys(ACT27).length, 40); for (const k in ACT27) assert.ok(D.SKILLS[k].act && D.SKILLS[k].desc.includes(ACT27[k].d), k);
+  for (const c in D.CLASSES) for (const k of D.CLASSES[c].tree) { const Q = ACT27[k]; if (!Q) continue; const A = arena(c, [k]); A.press(); for (let i = 0; i < 30; i++) { if (Q.t === 'combo') A.press(0); if (Q.t === 'thorn' || Q.t === 'store') { A.p.invuln = 0; A.p.hp = A.p.stats.maxHp; A.sim._dbg.hurtPlayer(A.z, A.p, 400, 60, null); } if (Q.t === 'run') A.p.x += i % 2 ? 1 : -1; if (Q.t === 'kill' && i < 3) { const m = A.sim._dbg.spawnMon(A.z, 'zombie', A.p.x + 1, A.p.y, 60); A.sim._dbg.killMon(A.z, m, A.p); } A.run(.1); }
+    if (Q.t === 'kill') assert.equal(A.p.v[k].n, 3, k); else if (Q.t === 'amb') assert.ok(!A.p.v || !A.p.v[k] || A.p.v[k].t > 0); else { A.press(); A.run(.2); assert.ok(A.all() > 0, k + ' hasar vermedi'); } } });
+test('darbeyi biriktiren kalkan: çok darbe yiyen daha sert patlatır; pusu ilk beceriyi güçlendirir', () => {
+  const f = n => { let s = 0; for (let j = 1; j < 9; j++) { const A = arena('necro', ['bonearmor'], 4, j * 31); A.press(); A.run(.4); for (let i = 0; i < n; i++) { A.p.invuln = 0; A.p.hp = A.p.stats.maxHp; A.sim._dbg.hurtPlayer(A.z, A.p, A.p.stats.maxHp * .5, 60, null); } A.heal(); A.press(); A.run(.1); s += A.all(); } return s; }; const a = f(0), b = f(6); assert.ok(b > a * 1.8, `${a | 0} ${b | 0}`);
+  const g = w => { let s = 0; for (let j = 1; j < 9; j++) { const A = arena('hunter', ['h_cloak', 'multishot'], 3, j * 31); if (w) A.press(1); A.run(.4); A.heal(); A.press(2); A.run(.6); s += A.all(); } return s; }; const x = g(0), y = g(1); assert.ok(y > x * 2.3, `${x | 0} ${y | 0}`); });

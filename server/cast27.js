@@ -3,33 +3,49 @@ const wrap = a => { while (a > Math.PI) a -= 6.283185; while (a < -Math.PI) a +=
 const near = (z, x, y, r) => [...z.mons.values()].filter(m => m.alive && Math.hypot(m.x - x, m.y - y) <= r + m.size * .4);
 const big = m => m.def.boss || m.elite === 3 || m.pvp || m.size > 2.1;
 const live = p => p.v || (p.v = {});
-const say = (A, z, p, a, o = {}) => A.fx(z, { k: 'v27', a, id: p.id, ...o });
+const say = (A, z, p, a, o = {}) => A.fx(z, { k: 'v27', act: a, id: p.id, ...o });
 export const T = new Set(['charge', 'form', 'brand', 'spend', 'counter', 'grab', 'shade', 'steps', 'tether', 'recall']);
 
 /** tek vuruş biçimi: bütün mekanikler bunları kullanır */
 function strike(A, z, p, key, sk, S, mul, a, gx, gy) {
-  const o = { ...sk, ...S, type: S.shape }, ca = Math.cos(a), sa = Math.sin(a), H = (m, k = 1) => { A.hitMon(z, p, m, mul * k, o, { key }); if (sk.leech) A.healP(p, p.stats.maxHp * sk.leech / 8); };
+  const o = { ...sk, ...S, type: S.q ? 'aura' : S.shape }, ca = Math.cos(a), sa = Math.sin(a), H = (m, k = 1) => { A.hitMon(z, p, m, mul * k, o, { key }); if (sk.leech) A.healP(p, p.stats.maxHp * sk.leech / 8); };
   const shove = (m, v) => { if (m.alive && !big(m)) { const q = Math.atan2(m.y - p.y, m.x - p.x); m.charge = { vx: Math.cos(q) * v, vy: Math.sin(q) * v, t: .25, hit: new Set(), soft: 1, by: p }; } };
   switch (S.shape) {
-    case 'nova': for (const m of near(z, p.x, p.y, o.radius)) { H(m); if (o.push) shove(m, 14); } say(A, z, p, 'nova', { x: p.x, y: p.y, r: o.radius, c: sk.color, el: o.el, s: key }); break;
+    case 'nova': for (const m of near(z, p.x, p.y, o.radius)) { H(m); if (o.push) shove(m, 14); } say(A, z, p, 'nova', { x: p.x, y: p.y, ...(S.q ? { q: 1 } : {}), r: o.radius, c: sk.color, el: o.el, s: key }); break;
     case 'slam': { const d = Math.min(o.range || 9, Math.hypot(gx - p.x, gy - p.y)), x = p.x + ca * d, y = p.y + sa * d; say(A, z, p, 'sky', { x, y, r: o.radius, c: sk.color, el: o.el, s: key });
       A.later(.28, () => { if (p.zone !== z) return; for (const m of near(z, x, y, o.radius)) H(m); say(A, z, p, 'slam', { x, y, r: o.radius, c: sk.color, el: o.el, s: key }); }); break; }
     case 'beam': case 'line': case 'dash': { let L = o.range, ex = p.x + ca * L, ey = p.y + sa * L; const ox = p.x, oy = p.y;
       if (S.shape === 'dash') { const t = A.landSpot(z, p, ex, ey); ex = t.x; ey = t.y; L = Math.hypot(ex - ox, ey - oy); p.x = ex; p.y = ey; p.invuln = Math.max(p.invuln, .3); A.send(p, { t: 'tele', x: ex, y: ey, dash: 1 }); }
       for (const m of [...z.mons.values()]) if (m.alive && A.segDist(m.x, m.y, ox, oy, ex, ey) < (o.width || 1) + m.size * .4) H(m);
-      say(A, z, p, S.shape, { x: ox, y: oy, a: +a.toFixed(3), l: +L.toFixed(1), w: o.width || 1, c: sk.color, el: o.el, s: key }); break; }
+      say(A, z, p, S.shape, { x: ox, y: oy, d: +a.toFixed(3), l: +L.toFixed(1), w: o.width || 1, c: sk.color, el: o.el, s: key }); break; }
     case 'cone': for (const m of near(z, p.x, p.y, o.range)) if (Math.abs(wrap(Math.atan2(m.y - p.y, m.x - p.x) - a)) <= o.arc / 2 || A.dist(p, m) < 1) { H(m); if (o.push) shove(m, o.push); }
-      say(A, z, p, 'cone', { x: p.x, y: p.y, a: +a.toFixed(3), r: o.range, arc: o.arc, c: sk.color, el: o.el, s: key }); break;
+      say(A, z, p, 'cone', { x: p.x, y: p.y, d: +a.toFixed(3), r: o.range, arc: o.arc, c: sk.color, el: o.el, s: key }); break;
     case 'fan': { const n = o.count; for (let i = 0; i < n; i++) A.shoot(z, p, a + (i / (n - 1) - .5) * o.arc, { ...sk, el: o.el, type: 'proj', speed: 24, size: .35, pierce: 2, life: .7 }, key, mul); break; }
   }
 }
 const lineUp = (A, z, p, key, sk, mul, b, fromX, fromY, toX, toY, seen) => { for (const m of [...z.mons.values()]) if (m.alive && A.segDist(m.x, m.y, fromX, fromY, toX, toY) < .9 + m.size * .4) { const k = seen.get(m) || 0; if (k > 2) continue; seen.set(m, k + 1); A.hitMon(z, p, m, mul, sk, { key, noProc: b }); } };
+
+/** yeniden tasarlanan güçlendirme/kaçış becerileri (veri: ACT27) — beceri çıktıktan sonra çağrılır; ox,oy = kalkış yeri */
+export function act(A, z, p, key, sk, ox, oy) { const Q = sk.act, v = live(p), dur = Q.dur || sk.buff?.dur || 5, S = { ...sk, ...Q, type: Q.t, dur, exec: null, buff: null, heal: Q.heal || 0 };
+  if (Q.t === 'after') { const L = Q.both ? [[ox, oy], [p.x, p.y]] : Q.at === 'to' ? [[p.x, p.y]] : [[ox, oy]]; for (const [x, y] of L) { say(A, z, p, 'mine', { x, y, r: Q.radius, t: Q.delay, c: sk.color, s: key }); A.later(Q.delay, () => { if (p.zone !== z) return; const ms = near(z, x, y, Q.radius); for (const m of ms) A.hitMon(z, p, m, Q.dmg, S, { key }); if (Q.heal && ms.length) A.healP(p, p.stats.maxHp * Q.heal); say(A, z, p, 'burst', { x, y, r: Q.radius, c: sk.color, el: Q.el, s: key }); }); } return; }
+  v[key] = { act: 1, sk: S, mul: Q.dmg || 0, t: dur, age: 0, st: 0, n: 0, acc: 0, x: p.x, y: p.y, cd: 0 }; say(A, z, p, 'aura', { t: dur, c: sk.color, s: key, ty: Q.t }); }
+const each = (p, ty, f) => { const v = p.v; if (v) for (const k in v) { const s = v[k]; if (s && s.act && s.sk.type === ty) f(s, k); } };
+function burst27(A, z, p, key, s) { delete p.v[key]; const S = s.sk, f = 1 + Math.min(4, s.st * S.k); p.buffs = p.buffs.filter(b => b.id !== key && b.id !== key + '_b'); A.recalcMove(p); strike(A, z, p, key, S, { shape: 'nova', radius: S.radius }, s.mul * f, p.face, p.x, p.y); if (S.back) A.healP(p, p.stats.maxHp * Math.min(.5, s.st * S.back)); say(A, z, p, 'unload', { q: +Math.min(1, s.st).toFixed(2), c: S.color, s: key }); }
+/** oyuncu d hasar yedi */
+export function took(A, z, p, d, now) { each(p, 'store', s => { s.st += d / p.stats.maxHp; }); each(p, 'thorn', (s, k) => { if (now < s.cd) return; s.cd = now + .35; A.later(0, () => { if (p.zone === z && !p.dead) strike(A, z, p, k, s.sk, { shape: 'nova', radius: s.sk.radius, q: 1 }, s.mul, p.face, p.x, p.y); }); }); }
+/** oyuncunun öldürüşü */
+export function kill(A, z, p) { each(p, 'kill', (s, k) => { s.n++; s.t = Math.min(s.sk.dur * 1.6, s.t + s.sk.ext); if (s.sk.heal) A.healP(p, p.stats.maxHp * s.sk.heal); const b = p.buffs.find(b => b.id === k || b.id === k + '_b'); if (b) { if (s.d0 == null) s.d0 = b.dmgPct || 0; b.t = s.t; b.dmgPct = s.d0 + Math.min(12, s.n) * s.sk.step; } }); }
+/** pusu: gizliyken atılan ilk hasar becerisi */
+export function ambush(A, z, p, key, sk) { let k = 1; if (sk.dmg > 0) each(p, 'amb', (s, q) => { if (q === key || s.age < .05) return; k += s.sk.k; delete p.v[q]; say(A, z, p, 'ambush', { c: s.sk.color, s: q }); }); return k; }
+/** temel saldırı atıldı */
+export function basic(A, z, p) { each(p, 'combo', (s, k) => { if (++s.n % s.sk.n) return; strike(A, z, p, k, s.sk, { shape: 'nova', radius: s.sk.radius }, s.mul, p.face, p.x, p.y); }); }
 
 /** ikinci/üçüncü basış. true → basış tüketildi. rep: tuş basılı tutuluyor / otomatik av → yalnız doğru anda */
 export function again(A, z, p, key, sk, tx, ty, rep) {
   const v = p.v; if (!v) return false; const a = Math.atan2(ty - p.y, tx - p.x) || 0;
   if (v.hold) return true; // doldururken başka beceri çıkmaz
   const s = v[key]; if (!s) return false; if (s.age < .3) return true;
+  if (s.act) { if (s.sk.type !== 'store') return false; if (rep) return true; burst27(A, z, p, key, s); return true; }
   if (sk.type === 'brand') { const top = s.ms.reduce((n, m) => Math.max(n, m.alive && m.bnd ? m.bnd.n : 0), 0); if (rep && top < s.max && s.t > .5) return true; detonate(A, z, p, key, s); }
   else if (sk.type === 'recall') { if (rep && s.age < 1.2) return true; recall(A, z, p, key, s); }
   else if (sk.type === 'form') { if (rep) return true; endForm(A, z, p, key, s, true); }
@@ -58,7 +74,7 @@ export function cast(A, z, p, sk, key, mul, a, gx, gy, echo, spent) {
       say(A, z, p, 'grab', { m: m.id, x: m.x, y: m.y, c: sk.color, s: key, b: big(m) ? 1 : 0 }); A.hitMon(z, p, m, mul * (big(m) ? 1 : .35), sk, { key }); if (sk.leech) A.healP(p, p.stats.maxHp * sk.leech);
       if (big(m) || !m.alive) { for (const q of near(z, m.x, m.y, sk.radius)) if (q !== m) A.hitMon(z, p, q, mul * .7, sk, { key }); say(A, z, p, 'slam', { x: m.x, y: m.y, r: sk.radius, c: sk.color, el: sk.el, s: key }); if (sk.cloud) A.cloud(z, p, m.x, m.y, sk, key); break; }
       m.charge = null; v[key] = { sk, mul, m, t: 2, age: 0 }; break; }
-    case 'shade': v[key] = { sk, mul, t: sk.dur, age: 0, x: p.x, y: p.y }; v.shade = key; say(A, z, p, 'shade', { x: p.x, y: p.y, a: +a.toFixed(2), t: sk.dur, c: sk.color, s: key }); break;
+    case 'shade': v[key] = { sk, mul, t: sk.dur, age: 0, x: p.x, y: p.y }; v.shade = key; say(A, z, p, 'shade', { x: p.x, y: p.y, d: +a.toFixed(2), t: sk.dur, c: sk.color, s: key }); break;
     case 'steps': v[key] = { sk, mul, i: 1, t: sk.win, age: 0 }; strike(A, z, p, key, sk, sk.st[0], mul * sk.st[0].k, a, gx, gy); say(A, z, p, 'step', { i: 0, s: key, c: sk.color }); break;
     case 'tether': { const ms = near(z, gx, gy, sk.radius).sort((q, w) => (w.def.boss ? 9 : w.elite || 0) - (q.def.boss ? 9 : q.elite || 0)).slice(0, sk.n); if (!ms.length) { p.cds[key] = Math.min(p.cds[key] || 0, 1); say(A, z, p, 'miss', { c: sk.color }); break; }
       const s = v[key] = { sk, mul, ms, t: sk.dur, age: 0 }; for (const m of ms) { A.hitMon(z, p, m, mul, sk, { key }); m.tet = { o: p, s }; } say(A, z, p, 'tether', { m: ms.map(m => m.id), t: sk.dur, c: sk.color, s: key }); break; }
@@ -102,7 +118,10 @@ export function tick(A, z, p, dt) {
     if (h.sk.suck) for (const m of near(z, p.x, p.y, 9)) if (!big(m)) { const d = A.dist(m, p); if (d > 2) A.moveEnt(z, m, (p.x - m.x) / d * 4.5 * dt, (p.y - m.y) / d * 4.5 * dt); } if (h.t > h.sk.hold + .45) release(A, z, p, h.x, h.y, 1); }
   for (const k in v) { const s = v[k]; if (!s || !s.sk || k === 'hold') continue; s.t -= dt; s.age += dt;
     if (s.m) { const m = s.m; if (!m.alive) { delete v[k]; continue; } m.stunT = Math.max(m.stunT, .3); m.charge = null; const hx = p.x + Math.cos(p.face) * 1.3, hy = p.y + Math.sin(p.face) * 1.3; A.moveEnt(z, m, (hx - m.x) * Math.min(1, dt * 14), (hy - m.y) * Math.min(1, dt * 14)); if (s.t <= 0) toss(A, z, p, k, s, p.face, p.x + Math.cos(p.face) * 6, p.y + Math.sin(p.face) * 6); continue; }
+    if (s.act && s.t > 0) { const S = s.sk; if (S.type === 'pulse') { s.acc += dt; if (s.acc >= S.every) { s.acc = 0; const el = S.cyc ? S.cyc[s.n++ % S.cyc.length] : S.el; strike(A, z, p, k, S, { shape: 'nova', radius: S.radius, el, q: 1 }, s.mul, p.face, p.x, p.y); if (S.heal) for (const q of z.players) if (!q.dead && A.dist(q, p) < S.radius) A.healP(q, q.stats.maxHp * S.heal); } }
+      else if (S.type === 'run') { const d = Math.hypot(p.x - s.x, p.y - s.y); s.x = p.x; s.y = p.y; if (d < 3) s.acc += d; if (s.acc >= S.m) { s.acc = 0; const L = near(z, p.x, p.y, 9).sort((a, b) => A.dist(a, p) - A.dist(b, p)).slice(0, S.n); if (L.length) { say(A, z, p, 'arcs', { m: L.map(m => [+m.x.toFixed(1), +m.y.toFixed(1)]), c: S.color, el: S.el, s: k }); for (const m of L) A.hitMon(z, p, m, s.mul, S, { key: k }); } } } continue; }
     if (s.t > 0) continue;
+    if (s.act) { if (s.sk.type === 'store') burst27(A, z, p, k, s); else delete v[k]; continue; }
     if (s.form) endForm(A, z, p, k, s, true); else if (s.ctr) { delete v[k]; v.ctr = null; strike(A, z, p, k, s.sk, { shape: 'nova', radius: s.sk.radius * .7 }, s.mul * .35, p.face, p.x, p.y); }
     else if (s.sk.type === 'shade') endShade(A, z, p, k); else if (s.sk.type === 'brand') detonate(A, z, p, k, s); else if (s.sk.type === 'recall') recall(A, z, p, k, s);
     else if (s.sk.type === 'tether') { delete v[k]; const L = s.ms.filter(m => m.alive); for (const m of s.ms) if (m.tet && m.tet.s === s) m.tet = null; if (s.sk.pull && L.length > 1) { const x = L.reduce((q, m) => q + m.x, 0) / L.length, y = L.reduce((q, m) => q + m.y, 0) / L.length; say(A, z, p, 'snap', { x, y, m: L.map(m => m.id), c: s.sk.color, s: k }); for (const m of L) { if (!big(m)) m.charge = { vx: (x - m.x) / .22, vy: (y - m.y) / .22, t: .22, hit: new Set(), soft: 1 }; A.hitMon(z, p, m, s.mul * 1.6, s.sk, { key: k }); } } }
@@ -114,4 +133,4 @@ export function shadowOf(p, key) { const k = p.v && p.v.shade, s = k && p.v[k]; 
 export function formOf(p) { const k = p.v && p.v.form, s = k && p.v[k]; return s || null; }
 /** arayüz: [beceri, durum, kalan oran, sayı] */
 export function hud(p) { const v = p.v; if (!v) return null; const o = []; if (v.hold) o.push([v.hold.key, 'hold', +Math.min(1.35, v.hold.t / v.hold.sk.hold).toFixed(2), 0]);
-  for (const k in v) { const s = v[k]; if (!s || !s.sk || k === 'hold') continue; const T0 = s.sk.type === 'recall' ? 6 : s.m ? 2 : s.sk.dur || s.sk.win; o.push([k, s.sk.type, +Math.max(0, s.t / T0).toFixed(2), s.sk.type === 'brand' ? s.ms.reduce((n, m) => Math.max(n, m.alive && m.bnd ? m.bnd.n : 0), 0) : s.sk.type === 'steps' ? s.i + 1 : 0]); } return o.length ? o : null; }
+  for (const k in v) { const s = v[k]; if (!s || !s.sk || k === 'hold') continue; const T0 = s.sk.type === 'recall' ? 6 : s.m ? 2 : s.sk.dur || s.sk.win; o.push([k, s.sk.type, +Math.max(0, s.t / T0).toFixed(2), s.sk.type === 'brand' ? s.ms.reduce((n, m) => Math.max(n, m.alive && m.bnd ? m.bnd.n : 0), 0) : s.sk.type === 'steps' ? s.i + 1 : s.sk.type === 'store' ? Math.round(Math.min(1, s.st) * 100) : s.sk.type === 'kill' ? Math.min(12, s.n) : s.sk.type === 'combo' ? s.n % s.sk.n : 0]); } return o.length ? o : null; }

@@ -188,5 +188,7 @@ export function skillArt(fx, key, sk, f) {
   for (const L of RC[key] ||= src.split('|').map(s => s.split(' ').map(w => isNaN(w) ? w : +w))) put(fx, L, o);
   for (let i = n0; i < fx.objs.length; i++) fx.objs[i].sa = 1; return true;
 }
+/** v27: verilen tarifi verilen yerde oynat */
+export function artAt(fx, src, o) { if (fx.objs.reduce((n, q) => n + (q.sa ? 1 : 0), 0) > [12, 20, 34, 50][fx.q ?? 2]) return; const n0 = fx.objs.length; for (const L of RC[src] ||= src.split('|').map(s => s.split(' ').map(w => isNaN(w) ? w : +w))) put(fx, L, o); for (let i = n0; i < fx.objs.length; i++) fx.objs[i].sa = 1; }
 /** yükleme ekranında derle: ilk beceride takılma olmasın */
 export function warmArt(group) { for (const m of [ghost(), solid(), wet(), molten()]) { const q = new THREE.InstancedMesh(geo('rock'), m, 1); q.setMatrixAt(0, new THREE.Matrix4()); q.setColorAt(0, new THREE.Color(1, 1, 1)); q.frustumCulled = false; group.add(q); } }

@@ -45,7 +45,14 @@ export class UI {
       el.querySelector('.cd').style.height = cd ? (cd / max * 100) + '%' : '0'; el.querySelector('.cdt').textContent = cd ? cd.toFixed(cd < 1 ? 1 : 0) : '';
       el.querySelector('.rk').textContent = rank ? (sk.ch ? '×' + ((me.chg || {})[k] ?? sk.ch) : rank) : '';
     });
-    this.g.mobileHud?.(me);
+    this.hud27(me, els); this.g.mobileHud?.(me);
+  }
+  /** v27: ikinci basış bekleyen yuva parlar; doldurma çubuğu kahramanın altında (altın bölge = KUSURSUZ) */
+  hud27(me, els) {
+    const V = me.v || [], bar = D.barOf(this.inv, this.g.cls), mb = document.querySelectorAll('#mbtns .mb'), H = V.find(q => q[1] === 'hold');
+    if (V.length || this._v27) bar.forEach((k, i) => { const q = V.find(o => o[0] === k), txt = !q ? '' : q[1] === 'hold' ? 'BIRAK' : q[1] === 'brand' ? q[3] + '✦' : q[1] === 'steps' ? ['', 'I', 'II', 'III'][q[3]] : q[1] === 'store' ? '%' + q[3] : q[1] === 'kill' || q[1] === 'combo' ? q[3] || '' : ['counter', 'tether', 'amb', 'thorn', 'pulse', 'run'].includes(q[1]) ? '' : '2'; for (const el of [els[i], mb[i]]) { if (!el) continue; el.classList.toggle('v27', !!q); el.style.setProperty('--v', q ? Math.min(1, q[2]) : 0); if ((el.dataset.v || '') !== txt) el.dataset.v = txt; } });
+    this._v27 = V.length; let c = $('#chg27'); if (!H) { if (c) c.classList.remove('on'); return; }
+    if (!c) { c = document.createElement('div'); c.id = 'chg27'; c.innerHTML = '<i></i><b></b>'; document.body.appendChild(c); } c.classList.add('on'); c.classList.toggle('pf', H[2] >= .93 && H[2] <= 1.25); c.firstChild.style.width = Math.min(100, H[2] / 1.25 * 100) + '%';
   }
   msg(text, c = '#e8d8b0', big) {
     if (big) { const b = $('#bigmsg'); b.textContent = text; b.style.opacity = 1; clearTimeout(this._bt); this._bt = setTimeout(() => b.style.opacity = 0, 2200); return; }
@@ -234,7 +241,7 @@ export class UI {
     const card = k => { const sk = D.SKILLS[k], r = inv.skills[k] || 0, lockLvl = inv.lvl < sk.unlock && !inv.resets, can = inv.pts > 0 && !lockLvl && r < (sk.key ? 1 : D.SKILL_MAX) && !(sk.key && C.tree.some(q => q !== k && D.SKILLS[q].key && inv.skills[q] > 0)), pas = sk.type === 'passive', on = bar.indexOf(k);
       const info = pas ? Object.entries(sk.pas).map(([a, v]) => `${({ crit: 'Kritik %', critDmg: 'Kritik hasarı %', armorPct: 'Zırh %', hpPct: 'Can %', lifeSteal: 'Can çalma %', dmgPct: 'Hasar %', msPct: 'Hız %', asPct: 'Saldırı hızı %', resRegen: 'Kaynak yenilenme', cdr: 'Bekleme azaltma %', eliteDmg: 'Elit hasarı %', hpRegen: 'Can yenilenme' })[a] || a} +${+(v * Math.max(1, r)).toFixed(1)}`).join(' • ') : [sk.dmg ? `Hasar %${Math.round(sk.dmg * 100 * D.skillRankBonus(Math.max(1, r) + inv.stats.allSkills))}` : '', sk.cost ? `Bedel ${sk.cost}` : '', sk.gen ? `+${sk.gen} ${C.res}` : '', sk.cd ? `Bekleme ${sk.cd}sn` : ''].filter(Boolean).join(' • ');
       const assign = !pas && r ? `<div class="bind">${keys.map((kk, si) => (si === 0) === !!(sk.basic && !sk.cd && !sk.cost) ? `<button data-act="bar" data-k="${k}" data-s="${si}" class="${on === si ? 'on' : ''}">${kk}</button>` : '').join('')}</div>` : '';
-      return `<div class="skc ${r ? '' : 'off'} ${on >= 0 ? 'eq' : ''}"><div class="ic">${D.skIcon(k)}</div><div class="d"><b>${sk.name}</b> <small>${r}/${D.SKILLS[k].key ? 1 : D.SKILL_MAX}${lockLvl ? ` • ${sk.unlock}. sv` : ''}</small><br><small>${sk.desc}</small><br><small style="color:#c9a">${info}</small>${assign}${modsHTML(k, r)}</div><button data-act="skillup" data-k="${k}" ${can ? '' : 'disabled'}>+</button></div>`; };
+      return `<div class="skc ${r ? '' : 'off'} ${on >= 0 ? 'eq' : ''}"><div class="ic">${D.skIcon(k)}</div><div class="d"><b>${sk.name}</b> <small>${r}/${D.SKILLS[k].key ? 1 : D.SKILL_MAX}${lockLvl ? ` • ${sk.unlock}. sv` : ''}</small><br><small>${D.T27[sk.type] ? `<b class="t27">${D.T27[sk.type]}</b> ` : ''}${sk.desc}</small><br><small style="color:#c9a">${info}</small>${assign}${modsHTML(k, r)}</div><button data-act="skillup" data-k="${k}" ${can ? '' : 'disabled'}>+</button></div>`; };
     // v25: gerçek beceri ağacı — kademe sıraları, aynı kökten beceriler arasında bağ çizgileri, ustalık halkası; ayrıntı yandaki panelde
     const pos = {}, rows = D.SKILL_TIERS.map((t, ti) => C.tree.filter(k => D.TIER_OF[k] === ti)), H = 78; let y = 0; const ys = rows.map(r => { const n = Math.max(1, Math.ceil(r.length / 6)), y0 = y; r.forEach((k, i) => { const li = i / 6 | 0, c = Math.min(6, r.length - li * 6); pos[k] = [((i % 6) + .5) / c * 100, y0 + 24 + li * H + H / 2 - 6]; }); y += 24 + n * H; return y0; });
     const sel = this.skSel && pos[this.skSel] ? this.skSel : (this.skSel = C.tree.find(k => inv.skills[k]) || C.tree[0]), mst = inv.mst || {}, seen = new Set(), lines = C.tree.flatMap(k => D.linksOf(k, C.tree, D.SKILLS).map(q => { const id = [k, q].sort().join(); if (seen.has(id)) return ''; seen.add(id); const a = pos[k], b = pos[q], act = inv.skills[k] && inv.skills[q], hi = k === sel || q === sel; return `<path d="M${a[0]} ${a[1]} C${a[0]} ${(a[1] + b[1]) / 2} ${b[0]} ${(a[1] + b[1]) / 2} ${b[0]} ${b[1]}" class="${act ? 'act' : ''} ${hi ? 'hi' : ''}" vector-effect="non-scaling-stroke"/>`; })).join('');
@@ -572,7 +579,7 @@ export class UI {
     }
     return h;
   }
-  skillTip(i, e) { const k = D.barOf(this.inv, this.g.cls)[i], sk = D.SKILLS[k]; this.showTip(`<div class="n" style="color:#f0c878">${sk.name}</div><div>${sk.desc}</div>${sk.cost ? `<div class="ty">Bedel: ${sk.cost}</div>` : ''}${sk.cd ? `<div class="ty">Bekleme: ${sk.cd} sn</div>` : ''}`, e); }
+  skillTip(i, e) { const k = D.barOf(this.inv, this.g.cls)[i], sk = D.SKILLS[k]; this.showTip(`<div class="n" style="color:#f0c878">${sk.name}</div><div>${D.T27[sk.type] ? `<b class="t27">${D.T27[sk.type]}</b> ` : ''}${sk.desc}</div>${sk.cost ? `<div class="ty">Bedel: ${sk.cost}</div>` : ''}${sk.cd ? `<div class="ty">Bekleme: ${sk.cd} sn</div>` : ''}`, e); }
   showTip(html, e) { const t = $('#tip'); t.innerHTML = html; t.classList.remove('hidden'); if (e) this.placeTip(e.clientX, e.clientY); }
   placeTip(x, y) { const t = $('#tip'), r = t.getBoundingClientRect(); t.style.left = Math.min(innerWidth - r.width - 8, x + 16) + 'px'; t.style.top = Math.min(innerHeight - r.height - 8, y + 12) + 'px'; }
   hideTip() { $('#tip').classList.add('hidden'); }

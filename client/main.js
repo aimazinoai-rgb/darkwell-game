@@ -18,6 +18,7 @@ import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { warmArt } from './skillfx.js';
+import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js';
 import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
@@ -233,9 +234,9 @@ class Game {
   // ---------- bölge ----------
   async enterZone(z) {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
-    for (const e of this.ents.values()) this.freeEnt(e.mesh); this.ents.clear();
+    for (const e of this.ents.values()) { dropForm(this, e); this.freeEnt(e.mesh); } this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
-    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set(town ? W : mt)], !town); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
+    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set(town ? W : mt)], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
@@ -252,7 +253,7 @@ class Game {
   }
   myLook() { return D.lookStr(this.inv.eq, this.inv.look); }
   updateMyModel() { const e = this.ents.get(this.myId); if (e) this.setLook(e, this.myLook()); }
-  setLook(e, str) { if (e.wr === str) return; e.wr = str; if (e.mesh.userData.gltf) applyLook(e.mesh, D.parseLook(str)); else if (e.id === this.myId) { this.freeEnt(e.mesh); this.ents.delete(e.id); } }
+  setLook(e, str) { if (e.wr === str || e.fm) return; e.wr = str; if (e.mesh.userData.gltf) applyLook(e.mesh, D.parseLook(str)); else if (e.id === this.myId) { this.freeEnt(e.mesh); this.ents.delete(e.id); } }
   // yeni gelen oyuncu/canavar: gölgelendiricisi arka planda (paralel) derlenene kadar gizli kalsın → oyun donmasın
   warmMesh(mesh) {
     const R = this.renderer; if (!R.compileAsync || !R.extensions.has('KHR_parallel_shader_compile')) return;
@@ -298,7 +299,7 @@ class Game {
       e.hp = a[5]; e.flags = a[6]; if (a[1] === 'p') { e.info.lvl = a[10]; if (e.id !== this.myId) this.setLook(e, a[11]); if (a[6] & 1 && !e.s.dead) e.s.dead = true; if (!(a[6] & 1) && e.s.dead) { e.s.dead = false; e.s.dt = 0; if (e.mesh.userData.body) { e.mesh.userData.body.rotation.x = 0; e.mesh.userData.body.position.y = 0; } } }
     }
     for (const f of m.fx) if (f.k === 'die') seen.add(f.id); // v25: ölen, ölüm olayı işlenmeden silinmesin (eskiden siliniyordu: ceset, savrulma, parçalanma ve ölüm sesi hiç çıkmıyordu)
-    for (const [id, e] of this.ents) if (!seen.has(id) && !e.dying) { this.freeEnt(e.mesh); this.ents.delete(id); }
+    for (const [id, e] of this.ents) if (!seen.has(id) && !e.dying) { dropForm(this, e); this.freeEnt(e.mesh); this.ents.delete(id); }
     for (const f of m.fx) { if (this._evN) this._evN[f.k] = (this._evN[f.k] || 0) + 1; this.event(f); }
     this.me = m.me; this.ui.hud(m.me); this.ev = m.ev;
     // parti, boss, olay
@@ -311,7 +312,7 @@ class Game {
     const S = this.sound, E = this.ents.get(f.id), fx = this.fx;
     switch (f.k) {
       case 'cast': {
-        const sk = D.SKILLS[f.s]; if (E) { E.s.atkNew = true; E.s.sk = f.s; E.s.anim = null; E.s.animDur = f.s === 'whirl' || f.s === 'quake' || f.s === 'meteor' ? .7 : sk.type === 'leap' ? .5 : .45; E.s.atk = 0; E.s.atkDur = sk.type === 'nova' && f.s === 'whirl' ? .45 : sk.type === 'melee' ? .32 : .3; E.s.kind = f.s === 'whirl' ? 'spin' : sk.type === 'melee' ? 'melee' : 'cast'; if (f.id !== this.myId) E.f = f.a; }
+        const sk = D.SKILLS[f.s]; if (f.sh) { /* v27: gölgenin hamlesi — sahibi oynamaz */ if (E?.shade) { const q = E.shade; q.s.atkNew = true; q.s.sk = f.s; q.s.animDur = .45; q.w.rotation.y = Math.PI / 2 - f.a; } fx.skillCast(f.s, sk, { ...f, id: 0 }); break; } if (E) { E.s.atkNew = true; E.s.sk = f.s; E.s.anim = null; E.s.animDur = f.s === 'whirl' || f.s === 'quake' || f.s === 'meteor' ? .7 : sk.type === 'leap' ? .5 : .45; E.s.atk = 0; E.s.atkDur = sk.type === 'nova' && f.s === 'whirl' ? .45 : sk.type === 'melee' ? .32 : .3; E.s.kind = f.s === 'whirl' ? 'spin' : sk.type === 'melee' ? 'melee' : 'cast'; if (f.id !== this.myId) E.f = f.a; }
         { // v16 ses: atış (c_<element>) katmanlı; yakın dövüşte savurma + element tatlandırıcı (Diablo: atış + isabet iki vuruş)
           const mine = f.id === this.myId, se = this.sndEl(f.el, E?.info?.cls), cs = S.samples && S.samples['c_' + se];
           if (sk.basic && mine && performance.now() - (this._bcT || 0) < 140) { } /* temel saldırı seri: her atışta ses yok */ else if (sk.type === 'melee' || sk.basic && !cs) { if (sk.basic) this._bcT = performance.now(); if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); if (cs && se !== 'phys') S.play('c_' + se, f.x, f.y, mine ? .45 : .25); }
@@ -366,6 +367,7 @@ class Game {
       case 'chain': fx.chain(f.pts, f.c, f.el); { const q = f.pts[f.pts.length - 1]; S.play(S.samples && S.samples['i_' + this.sndEl(f.el)] ? 'i_' + this.sndEl(f.el) : 'bolt', q[0], q[1], .6); } break;
       case 'beam': fx.beam(f.x, f.y, f.a, f.l, f.w, f.c, f.el, f.t); break;
       case 'cone': fx.coneFx(f.x, f.y, f.a, f.r, f.arc, f.c, f.el); break;
+      case 'v27': play27(this, f); break;
       case 'orbit': fx.orbit(() => this.ents.get(f.id), f.r, f.t, f.c, f.n, f.el); break;
       case 'mark': fx.mark(f.x, f.y, f.r, f.c, f.el); S.play('shroud', f.x, f.y, .6); break;
       case 'impact': fx.impact(f.x, f.y, f.r, f.c, f.el); if (Math.random() < .5) S.play('smallboom', f.x, f.y, .35); break;
@@ -393,7 +395,7 @@ class Game {
       if (!this.warmed.has('forge')) { this.warmed.add('forge'); D.BASES.weapon.forEach((b, i) => { for (const v of [3, 35]) { const fw = forgeWeapon(b, v, v > 8 ? 3 : 0); fw.position.set(this.pos.x + i * .3, 0, this.pos.y); warm.add(fw); } }); }
       // efekt malzemeleri (parçacık, iz, sütun, buz, yıldırım)
       const F = this.fx, x = this.pos.x, y = this.pos.y; F.slash(x, y, 0, 2, 2, 0xffffff, { dur: .01 }); F.pillar(x, y, .5, 1, 0xffffff, .01); F.iceSpikes(x, y, 1, 2); F.ring(x, y, 1, 0xffffff, .01); F.decal(x, y, .5, 10, { dur: .01 }); F.emit(x, 1, y, { n: 2, f: 2, blend: 'alpha', life: .01 }); F.emit(x, 1, y, { n: 2, life: .01 });
-      if (!this.warmed.has('art')) { this.warmed.add('art'); warmArt(warm); }
+      if (!this.warmed.has('art')) { this.warmed.add('art'); warmArt(warm); warm27(warm); }
       this.scene.add(warm); this.camera.updateMatrixWorld();
       // gölgelendiriciler ekrana değil efekt zincirinin ara hedefine çizilecek: aynı varyantı derle (yoksa her obje görüş alanına girince yeniden derleniyordu)
       const rt = this.composer ? this.composer.readBuffer : null, prevRT = R.getRenderTarget(); R.setRenderTarget(rt);
@@ -429,7 +431,7 @@ class Game {
     if (this.cls === 'hunter' && d < 3.5 && now - (this._kite || 0) > 900) { this._kite = now; const ax = this.pos.x - tg.x, ay = this.pos.y - tg.y, L = Math.hypot(ax, ay) || 1; this.moveTarget = { x: this.pos.x + ax / L * 4.5, y: this.pos.y + ay / L * 4.5 }; this.target = null; return; }
     for (let i = 1; i < D.BAR_N; i++) { const k = bar[i], sk = D.SKILLS[k]; if (!sk || !(this.inv?.skills[k] > 0) || (me.cds[k] || 0) > 0 || (sk.cost && me.res < sk.cost)) continue;
       if (['leap', 'blink', 'dash'].includes(sk.type)) continue;
-      if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }); break; } }
+      if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }, true); break; } }
   }
   // ses ailesi (Grim Dawn gibi her canavar türünün kendi sesi)
   voiceFam(E) { const t = E.info.type, m = E.info.def?.model; if (m === 'skeleton' || m === 'queen') return 'bone'; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (t === 'squidle') return 'slime'; const N25 = { spider: 'bug', brainspider: 'bug', plaguerat: 'imp', worm: 'slime', werewolf: 'beast', horror: 'undead', goblin: 'imp', drakee: 'unv2', lavaman: 'demon', hellhound: 'demon', cyclops: 'brute', clawzombie: 'undead' }[t]; if (N25) return N25; const UV = { spikyblob: 'unv0', bee: 'unv1', dino: 'unv2', dragonling: 'unv3', monkroose: 'unv4', ashdragon: 'unv4', raidboss: 'unv4' }[t]; if (UV) return UV; /* v17: modelin kendi sesi (Unvanquished) */ if (t === 'imp') return 'imp'; if (['dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; if (['demon', 'bluedemon', 'orcskull', 'golem', 'warlord', 'azgarath', 'ashking', 'ashdragon', 'butcher', 'frostking', 'raidboss', 'dino', 'dragonling', 'monkroose'].includes(t)) return 'demon'; /* v13: iblis/boss sesleri (eskiden 'brute') */ if (['zombie', 'ghoul'].includes(t)) return 'undead'; if (['hound', 'yeti'].includes(t)) return 'beast'; if (m === 'cultist' || t === 'ninja') return 'human'; return 'brute'; }
@@ -504,7 +506,7 @@ class Game {
       if (document.activeElement === $('#chatin') || document.activeElement === $('#chatto')) { if (e.key === 'Enter') this.sendChat(); else if (e.key === 'Escape') this.closeChat(); return; }
       if (document.activeElement?.tagName === 'INPUT' || !this.myId) return;
       const k = e.key.toLowerCase(); this.keys[k] = true; this.sound.init();
-      if (k >= '1' && k <= '7') this.cast(+k);
+      if (k >= '1' && k <= '7') this.cast(+k, null, e.repeat);
       else if (k === 'q') this.send({ t: 'pot' });
       else if (k === 'r') this.send({ t: 'ult' });
       else if (k === 't') this.send({ t: 'tp' });
@@ -520,7 +522,7 @@ class Game {
     else if (k === 'g') this.ui.toggle('paragon');
       if (k === ' ') e.preventDefault();
     });
-    addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; });
+    addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; if (e.key >= '1' && e.key <= '7') this.letGo(+e.key); });
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('mousemove', e => { this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (!this._tipD) this.ui.hideTip(); });
     cv.addEventListener('mousedown', e => {
@@ -528,7 +530,7 @@ class Game {
       if (e.button === 2) { this.cast(1); this.rmb = true; return; }
       this.mouse.down = true; this.clickAction(e.clientX, e.clientY, e.shiftKey);
     });
-    addEventListener('mouseup', e => { if (e.button === 2) this.rmb = false; else { this.mouse.down = false; this.holdMove = false; } });
+    addEventListener('mouseup', e => { if (e.button === 2) { this.rmb = false; this.letGo(1); } else { this.mouse.down = false; this.holdMove = false; } });
     cv.addEventListener('wheel', e => { this.setSetting('zoom', Math.max(0, Math.min(1, this.settings.zoom + Math.sign(e.deltaY) * .08))); }, { passive: true });
     if (TOUCH) this.initTouch();
     $('#chatbtn').onclick = () => $('#chatbar').classList.contains('hidden') ? this.openChat() : this.closeChat();
@@ -595,10 +597,12 @@ class Game {
     const t = this.autoTarget(sk.range ? sk.range + 2 : 16); if (t) return { x: t.x, y: t.y };
     return { x: this.pos.x + Math.cos(this.face) * 5, y: this.pos.y + Math.sin(this.face) * 5 };
   }
-  cast(slot, at) {
+  /** v27 bas-tut-bırak: tuş bırakılınca nişan alınan yere salınır */
+  letGo(slot) { if (!this.inv) return; const k = D.barOf(this.inv, this.cls)[slot]; if (D.SKILLS[k]?.type !== 'charge' || !this.me || this.me.dead) return; const p = this.aimPoint(slot); this.face = Math.atan2(p.y - this.pos.y, p.x - this.pos.x); this.send({ t: 'rel', x: p.x, y: p.y }); }
+  cast(slot, at, rep) {
     if (!this.me || this.me.dead || this.zone?.type === 'town') return;
     const p = at || this.aimPoint(slot); this.face = Math.atan2(p.y - this.pos.y, p.x - this.pos.x);
-    this.send({ t: 'cast', s: slot, x: p.x, y: p.y });
+    this.send({ t: 'cast', s: slot, x: p.x, y: p.y, ...(rep ? { r: 1 } : {}) });
   }
   // ---------- dokunmatik ----------
   buildMobile() {
@@ -608,8 +612,8 @@ class Game {
     mb.querySelectorAll('.mb').forEach(el => {
       const i = +el.dataset.i;
       el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); this.sound.init(); if (i && !(this.inv?.skills[D.barOf(this.inv, this.cls)[i]] > 0)) return; /* v18.2: öğrenilmemiş/boş yuva basınca hiçbir şey yapmaz */ this.held[i] = true; if (i) this.cast(i); }, { passive: false });
-      el.addEventListener('touchend', e => { e.preventDefault(); this.held[i] = false; }, { passive: false });
-      el.addEventListener('touchcancel', () => { this.held[i] = false; });
+      el.addEventListener('touchend', e => { e.preventDefault(); this.held[i] = false; if (i) this.letGo(i); }, { passive: false });
+      el.addEventListener('touchcancel', () => { this.held[i] = false; if (i) this.letGo(i); });
     });
     this.mobileHud = me => { D.barOf(this.inv, this.cls).forEach((k, i) => { if (!i) return; const el = mb.querySelector(`[data-i="${i}"]`), cd = el.querySelector('.cd'), r = this.inv?.skills[k] || 0, c = me.cds[k] || 0; el.style.opacity = r ? 1 : .3; cd.classList.toggle('hidden', !c); cd.textContent = c ? Math.ceil(c) : ''; }); };
     if (!this._mbInit) { this._mbInit = 1; $('#usebtn').addEventListener('touchstart', e => { e.preventDefault(); this.interactNearest(); }, { passive: false }); addEventListener('resize', () => this.layoutMobile()); }
@@ -737,7 +741,7 @@ class Game {
       }
       if ((this.keys[' '] || this.forceAtk || (this.mouse.down && this.keys.shift)) && !TOUCH) { vx = vy = 0; this.basic({ x: this.mouse.gp.x, y: this.mouse.gp.z }); if (!this.mouse.down) this.forceAtk = false; }
       if (this.held[0]) { const te = this.autoTarget(MELEE[this.cls] ? 9 : 15); if (te) { const d = Math.hypot(te.x - this.pos.x, te.y - this.pos.y); if (MELEE[this.cls] && d > 2.4 && !(this.joy.x || this.joy.y)) { vx = (te.x - this.pos.x) / d; vy = (te.y - this.pos.y) / d; } else this.basic({ x: te.x, y: te.y }); } else this.basic({ x: this.pos.x + Math.cos(this.face) * 4, y: this.pos.y + Math.sin(this.face) * 4 }); }
-      if (this.rmb && performance.now() - (this._rmb || 0) > 150) { this._rmb = performance.now(); this.cast(1); }
+      if (this.rmb && performance.now() - (this._rmb || 0) > 150) { this._rmb = performance.now(); this.cast(1, null, true); }
       if (vx || vy) {
         const step = spd * dt, nx = this.pos.x + vx * step, ny = this.pos.y + vy * step;
         if (!this.world.blocked(nx, this.pos.y)) this.pos.x = nx; if (!this.world.blocked(this.pos.x, ny)) this.pos.y = ny;
@@ -782,7 +786,7 @@ class Game {
       const mv = Math.hypot(x - e.x, y - e.y) / Math.max(dt, .001);
       e.s.mv += (Math.min(1, mv / 4) - e.s.mv) * Math.min(1, dt * 10); e.s.vel = (e.s.vel || 0) + (Math.min(mv, 14) - (e.s.vel || 0)) * Math.min(1, dt * 8);
       e.x = x; e.y = y; if (e.s.atk < 0) e.f = f;
-      e.mesh.position.x = x; e.mesh.position.z = y; if (e.kb && e.kb.t > 0) { e.kb.t -= dt; const k = Math.max(0, e.kb.t / .14); e.mesh.position.x += e.kb.x * k; e.mesh.position.z += e.kb.z * k; } if (e.pop != null && !e.dying) { e.pop -= dt; const k = Math.max(0, e.pop / .13), sz = e.info.size || 1; e.mesh.scale.set(sz * (1 + .1 * k), sz * (1 - .16 * k), sz * (1 + .1 * k)); if (e.pop <= 0) e.pop = null; } /* v19.1 isabette ezilip açılma */ e.mesh.rotation.y = Math.PI / 2 - e.f;
+      e.mesh.position.x = x; e.mesh.position.z = y; if (e.lift) e.mesh.position.y = liftY(e, dt); if (e.kb && e.kb.t > 0) { e.kb.t -= dt; const k = Math.max(0, e.kb.t / .14); e.mesh.position.x += e.kb.x * k; e.mesh.position.z += e.kb.z * k; } if (e.pop != null && !e.dying) { e.pop -= dt; const k = Math.max(0, e.pop / .13), sz = e.info.size || 1; e.mesh.scale.set(sz * (1 + .1 * k), sz * (1 - .16 * k), sz * (1 + .1 * k)); if (e.pop <= 0) e.pop = null; } /* v19.1 isabette ezilip açılma */ e.mesh.rotation.y = Math.PI / 2 - e.f;
       e.s.stun = !!(e.flags & 2);
       if (e.flags & 16 && Math.random() < .15) this.fx.emit(x, 1, y, { n: 1, c: 0x66ff22, sp: .3, up: 1, life: .6, s: .25 });
       if (e.flags & 4 && Math.random() < .1) this.fx.emit(x, 1, y, { n: 1, c: 0x88ccff, sp: .3, up: .5, life: .6, s: .2 });
