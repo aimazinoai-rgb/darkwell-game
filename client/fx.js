@@ -99,6 +99,9 @@ function slashGeo(r0, r1, arc, seg = 28) {
 const PIL_FS = `uniform vec3 uC; uniform float uO; varying vec2 vU; void main(){ float a=pow(max(1.-vU.y,0.),1.5)*(.6+.4*sin(vU.x*40.+uO*20.)); gl_FragColor=vec4(uC*1.8, a*uO); }`;
 const PIL_VS = `varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 
+let NTX = null; /** tekrarlı fbm gürültüsü (iki bağımsız kanal), tüm hacimli efektler paylaşır */
+function noiseTex() { if (NTX) return NTX; const S = 256, d = new Uint8Array(S * S * 4), F = c => { const o = new Float32Array(S * S); let amp = .5; for (const f of [4, 8, 16, 32, 64]) { const g = Float32Array.from({ length: f * f }, Math.random); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x * f / S, Y = y * f / S, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), G = (p, q) => g[((q + f) % f) * f + (p + f) % f]; o[y * S + x] += amp * ((G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v); } amp *= .55; } let mn = 9, mx = -9; for (const v of o) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < o.length; i++) d[i * 4 + c] = (o[i] - mn) / (mx - mn) * 255; };
+  F(0); F(1); for (let i = 3; i < d.length; i += 4) d[i] = 255; NTX = new THREE.DataTexture(d, S, S); NTX.wrapS = NTX.wrapT = THREE.RepeatWrapping; NTX.magFilter = THREE.LinearFilter; NTX.minFilter = THREE.LinearMipmapLinearFilter; NTX.generateMipmaps = true; NTX.needsUpdate = true; return NTX; }
 export class FX {
   constructor(scene, camera) {
     this.scene = scene; this.camera = camera; this.mul = 1; this.lightsOn = true; this.q = 2;
@@ -145,12 +148,13 @@ export class FX {
   }
   /** v11 hacimli şok dalgası: yerden yükselen, dışa genişleyen ışık duvarı (nova/deprem/patlama) */
   shockwave(x, z, r, color, dur = .5, h = 1.6) {
-    this.swGeo ||= new THREE.CylinderGeometry(1, 1, 1, 48, 1, true).translate(0, .5, 0);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color) }, o: { value: 1 } },
+    this.swGeo ||= new THREE.CylinderGeometry(1.16, .96, 1, 56, 1, true).translate(0, .5, 0);
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color) }, o: { value: 1 }, k: { value: 0 }, nt: { value: noiseTex() }, sd: { value: Math.random() * 9 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform vec3 c; uniform float o; varying vec2 vUv; void main(){ float y = clamp(1. - vUv.y, 0., 1.); float a = clamp(pow(y, 2.2) * o, 0., 1.); float n = .75 + .25 * sin(vUv.x * 80.); gl_FragColor = vec4(max(mix(c, vec3(1.), .35 * y) * n, 0.), a); }' /* v11.2: clamp — mobil GPU'da pow(negatif) NaN veriyor, bloom tüm ekranı karartıyordu */ });
+      // v25: camsı parlak silindir yerine yerden kopan toz + kor perdesi (gürültüyle aşınır)
+      fragmentShader: 'uniform vec3 c; uniform float o, k, sd; uniform sampler2D nt; varying vec2 vUv; void main(){ float y = clamp(vUv.y, 0., 1.); float n = texture2D(nt, vec2(vUv.x * 4., y * .22 - k * .3 + sd)).r * .55 + texture2D(nt, vec2(vUv.x * 13., y * .6 - k * .8 + sd)).g * .45; float d = smoothstep(.0, .6, (1. - y) * smoothstep(0., .12, y + .03) * 1.15 - n * (.95 + k * .8) + .12); float e = smoothstep(.35, .95, d) * (1. - k); float a = d * .42 * o; gl_FragColor = vec4((c * e * 1.1 + mix(vec3(.10, .085, .07), c * .25, .3) * d * .42) * clamp(o, 0., 1.), clamp(a, 0., 1.)); }' });
     const m = new THREE.Mesh(this.swGeo, mat); m.position.set(x, .02, z); this.scene.add(m);
-    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { const e = 1 - Math.pow(1 - k, 3), rr = .3 + r * e; m.scale.set(rr, h * (1 - k * .6), rr); mat.uniforms.o.value = Math.pow(1 - k, 1.4) * 1.4; } });
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { const e = 1 - Math.pow(1 - k, 3), rr = .3 + r * e; m.scale.set(rr, h * (1 - k * .6), rr); mat.uniforms.o.value = Math.pow(1 - k, 1.1); mat.uniforms.k.value = k; } });
   }
   ring(x, z, r, color, dur = .45, filled = false, y = .08) {
     const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(filled ? T.glow : T.wave), color, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -255,16 +259,30 @@ export class FX {
     this.emit(x, 1.1, z, { n: 1, f: T.glow, c: p.color, sp: 0, up: 0, life: .2, s: 2.5, grow: 1.4 }); this.light(x, z, p.color, 5, 7, .2, 1.2); this.emit(x, .9, z, { n: 6, f: T.ember, c: p.color, sp: 3, up: 3.5, life: .7, s: .14, grav: -9, drag: .8 });
   }
   // v22 kendi flipbook dokularımız (tools/gt/flipbook.py; 8x8 kare): 'fire' döngülü alev, 'boom' patlama, 'smoke' duman
-  flip(name, x, y, z, size, dur, o = {}) { if (this.q < 1 && name !== 'boom') return; const FB = this.fb ||= {}; if (!FB[name]) { FB[name] = new THREE.TextureLoader().load(`assets/vfx/fb_${name}.png`); FB[name].colorSpace = THREE.SRGBColorSpace; }
-    const tex = FB[name].clone(); tex.repeat.set(1 / 8, 1 / 8); const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, color: o.color ?? 0xffffff, opacity: o.opacity ?? 1, blending: name === 'fire' ? THREE.AdditiveBlending : THREE.NormalBlending }));
-    m.scale.set(size, size * (o.tall || 1), 1); m.position.set(x, y, z); m.material.rotation = o.rot ?? (name === 'fire' ? 0 : Math.random() * 6.28); this.scene.add(m); const loop = name === 'fire', f0 = Math.random() * 64 | 0;
-    this.objs.push({ m, t: 0, d: dur, tex, upd: (ob, k) => { const fr = loop ? (f0 + Math.floor(ob.t * 30)) % 64 : Math.min(63, Math.floor(k * 64)); tex.offset.set((fr % 8) / 8, 1 - (Math.floor(fr / 8) + 1) / 8); if (loop) m.material.opacity = (o.opacity ?? 1) * Math.min(1, ob.t * 6, (dur - ob.t) * 3); if (o.rise) m.position.y = y + ob.t * o.rise; } });
+  /** v25 hacimli ateş/duman: gürültüyle aşınan yoğunluk alanı, sıcaklık rengine göre kor → alev → kara duman (tek geçişte hem parlar hem arkasını örter). 'boom' patlama, 'smoke' duman, 'fire' sürekli alev */
+  flip(name, x, y, z, size, dur, o = {}) {
+    if (this.q < 1 && name !== 'boom') return; const kind = name === 'boom' ? 0 : name === 'smoke' ? 1 : 2, c = new THREE.Color(o.color ?? (kind === 1 ? 0x2a2420 : 0xff5a14)).lerp(new THREE.Color(0x5a5048), kind === 0 ? .22 : 0), hot = c.clone().lerp(new THREE.Color(0xffd9a0), kind === 1 ? 0 : .55);
+    this.volGeo ||= new THREE.PlaneGeometry(1, 1); this.volBase ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: {},
+      vertexShader: 'uniform vec2 sz; varying vec2 p; void main(){ p = uv * 2. - 1.; vec4 m = modelViewMatrix * vec4(0., 0., 0., 1.); m.xy += position.xy * sz; m.z += min(sz.x * .22, 1.2); gl_Position = projectionMatrix * m; }',
+      fragmentShader: `varying vec2 p; uniform sampler2D nt; uniform float k, t, sd, op; uniform int kind; uniform vec3 c, hot;
+        void main(){ vec2 q = p; float ang = kind == 2 ? 0. : sd; q = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * q; vec2 fl = kind == 2 ? vec2(0., -t * .75) : -q * k * .16;
+          vec2 w = texture2D(nt, q * .22 + sd + fl * .6).rg - .5; vec2 u = q * .42 + sd * 1.7 + w * .34 + fl; vec2 n2 = texture2D(nt, u).rg; float n = n2.r * .62 + texture2D(nt, u * 2.6 + w * .4 + fl).g * .38, sh = n - texture2D(nt, u + vec2(-.03, .045)).r * .62 - n2.g * .3;
+          float d, dn, yh = kind == 2 ? (p.y + 1.) * .22 : 0.; if (kind == 2) { float yy = (p.y + 1.) * .5; float wd = mix(.78, .34, yy); d = abs(p.x + w.x * 1.3 * yy) / wd; dn = smoothstep(.04, .5, (1. - d * d) * (1.02 - yy) * smoothstep(0., .1, yy) * 1.25 - n * (.42 + yy * .95) + .1); }
+          else { float R = kind == 0 ? .30 + .62 * (1. - pow(1. - k, 5.)) : .55 + .38 * sqrt(k); d = length(p); dn = smoothstep(.0, .34, R - d + (n - .55) * .95) * smoothstep(1., .82, d); }
+          float T = kind == 0 ? dn * (1.32 - k * 2.5) + (n - .5) * 1.5 : kind == 2 ? dn * .95 + (.45 - n) * .8 - yh : 0.; float life = kind == 2 ? op : pow(1. - k, .8) * op;
+          vec3 fire = c * (kind == 0 ? smoothstep(.12, .95, T) * 1.15 : smoothstep(.02, .55, T) * 1.25) + hot * smoothstep(.6, 1.2, T) * 1.05; float a = kind == 2 ? dn * .25 : dn * smoothstep(0., .12, k + (kind == 0 ? .05 : 0.)) * (kind == 0 ? .9 : .62);
+          vec3 smoke = (kind == 1 ? c : mix(vec3(.022, .018, .016), c * .10, .35)) * clamp(.55 + sh * 2.6, .15, 1.7);
+          gl_FragColor = vec4((fire * dn * (kind == 0 ? pow(1. - k, .6) : 1.) + smoke * a) * life, a * life); }` });
+    const mat = this.volBase.clone(); if (!this.volKeep) { const U = this.volBase.uniforms = { nt: { value: noiseTex() }, k: { value: 0 }, t: { value: 0 }, sd: { value: 0 }, op: { value: 0 }, kind: { value: 0 }, c: { value: c }, hot: { value: hot }, sz: { value: new THREE.Vector2(0, 0) } }; this.volKeep = new THREE.Mesh(this.volGeo, this.volBase); this.volKeep.frustumCulled = false; this.volKeep.castShadow = false; this.scene.add(this.volKeep); } /* program canlı kalsın: her patlamada yeniden derlenmesin */ mat.uniforms = { nt: { value: noiseTex() }, k: { value: 0 }, t: { value: 0 }, sd: { value: Math.random() * 9 }, op: { value: o.opacity ?? 1 }, kind: { value: kind }, c: { value: c }, hot: { value: hot }, sz: { value: new THREE.Vector2(size, size * (o.tall || 1)) } };
+    const m = new THREE.Mesh(this.volGeo, mat); m.position.set(x, y, z); m.frustumCulled = false; m.renderOrder = 3; m.userData.keepGeo = 1; this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, upd: (ob, k) => { mat.uniforms.k.value = k; mat.uniforms.t.value = ob.t; if (kind === 2) mat.uniforms.op.value = (o.opacity ?? 1) * Math.min(1, ob.t * 6, (dur - ob.t) * 3); if (o.rise) m.position.y = y + ob.t * o.rise; } });
   }
   boom(x, z, r, color, big) { this.onBlast && this.onBlast(x, z, r);
-    const lc = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .4).getHex(); this.ring(x, z, r * 1.1, color, .45); this.emit(x, 1, z, { n: 1, f: T.star, c: lc, sp: 0, up: 0, life: .16, s: r * 1.6, grow: 1.3, spin: 0, a: .8 });
+    const lc = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .4).getHex(); this.emit(x, .8, z, { n: 1, f: T.star, c: lc, sp: 0, up: 0, life: .1, s: r * 1.1, grow: 1.3, spin: 0, a: .55 });
     const hot = ((color >> 16) & 255) > 180 && (color & 255) < 120;
-    if (hot) { this.flip('boom', x, r * .7 + .4, z, r * 2.8, .95); this.flip('smoke', x, r * .9 + .8, z, r * 3, 2.2, { opacity: .6, rise: 1.2, color: 0x4a4038 }); for (let i = 0; i < 2 + r * .5; i++) { const a = Math.random() * 6.28, rr = Math.random() * r * .6; this.fire(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, 1.2 + r * .2, { sp: r * 1.2 }); } this.decal(x, z, r * 1.1, T.scorch, { dur: 7, opacity: .85 }); }
-    else { if (r >= 2) this.flip('smoke', x, .8, z, r * 2.2, 1.4, { opacity: .35, rise: .8, color: new THREE.Color(color).lerp(new THREE.Color(0x8a8a8a), .6).getHex() }); this.emit(x, .6, z, { n: 14 + r * 6, f: T.glow, c: lc, c2: color, sp: r * 2.4, up: 2, life: .55, s: .4, drag: 3, spread: r * .3, a: .7 }); this.decal(x, z, r * .9, T.glow, { dur: 1.2, color, add: true, opacity: .3 }); }
+    this.flip('boom', x, r * .42 + .35, z, r * 2.5, hot ? .95 : .7, { color: hot ? new THREE.Color(color).lerp(new THREE.Color(0xff4a08), .6).getHex() : color }); if (r >= 1.8) this.flip('smoke', x, r * .7 + .6, z, r * 2.5, 1.9, { opacity: hot ? .62 : .4, rise: .9 });
+    if (hot) { for (let i = 0; i < 1 + r * .4; i++) { const a = Math.random() * 6.28, rr = Math.random() * r * .6; this.fire(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, 1 + r * .15, { sp: r * 1.2 }); } this.decal(x, z, r * 1.1, T.scorch, { dur: 7, opacity: .85 }); }
+    else { this.emit(x, .5, z, { n: 8 + r * 4, f: T.glow, c: lc, c2: color, sp: r * 2.6, up: 2.5, life: .5, s: .16, drag: 3, spread: r * .3, a: .7 }); this.decal(x, z, r * .9, T.scorch, { dur: 5, opacity: .45 }); }
     this.emit(x, .4, z, { n: 8 + r * 2, f: T.smoke, blend: 'alpha', c: 0x4a4038, c2: 0x161210, sp: r * 1.1, up: 1.5, life: 1.4, s: .6 + r * .12, a: .55, drag: 2, fin: .15 });
     this.emit(x, .3, z, { n: 6 + r * 2, f: T.spark, c: 0xffffff, c2: color, sp: r * 3, up: 6, life: .45, s: .45, grav: -16, drag: 1.5 });
     this.shockwave(x, z, r * 1.3, lc, big ? .55 : .4, big ? 2.6 : 1.4);
@@ -440,7 +458,7 @@ export class FX {
     this.add.update(dt); this.alpha.update(dt);
     for (let i = this.objs.length - 1; i >= 0; i--) {
       const o = this.objs[i]; o.t += dt; if (o.t < 0) continue; const k = Math.min(1, o.t / o.d); o.upd(o, k, dt);
-      if (o.t >= o.d) { this.scene.remove(o.m); if (o.tex) o.tex.dispose(); if (!o.keepMat) o.m.traverse?.(c => { if (c.material && c.material.dispose) c.material.dispose(); if (c.geometry && c.geometry.dispose && ![this.ringGeo, this.discGeo, this.sph, this.plane, this.cone, this.pil, this.rockGeo].includes(c.geometry)) c.geometry.dispose(); }); if (o.dispose) o.dispose(); this.objs.splice(i, 1); const di = this.decals.indexOf(o); if (di >= 0) this.decals.splice(di, 1); }
+      if (o.t >= o.d) { this.scene.remove(o.m); if (o.tex) o.tex.dispose(); if (!o.keepMat) o.m.traverse?.(c => { if (c.material && c.material.dispose) c.material.dispose(); if (c.geometry && c.geometry.dispose && ![this.ringGeo, this.discGeo, this.sph, this.plane, this.cone, this.pil, this.rockGeo, this.volGeo, this.swGeo].includes(c.geometry)) c.geometry.dispose(); }); if (o.dispose) o.dispose(); this.objs.splice(i, 1); const di = this.decals.indexOf(o); if (di >= 0) this.decals.splice(di, 1); }
     }
     for (const [id, p] of this.projs) {
       p.mesh.position.x += p.vx * dt; p.mesh.position.z += p.vz * dt; p.life -= dt; const P = p.mesh.position; if (p.mesh.userData.spin) { p.mesh.rotation.x += dt * 9; p.mesh.rotation.z += dt * 5; }
