@@ -95,7 +95,7 @@ function zoneAdapt(z) { if (z.def.safe || z.def.pvp || z.lvlLock) return 1; let 
 function adaptKill(m, p) {
   if (!p || !p.stats || m.elite || m.def.boss || m.hit0 == null) return; const t = simT - m.hit0, A = D.ADAPT;
   p.ttk = p.ttk == null ? t : p.ttk * .85 + t * .15; p.adN = (p.adN || 0) + 1; if (p.adN < A.every) return; p.adN = 0;
-  const a = p.adapt || 1; p.adapt = +Math.max(1, Math.min(A.max, p.ttk < A.lo ? a * A.step : p.ttk > A.hi ? a / A.step : a)).toFixed(3);
+  const a = p.adapt || 1; p.adapt = +Math.max(p.lvl < 30 ? A.min : 1, Math.min(A.max, p.ttk < A.lo ? a * A.step : p.ttk > A.hi ? a / A.step : a)).toFixed(3);
 }
 function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   const def = MONSTERS[type], sc = D.monsterLevelScale(lvl), np = Math.max(1, z.players.size);
@@ -105,14 +105,15 @@ function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   // denge v9: Sv85 tam donanımlı oyuncu → sıradan canavar ~3 sn (temel vuruş), boss ~80-100 sn (yeteneklerle, tek başına)
   // v9.6 orta zorluk: normal herkes için keyifli; kabus kademeleri (×1,22 can, ×1,10 hasar) zorluğu geri getirir
   hp *= 2.2; dmg *= 1.4;
+  if (lvl < 15) { const e = D.EASE(lvl); hp *= e; dmg *= e; } // v25 oyun zevki: açılış akıcı; Sv15'te bugünkü zorluk
   if (def.boss) { hp *= 6; dmg *= 1.3; }
   if (z.nm) { hp *= z.nm.hp || 1; dmg *= z.nm.dmg || 1; speed *= z.nm.spd || 1; } // v18 Kabus Mührü
-  const ad = zoneAdapt(z); if (ad > 1) { hp *= def.boss ? Math.sqrt(ad) : ad; dmg *= Math.pow(ad, .3); } // v19.1 uyarlanır zorluk (bkz. adaptKill)
+  const ad = zoneAdapt(z); if (ad > 1) { hp *= def.boss ? Math.sqrt(ad) : ad; dmg *= Math.pow(ad, .3); } else if (ad < 1) { hp *= ad; dmg *= ad; } // v19.1 uyarlanır zorluk (bkz. adaptKill)
   if (affixes.includes('fast')) { speed *= 1.45; cd *= .75; }
   if (affixes.includes('giant')) { hp *= 1.6; size *= 1.4; dmg *= 1.2; }
   const m = { id: EID++, type, def, lvl, x, y, home: { x, y }, hp, mhp: hp, dmg, speed, size, cd, elite: def.boss ? 3 : elite, aff: affixes,
     atkT: R() * 1.5, wind: 0, face: R() * 6.28, target: null, aggro: z.def.type === 'wilds' ? 11 : 13, slowT: 0, slowP: 0, stunT: 0, dots: [], abilT: {}, affT: 3 + R() * 3,
-    shieldT: 0, alive: true, enrage: false, prey: !!def.prey, hitrun: !!def.hitrun, rw: 1 + (ad - 1) * .4, ...extra };
+    shieldT: 0, alive: true, enrage: false, prey: !!def.prey, hitrun: !!def.hitrun, rw: 1 + Math.max(0, ad - 1) * .4, ...extra };
   if (def.abil && !def.boss) for (const a of def.abil) m.abilT[a] = 3 + R() * 4; // v20: bosslar ortak saldırı kullanmaz, kendi hamle setini (BOSS_KIT) kullanır
   z.mons.set(m.id, m);
   return m;
@@ -636,7 +637,7 @@ function killPlayer(z, p, src) {
   if (src && src.mind) { src.mind.mem.w++; src.mind.hurt(.3); }
   if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
   if (z.def.pvp) { pvpDown(z, p, src && src.stats ? src : null); return; } // v18.6 PvP'de ölüm altın/XP kaybettirmez
-  p.hp = 0; p.dead = true; p.deathT = 5; p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
+  p.hp = 0; p.dead = true; p.deathT = 5; if (p.lvl < 30 && !p.zone.def.pvp) p.adapt = +Math.max(D.ADAPT.min, (p.adapt || 1) / D.ADAPT.step).toFixed(3); /* v25: acemi peş peşe ölmesin */ p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
   env.log(`ÖLÜM ${p.name} (${z.def.name})`); const killer = arguments[2]; if (killer && killer.alive) { if (killer.def.boss) bossLine(z, killer, 'kill'); else bark(z, killer, 'kill', .8); } fx(z, { k: 'pdie', id: p.id }); msgZone(z, `${p.name} düştü!` + (lost ? ` (-${lost} altın)` : ''), '#ff5050'); sendInv(p);
 }
 

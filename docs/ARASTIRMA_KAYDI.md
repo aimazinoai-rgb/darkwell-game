@@ -206,3 +206,4 @@
 - OpenGameArt 3B arama: 54 model incelendi; kullanılanlar public/assets/mon/CREDITS_OGA.md. Elenen: flareteam/flare-game art_src. Kullanılmayan aday: night-demon (CC-BY 3.0).
 - Kahraman: makehumancommunity/mpfb2 (CC0 gövde ve giysi) KULLANILDI.
 - Doku: Poly Haven thatch_roof_angled, roof_slates_02, reed_roof_04, roof_planks, rough_plaster_broken, worn_mossy_plasterwall, weathered_peeling_timber (CC0) KULLANILDI.
+- v25 kıyas tablosu: docs/KIYAS_V25.md (dört GitHub projesinin README'si 2026-12-22'de okundu).

@@ -51,6 +51,7 @@ export const BC = { run: 480, idle: 1500, first: 900, minLvl: 15, kills: p => 25
 export const PVP = { mul: .12, duelLvl: 5, eq: .035 }; // eq: Eşitler Meydanı — temel vuruş rakip canının ~%3,5'i, güçlü beceri katı kadar
 
 // v19.1 uyarlanır zorluk: sıradan canavar öldürme süresi hedefi (sn), her `every` öldürmede `step` kat ayar, en çok `max` kat can
-export const ADAPT = { lo: 1.2, hi: 3.5, step: 1.12, every: 6, max: 14 };
+export const ADAPT = { lo: 1.2, hi: 3.5, step: 1.12, every: 6, max: 14, min: .6 }; // min: Sv30 altında zorlanana can ve hasar iner, ödül inmez
+export const EASE = l => Math.min(1, .34 + (l - 1) * .047);
 // v19.1 Katliam (D3 massacre): aralarında en çok `gap` sn olan öldürmeler zincirlenir; en az `min` öldürmede zincir XP'sinin n·per (en çok cap) katı bonus
 export const MASSACRE = { gap: 1.6, min: 10, per: .02, cap: 1 };
