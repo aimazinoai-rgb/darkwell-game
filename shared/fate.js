@@ -62,7 +62,7 @@ export const FATE = [
     ['fort', 'Son Kervan', 'Canın %30’un altına inince 5 sn hiçbir şey seni yaralayamaz (60 sn).', 'k_c1'],
     ['free', 'Sınırsız', 'Öldürüşlerin %5’i tüm bekleme sürelerini sıfırlar.', 'k_arcane']] },
 ];
-export const FATE_B = { giant: { hpPct: 25, armorPct: 15 }, fortune: { magicFind: 30, goldFind: 40 }, steel: { asPct: 12, cdr: 6 }, leech: { lifeSteal: 2 }, skill: { allSkills: 2 }, hunt: { eliteDmg: 20 }, pact: { dmgPct: 30, hpPct: -20 } };
+export const FATE_B = { giant: { hpPct: 25, armorPct: 15 }, fortune: { magicFind: 30, goldFind: 40 }, steel: { asPct: 12, cdr: 6 }, leech: { lifeSteal: 2 }, skill: { allSkills: 2 }, hunt: { eliteDmg: 20 }, pact: { hpPct: -20 } };
 /** seçilmiş yolları {ad: 1} olarak verir; seviyesi yetmeyen seçim sayılmaz */
 export const fateOf = ch => { const o = {}; FATE.forEach((T, i) => { const c = (ch.fate || {})[i]; if ((ch.lvl || 1) >= T.lv && T.o[c]) o[T.o[c][0]] = 1; }); return o; };
 /** seçim bekleyen ilk dönüm (yoksa -1) */

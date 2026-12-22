@@ -1,3 +1,4 @@
+import { SK_BAL, CLS_BAL } from './bal26.js';
 import { SK18, TREE18 } from './skills18.js';
 import { SK19, ALCH_CLASS } from './alch19.js';
 import { paragonBonus } from './endgame18.js';
@@ -546,7 +547,7 @@ for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight'
     for (const k of C.tree) { if (need <= 0) break; const sk = SKILLS[k]; if (!sk || sk.type === 'passive' || sk.basic || have.has(k) || !T[sk.type]) continue; const [adj, fx, d] = T[sk.type];
       const key = LEGENDS['c_' + k] ? 'c_' + cls + '_' + k : 'c_' + k; LEGENDS[key] = fx ? { cls, sk: k, fx, n: `${adj} ${sk.name}`, d: d(sk.name) } : { cls, sk: k, rep: { n: 1, delay: .25, mul: .8 }, n: `${adj} ${sk.name}`, d: d(sk.name) }; have.add(k); need--; } } }
 // v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
-export const CLS_DMG = { hunter: .8, necro: 1.2, alch: .7 };
+export const CLS_DMG = CLS_BAL; for (const k in SK_BAL) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], dmg: Math.round(SKILLS[k].dmg * SK_BAL[k] * 100) / 100 }; // v26 ölçülmüş denge (bal26.js)
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
 // sınıf kaynak kuralı (sınıf seçim kartında gösterilir)
 export const RES_TIP = { alch: 'sürekli dolar; temel şişeler öz üretir', barb: 'vurdukça ve darbe aldıkça dolar, savaş dışında söner', sorc: 'sürekli dolar', hunter: 'dururken 2 kat hızlı dolar, koşarken yavaşlar; uzaktan vuruş %15 güçlü, dipten %20 zayıf', plague: 'sürekli dolar', necro: 'cesetler patladıkça dolar', crusader: 'darbe aldıkça dolar', monk: 'kritik vuruşlar chi verir', bloodknight: 'her öldürme kan verir', tempest: 'koşarken 2 kat hızlı dolar', druid: 'her canlı çağrı doğa üretir' };

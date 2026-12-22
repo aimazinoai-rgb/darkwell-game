@@ -5,7 +5,7 @@ const stack = (S, p, id, max, dur, key, per) => { const b = p.buffs.find(b => b.
 /** hasar çarpanı (rollDmg) */
 export function dmgMul(p, m, now) {
   const F = p.stats.fate; if (!F) return 1; let k = 1; const h = p.hp / p.stats.maxHp;
-  if (F.edge && h < .4) k *= 1.35;
+  if (F.edge && h < .4) k *= 1.35; if (F.pact) k *= 1.3; // v26: çarpan olarak uygulanır (toplamalı +%30 yüksek seviyede %7'ye iniyordu)
   if (F.full && p.res > p.stats.maxRes * .8) k *= 1.25;
   if (F.leech && h > .98) k *= 1.12;
   if (F.grind && m && m.fgP === p.id) k *= 1 + Math.min(20, m.fgN) * .02;

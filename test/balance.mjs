@@ -3,18 +3,18 @@
 import { createSim } from '../server/sim.js';
 import * as D from '../shared/data.js';
 const LV = +process.argv[2] || 60, T = 20, DT = .05;
-function bench(cls, bar, pack, seed = 1) {
+function bench(cls, bar, pack, seed = 1, opt = {}) { // opt: gear eşya tohumu, fate kader seçimleri, key anahtar beceri
   let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; // tekrarlanabilir
   const saves = {}, sim = createSim({ debug: true, send() {}, close() {}, save: (k, v) => saves[k] = v, load: k => saves[k] || null, list: () => [], log() {} });
   sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'B' + cls, pass: '1234', cls, race: 'human' }));
   const { players, recalc, spawnMon, enterZone } = sim._dbg, p = [...players.values()][0], C = D.CLASSES[cls];
   p.lvl = LV; p.st = { ...C.st }; p.st[C.prim] += (LV - 1) * 4; p.st.vit += (LV - 1);
-  p.eq = {}; let k = 7; for (const sl of D.SLOTS) if (D.BASES[sl]) { s = 1000 + k++; const it = D.genItem(LV, 3, sl); it.up = 7; p.eq[sl] = it; }
+  p.eq = {}; let k = 7; for (const sl of D.SLOTS) if (D.BASES[sl]) { s = 1000 + (opt.gear || 0) * 97 + k++; const it = D.genItem(LV, 3, sl); it.up = 7; p.eq[sl] = it; }
   // sınıfa uygun silah tabanı
   const WB = { barb: 'Savaş Baltası', sorc: 'Asa', hunter: 'Yay', plague: 'Topuz', necro: 'Tırpan', crusader: 'Kılıç', monk: 'Hançer', bloodknight: 'Kılıç', tempest: 'Kılıç', druid: 'Asa' }[cls]; if (p.eq.weapon) p.eq.weapon.base = WB;
-  p.skills = {}; for (const key of C.tree) p.skills[key] = D.SKILLS[key].key ? 0 : key.startsWith('p_') ? 10 : 15; p.inv.bar = bar; p.bar = bar;
+  p.skills = {}; for (const key of C.tree) p.skills[key] = D.SKILLS[key].key ? 0 : key.startsWith('p_') ? 10 : 15; if (opt.key) p.skills[opt.key] = 1; if (opt.fate) p.fate = { ...opt.fate }; p.inv.bar = bar; p.bar = bar;
   recalc(p); p.hp = p.stats.maxHp; p.res = p.stats.maxRes;
-  enterZone(p, 'wilds'); const z = p.zone; for (const m of z.mons.values()) z.mons.delete(m.id);
+  enterZone(p, 'wilds'); const z = p.zone; for (const m of z.mons.values()) z.mons.delete(m.id); z.guardT = 1e9; /* köy muhafızı canavarın canının %34'ünü alır: ölçümü bozuyordu */
   p.x = z.spawn.x; p.y = z.spawn.y; p.invuln = 1e9; const TL = z.w ? (z.spawn.x / (z.spawn.tx ?? z.spawn.x)) : 1;
   for (let ty = 0; ty < z.h; ty++) for (let tx = 0; tx < z.w; tx++) z.tiles[ty * z.w + tx] = 1; // engelsiz düz alan
   const dum = []; const n = pack ? 8 : 1;
@@ -26,7 +26,7 @@ function bench(cls, bar, pack, seed = 1) {
     sim.tick(DT); t += DT; }
   const dmg = dum.reduce((a, m) => a + (m.mhp - Math.max(0, m.hp)), 0);
   if (process.env.DBG) console.log(cls, bar.join('/'), 'basic', basics, 'casts', casts, 'atkSpd', p.stats.atkSpd.toFixed(2), 'dist', Math.hypot(p.x - dum[0].x, p.y - dum[0].y).toFixed(2), 'alive', dum.filter(m => m.alive !== false).length);
-  return [dmg / T, casts];
+  return [dmg / T, casts, p.stats];
 }
 export { bench };
 if (import.meta.url === `file://${process.argv[1]}`) {
