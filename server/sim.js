@@ -99,7 +99,7 @@ function adaptKill(m, p) {
 }
 function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   const def = MONSTERS[type], sc = D.monsterLevelScale(lvl), np = Math.max(1, z.players.size);
-  let hp = def.hp * sc.hp * Math.pow(1.17, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * Math.pow(1.07, z.tier), speed = def.speed, size = def.size, cd = def.cd;
+  let hp = def.hp * sc.hp * Math.pow(1.17, z.tier) * (1 + (np - 1) * .45), dmg = def.dmg * sc.dmg * 1.3 * Math.pow(1.07, z.tier), speed = def.speed, size = def.size, cd = def.cd;
   if (z.nm && z.nm.elite && !elite && !def.boss && R() < z.nm.elite) elite = 1;
   if (elite === 1) { hp *= 4.5; dmg *= 1.5; } else if (elite === 2) { hp *= 7; dmg *= 1.7; size *= 1.15; }
   // denge v9: Sv85 tam donanımlı oyuncu → sıradan canavar ~3 sn (temel vuruş), boss ~80-100 sn (yeteneklerle, tek başına)
@@ -366,7 +366,7 @@ function packBrain(z, dt) {
 /** önder ölünce: korkaklar dağılır, ölümsüzler çıldırır */
 function morale(z, m) { for (const o of z.mons.values()) { if (o === m || !o.alive || o.elite || o.def.boss || dist(o, m) > 11) continue; if (/skelet|zombie|ghoul|lich|bone|ghost|golem/i.test(o.type)) { o.buffT = 4; o.enrage = true; } else if (R() < .6) { o.fleeT = 1.4 + R() * 1.2; o.fled = true; } } }
 /** Sürü baskını: hızlı kırımda çevreden zayıf ama kalabalık bir dalga boşanır (ödülü canı kadar) */
-const HORDE = { need: 14, gap: 26, max: 46 };
+const HORDE = { need: 12, gap: 20, max: 60 };
 function hordeKill(z, m, p) {
   if (!p || !p.stats || z.def.safe || z.def.pvp || m.horde || m.def.boss || !z.def.pool || z.ds || (z.def.type !== 'dungeon' && z.def.type !== 'wilds')) return; const H = z.hrd ||= new Map(), h = H.get(p.id) || { n: 0, t: 0, cd: 0 }; H.set(p.id, h); if (simT - h.t > 9) h.n = 0; h.t = simT; h.n++;
   let near = 0; for (const o of z.mons.values()) if (o.alive && dist(o, p) < 26) near++; if (h.n < HORDE.need || simT < h.cd || near > HORDE.max - 14) return; h.n = 0; h.cd = simT + HORDE.gap;

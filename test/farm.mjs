@@ -21,6 +21,7 @@ export function farm(cls, seed = 7, lv = LV, zn = ZN, T0 = T) {
   const rng = { melee: 2.2, nova: 3, leap: -1, ground: 9, cloud: 9, proj: 9, trap: 6, dash: -1, blink: -1, buff: 99 }; // oyunun Oto Av'ı gibi: atlama/ışınlanma kullanılmaz
   while (t < T0) {
     if (p.dead) { if (!wasDead) deaths++; wasDead = true; sim.tick(DT); t += DT; continue; } wasDead = false;
+    let near = 0; for (const m of z.mons.values()) if (m.alive !== false && m.hp > 0 && Math.hypot(m.x - p.x, m.y - p.y) < 12) near++; st.near = (st.near || 0) + near; st.nn = (st.nn || 0) + 1; st.max = Math.max(st.max || 0, near);
     let tg = null, bd = 30; for (const m of z.mons.values()) { if (m.alive === false || m.hp <= 0) continue; const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; tg = m; } }
     if (p.hp < p.stats.maxHp * .4 && p.pot > 0) { const b = p.pot; p.potT = 0; sim.message(1, JSON.stringify({ t: 'pot' })); if (p.pot < b) pots++; }
     if (tg) { const basicR = rng[D.SKILLS[bar[0]].type] || 2.2;
@@ -29,7 +30,7 @@ export function farm(cls, seed = 7, lv = LV, zn = ZN, T0 = T) {
       for (let sl = bar.length - 1; sl >= 0; sl--) { const sk = D.SKILLS[bar[sl]]; if (!sk || !(p.skills[bar[sl]] > 0)) continue; if (bd <= (rng[sk.type] ?? 3)) sim.message(1, JSON.stringify({ t: 'cast', s: sl, x: tg.x, y: tg.y })); } }
     else { const a = t * .3; sim.message(1, JSON.stringify({ t: 'pos', x: p.x + Math.cos(a) * .2, y: p.y + Math.sin(a) * .2, mv: 1 })); }
     hpSum += p.hp / p.stats.maxHp; n++; sim.tick(DT); t += DT; }
-  return { dps: st.dmg / T0, kpm: ((p.kills || 0) - k0) / (T0 / 60), deaths, hp: hpSum / n, pots };
+  return { dps: st.dmg / T0, kpm: ((p.kills || 0) - k0) / (T0 / 60), deaths, hp: hpSum / n, pots, near: (st.near || 0) / (st.nn || 1), max: st.max || 0 };
 }
 if (import.meta.url === `file://${process.argv[1]}`) for (const cls of Object.keys(D.CLASSES)) { const r = [1, 2, 3].map(sd => farm(cls, sd * 7919)); const av = k => r.reduce((a, x) => a + x[k], 0) / r.length;
-  console.log(`${cls.padEnd(7)} Sv${LV} ${ZN}: öldürme/dk ${av('kpm').toFixed(1).padStart(5)}  hasar/sn ${av('dps').toFixed(0).padStart(5)}  ölüm ${av('deaths').toFixed(1)}  ort.can %${(av('hp') * 100).toFixed(0)}  iksir ${av('pots').toFixed(1)}`); }
+  console.log(`${cls.padEnd(7)} Sv${LV} ${ZN}: öldürme/dk ${av('kpm').toFixed(1).padStart(5)}  hasar/sn ${av('dps').toFixed(0).padStart(5)}  ölüm ${av('deaths').toFixed(1)}  ort.can %${(av('hp') * 100).toFixed(0)}  iksir ${av('pots').toFixed(1)}  çevrede ${av('near').toFixed(1)} en çok ${av('max').toFixed(0)}`); }
