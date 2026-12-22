@@ -5,6 +5,8 @@ export * from './endgame18.js';
 export * from './social18.js';
 export * from './lore20.js';
 export * from './tree25.js';
+import { sceneBonus, BOSS_P15 } from './story25.js';
+export * from './story25.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -382,6 +384,7 @@ export const BOSS_LINES = {
   ashking: { intro: 'Yedi mührü kırdın… şimdi tahtımın önünde diz çök.', p70: 'Küller benimle konuşur!', p40: 'BU DÜNYA BENİM RÜYAM!', kill: 'Bir masal daha bitti.', die: 'Rüya… bitiyor… kervan… yaşasın…', summon: 'Kül ordum, kalk!' },
   warlord: { intro: 'Kral emretti: tahtı koru. Emir hâlâ geçerli!', p70: 'Askerlerim, saldırın!', p40: 'Öfkemi tadın!', kill: 'Zayıf!', die: 'Kül… geri… döner…', summon: 'Gelin!' },
 };
+for (const k in BOSS_P15) if (BOSS_LINES[k]) BOSS_LINES[k].p15 = BOSS_P15[k];
 
 export const ELITE_AFFIX = {
   fast:    { name: 'Hızlı' },
@@ -776,6 +779,7 @@ export function computeStats(ch) {
   const addB = b => { for (const [a, v] of Object.entries(b)) { if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else if (a === 'hp') s.maxHp += v; else s[a] += v; } };
   for (const sl of SLOTS) { const it = ch.eq && ch.eq[sl]; if (it && it.comp && COMPS[it.comp]) addB(COMPS[it.comp].b); }
   for (const k in (ch.dev || {})) if (DEVOTION[k]) addB(DEVOTION[k].b);
+  if (ch.sc) addB(sceneBonus(ch.sc)); // v25 sahne seçimleri
   if (ch.pb && ch.pb.length) addB(paragonBonus(ch)); // v18 D4 Paragon tahtası + glifler
   for (const f of ['muhafiz', 'surgun']) { const n = Math.max(0, repRank(ch.wx && ch.wx.rep && ch.wx.rep[f]) - 3); if (n) addB(Object.fromEntries(Object.entries(FACTIONS[f].b).map(([a, v]) => [a, v * n]))); } // v14 fraksiyon itibarı
   for (const [k, n] of Object.entries(setCounts(ch.eq))) { const S = SETS[k]; if (!S) continue; for (const need of [2, 3, 5]) if (n >= need) for (const [a, v] of Object.entries(S.b[need])) {

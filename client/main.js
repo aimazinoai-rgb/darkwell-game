@@ -149,7 +149,7 @@ class Game {
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); this.zTitle(); break;
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
-      case 'story': this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
+      case 'story': if (m.q) { this.sound.play('legend'); this.ui.scene(m.q, m); break; } this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
       case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); if (m.big) this.sound.play('levelup'); break;
       case 'duelinv': if (confirm(`${m.from} seni düelloya çağırıyor. Kabul ediyor musun?`)) this.send({ t: 'duel_ok' }); break;
       case 'clinv': if (confirm(`${m.from} seni «${m.clan}» klanına davet ediyor. Katılmak ister misin?`)) this.send({ t: 'cl_accept' }); break;

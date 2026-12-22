@@ -7,6 +7,7 @@ const emoji = it => it.slot === 'weapon' ? (ICON[it.base] || '⚔') : ICON[it.sl
 export const itemIcon = it => { const u = itemIconURL(it); return u ? `<img src="${u}" class="iic">` : emoji(it); };
 const rc = r => D.RARITY[r].color;
 
+const SC_N = { hpPct: 'Can %', hpRegen: 'Can yenilenme', dmgPct: 'Hasar %', critDmg: 'Kritik hasarı %', crit: 'Kritik %', cdr: 'Bekleme azaltma %', resRegen: 'Kaynak yenilenme', armorPct: 'Zırh %', eliteDmg: 'Elit hasarı %', asPct: 'Saldırı hızı %' };
 export class UI {
   constructor(game) {
     this.g = game; this.inv = null; this.panel = null; this.sel = null; this.msgN = 0;
@@ -53,6 +54,19 @@ export class UI {
   loreSeen() { try { return JSON.parse(localStorage.getItem('kul_lore_' + this.g.name) || '{}'); } catch { return {}; } }
   loreOf(k) { const [t, id] = k.split(':'); if (t === 'p') return { h: D.PROLOGUE.t, s: D.PROLOGUE.s }; if (t === 'z') { const L = D.ZONE_LORE[id]; return L && { h: L.t, s: L.s }; }
     if (t === 'r') { const L = D.REGION_LORE[+id]; return L && { h: L.t, s: L.s }; } const L = D.BOSS_LORE[id], M = D.MONSTERS[id]; return L && M && { h: M.name, sub: `${L.ep} • Günahı: ${L.sin}`, s: L.s, tip: L.tip }; }
+  /** v25 sahne: karşılıklı konuşma + kalıcı seçim. Dokununca yazı tamamlanır / ilerler; oyun arkada sürer */
+  scene(q, end) {
+    const S = D.SCENES[q]; if (!S) return; let d = $('#scene'); if (d) d.remove(); d = document.createElement('div'); d.id = 'scene'; document.body.appendChild(d); document.body.classList.add('inscene');
+    const L = [...(end && end.text ? [['', end.text.replace(/\\?"/g, '”')]] : []), ...S.l], st = this.inv && this.inv.sc && this.inv.sc[q]; let i = -1, tm = 0, full = 0;
+    const close = () => { clearInterval(tm); d.remove(); document.body.classList.remove('inscene'); };
+    const line = (who, t) => { clearInterval(tm); full = 0; let n = 0; d.innerHTML = `<div class="sb"><div class="sw">${esc(who)}</div><div class="sl ${who ? '' : 'na'}"></div><div class="sn"><span>Devam</span><button class="sx">Geç</button></div></div>`; const T = d.querySelector('.sl'); tm = setInterval(() => { n += 2; T.textContent = t.slice(0, n); if (n >= t.length) { clearInterval(tm); full = 1; } }, 28); d.querySelector('.sx').onclick = e => { e.stopPropagation(); S.ch ? choose() : close(); }; d._fill = () => { clearInterval(tm); T.textContent = t; full = 1; }; };
+    const choose = () => { clearInterval(tm); if (!S.ch) return close(); d.onclick = null; const nm = b => Object.entries(b).map(([a, v]) => (n => n.endsWith(' %') ? `+%${v} ${n.slice(0, -2)}` : `+${v} ${n}`)(SC_N[a] || a)).join(', ');
+      if (st != null) { d.innerHTML = `<div class="sb"><div class="sl na">${esc(S.ch[st].r)}</div><div class="sn"><button class="sx">Kapat</button></div></div>`; d.querySelector('.sx').onclick = close; return; }
+      d.innerHTML = `<div class="sb"><div class="sl na">${esc(S.q)}</div>${S.ch.map((c, j) => `<button class="sc" data-c="${j}">${esc(c.t)}<small>${D.OATH[c.o]} • ${nm(c.b)}</small></button>`).join('')}</div>`;
+      d.querySelectorAll('.sc').forEach(b => b.onclick = () => { this.g.send({ t: 'scene', q, c: +b.dataset.c }); this.g.sound.play('legend'); const c = S.ch[+b.dataset.c]; line('', c.r); d.querySelector('.sx').textContent = 'Kapat'; d.querySelector('.sx').onclick = close; d.onclick = () => full ? close() : d._fill(); }); };
+    const next = () => { if (i >= 0 && !full) return d._fill(); if (++i >= L.length) return S.ch ? choose() : close(); line(...L[i]); };
+    d.onclick = next; next();
+  }
   lore(k) { const seen = this.loreSeen(); if (seen[k] || !this.loreOf(k)) return; seen[k] = 1; try { localStorage.setItem('kul_lore_' + this.g.name, JSON.stringify(seen)); } catch { } (this.loreQ ||= []).push(k); if (!this._loreOn) this.loreNext(); }
   loreNext() { const k = (this.loreQ || []).shift(); let d = $('#lorecard'); if (!k) { this._loreOn = 0; if (d) d.remove(); return; } this._loreOn = 1; const L = this.loreOf(k);
     if (!d) { d = document.createElement('div'); d.id = 'lorecard'; d.style.cssText = 'position:fixed;left:50%;top:58px;transform:translateX(-50%);width:min(500px,88vw);z-index:60;background:linear-gradient(#24170dE8,#140c07E8);border:1px solid #8a6020;border-radius:8px;padding:10px 14px;color:#e8d8b8;font:13.5px/1.5 BMSimge,Alegreya,serif;box-shadow:0 6px 24px #000a;cursor:pointer;pointer-events:auto'; /* v20: üstte, küçük — dövüşü örtmez */ d.onclick = () => { clearTimeout(this._loreT); this.loreNext(); }; document.body.appendChild(d); }
@@ -242,7 +256,8 @@ export class UI {
       <div style="margin-top:6px">${lock ? `<span style="color:#f88">Seviye ${q.lvl} gerekli</span>` : st.ready ? '<b style="color:#8f8">✔ Tamamlandı</b>' : `İlerleme: <b>${q.k === 'rift' || q.k === 'up' ? 'hedef ' + q.n : st.p + ' / ' + q.n}</b>`}</div>
       <div class="rw">Ödül: ${this.rewardText(D.questReward(q, inv.lvl))}</div>${st.ready ? `<button data-act="qclaim" ${town ? '' : 'disabled'}>Ödülü al</button>` : ''}</div>`; }
     else h += '<div class="qcard ready"><h4>🏆 Tüm hikâye görevleri bitti!</h4><div>Kervan seni efsane olarak anıyor. Günlük av görevleri her gün yenilenir.</div></div>';
-    const done = D.QUESTS.slice(0, st.i).filter(x => D.STORY[x.t]); if (done.length) h += `<details style="margin-top:10px"><summary style="color:#e0b060;cursor:pointer">📖 Masal Kitabı (${done.length} bölüm)</summary>${done.map(x => `<p style="font-size:13px;color:#b8a888"><b>${esc(x.t)}</b> — ${esc(D.STORY[x.t].en)}</p>`).join('')}</details>`;
+    const oa = D.oathOf(inv.sc), nw = D.QUESTS.slice(0, st.i).filter(x => D.SCENES[x.t] && D.SCENES[x.t].ch && !(inv.sc || {})[x.t] && (inv.sc || {})[x.t] !== 0); if (oa) h += `<p style="color:#c8b890">Yemin: <b style="color:#e0b060">${D.OATH[oa]}</b>. Bekçiler seni buna göre tanıyor.</p>`; if (nw.length) h += `<div class="qcard ready"><h4>Verilmemiş kararlar</h4>${nw.map(x => `<button data-act="scene" data-q="${esc(x.t)}">${esc(x.t)}</button>`).join(' ')}</div>`;
+    const done = D.QUESTS.slice(0, st.i).filter(x => D.STORY[x.t]); if (done.length) h += `<details style="margin-top:10px"><summary style="color:#e0b060;cursor:pointer">📖 Masal Kitabı (${done.length} bölüm)</summary>${done.map(x => `<p style="font-size:13px;color:#b8a888"><b>${esc(x.t)}</b> — ${esc(D.STORY[x.t].en)}${D.SCENES[x.t] ? ` <button data-act="scene" data-q="${esc(x.t)}">Sahneyi izle</button>` : ''}</p>`).join('')}</details>`;
     h += this.htmlWorld();
     h += `<h3 style="margin-top:14px">🎯 Günlük av görevleri <small style="color:#998">(her gün yenilenir)</small></h3>`;
     (inv.qb || []).forEach((b, i) => { h += `<div class="qcard ${b.done && !b.got ? 'ready' : ''}" style="padding:7px"><b>${esc(D.ZONES[b.zone].name)}</b>: ${b.n} canavar — ${b.got ? '<span style="color:#888">ödül alındı</span>' : b.done ? '<b style="color:#8f8">✔ Tamam</b>' : b.p + '/' + b.n}
@@ -396,6 +411,7 @@ export class UI {
       else if (a === 'craft') g.send({ t: 'craft', op: el.dataset.op, a: +el.dataset.a, ...(s[0] === 'e' ? { eq: k } : { i: +k }) });
       else if (a === 'buy') g.send({ t: 'buy', i: +k }); else if (a === 'upgrade') g.send(s[0] === 'e' ? { t: 'upgrade', eq: k } : { t: 'upgrade', i: +k }); else if (a === 'smithup') g.send({ t: 'smithup', prot: !!el.dataset.prot, ...(s[0] === 'e' ? { eq: k } : { i: +k }) });
       else if (a === 'sacc') g.send({ t: 'sacc', q: this.parg }); else if (a === 'schoose') g.send({ t: 'schoose', q: this.parg, c: el.dataset.c });
+      else if (a === 'scene') { const q = el.dataset.q; this.close && this.close(); this.scene(q); }
       else if (a === 'sknode') { this.skSel = el.dataset.k; const y = B.scrollTop; this.render(); B.scrollTop = y; }
       else if (a === 'sellall') { const r = +el.dataset.r; if (r === 9 && !confirm(`Çantadaki ${this.inv.inv.filter(it => it.slot !== 'pet' && it.slot !== 'wings').length} eşyanın HEPSİ (Mükemmel/Eşsiz/Antik dahil) satılsın mı? Kanat ve yoldaşlar satılmaz.`)) return; g.send({ t: 'sellall', r }); } else if (a === 'sortinv') g.send({ t: 'sortinv' }); else if (a === 'qclaim') g.send({ t: 'qclaim', b: el.dataset.b != null ? +el.dataset.b : null }); else if (a === 'rift') { g.send({ t: 'rift', L: +(B.querySelector('[data-rift]')?.value || 1) }); this.close(); } else if (a === 'buyrift') g.send({ t: 'buyrift' }); else if (a === 'riftjoin') { g.send({ t: 'riftjoin' }); this.close(); } else if (a === 'skillup') g.send({ t: 'skillup', k: el.dataset.k }); else if (a === 'respec') g.send({ t: 'respec' });
       else if (a === 'comp') g.send(s[0] === 'e' ? { t: 'comp', c: el.dataset.c, eq: k } : { t: 'comp', c: el.dataset.c, i: +k });
