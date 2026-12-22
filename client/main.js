@@ -14,7 +14,8 @@ import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js';
-import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, PH19_WILD } from './assets.js';
+import { Cull } from './cull.js';
+import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { forgeWeapon, forgeJewel } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -22,9 +23,9 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 // Grim Dawn tarzı renk: hafif soluk, sıcak orta tonlar, soğuk-yeşilimsi gölgeler, film eğrisi, ince gren, belirgin vinyet
-const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .72 }, t: { value: 0 }, shd: { value: new THREE.Vector3(.8, .92, 1.1) }, px: { value: new THREE.Vector2(1 / 1280, 1 / 720) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .72 }, t: { value: 0 }, shd: { value: new THREE.Vector3(.8, .92, 1.1) }, px: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, shp: { value: .1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   // v25 renk derecelendirme (tek geçiş): gölge soğuk-mavi, orta ton toprak sarısı/yeşili soluk, ateş ve kan doygun kalır; film eğrisi + koyu köşe
-  fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig; uniform float t; uniform vec3 shd; uniform vec2 px; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; { vec3 n=texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb, s=texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb, e=texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb, w=texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb; vec3 mn=min(c.rgb,min(min(n,s),min(e,w))), mx=max(c.rgb,max(max(n,s),max(e,w))); col=clamp(c.rgb+(c.rgb*4.-n-s-e-w)*.1,mn,mx+.02); } float l=dot(col,vec3(.299,.587,.114)); float mx=max(col.r,max(col.g,col.b)), mn=min(col.r,min(col.g,col.b)), sat=(mx-mn)/max(mx,.001); float yel=smoothstep(.0,.35,min(col.r,col.g)-col.b)*(1.-smoothstep(.62,.9,mx))*(1.-smoothstep(.75,1.,sat)); col=mix(col,vec3(l)*vec3(1.03,1.,.94),.16+yel*.5); col*=mix(shd,vec3(1.07,1.,.90),smoothstep(.03,.55,l)); col=max(vec3(0.),col-.012)*1.03; col=col*col*(3.-2.*col)*.5+col*.5; float d=distance(vUv,vec2(.5,.47)); col*=1.-smoothstep(.3,.82,d)*vig; float g=fract(sin(dot(vUv*1000.+t,vec2(12.9898,78.233)))*43758.5453)-.5; col+=g*.02; gl_FragColor=vec4(clamp(col,0.,1.),c.a); }' };
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig; uniform float t; uniform vec3 shd; uniform vec2 px; uniform float shp; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; { vec3 n=texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb, s=texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb, e=texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb, w=texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb; vec3 mn=min(c.rgb,min(min(n,s),min(e,w))), mx=max(c.rgb,max(max(n,s),max(e,w))); col=clamp(c.rgb+(c.rgb*4.-n-s-e-w)*shp,mn,mx+.02); } float l=dot(col,vec3(.299,.587,.114)); float mx=max(col.r,max(col.g,col.b)), mn=min(col.r,min(col.g,col.b)), sat=(mx-mn)/max(mx,.001); float yel=smoothstep(.0,.35,min(col.r,col.g)-col.b)*(1.-smoothstep(.62,.9,mx))*(1.-smoothstep(.75,1.,sat)); col=mix(col,vec3(l)*vec3(1.03,1.,.94),.16+yel*.5); col*=mix(shd,vec3(1.07,1.,.90),smoothstep(.03,.55,l)); col=max(vec3(0.),col-.012)*1.03; col=col*col*(3.-2.*col)*.5+col*.5; float d=distance(vUv,vec2(.5,.47)); col*=1.-smoothstep(.3,.82,d)*vig; float g=fract(sin(dot(vUv*1000.+t,vec2(12.9898,78.233)))*43758.5453)-.5; col+=g*.02; gl_FragColor=vec4(clamp(col,0.,1.),c.a); }' };
 
 const $ = s => document.querySelector(s);
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
@@ -56,7 +57,7 @@ class Game {
     this.ov = $('#ov'); this.ctx = this.ov.getContext('2d');
     this.ents = new Map(); this.drops = new Map(); this.nums = []; this.me = null; this.pos = { x: 0, y: 0 }; this.face = 0; this.keys = {}; this.mouse = { x: 0, y: 0, gp: new THREE.Vector3(), down: false };
     this.camPos = new THREE.Vector3(); this._pm = new THREE.Matrix4(); this.perf = { n: 0, sum: 0, min: 999, t: 0, scale: 1, low: 0, high: 0 }; this.frames = 0; this.fpsT = 0; this.combat = 0; this.lastSend = 0; this.joy = { x: 0, y: 0, id: null }; this.held = {};
-    this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.iq = +localStorage.getItem('kul_iq') || 1; this.cull = new Cull(); this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     if (TOUCH) document.body.classList.add('touch');
     addEventListener('resize', () => { this._rsz = 1; }); this.resize();
     this.applySettings(); this.initInput(); this.connect(); setTimeout(() => this.assetP && this.assetP.then(() => { if (this.ui.panel) this.ui.render(); }), 0);
@@ -83,18 +84,18 @@ class Game {
           // GTAO yalnız katı nesnelerden gölge hesaplasın: kamera yönlü efekt kareleri (parçacık, iz, çıkartma, ışın) AO'ya girince yerde siyah dikdörtgenler çıkıyordu
           ao._overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { if (!o.visible) return; const m = o.material, tr = m && (Array.isArray(m) ? m.some(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)); if (o.isPoints || o.isLine || o.isLine2 || o.isSprite || tr) { o.visible = false; cache.push(o); } }); }; }
         if (q >= 1) { const bs = q >= 2 && !TOUCH ? 1 : .5; /* v18 ısınma: telefonda parıltı yarım çözünürlükte (bulanık efekt → görünür fark yok) */ this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
-        C.addPass(new OutputPass()); C.addPass(this.grade = new ShaderPass(GradeShader));
-        this.fxaa = null; if (q < 2) { this.fxaa = new ShaderPass(FXAAShader); C.addPass(this.fxaa); } this.resize();
+        C.addPass(new OutputPass()); this.fxaa = null; if (q < 2) { this.fxaa = new ShaderPass(FXAAShader); C.addPass(this.fxaa); }
+        C.addPass(this.grade = new ShaderPass(GradeShader)); this.resize(); // son geçiş tam çözünürlükte: iç görüntüyü keskinleştirerek büyütür (v25 uyarlanır iç çözünürlük)
       }
     }
     $('#fps').classList.toggle('hidden', !s.fps);
     this.sound.setVol('master', s.master); this.sound.setVol('music', s.music); this.sound.setVol('sfx', s.sfx);
   }
   resize() {
-    const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    const w = innerWidth, h = innerHeight; { const cv = this.renderer.domElement, p = this.renderer.getPixelRatio(); if (cv.width !== Math.floor(w * p) || cv.height !== Math.floor(h * p)) this.renderer.setSize(w, h, false); } this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     const d = Math.min(devicePixelRatio, TOUCH ? 1.5 : 2); this.ov.width = w * d; this.ov.height = h * d; this.ctx.setTransform(d, 0, 0, d, 0, 0);
-    if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); if (this.fxaa) { const pr = this.renderer.getPixelRatio(); this.fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr)); } }
-    this.fx?.mat && (this.fx.mat.uniforms.uScale.value = h * .6 * this.renderer.getPixelRatio());
+    if (this.composer) { const pr = this.renderer.getPixelRatio() * (this.iq || 1); this.composer._pixelRatio = 1; this.composer.setSize(Math.round(w * pr), Math.round(h * pr)); if (this.fxaa) { this.fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr)); } }
+    this.fx?.mat && (this.fx.mat.uniforms.uScale.value = h * .6 * this.renderer.getPixelRatio() * (this.iq || 1));
   }
   // ---------- ağ ----------
   connect() {
@@ -145,7 +146,6 @@ class Game {
       case 'upres': if (m.up != null) { this.addNum(this.pos.x, this.pos.y, m.ok ? `+${m.up}!` : m.kept ? '🛡 Korundu' : `+${m.up}`, m.ok ? '#ffd34a' : '#ff6060', 30); if (!m.ok) this.fx.sparks?.(this.pos.x, 1.2, this.pos.y, 0xff5030, 14); } this.ui.msg((m.ok ? '✔ Başarılı: ' : '✘ Başarısız: ') + m.name + (m.life ? ` (ek seçenek +${(m.opt || 0) * 4})` : ''), m.ok ? '#7fff7f' : '#ff6060', m.chaos || m.wing); if (m.ok) this.fx.pillar(this.pos.x, this.pos.y, 1, 5, m.chaos || m.wing ? 0xffd040 : 0x7fd4ff, 1); break;
       case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); if (!this._reconn) { this.ui.buildSkillbar(); this.buildMobile(); } this._reconn = 0; break;
       case 'zone': if (this.auto) this.toggleAuto(false); this.enterZone(m); break;
-      case 'lore': this.ui.lore(m.k); break;
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); this.zTitle(); break;
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
@@ -163,7 +163,7 @@ class Game {
       case 'adm_log': this.ui.admLog = m.text; if (this.ui.panel === 'admin') this.ui.render(); break;
       case 'drop': this.addDrop(m.d); break;
       case 'undrop': this.removeDrop(m.id); break;
-      case 'lore': { const L = D.LORE[m.n]; if (L) this.ui.popup(`📜 ${L.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">“${L.x}”</p><small style="color:#998">Toplanan notlar: ${m.have} / ${D.LORE.length}</small>`); this.sound.play('pickup', this.pos.x, this.pos.y, .6); break; }
+      case 'lore': { if (m.k) { this.ui.lore(m.k); break; } const L = D.LORE[m.n]; if (L) this.ui.popup(`📜 ${L.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">“${L.x}”</p><small style="color:#998">Toplanan notlar: ${m.have} / ${D.LORE.length}</small>`); this.sound.play('pickup', this.pos.x, this.pos.y, .6); break; }
       case 'sdone': { const q = D.SIDEQ[m.q]; if (q) this.ui.popup(`📜 ${q.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">${m.en}</p>`); break; }
       case 'tele': {
         if (m.leap || m.dash) this.jump = { fx: this.pos.x, fy: this.pos.y, tx: m.x, ty: m.y, t: 0, d: m.leap || m.dash, h: m.leap ? 3 : 0 };
@@ -227,8 +227,8 @@ class Game {
     this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
     this.sound.play('portal');
     this.ui.close(); this.ui.hideTip(); this.snapCam = true;
-    await Promise.race([Promise.all(this.world.texP || []), new Promise(r => setTimeout(r, 12000))]);
-    await this.prewarm(z);
+    await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 12000))]);
+    this.cull.clear(); await this.prewarm(z); this.cull.scan(this.world.root);
     // eşya ikonları (her biri ayrı gölgelendirici + GPU okuması) oyun açılınca takılma yapıyordu: yükleme ekranındayken çiz
     if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); for (const it of its) { try { itemIconURL(it); } catch {} } }
     if (!this._portraitWarm && this.inv) { this._portraitWarm = 1; try { portraitURL(this.cls, this.race, D.RACES[this.race], D.lookStr(this.inv.eq, this.inv.look)); } catch {} } // karakter paneli ilk açılışta takılmasın
@@ -321,6 +321,8 @@ class Game {
       case 'nova': fx.ring(f.x, f.y, f.r, f.c, .45); fx.ring(f.x, f.y, f.r * .8, f.c, .3, true); for (let i = 0; i < 28 * fx.mul; i++) { const a = Math.random() * 6.28; fx.emit(f.x + Math.cos(a) * .5, .6, f.y + Math.sin(a) * .5, { n: 1, f: 0, c: 0xffffff, c2: f.c, vx: Math.cos(a) * f.r * 2.4, vz: Math.sin(a) * f.r * 2.4, sp: 0, up: 1, life: .45, s: .45, drag: 2 }); } fx.light(f.x, f.y, f.c, 6, f.r * 2.5, .35); if (f.r >= 7 && this.settings.shake) fx.shake = .7; break;
       case 'warn': fx.warn(f.x, f.y, f.r, f.t, f.c); break;
       case 'ring': fx.ringWarn(f.x, f.y, f.r0, f.r, f.t, f.c); break;
+      case 'dig': { this.phys.burst('rock', f.x, f.y, 4, { sp: 3, up: 5, y: .1, size: .7 }); fx.dust(f.x, f.y, .9, 7); S.play('smallboom', f.x, f.y, .35); break; }
+      case 'horde': { this.ui.msg('Toprak kabarıyor… sürü geliyor!', '#ff6a3a', 1); S.play('roar', f.x, f.y, 1); setTimeout(() => S.play('mgrowl', f.x + 8, f.y, .9), 260); setTimeout(() => S.play('roar', f.x - 8, f.y, .8), 620); this._hordeT = performance.now(); fx.shake = Math.max(fx.shake, this.settings.shake ? .35 : 0); break; }
       case 'stag': { const e = this.ents.get(f.id); if (e) { e.stag = f.v; if (f.v >= 100) { this.hitStop(.12); fx.shake = Math.max(fx.shake, this.settings.shake ? .5 : 0); setTimeout(() => { e.stag = 0; }, 3000); } } break; }
       case 'line': fx.line(f.x, f.y, f.a, f.l, f.t, f.w, f.c); break;
       case 'tether': (this.tethers ||= []).push({ a: f.a, b: f.b, t: f.t, c: f.c }); break;
@@ -330,7 +332,7 @@ class Game {
         else { fx.meteor(f.x, f.y, f.t, f.r); fx.warn(f.x, f.y, f.r, f.t, 0xff7700); } break;
       case 'trap': fx.warn(f.x, f.y, f.r, f.t, 0xffaa00); fx.emit(f.x, .3, f.y, { n: 10, c: 0xffaa00, sp: 1, up: 1, life: .5, s: .2 }); break;
       case 'cloud': fx.cloud(f.x, f.y, f.r, f.t, f.c, f.s === 'rain' || f.s === 'arrowstorm' ? 'rain' : f.s === 'firestorm' ? 'fire' : 'poison'); break;
-      case 'die': if (E) { if (f.b === 3) { this.hitStop(.9, .22); this.fx.shake = Math.max(this.fx.shake, .9); this.fx.light(f.x, f.y, 0xffaa55, 14, 24, 1.2); } else if (f.b && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) this.hitStop(.08); else if (Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) { const nw = performance.now(); if (nw - (this._ksT || 0) > 220) { this._ksT = nw; this.hitStop(.035, .12); } } /* v19.1 öldürme anı hissi (toplu öldürmede ağır çekime dönmesin) */ if (this.cls === 'necro' && !f.g && !f.b) fx.decal(f.x, f.y, .9, 8, { dur: 25, color: 0x3aaa5a, add: true, opacity: .45 }); /* v14 ceset işareti */ E.dying = true; E.s.dead = true; E.dieT = 0; E.x = f.x; E.y = f.y; const mk = this.matKind(E), bone = mk === 'bone'; if (bone) S.play('bonedie', f.x, f.y, .8); else { this.voice(E, 'die', .85, 'mdie'); if (f.b === 3) S.play('roar', f.x, f.y, .8); } fx.deathFx(f.x, f.y, mk, f.b); E.slideA = f.a; if (!f.b && !f.g && f.a != null && Math.random() < (f.cr ? .95 : .6)) { const sp = (f.cr ? 7 : 4) + Math.random() * 5; const sp_ = sp / Math.sqrt(E.info.size || 1); E.fl = { vx: Math.cos(f.a) * sp_, vz: Math.sin(f.a) * sp_, vy: 3.5 + Math.random() * 3, sp: (Math.random() - .5) * 9, tilt: 0 }; limbKick(E.mesh.userData, Math.cos(f.a), Math.sin(f.a), 9 + sp * .8); E.slideA = null; } /* Grim Dawn: ceset savrulur */ if (f.g) { E.gib = true; fx.gibs(f.x, f.y, mk, f.a, E.info.size || 1); S.play('bash', f.x, f.y, .7); } } break;
+      case 'die': if (E) { this._kq = (this._kq || 0) + 1; this._kr = (this._kr || 0) + 1; if (this._kq === 1) setTimeout(() => { const n = this._kq; this._kq = 0; S.slay(n, f.x, f.y); if (n >= 5) { this.fx.shake = Math.max(this.fx.shake, this.settings.shake ? Math.min(.6, .12 + n * .04) : 0); this.hitStop(.05); } }, 170); if (f.b === 3) { this.hitStop(.9, .22); this.fx.shake = Math.max(this.fx.shake, .9); this.fx.light(f.x, f.y, 0xffaa55, 14, 24, 1.2); } else if (f.b && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) this.hitStop(.08); else if (Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) { const nw = performance.now(); if (nw - (this._ksT || 0) > 220) { this._ksT = nw; this.hitStop(.035, .12); } } /* v19.1 öldürme anı hissi (toplu öldürmede ağır çekime dönmesin) */ if (this.cls === 'necro' && !f.g && !f.b) fx.decal(f.x, f.y, .9, 8, { dur: 25, color: 0x3aaa5a, add: true, opacity: .45 }); /* v14 ceset işareti */ E.dying = true; E.s.dead = true; E.dieT = 0; E.x = f.x; E.y = f.y; const mk = this.matKind(E), bone = mk === 'bone'; if (bone) S.play('bonedie', f.x, f.y, .8); else { this.voice(E, 'die', .85, 'mdie'); if (f.b === 3) S.play('roar', f.x, f.y, .8); } fx.deathFx(f.x, f.y, mk, f.b); E.slideA = f.a; if (!f.b && !f.g && f.a != null && Math.random() < (f.cr ? .95 : .6)) { const sp = (f.cr ? 7 : 4) + Math.random() * 5; const sp_ = sp / Math.sqrt(E.info.size || 1); E.fl = { vx: Math.cos(f.a) * sp_, vz: Math.sin(f.a) * sp_, vy: 3.5 + Math.random() * 3, sp: (Math.random() - .5) * 9, tilt: 0 }; limbKick(E.mesh.userData, Math.cos(f.a), Math.sin(f.a), 9 + sp * .8); E.slideA = null; } /* Grim Dawn: ceset savrulur */ if (f.g) { E.gib = true; fx.gibs(f.x, f.y, mk, f.a, E.info.size || 1); S.play('bash', f.x, f.y, .7); } } break;
       case 'pdie': if (E) E.s.dead = true; break;
       case 'lvl': if (E) { fx.pillar(E.mesh.position.x, E.mesh.position.z, 1.1, 7, 0xffd84a, 1.4); for (let i = 0; i < 3; i++) setTimeout(() => this.fx.emit(E.mesh.position.x, .2, E.mesh.position.z, { n: 30, f: 5, c: 0xffffff, c2: 0xffc030, sp: 1.2, up: 7, life: 1.2, s: .16, drag: .8, spread: 1 }), i * 150); fx.ring(E.mesh.position.x, E.mesh.position.z, 3, 0xffd84a, .8); fx.light(E.mesh.position.x, E.mesh.position.z, 0xffdd66, 8, 12, 1); if (f.id !== this.myId) S.play('levelup', E.x, E.y, .5); } break;
       case 'spawnfx': fx.emit(f.x, .3, f.y, { n: 10, f: 2, blend: 'alpha', c: 0x2a1a20, c2: 0x0a0505, sp: 1.2, up: 2, life: 1, s: .7, a: .6 }); fx.ring(f.x, f.y, 1.4, 0xaa2020, .5); break;
@@ -612,10 +614,17 @@ class Game {
     P.dt = (P.dt || 0) + .5; P.lo = f < target - 7 ? (P.lo || 0) + .5 : 0; P.hi = f > 58 ? (P.hi || 0) + .5 : 0;
     // v18.0.4: dinamik çözünürlük kapatıldı — her değişim tuvali yeniden boyutluyordu (ekran yanıp sönüyor, görüntü bulanıklaşıp netleşiyordu); çözünürlüğü yalnız kalite ayarı belirler
     // v18.1.1 zayıf cihaz: 1 dk ortalaması 30 FPS altındaysa oturumda bir kez kaliteyi bir kademe düşürmeyi öner (otomatik kısma yok: ekran yanıp sönmesin)
-    if (P.t >= 60 && !this._qHint && this.settings.q > 0 && P.sum / P.n < 30) { this._qHint = 1; this.ui.msg(`⚙ FPS düşük (ortalama ${Math.round(P.sum / P.n)}). Ayarlar → Kalite: "${['Düşük', 'Optimum', 'Yüksek'][this.settings.q - 1]}" seçin, oyun daha akıcı olur.`, '#ffcc66', 1); this.log('GRAFİK', 'düşük FPS: kalite önerisi gösterildi'); }
-    if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${this.renderer.getPixelRatio().toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
+    if (P.t >= 60 && !this._qHint && this.settings.q > 0 && (this.iq || 1) < .6 && P.sum / P.n < 30) { this._qHint = 1; this.ui.msg(`FPS düşük (ortalama ${Math.round(P.sum / P.n)}). Ayarlar → Kalite: "${['Düşük', 'Optimum', 'Yüksek'][this.settings.q - 1]}" seçin, oyun daha akıcı olur.`, '#ffcc66', 1); this.log('GRAFİK', 'düşük FPS: kalite önerisi gösterildi'); }
+    if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${(this.renderer.getPixelRatio() * (this.iq || 1)).toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
   applyRes(now) { if (!now && this.zone) { this._resQ = 1; return; } this._resQ = 0; const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
+  /** v25 uyarlanır iç çözünürlük: tuval sabit kalır (yanıp sönme yok), 3B görüntü GPU'nun yetiştiği ölçekte çizilip keskinleştirilerek büyütülür. Yazı ve arayüz hep tam çözünürlük */
+  autoRes(ms) {
+    if (!this.composer || !this.zoneReady || !this._shown || document.hidden) { this._arN = this._arS = 0; return; } const L = [1, .87, .76, .66, .58]; this._arS = (this._arS || 0) + ms; this._arN = (this._arN || 0) + 1; if (this._arS < 1500) return;
+    const f = this._arS / this._arN, now = performance.now(); this._arS = this._arN = 0; if (this._arZ !== this.zone) { this._arZ = this.zone; this._arT = now + 3000; } if (now < (this._arT || 0)) return;
+    let i = Math.max(0, L.indexOf(this.iq || 1)); const i0 = i; if (f > 19.5 && i < L.length - 1) { i += f > 30 && i < L.length - 2 ? 2 : 1; this._arUp = now + (this._arR && now - this._arR < 9000 ? 90000 : 12000); } else if (f < 17.2 && i > 0 && now > (this._arUp || 0)) { i--; this._arR = now; }
+    if (i === i0) return; this.iq = L[i]; this._arT = now + 2500; this._rsz = 1; try { localStorage.setItem('kul_iq', this.iq); } catch { } this.log('GRAFİK', `iç çözünürlük %${Math.round(this.iq * 100)} (kare ${f.toFixed(1)}ms)`);
+  }
   // ---------- döngü ----------
   loop(t) {
     requestAnimationFrame(t2 => this.loop(t2));
@@ -623,7 +632,7 @@ class Game {
     if (this._rr == null) { const a = this._rrS ||= []; if (this._rrT) a.push(t - this._rrT); this._rrT = t; if (a.length >= 40) { a.sort((x, y) => x - y); const hz = 1000 / a[20]; this._rr = hz > 100 && this.settings.cap !== 0 ? 1000 / 60 - 2.5 : 0; this.log('EKRAN', `tazeleme ${Math.round(hz)} Hz • kare sınırı ${this._rr ? 60 : 'yok'}`); } }
     else if (this._rr && t - this.last < this._rr && !this._rsz && !this._resQ) return;
     if (this._resQ) { this._rsz = 0; this.applyRes(true); } else if (this._rsz) { this._rsz = 0; this.resize(); } // v18.0.4: boyut değişimi çizimle aynı karede (yoksa tuval bir kare siyah kalıyordu = kararma)
-    const rdt = (t - this.last) / 1000, dt = Math.min(.05, rdt); this.last = t;
+    const rdt = (t - this.last) / 1000, dt = Math.min(.05, rdt); this.last = t; if (rdt < .4) this.autoRes(rdt * 1000);
     // takılma kaydı: 90 ms üstü kare olursa nedenini (yeni gölgelendirici, yeni canavar modeli, son olaylar) günlüğe yaz
     if (this.zone && this._shown && rdt > .09 && rdt < 5 && !document.hidden) { const P = this.renderer.info.programs?.length || 0, k = `${Math.round(rdt * 1000)}ms gölgelendirici+${P - (this._prgN ?? P)} model+${this._mkLast || 0} olaylar:${Object.entries(this._evN || {}).map(([a, b]) => a + b).join(',')}`; this._hitch = (this._hitch || 0) + 1; if (this._hitch <= 30) { const pr = this.renderer.info.programs || [], nw = pr.filter(q => !(this._prgSeen ||= new Set()).has(q)); pr.forEach(q => this._prgSeen.add(q)); this.log('TAKILMA', k + (nw.length ? ' yeni:' + nw.slice(0, 6).map(q => (q.name || '?') + (q.cacheKey ? '#' + String(q.cacheKey).length : '')).join(',') : '')); } }
     this._prgN = this.renderer.info.programs?.length || 0; this._mkLast = this._mkN || 0; this._evN = {};
@@ -653,17 +662,17 @@ class Game {
     if (this.snapCam) { this.camPos.copy(want); this.snapCam = false; } else this.camPos.lerp(want, 1 - Math.exp(-dt * 8));
     this.camera.position.copy(this.camPos);
     if (this.fx.shake > 0) { const t = performance.now() / 1000, k = Math.min(.5, this.fx.shake) * .55; this.camera.position.x += Math.sin(t * 47) * k; this.camera.position.y += Math.sin(t * 39 + 1.3) * k * .5; this.camera.position.z += Math.cos(t * 43) * k; } // v15: düzgün (rastgele değil) sarsıntı — dokular titreşip kaymasın
-    this.camera.lookAt(this.camPos.x, 1, this.camPos.z - 13.5 * z + .3);
+    this.camera.lookAt(this.camPos.x, 1, this.camPos.z - 13.5 * z + .3); this.cull.update(this.camera);
     this.sound.lx = this.pos.x; this.sound.ly = this.pos.y;
     // savaş yoğunluğu (müzik)
     let n = 0, boss = false; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) { n++; if (e.info.elite === 3) boss = true; }
-    this.combat += ((boss ? 1 : Math.min(1, n / 6)) - this.combat) * Math.min(1, dt * .8); this.sound.combat = this.combat; if ((this._dkT = (this._dkT || 0) + dt) > .5) { this._dkT = 0; this.sound.duck(this.combat); }
+    this.combat += ((boss ? 1 : Math.min(1, n / 6)) - this.combat) * Math.min(1, dt * .8); this.sound.combat = this.combat; if ((this._dkT = (this._dkT || 0) + dt) > .5) { this._dkT = 0; this.sound.duck(this.combat); this._kr = (this._kr || 0) * .86; this.sound.heatT = Math.min(1, n / 20 + this._kr * .045 + (boss ? .5 : 0)); if (n >= 5 && Math.random() < n / 22) { const L = []; for (const e of this.ents.values()) if (e.kind === 'mon' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) L.push(e); const e = L[Math.random() * L.length | 0]; if (e) this.voice(e, 'atk', .32, 'mgrowl'); } } /* v25: savaş davulu ve sürü uğultusu kalabalığa göre yükselir */
     // v18 kasaba performansı: NPC'ler tam kahraman modeli (40-60k üçgen, deri kafesli → frustumCulled kapalı). Görüş dışındakileri gizle (gölge payı için 3,5 birim yarıçap)
     if (this.world.npcs.length) { const F = this._frs ||= new THREE.Frustum(), M4 = this._frm ||= new THREE.Matrix4(), S = this._frsS ||= new THREE.Sphere(new THREE.Vector3(), 3.5); M4.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); F.setFromProjectionMatrix(M4);
       for (const n of this.world.npcs) { const o = n.m; if (!o) continue; o.getWorldPosition(S.center); S.center.y += 1; o.visible = F.intersectsSphere(S);
         const sh = o.visible && Math.hypot(S.center.x - this.pos.x, S.center.z - this.pos.y) < 13; if (n._sh !== sh) { n._sh = sh; o.traverse(q => { if (q.isMesh) q.castShadow = sh; }); } } } // uzak NPC gölge çizmez (gölge geçişi = ikinci çizim)
     if (TOUCH && this.renderer.shadowMap.enabled) { const R = this.renderer; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = ((this._shF = (this._shF || 0) + 1) & 1) === 0; } // v18 ısınma: telefonda gölge haritası 30 Hz (fark edilmez)
-    const c1 = performance.now(); this.renderer.info.reset(); if (this.grade) { const cv = this.renderer.domElement; this.grade.uniforms.px.value.set(1 / cv.width, 1 / cv.height); this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; this.grade.uniforms.shd.value.fromArray(this.world.th && this.world.th.shd || [.8, .92, 1.1]); } try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
+    const c1 = performance.now(); this.renderer.info.reset(); if (this.grade) { const cv = this.renderer.domElement, iq = this.iq || 1; this.grade.uniforms.px.value.set(1 / (cv.width * iq), 1 / (cv.height * iq)); this.grade.uniforms.shp.value = .1 + (1 - iq) * .3; this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; this.grade.uniforms.shd.value.fromArray(this.world.th && this.world.th.shd || [.8, .92, 1.1]); } try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
     const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
     if (t - (this._mmT || 0) > 120) { this._mmT = t; this.drawMini(); }
   }

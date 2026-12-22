@@ -1,7 +1,7 @@
 // Prosedürel ses motoru + kullanıcı ses paketi (sounds/ klasörü) desteği
 // v13: 0 A.D. orkestra parçaları eklendi (CC-BY-SA 3.0, Omri Lahav vd.)
 // v17.4: zindan/ova/cehennemde ilahi-Kelt (0 A.D.) parçalar çıkarıldı; karanlık ortam + Flare karanlık temaları
-const MUSIC = { town: ['town_1', 'town_2', 'town_5', 'town_7', 'town_8', 'town_9', 'town_10'], wild: ['wild_1', 'wild_2', 'wild_8', 'wild_9', 'wild_10', 'wild_11', 'wild_12', 'wild_13', 'wild_14'], dungeon: ['dungeon_1', 'dungeon_2', 'dungeon_6', 'dungeon_7', 'dungeon_8', 'dungeon_9', 'dungeon_10', 'dungeon_11', 'dungeon_12', 'dungeon_13', 'dungeon_14'], hell: ['hell_1', 'hell_2', 'dungeon_8', 'boss_9', 'hell_6', 'hell_7', 'hell_8'], boss: ['boss_1', 'boss_3', 'boss_5', 'boss_8', 'boss_9', 'boss_10', 'boss_11'] }; // v19: OpenGameArt CC0/CC-BY/OGA-BY parçalar (CREDITS.md)
+const MUSIC = { town: ['town_7', 'town_11', 'town_12', 'town_13', 'town_14'], wild: ['wild_8', 'wild_9', 'wild_10', 'wild_11', 'wild_12', 'wild_14', 'wild_15', 'wild_16', 'wild_17'], dungeon: ['dungeon_1', 'dungeon_2', 'dungeon_6', 'dungeon_7', 'dungeon_8', 'dungeon_9', 'dungeon_11', 'dungeon_13', 'dungeon_15', 'dungeon_16', 'dungeon_17', 'dungeon_18'], hell: ['hell_1', 'hell_2', 'hell_7', 'hell_8', 'hell_9', 'hell_10', 'dungeon_8'], boss: ['boss_8', 'boss_9', 'boss_12', 'boss_13'] }; // v25: neşeli/alakasız parçalar çıkarıldı (ton ve tempo ölçümü: tools/gt/mus.py), karanlık parçalar eklendi (CREDITS.md)
 const AMB = { town: 'amb_town2', wild: 'amb_ash', dungeon: 'amb_crypt', hell: 'amb_lava' };
 // v17: bölge temasına göre ortam sesi (atmosfer): 0 mahzen, 1 katakomb, 2 cehennem, 3 buz, 4 bataklık, 5 ejder yuvası
 export const AMB_THEME = { 0: 'amb_crypt', 1: 'amb_crypt', 2: 'amb_lava', 3: 'amb_ice', 4: 'amb_swamp', 5: 'amb_lava' };
@@ -25,7 +25,8 @@ export class Sound {
     this.musRev = C.createConvolver(); this.musRev.buffer = this.ir(5, 1.6); const mr = C.createGain(); mr.gain.value = .18; this.musRev.connect(mr).connect(this.mus);
     this.noise = this.noiseBuf(false); this.brown = this.noiseBuf(true);
     this.loadSamples();
-    setInterval(() => this.schedule(), 100);
+    this.warLP = C.createBiquadFilter(); this.warLP.type = 'lowpass'; this.warLP.frequency.value = 900; this.warG = C.createGain(); this.warG.gain.value = 0; this.warLP.connect(this.warG); this.warG.connect(this.master); this.warG.connect(this.rev); this.heat = 0; this.heatT = 0;
+    setInterval(() => { this.schedule(); this.war(); }, 100);
   }
   setVol(k, v) { this.vol[k] = v; if (!this.ctx) return; ({ master: this.master, music: this.mus, sfx: this.sfx })[k].gain.value = v; }
   ir(sec, decay) {
@@ -91,12 +92,21 @@ export class Sound {
   }
   pluck(dest, t, freq, vol = .3) { const s = this.ctx.createBufferSource(); s.buffer = this.pluckBuf(freq); const g = this.ctx.createGain(); g.gain.value = vol; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500; s.connect(f).connect(g).connect(dest); s.start(t); }
   sample(name, x, y, vol = 1) {
-    const arr = this.samples[name]; if (!arr) return false; if ((this._sN || 0) >= 14 && vol < .7) return true; /* aynı anda en çok 14 efekt: kalabalıkta duvar gibi ses olmasın */ const g = this.out(x, y, vol, DRY.test(name)); if (!g) return true;
-    // aynı anda en çok 6 canavar sesi / aynı ses 60 ms içinde tekrar etmez (kalabalıkta kulak tırmalamasın)
+    const arr = this.samples[name]; if (!arr) return false; if ((this._sN || 0) >= 20 && vol < .7) return true; /* aynı anda en çok 20 efekt: kalabalıkta duvar gibi ses olmasın */ const g = this.out(x, y, vol, DRY.test(name)); if (!g) return true;
+    // aynı anda en çok 9 canavar sesi / aynı ses 60 ms içinde tekrar etmez (kalabalıkta kulak tırmalamasın)
     const now = this.ctx.currentTime, voice = name[0] === 'v' && name[1] === '_'; this._last ||= {}; if (now - (this._last[name] || 0) < .06) { g.disconnect(); return true; } this._last[name] = now;
-    if (voice && (this._vN || 0) >= 6) { g.disconnect(); return true; }
+    if (voice && (this._vN || 0) >= 9) { g.disconnect(); return true; }
     const s = this.ctx.createBufferSource(); s.buffer = arr[(Math.random() * arr.length) | 0]; s.playbackRate.value = .94 + Math.random() * .12; s.connect(g); this._sN = (this._sN || 0) + 1; s.addEventListener('ended', () => { this._sN--; g.disconnect(); }); if (voice) { this._vN = (this._vN || 0) + 1; s.onended = () => this._vN--; } s.start(); return true;
   }
+  /** v25 savaş nabzı: heatT (0-1) hedefi oyundan gelir (yakındaki düşman + kırım hızı + boss); davullar ona göre girer, hızlanır, susar. Vuruşlar gerçek kayıtların (yer darbesi, sarsıntı, zırh) pesleştirilmişi */
+  drum(name, t, rate, vol) { const arr = this.samples[name]; if (!arr) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = arr[(Math.random() * arr.length) | 0]; s.playbackRate.value = rate * (.97 + Math.random() * .06); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.1); s.connect(g).connect(this.warLP); s.start(t); s.stop(t + 1.2); s.onended = () => g.disconnect(); }
+  war() {
+    const C = this.ctx; if (!C || C.state !== 'running') return; const d = this.heatT - this.heat; this.heat += d * (d > 0 ? .09 : .018); const h = this.heat; this.warG.gain.setTargetAtTime(h < .22 ? 0 : Math.min(1, (h - .15) * 1.25) * (this.vol.music * .9 + .15), C.currentTime, .3); this.warLP.frequency.setTargetAtTime(500 + h * 2600, C.currentTime, .4);
+    if (h < .2) { this.wt = 0; return; } const st = 60 / (84 + h * 46) / 2; if (!this.wt || this.wt < C.currentTime) { this.wt = C.currentTime + .05; this.wi = 0; }
+    while (this.wt < C.currentTime + .22) { const i = this.wi++ & 15, t = this.wt; this.wt += st; if (i === 0 || i === 6 || i === 10) this.drum('slam', t, .55, i ? .7 : 1); if (i === 0) this.drum('quake', t, .7, .5); if (h > .45 && (i === 3 || i === 12 || i === 14)) this.drum('bash', t, .6, .55); if (h > .68 && (i & 1)) this.drum('metal', t, .5, .16 + (i === 15 ? .2 : 0)); if (h > .8 && (i === 4 || i === 8)) this.drum('slam', t, .42, .8); }
+  }
+  /** toplu kırım: peş peşe ölümler tek ağır darbede birleşir */
+  slay(n, x, y) { if (!this.ctx || n < 3) return; const b = Math.min(1, n / 9), g = this.out(x, y, .5 + b * .5); if (g) { this.os(g, this.ctx.currentTime, .5 + b * .4, 'sine', 74, 28, .8); setTimeout(() => g.disconnect(), 1400); } this.play('slam', x, y, .5 + b * .4); this.play('i_death', x, y, .7); if (n >= 6) this.play('boom', x, y, .55); }
   // ---------- efektler ----------
   play(name, x, y, vol = 1) {
     if (!this.ctx || this.ctx.state !== 'running') return;

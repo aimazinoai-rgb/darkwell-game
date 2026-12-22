@@ -31,20 +31,31 @@ export const CASTLE = ['pottery_updraft_kiln', 'dairy_lever_cheese_press', 'laun
 let KTX = null;
 export function initLoaders(R) { if (KTX || !R) return; KTX = new KTX2Loader().setTranscoderPath('basis/'); try { KTX.detectSupport(R); } catch (e) { KTX = null; } }
 const TEXC = {};
+/** v25 bellek: GPU'ya yüklenen sıkıştırılmış dokunun RAM kopyası bırakılır (aynı veri iki kez tutuluyordu) */
+const freeMips = t => { if (t && t.isCompressedTexture) t.onUpdate = () => { t.mipmaps = t.mipmaps.map(m => ({ width: m.width, height: m.height, data: null })); t.onUpdate = null; }; return t; };
+/** v25 doku akıtma: süs modellerinin dokuları açılışta değil, model o bölgede ilk kullanıldığında yüklenir; iki bölge kullanılmayan boşaltılır. Görüntü aynı, bellek bölge kadar */
+const LZS = new Map(), LZG = {}, LZI = {}; let LZQ = [], LZN = 0;
+const lazyTex = url => parser => ({ name: 'KHR_texture_basisu', loadTexture(i) { const d = parser.json.textures[i], e = d.extensions && d.extensions.KHR_texture_basisu; if (!e) return null; const t = new THREE.CompressedTexture([], 1, 1), s = (parser.json.samplers || [])[d.sampler] || {}, W = { 33071: THREE.ClampToEdgeWrapping, 33648: THREE.MirroredRepeatWrapping }; t.flipY = false; t.wrapS = W[s.wrapS] || THREE.RepeatWrapping; t.wrapT = W[s.wrapT] || THREE.RepeatWrapping; t.userData.lz = [url, e.source]; return Promise.resolve(t); } });
+const lzSlot = async f => { while (LZN >= 6) await new Promise(r => setTimeout(r, 8)); LZN++; try { return await f(); } finally { LZN--; } };
+const lzImg = (url, i) => LZI[url + i] ||= lzSlot(async () => { const b = await (LZG[url] ||= fetch(url).then(r => { if (!r.ok) throw Error(url + ' ' + r.status); return r.arrayBuffer(); })), n = new DataView(b).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), v = j.bufferViews[j.images[i].bufferView], o = 28 + n + (v.byteOffset || 0); return new Promise((ok, no) => KTX.parse(b.slice(o, o + v.byteLength), ok, no)); });
+export function texNeed(root) { root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (!t || !t.isTexture || !t.userData.lz) continue; const S = LZS.get(t); if (S) { S.g = TEXG; continue; } LZS.set(t, { g: TEXG });
+  LZQ.push(lzImg(...t.userData.lz).then(r => { if (!LZS.has(t)) return; t.format = r.format; t.type = r.type; t.minFilter = r.minFilter; t.magFilter = r.magFilter; t.image = { width: r.image.width, height: r.image.height }; t.mipmaps = r.mipmaps.slice(); freeMips(t); t.needsUpdate = true; }).catch(e => { LZS.delete(t); console.warn('doku yüklenemedi', t.userData.lz, e); })); } }); }
+/** bölge kurulunca: bekleyen dokular bitince ara tamponlar bırakılır */
+export function texFlush() { const q = LZQ; LZQ = []; return Promise.all(q).then(() => { if (!LZQ.length) { for (const k in LZG) delete LZG[k]; for (const k in LZI) delete LZI[k]; } }); }
 /** Poly Haven PBR doku seti (diff/nor/rough, KTX2). Döndürür: Promise<{map, normalMap, roughnessMap}> */
 const TEXU = {}; let TEXG = 0;
 /** v18 bellek: her bölge girişinde çağrılır; son iki bölgede kullanılmayan doku setlerini GPU'dan atar (48 yeni setle bellek birikmesin) */
-export function texEvict() { TEXG++; for (const id in TEXC) if ((TEXU[id] ?? -9) < TEXG - 2) { const p = TEXC[id]; delete TEXC[id]; p.then(t => { if (t) for (const k in t) t[k] && t[k].dispose && t[k].dispose(); }); } }
+export function texEvict() { TEXG++; for (const [t, S] of LZS) if (S.g < TEXG - 2) { LZS.delete(t); t.dispose(); t.version = 0; t.mipmaps = []; } for (const id in TEXC) if ((TEXU[id] ?? -9) < TEXG - 2) { const p = TEXC[id]; delete TEXC[id]; p.then(t => { if (t) for (const k in t) t[k] && t[k].dispose && t[k].dispose(); }); } }
 export function pbrSet(id, rep = 1) {
   if (!KTX) return Promise.resolve(null); TEXU[id] = TEXG;
-  return TEXC[id] ||= Promise.all(['diff', 'nor', 'rough'].map(k => (A.hd ? KTX.loadAsync(`assets/tex2k/${id}_${k}.ktx2`).catch(() => KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) : KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) /* 2K yoksa 1K'ya düş: normal/pürüz eksik kalmasın */.then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = A.hd ? 8 : 4; if (k !== 'diff') t.colorSpace = THREE.NoColorSpace; return t; }).catch(() => null)))
+  return TEXC[id] ||= Promise.all(['diff', 'nor', 'rough'].map(k => (A.hd ? KTX.loadAsync(`assets/tex2k/${id}_${k}.ktx2`).catch(() => KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) : KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) /* 2K yoksa 1K'ya düş: normal/pürüz eksik kalmasın */.then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = A.hd ? 8 : 4; if (k !== 'diff') t.colorSpace = THREE.NoColorSpace; return freeMips(t); }).catch(() => null)))
     .then(([map, normalMap, roughnessMap]) => map ? { map, normalMap, roughnessMap } : null);
 }
 export async function loadAssets(onProg, R, hd, lean) {
   if (A.ok || A.loading) return A.loading;
   initLoaders(R); A.hd = !!hd; // Ultra: 2K dokular, HD kahraman, sadeleştirilmemiş eşyalar
   const HD = A.hd ? '_hd' : '', PHD = A.hd && !lean ? '_hd' : ''; // telefon: eşya/kale modelleri 1K (bellek ~1 GB → ~0,3 GB); zemin 2K ve kahraman HD kalır
-  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX); LZL = L; LZD = PHD;
+  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX); LZL = L; LZD = PHD; const lazyL = url => { if (!KTX) return L; const q = new GLTFLoader(); q.setMeshoptDecoder(MeshoptDecoder); q.setKTX2Loader(KTX); q.register(lazyTex(url)); return q; }; LZF = lazyL;
   for (const n of PH) jobs.push(['p', 'ph_' + n, `assets/ph${PHD}/${n}.glb`]);
   if (A.hd && !lean) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]); // telefonda yok: HD model gölgeyi de çizer (bellek)
   for (const n of PH_VL) jobs.push(['p', 'phvl_' + n, `assets/ph_lo/${n}.glb`]); // çok kopyalı dağıtım için sadeleştirilmiş (%20 üçgen) sürüm // Ultra: gölge için hafif kopya (gölge geçişi 3-4 kat ucuz)
@@ -59,7 +70,7 @@ export async function loadAssets(onProg, R, hd, lean) {
   const pool = (arr, n, fn) => { let i = 0; const w = async () => { while (i < arr.length) { const j = arr[i++]; await fn(j); } }; return Promise.all(Array.from({ length: n }, w)); };
   A.loading = pool(jobs, 6, async ([t, key, url]) => {
     try {
-      const g = await L.loadAsync(url);
+      const g = await (t === 'p' ? lazyL(url) : L).loadAsync(url); if (t === 'u') g.scene.traverse(o => { if (o.material) /* kahraman ('h') hariç: ikon çizicisi aynı dokuyu ikinci bağlama da yükler */ for (const m of [].concat(o.material)) for (const k in m) m[k] && m[k].isTexture && freeMips(m[k]); });
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } });
       if (t === 'h') { const hs = { parts: {} }; let sk = null; const ms = []; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isSkinnedMesh) { ms.push(o); sk ||= o.skeleton; } }); // v25: gerçekçi kahraman — parçalar düz dizilere çevrilir, görünüme göre malzeme başına tek ağda birleşir
         for (const o of ms) { const n = o.name.replace(/_\d+$/, ''), q = o.geometry, A_ = q.attributes, N = A_.position.count, mt = o.material.name, r = { mat: mt, n: N, pos: new Float32Array(N * 3), nor: new Int8Array(N * 3), uv: new Float32Array(N * 2), col: new Float32Array(N), si: new Uint8Array(N * 4), sw: new Uint8Array(N * 4), idx: q.index.array };
@@ -81,10 +92,10 @@ export async function loadAssets(onProg, R, hd, lean) {
 }
 // v19 tembel model yükleme: yeni Poly Haven modelleri açılışta değil, yalnız gerektiği bölgeye girerken yüklenir; o bölgede gerekmeyenler bellekten atılır
 // (telefon belleği: açılışta topluca yüklemek ~90 MB ek ekran belleği demekti)
-let LZL = null, LZD = ''; const LZ = {};
+let LZF, LZL = null, LZD = ''; const LZ = {};
 export function ensurePH(names) { if (!LZL) return Promise.resolve(); const need = new Set(names.filter(n => PH19.includes(n)));
-  for (const n of PH19) if (!need.has(n) && A.props['ph_' + n]) { A.props['ph_' + n].traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } } }); delete A.props['ph_' + n]; delete A.propBox['ph_' + n]; delete LZ[n]; }
-  return Promise.all([...need].map(n => LZ[n] ||= LZL.loadAsync(`assets/ph${LZD}/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } }); g.scene.updateMatrixWorld(true); A.props['ph_' + n] = g.scene; A.propBox['ph_' + n] = new THREE.Box3().setFromObject(g.scene); }).catch(e => console.warn('model yüklenemedi', n, e)))); }
+  for (const n of PH19) if (!need.has(n) && A.props['ph_' + n]) { A.props['ph_' + n].traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const k in m) if (m[k] && m[k].isTexture) { LZS.delete(m[k]); m[k].dispose(); m[k].version = 0; m[k].mipmaps = []; } m.dispose(); } } }); delete A.props['ph_' + n]; delete A.propBox['ph_' + n]; delete LZ[n]; }
+  return Promise.all([...need].map(n => LZ[n] ||= LZF(`assets/ph${LZD}/${n}.glb`).loadAsync(`assets/ph${LZD}/${n}.glb`).then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } }); g.scene.updateMatrixWorld(true); A.props['ph_' + n] = g.scene; A.propBox['ph_' + n] = new THREE.Box3().setFromObject(g.scene); }).catch(e => console.warn('model yüklenemedi', n, e)))); }
 
 // ---------- karakter tanımları ----------
 const CLASS_DEF = {
@@ -414,11 +425,11 @@ function bowPose(u, k) { const w = k < .75 ? Math.min(1, k / .25) : Math.max(0, 
 /** Objeyi istenen yüksekliğe ölçekleme katsayısı */
 // v18.7: yalnız yüksekliğe göre ölçek yassı modelleri (yatık kök, kütük, gövde) yatayda 10-50 m'ye şişirip dokuyu geriyordu → genişlik sınırı
 export const propFit = (name, h) => { const b = A.propBox[name]; if (!b) return 1; let sc = h / Math.max(.05, b.max.y - b.min.y); const wd = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), lim = h * 2.2 + 1.5; if (wd * sc > lim) sc = lim / Math.max(.05, wd); return sc; };
-export function propClone(name, scale = 1) { const p = A.props[name]; if (!p) return null; const c = p.clone(true); c.scale.setScalar(scale); return c; }
+export function propClone(name, scale = 1) { const p = A.props[name]; if (!p) return null; texNeed(p); const c = p.clone(true); c.scale.setScalar(scale); return c; }
 /** Aynı objeyi çok sayıda yerleştirmek için InstancedMesh grubu. mats: Matrix4[] */
 const SHADOW_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export function propInstances(name, mats, opts = {}) {
-  const p = A.props[name]; if (!p || !mats.length) return null; const g = new THREE.Group(); const parts = [];
+  const p = A.props[name]; if (!p || !mats.length) return null; texNeed(name.startsWith('phvl_') && A.props['ph_' + name.slice(5)] || p); const g = new THREE.Group(); const parts = [];
   if (opts.chunk) { // bölgelere böl: görünmeyen bölgeler kamera dışı kalınca hiç çizilmez
     const cells = new Map(), v = new THREE.Vector3(); for (const m of mats) { v.setFromMatrixPosition(m); const k = Math.floor(v.x / opts.chunk) + ',' + Math.floor(v.z / opts.chunk); (cells.get(k) || cells.set(k, []).get(k)).push(m); }
     for (const list of cells.values()) { const sub = propInstances(name, list, { ...opts, chunk: 0, total: mats.length }); if (sub) for (const c of [...sub.children]) g.add(c); }
