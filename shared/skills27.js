@@ -107,7 +107,7 @@ export const ACT27 = {
   holyaura: { t: 'pulse', dmg: .9, radius: 5.5, every: 1, heal: .012, d: 'Her saniye kutsal dalga: düşmanı yakar, sana ve yanındakilere can verir.' },
   c_provoke: { t: 'thorn', dmg: 1.1, radius: 3.6, d: 'Sana vuran ışıkla dağlanır: her darbe çevrene geri döner.' },
   c_divine: { t: 'store', dmg: 5, radius: 6.5, k: 5, back: .4, d: 'Koruma darbeleri tartar; ikinci basışta hüküm iner, emilenin %40\'ı can olur.' },
-  mantra: { t: 'combo', n: 8, dmg: 3, radius: 5, d: 'Her 8. temel saldırın ritmi tamamlar ve çevrene şok dalgası yayar.' },
+  mantra: { t: 'combo', n: 6, dmg: 3, radius: 5, d: 'Her 6. temel saldırın ritmi tamamlar ve çevrene şok dalgası yayar.' },
   sanctuary: { t: 'store', dmg: 5, radius: 6.5, k: 5, back: .5, d: 'Tapınakta yediğin darbeler birikir; ikinci basışta çan gibi geri vurur.' },
   m_serenity: { t: 'store', dmg: 4, radius: 5.5, k: 8, d: 'Dinginken gelen her darbe tartılır; ikinci basışta hepsi sahibine döner.' },
   crimson: { t: 'kill', ext: 1, step: 4, heal: .02, d: 'Her öldürüş örtüyü koyultur: +1 sn, +%4 hasar, %2 can.' },
