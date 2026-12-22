@@ -136,12 +136,27 @@ export function fuse(g, ok = () => true) {
   for (const l of by.values()) { if (l.length < 2) continue; const G = mergeGeometries(l.map(o => { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), m = inv.clone().multiply(o.matrixWorld); q.applyMatrix4(m); if (m.determinant() < 0) for (const a of Object.values(q.attributes)) for (let i = 0; i < a.count; i += 3) for (let c = 0; c < a.itemSize; c++) { const t = a.array[(i + 1) * a.itemSize + c]; a.array[(i + 1) * a.itemSize + c] = a.array[(i + 2) * a.itemSize + c]; a.array[(i + 2) * a.itemSize + c] = t; } return q; })); if (!G) continue; for (const o of l) { o.parent.remove(o); o.geometry.dispose(); } const m = new THREE.Mesh(G, l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; g.add(m); }
 }
 /** Silah modeli: taban + kademe(0-4) + stil + nadirlik */
-export function forgeWeapon(base, v = 0, rar = 0) {
+// ---- v25 gerçek modeller (public/assets/wep, 89 adet): istenince yüklenir, son kullanılanlar bellekte tutulur; gelene kadar demirci modeli görünür ----
+const WC = new Map(), WLEN = { 'Kılıç': 1.2, 'Savaş Baltası': 1.16, 'Asa': 1.95, 'Yay': 1.34, 'Topuz': .86, 'Hançer': .44, 'Tırpan': 1.8, Shield: .78 }; let WL = null, WLD = null, WMAX = 32;
+/** @param {THREE.Loader} loader ana glTF yükleyici  @param {boolean} low zayıf cihaz: 1024 katmanı atılır, daha az model tutulur */
+export function initWep(loader, low) { WLD = { loader, low }; WMAX = low ? 14 : 32; return fetch('assets/wep/list.json').then(r => r.json()).then(j => { WL = j; }).catch(() => {}); }
+/** eşya kademesi arttıkça listenin görkemli ucuna gider (v = D.itemVar: kademe<<3 | stil) */
+const wepNo = (base, v) => { const l = WL && WL[base]; return l && l.length ? l[Math.min(l.length - 1, Math.floor((Math.min(4, v >> 3 & 7) + (v & 7) / 8) / 5 * l.length))] : 0; };
+const dropTop = t => { if (t && t.isCompressedTexture && t.mipmaps.length > 2 && t.mipmaps[0].width > 512) { t.mipmaps = t.mipmaps.slice(1); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; } };
+/** gerçek modeli hazırlar; yoksa null döner */
+export function wepReady(base, v = 0) { const no = wepNo(base, v); if (!no || !WLD) return null; let e = WC.get(no); if (e) { WC.delete(no); WC.set(no, e); return e.p; }
+  e = { g: null, p: null }; WC.set(no, e); e.p = WLD.loader.loadAsync(`assets/wep/${no}.glb`).then(g => { let me = null; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh) me = o; }); const m = me.material; me.geometry.applyMatrix4(me.matrixWorld); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { if (WLD.low) dropTop(m[k]); if (m[k]) m[k].anisotropy = 4; } m.envMapIntensity = 1.15; e.g = { geo: me.geometry, mat: m };
+    for (const [k, o] of WC) { if (WC.size <= WMAX) break; if (!o.g || o === e) continue; WC.delete(k); o.g.geo.dispose(); for (const t of ['map', 'normalMap', 'roughnessMap', 'aoMap']) o.g.mat[t]?.dispose(); o.g.mat.dispose(); } return e; }).catch(() => { e.bad = 1; return e; }); return e.p; }
+function realWep(base, v) { const no = wepNo(base, v); const p = no && wepReady(base, v), e = p && WC.get(no); if (!e || e.bad) return null; if (!e.g) return { wait: p };
+  const g = new THREE.Group(), m = new THREE.Mesh(e.g.geo, e.g.mat); m.scale.setScalar(g.userData.len = WLEN[base] * (1 + (v >> 3 & 7) * .03)); m.castShadow = true; m.userData.forged = 1; g.userData.real = no; g.add(m); return { g }; }
+export function forgeWeapon(base, v = 0, rar = 0, real = true) {
+  const rw = real && realWep(base, v); if (rw && rw.g) return rw.g;
   const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);
-  (B[base] || B['Kılıç'])(g, M, t, st, rar); fuse(g); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
+  (B[base] || B['Kılıç'])(g, M, t, st, rar); fuse(g); if (rw) g.userData.wait = rw.wait; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
 }
 /** v25 kalkan: kavisli uçurtma/ısı kalkanı, çelik kenar, deri yüz, göbek ve haç kuşağı */
 export function forgeShield(v = 0, rar = 0) {
+  const rw = realWep('Shield', v); if (rw && rw.g) return rw.g;
   const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st), H = .78, W = .27, wf = st % 2 ? q => Math.min(1, .82 + q * 1.4) * Math.sqrt(Math.max(0, 1 - Math.max(0, q - .35) ** 2 / .4225)) : q => (q < .5 ? 1 : Math.cos((q - .5) * Math.PI) ** .7), m = 14, n = 10;
   const pt = (q, u, z = 0) => { const w = W * wf(q); return new THREE.Vector3(u * w, H * (.5 - q), .07 * (1 - (u * w / W) ** 2) - .05 * (2 * q - 1) ** 2 + z); };
   for (const [mat, z, side] of [[t >= 2 ? M.blade : M.grip, .012, 1], [M.wood, 0, -1]]) { const pos = [], uv = [], ix = []; for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) { const q = i / m, u = j / n * 2 - 1, P = pt(q, u, z); pos.push(P.x, P.y, P.z); uv.push(P.x * 2.2, P.y * 2.2 / (mat === M.grip ? 3 : 1)); if (i < m && j < n) { const a = i * (n + 1) + j, b = a + n + 1; side > 0 ? ix.push(a, b, a + 1, b, b + 1, a + 1) : ix.push(a, a + 1, b, b, a + 1, b + 1); } }
@@ -150,7 +165,7 @@ export function forgeShield(v = 0, rar = 0) {
   tb([.04, .2, .4, .6, .8, .96].map(q => pt(q, 0, .02)), .011, M.trim); tb([-1, -.5, 0, .5, 1].map(u => pt(.36, u * .98, .02)), .011, M.trim);
   const c = pt(.36, 0, .015), bs = new THREE.Mesh(new THREE.SphereGeometry(.065, 16, 8, 0, 6.283, 0, 1.4), M.blade); bs.position.copy(c); bs.rotation.x = Math.PI / 2; g.add(bs); if (t >= 2 || rar >= 2) { const sp = new THREE.Mesh(new THREE.ConeGeometry(.022, .11, 8), M.trim); sp.position.copy(c).z += .1; sp.rotation.x = Math.PI / 2; g.add(sp); }
   for (const [q, u] of [[.1, .7], [.1, -.7], [.55, .72], [.55, -.72], [.2, .8], [.2, -.8]]) { const r = new THREE.Mesh(new THREE.SphereGeometry(.011, 6, 5), M.trim); r.position.copy(pt(q, u, .016)); g.add(r); }
-  g.userData.len = H; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
+  g.userData.len = H; if (rw) g.userData.wait = rw.wait; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
 }
 /** Miğfer ikonu modeli */
 export function forgeHelm(base, v = 0, rar = 0) {

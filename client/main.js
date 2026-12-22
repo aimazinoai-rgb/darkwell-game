@@ -18,7 +18,7 @@ import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
-import { fuse, forgeWeapon, forgeJewel } from './forge.js';
+import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
@@ -239,7 +239,7 @@ class Game {
     await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 25000))]);
     this.cull.clear(); await this.prewarm(z); this.cull.scan(this.world.root);
     // eşya ikonları (her biri ayrı gölgelendirici + GPU okuması) oyun açılınca takılma yapıyordu: yükleme ekranındayken çiz
-    if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); for (const it of its) { try { itemIconURL(it); } catch {} } }
+    if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); const t0 = performance.now(); for (const it of its) { try { if (it.slot === 'weapon' && performance.now() - t0 < 4000) await wepReady(it.base, D.itemVar(it)); itemIconURL(it); } catch {} } }
     if (!this._portraitWarm && this.inv) { this._portraitWarm = 1; try { portraitURL(this.cls, this.race, D.RACES[this.race], D.lookStr(this.inv.eq, this.inv.look)); } catch {} } // karakter paneli ilk açılışta takılmasın
     this._prgSeen = new Set(this.renderer.info.programs || []);
     setTimeout(() => { $('#loading').classList.add('hidden'); this._shown = 1; }, 50);
@@ -462,7 +462,7 @@ class Game {
     const g = new THREE.Group(); g.position.set(d.x, 0, d.y);
     if (d.kind === 'item') {
       const c = d.item.set ? 0x3cdc8c : d.item.exc ? 0x3cff6a : RCOL[d.item.rarity], sl0 = d.item.slot;
-      if (A.ok && d.item.slot === 'weapon') { const m = new THREE.Group(), w = keep(dc('fw' + d.item.base + ':' + D.itemVar(d.item) + ':' + d.item.rarity, () => keep(forgeWeapon(d.item.base, D.itemVar(d.item), d.item.rarity))).clone(true)); w.rotation.z = Math.PI / 2; w.position.x = -(w.userData.len || 1) * .35; m.add(w); m.position.y = .12; g.add(m); g.userData.gem = m; }
+      if (A.ok && d.item.slot === 'weapon') { const m = new THREE.Group(), wk = 'fw' + d.item.base + ':' + D.itemVar(d.item) + ':' + d.item.rarity, w = keep(dc(wk, () => { const f = keep(forgeWeapon(d.item.base, D.itemVar(d.item), d.item.rarity, d.item.rarity >= 2)); f.userData.wait?.then(() => DC.delete(wk)); return f; })).clone(true); if (w.userData.real) DC.delete(wk); /* gerçek model kendi önbelleğinde */ w.rotation.z = Math.PI / 2; w.position.x = -(w.userData.len || 1) * .35; m.add(w); m.position.y = .12; g.add(m); g.userData.gem = m; }
       else if (A.ok && ['helm', 'chest', 'gloves', 'boots'].includes(sl0)) { const m = keep(dc('ar' + d.item.base + d.item.rarity, () => { const o = heroPart(sl0, d.item.rarity, 0, d.item.base), bx = new THREE.Box3().setFromObject(o), c0 = bx.getCenter(new THREE.Vector3()), h = new THREE.Group(); for (const q of o.children) { q.position.copy(c0).negate(); q.castShadow = true; } h.add(o); o.rotation.x = sl0 === 'chest' ? -1.25 : sl0 === 'helm' ? -.35 : -.1; h.scale.setScalar(sl0 === 'chest' ? .85 : 1.25); return keep(h); }).clone(true)); m.position.y = sl0 === 'chest' ? .16 : .17; m.rotation.y = d.id * 1.7 % 6.28; g.add(m); g.userData.gem = m; } // v25: yerde duran gerçek zırh parçası
       else if (['ring', 'amulet'].includes(sl0)) { const m = keep(dc('jw' + d.item.base + D.itemVar(d.item) + d.item.rarity, () => { const o = forgeJewel(sl0, d.item.base, D.itemVar(d.item), d.item.rarity); o.scale.multiplyScalar(.32); const h = new THREE.Group(); h.add(o); fuse(h); /* zincir halkaları tek tek çiziliyordu: kolye başına ~15 çizim */ return keep(h); }).clone(true)); m.position.y = .2; g.add(m); g.userData.gem = m; }
       else { const m = keep(new THREE.Mesh(dc('oct', () => new THREE.OctahedronGeometry(.22)), dc('octm' + c, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .8, metalness: .6, roughness: .3 })))); m.position.y = .3; g.add(m); g.userData.gem = m; }
@@ -488,7 +488,7 @@ class Game {
   removeDrop(id) { const o = this.drops.get(id); if (o) { this.freeDrop(o.mesh); this.drops.delete(id); } }
   // ganimet modelinin kendi geometri/malzemesini GPU'dan sil (silah kopyalarının geometrisi paylaşımlı: dokunma)
   // varlık modelini sahneden çıkar: iskelet doku (her kopyada ayrı GPU dokusu) ve varlığa özel halka bellekten silinir; paylaşılan model geometrisi/malzemesi kalır
-  freeEnt(g) { this.scene.remove(g); g.traverse(o => { if (o.skeleton) o.skeleton.dispose(); if (o.userData.own) { o.geometry.dispose(); o.material.dispose(); } }); }
+  freeEnt(g) { if (g) g.userData.gone = 1; this.scene.remove(g); g.traverse(o => { if (o.skeleton) o.skeleton.dispose(); if (o.userData.own) { o.geometry.dispose(); o.material.dispose(); } }); }
   freeDrop(g) { this.scene.remove(g); g.traverse(c => { if (c.material && !c.userData.forged) for (const m of [].concat(c.material)) m.dispose(); if (c.geometry && !c.userData.shared) c.geometry.dispose(); }); }
   // ---------- girdi ----------
   initInput() {

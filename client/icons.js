@@ -58,7 +58,7 @@ export function itemIconURL(it) {
     else obj = jewel(slot, it.rarity);
   } catch (e) { obj = null; }
   if (obj && slot === 'weapon') obj.traverse(o => { if (o.isMesh && !o.userData.forged) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .38; if (ug) { o.material.emissive = canEm(o.material) && new THREE.Color(GLOW_COL(ug)); o.material.emissiveIntensity = .35; } } });
-  const url = obj ? snap(obj, rt, it.exc ? 'exc' : it.rarity, yaw, pitch, slot === 'weapon' ? .92 : slot === 'gloves' ? .8 : 1.1) : null; cache.set(key, url); if (obj) obj.traverse(o => { if (o.isMesh && o.userData.forged) o.geometry.dispose(); }); /* demirci geometrisi her ikon için yeni: GPU'da birikmesin */ return url;
+  const url = obj ? snap(obj, rt, it.exc ? 'exc' : it.rarity, yaw, pitch, slot === 'weapon' ? .92 : slot === 'gloves' ? .8 : 1.1) : null; if (obj && obj.children[0]?.userData.wait) { obj.children[0].userData.wait.then(() => { if (it.id != null) document.querySelectorAll(`img[data-w="${it.id}"]`).forEach(i => { i.src = itemIconURL(it) || i.src; }); }); } else cache.set(key, url); if (obj) obj.traverse(o => { if (o.isMesh && o.userData.forged) o.geometry.dispose(); }); /* demirci geometrisi her ikon için yeni: GPU'da birikmesin */ return url;
 }
 /** Karakter portresi (bekleme duruşunda, giyilen eşyalarla) */
 export function portraitURL(cls, race, RACE, look) {

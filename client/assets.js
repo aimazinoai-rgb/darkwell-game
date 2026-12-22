@@ -11,7 +11,7 @@ import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
 import { LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { forgeWeapon, forgeShield, setForgeMats } from './forge.js';
+import { forgeWeapon, forgeShield, setForgeMats, initWep } from './forge.js';
 
 // v25: KayKit süsleri yerine tek kasvetli paket (tools/gt/v25_props.py → assets/props.glb; düğüm adı = süs adı) + aynı işlevli Poly Haven modelleri
 const ALIAS = { barrel_large: ['wine_barrel_01', 2], barrel_small: ['wine_barrel_01', 1.3], keg: ['wooden_barrels_01', 2], crates_stacked: ['wooden_crate_01', 1.7], box_stacked: ['wooden_military_crate', 1.5], chest: ['treasure_chest', 1.5], chest_gold: ['treasure_chest', 1.7], table_long_decorated_A: ['WoodenTable_01', 1.6], stool: ['wooden_stool_01', 1], shelves: ['wooden_bookshelf_worn', 3.8] };
@@ -66,7 +66,7 @@ export async function loadAssets(onProg, R, hd, lean) {
   if (A.ok || A.loading) return A.loading;
   initLoaders(R); A.hd = !!hd; // Ultra: 2K dokular, HD kahraman, sadeleştirilmemiş eşyalar
   const HD = A.hd ? '_hd' : '', PHD = A.hd && !lean ? '_hd' : ''; // telefon: eşya/kale modelleri 1K (bellek ~1 GB → ~0,3 GB); zemin 2K ve kahraman HD kalır
-  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX); LZL = L; LZD = PHD; const lazyL = url => { if (!KTX) return L; const q = new GLTFLoader(); q.setMeshoptDecoder(MeshoptDecoder); q.setKTX2Loader(KTX); q.register(lazyTex(url)); return q; }; LZF = lazyL;
+  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX); LZL = L; LZD = PHD; const wl = initWep(L, A.lowq); const lazyL = url => { if (!KTX) return L; const q = new GLTFLoader(); q.setMeshoptDecoder(MeshoptDecoder); q.setKTX2Loader(KTX); q.register(lazyTex(url)); return q; }; LZF = lazyL;
   for (const n of PH) jobs.push(['p', 'ph_' + n, `assets/ph${PHD}/${n}.glb`]);
   if (A.hd && !lean) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]); // telefonda yok: HD model gölgeyi de çizer (bellek)
   for (const n of PH_VL) jobs.push(['p', 'phvl_' + n, `assets/ph_lo/${n}.glb`]); // çok kopyalı dağıtım için sadeleştirilmiş (%20 üçgen) sürüm // Ultra: gölge için hafif kopya (gölge geçişi 3-4 kat ucuz)
@@ -78,7 +78,7 @@ export async function loadAssets(onProg, R, hd, lean) {
   let done = 0;
   // v18 bellek: ~300 model aynı anda yükleniyordu (günlük 12: telefon yükleme sırasında DÜŞÜK BELLEK) → en çok 6 eşzamanlı
   const pool = (arr, n, fn) => { let i = 0; const w = async () => { while (i < arr.length) { const j = arr[i++]; await fn(j); } }; return Promise.all(Array.from({ length: n }, w)); };
-  A.loading = pool(jobs, 6, async ([t, key, url]) => {
+  A.loading = wl.then(() => pool(jobs, 6, async ([t, key, url]) => {
     try {
       const g = await (t === 'p' ? lazyL(url) : L).loadAsync(url); if (t === 'p' && key.startsWith('ph_')) await slim(g.scene);
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } });
@@ -92,7 +92,7 @@ export async function loadAssets(onProg, R, hd, lean) {
       else { if (/^ph(vl|lo)_/.test(key)) fixUV(g.scene); g.scene.updateMatrixWorld(true); A.props[key] = g.scene; const bb = new THREE.Box3().setFromObject(g.scene); A.propBox[key] = bb; }
     } catch (e) { console.warn('model yüklenemedi', url, e); }
     done++; onProg && onProg(done / jobs.length);
-  }).then(() => clipsP).then(() => { aliasProps(); A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = A.hero; return A.ok; });
+  })).then(() => clipsP).then(() => { aliasProps(); A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = A.hero; return A.ok; });
   return A.loading;
 }
 // v19 tembel model yükleme: yeni Poly Haven modelleri açılışta değil, yalnız gerektiği bölgeye girerken yüklenir; o bölgede gerekmeyenler bellekten atılır
@@ -352,10 +352,10 @@ function heroLook(w, L) {
   root.scale.copy(u.baseScale).multiply(new THREE.Vector3(LK.w[L.w] ?? 1, LK.h[L.h] ?? 1, LK.w[L.w] ?? 1));
   raceBody(w, u.race, L, skin);
   root.updateMatrixWorld(true);
-  const attach = (name, side, rar, up, fw) => { const sn = fw, b = u.bones['hand_' + side]; if (!sn || !b) return;
+  u.wepL = L; const attach = (name, side, rar, up, fw) => { if (fw?.userData.wait) fw.userData.wait.then(() => { if (u.wepL === L && !u.gone) heroLook(w, L); }); const sn = fw, b = u.bones['hand_' + side]; if (!sn || !b) return;
     const c = fw; c.traverse(q => { if (q.isMesh) { q.material = q.material.clone(); q.userData.forged = 0; q.userData.own = 1; } });
     const bb = new THREE.Box3().setFromObject(c), sz = bb.getSize(new THREE.Vector3()), len = Math.max(sz.x, sz.y, sz.z);
-    const hs = new THREE.Vector3(); b.getWorldScale(hs); const hold = new THREE.Group(); const ax = ['x', 'y', 'z'].reduce((a, k) => sz[k] > sz[a] ? k : a, 'x'), wdir = new THREE.Vector3(); wdir[ax] = Math.abs(bb.max[ax]) >= Math.abs(bb.min[ax]) ? 1 : -1;
+    const hs = new THREE.Vector3(); b.getWorldScale(hs); const hold = new THREE.Group(); const ax = name === 'Shield' ? 'x' : ['x', 'y', 'z'].reduce((a, k) => sz[k] > sz[a] ? k : a, 'x') /* kalkanın boyu düşey dursun */, wdir = new THREE.Vector3(); wdir[ax] = Math.abs(bb.max[ax]) >= Math.abs(bb.min[ax]) ? 1 : -1;
     const B = n => u.bones[n + '_' + side], fing = B('middle_01').position.clone(), across = B('index_01').position.clone().sub(B('pinky_01').position);
     const fd = fing.clone().normalize(), sd = across.sub(fd.clone().multiplyScalar(across.dot(fd))).normalize(), pn = new THREE.Vector3().crossVectors(fd, sd);
     hold.quaternion.setFromUnitVectors(wdir, sd); hold.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...(HAND_FIX[name] || HAND_FIX[side]))));
