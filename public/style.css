@@ -215,3 +215,4 @@ button.big{background:linear-gradient(#54150f,#260605);border-color:#97743e}
 #xpbar{border-color:#4b4036}#xpbar .xf{background:linear-gradient(#c9a050,#6d4e18)}
 #boss .bb{border:1px solid #6d5a3e;box-shadow:0 0 0 2px #0b0907,0 0 0 3px #40352a;background:#120505;position:relative}#boss .bf{background:linear-gradient(#a81c12,#4c0604)}
 #boss .bt{height:5px;background:#0d0a07;border:1px solid #40352a;margin-top:5px}#boss .bs{height:100%;width:0;background:linear-gradient(#d8c27a,#7a5c20);transition:width .15s}#boss.brk .bs{background:#fff0c0;box-shadow:0 0 14px #ffd070}
+#ultbtn{border:1px solid #8d774f;box-shadow:0 0 0 2px #0b0907,0 0 0 4px #40352a}#ultbtn .uf{background:linear-gradient(0deg,#5c0e06,#c0561c);opacity:.8}
