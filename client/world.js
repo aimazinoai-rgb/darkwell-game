@@ -77,7 +77,7 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0) { // ti
   mat.customProgramCacheKey = () => 'splat' + sat + tint + !!ed + tile; mat.needsUpdate = true;
 }
 /** Dünya koordinatından üç yönlü (triplanar) doku: UV'si olmayan/atlas UV'li kit duvarlarına gerçek taş dokusu giydirir */
-function triplanar(mat, set, scale = .35) {
+export function triplanar(mat, set, scale = .35) {
   mat.map = set.map; mat.normalMap = set.normalMap; mat.roughnessMap = set.roughnessMap; mat.roughness = 1; mat.metalness = 0; mat.vertexColors = !!mat.userData.vc;
   mat.onBeforeCompile = sh => {
     sh.uniforms.tpS = { value: scale };

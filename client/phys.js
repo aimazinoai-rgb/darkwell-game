@@ -4,7 +4,7 @@ const G = 20, CAP = 72, V = () => new THREE.Vector3(), _q = new THREE.Quaternion
 const rough = (g, k, seed = 1) => { const P = g.attributes.position, seen = {}; let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < P.count; i++) { const key = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(3)).join(), f = seen[key] ||= 1 - k + R() * 2 * k; P.setXYZ(i, P.getX(i) * f, P.getY(i) * f, P.getZ(i) * f); } g.computeVertexNormals(); return g; };
 const lathe = (pts, n = 8) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
 const KINDS = { // h: yarı boyutlar, e: sekme, mu: sürtünme
-  rock: { h: [.11, .09, .1], e: .28, mu: .7, g: () => rough(new THREE.IcosahedronGeometry(.13, 1).scale(1, .8, .95), .22, 7), m: { color: 0x5c564e, roughness: .95, flatShading: true } },
+  rock: { h: [.11, .09, .1], e: .28, mu: .7, t: 'Leather', g: () => { const g = rough(new THREE.IcosahedronGeometry(.13, 2).scale(1, .72, .9), .3, 7); g.computeVertexNormals(); return g; }, m: { color: 0x8a7a66, roughness: 1 } },
   bone: { h: [.05, .2, .05], e: .38, mu: .45, t: 'Bone', g: () => lathe([[0, -.21], [.045, -.2], [.055, -.17], [.026, -.13], [.021, 0], [.026, .13], [.055, .17], [.045, .2], [0, .21]]), m: { color: 0xb8a88a, roughness: .8 } },
   wood: { h: [.045, .2, .025], e: .3, mu: .6, g: () => rough(new THREE.BoxGeometry(.09, .42, .045, 1, 3, 1), .2, 11), m: { color: 0x4e3826, roughness: .9, flatShading: true } },
   flesh: { h: [.08, .06, .1], e: .08, mu: .95, t: 'Leather', g: () => rough(new THREE.IcosahedronGeometry(.11, 2).scale(.9, .6, 1.15), .2, 5), m: { color: 0x7a1410, roughness: .32 } },

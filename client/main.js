@@ -812,7 +812,7 @@ class Game {
       e.s.stun = !!(e.flags & 2);
       if (e.flags & 16 && Math.random() < .15) this.fx.emit(x, 1, y, { n: 1, c: 0x66ff22, sp: .3, up: 1, life: .6, s: .25 });
       if (e.flags & 4 && Math.random() < .1) this.fx.emit(x, 1, y, { n: 1, c: 0x88ccff, sp: .3, up: .5, life: .6, s: .2 });
-      if (e.mesh.userData.ring) { e.mesh.userData.ring.material.opacity = e.flags & 8 ? .2 + Math.sin(performance.now() * .02) * .6 : .7; }
+      if (e.mesh.userData.ring) { e.mesh.userData.ring.material.opacity = e.flags & 8 ? .2 + Math.sin(performance.now() * .02) * .6 : e.info.elite === 3 ? .13 : .55; }
       this.anim(e, dt);
     }
   }
