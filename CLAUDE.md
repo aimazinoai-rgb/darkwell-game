@@ -3,6 +3,7 @@
 ## Kullanıcı kuralları (istisnasız)
 - **MOTTO: Çözüm yollarını bul ve yap — bu senin görevin.** Engelle karşılaşınca kullanıcıya iş bırakma; ücretsiz ve erişilebilir alternatifi kendin bul, uygula, doğrula. (Ayrıca: "Sınırlarını zorla".)
 - **EK NOT (Emre Bey, 2026-12-22): OYUN ZEVKİ EN ÖNEMLİ KISIMDIR.** Her kararda önce "oynaması daha zevkli mi?" sorulur; sayı, ölçüm ve optimizasyon bundan sonra gelir. Teslimden önce vuruş hissi, tempo, ödül sıklığı ve zorluk ayrıca denetlenir.
+- **10x NE DEMEK (Emre Bey, 2026-12-22): sayı çoğaltmak/azaltmak ya da zorluğu oynatmak DEĞİL. Optimizasyon, kalite, keyif, derinlik, hikâye, karakter/beceri ağacı, beceriler, eşyalar, çevre: her biri ayrı ayrı oyuncunun oynarken fark edeceği kadar iyileşecek. Denetim adetle değil, oyunun içinden bakılarak yapılır.**
 - Kullanıcıya **"Emre Bey"** diye hitap et, **Türkçe** yaz.
 - Soru sorman gerekirse **yalnızca seçmeli** sor (AskUserQuestion aracı; "Önerilen" seçenek ilk sırada).
 - Minimum token, maksimum verim; kısa ve düzenli raporla. Teslimat = çalışan APK (`out/BabaMasallari_Sunucu.apk`).

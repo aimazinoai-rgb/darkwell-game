@@ -12,3 +12,4 @@ android/*.apk
 android/*.idsig
 android/server/assets/sim.bundle.js
 android/kul.jks
+__pycache__/
