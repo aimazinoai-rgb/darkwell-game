@@ -251,7 +251,8 @@ function monProj(z, m, tgt, mul = 1, ang = null, extra = {}) {
 /** Konuşma balonu (tepki sistemi). kind: aggro/flee/fear/rage/kill/help — tür satırı yoksa genel satır */
 function bark(z, m, kind, chance = 1) {
   if (!m || !m.alive || (m.sayT || 0) > Date.now() || R() > chance) return; const B = D.BARKS, L = (B[m.type] && B[m.type][kind]) || B._[kind]; if (!L) return;
-  m.sayT = Date.now() + 6000 + R() * 4000; fx(z, { k: 'say', id: m.id, s: D.pick(L) });
+  const now = Date.now(); if ((z.sayT || 0) > now) return; const l = L.filter(q => q !== z.sayL), t = D.pick(l.length ? l : L); z.sayT = now + 1400; z.sayL = t; // v26: sürü koro hâlinde aynı sözü söylemesin
+  m.sayT = now + 6000 + R() * 4000; fx(z, { k: 'say', id: m.id, s: t });
 }
 function bossLine(z, m, key) { let L = D.BOSS_LINES[m.type]; if (key === 'intro' && D.BOSS_OATH[m.type]) { for (const p of z.players) { const o = !p.dead && D.oathOf(p.sc); if (o) { L = { intro: D.BOSS_OATH[m.type][o] }; break; } } } if (!L || !L[key]) return; // v25: yemine göre söz
   m.sayT = Date.now() + 4000; fx(z, { k: 'say', id: m.id, s: L[key], b: 1 }); msgZone(z, `${m.def.name}: “${L[key]}”`, '#ff9a60'); }
