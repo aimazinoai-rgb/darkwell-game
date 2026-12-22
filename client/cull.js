@@ -10,7 +10,7 @@ export class Cull {
     for (const top of root.children) {
       if (this.seen.has(top)) continue; let inst = false, lit = false, dyn = false; top.traverse(o => { if (o.isInstancedMesh) inst = true; if (o.isLight) lit = true; if (o.isSkinnedMesh || o.isPoints || o.userData.nocull) dyn = true; });
       this.seen.add(top);
-      if (inst) top.traverse(o => { if (!o.isInstancedMesh || o.count < 6 || o.userData.nocull || o.frustumCulled === false) return; const g = o.geometry, n = o.count; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, src = o.instanceMatrix.array.slice(0, n * 16), P = new Float32Array(n * 3), ex = [];
+      if (inst) top.traverse(o => { if (!o.isInstancedMesh || o.count < 2 || o.userData.nocull || o.frustumCulled === false) return; const g = o.geometry, n = o.count; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, src = o.instanceMatrix.array.slice(0, n * 16), P = new Float32Array(n * 3), ex = [];
         for (let i = 0; i < n; i++) { m.fromArray(src, i * 16).premultiply(o.matrixWorld); c.copy(b.center).applyMatrix4(m); s.setFromMatrixScale(m); P[i * 3] = c.x; P[i * 3 + 1] = c.z; P[i * 3 + 2] = b.radius * Math.max(s.x, s.y, s.z); }
         if (o.instanceColor) ex.push([o.instanceColor, o.instanceColor.array.slice(0)]); for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute) ex.push([g.attributes[k], g.attributes[k].array.slice(0)]);
         o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; this.I.push({ o, n, src, P, ex, last: null }); });
