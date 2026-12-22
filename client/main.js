@@ -156,6 +156,7 @@ class Game {
       case 'upres': if (m.up != null) { this.addNum(this.pos.x, this.pos.y, m.ok ? `+${m.up}!` : m.kept ? '🛡 Korundu' : `+${m.up}`, m.ok ? '#ffd34a' : '#ff6060', 30); if (!m.ok) this.fx.sparks?.(this.pos.x, 1.2, this.pos.y, 0xff5030, 14); } this.ui.msg((m.ok ? '✔ Başarılı: ' : '✘ Başarısız: ') + m.name + (m.life ? ` (ek seçenek +${(m.opt || 0) * 4})` : ''), m.ok ? '#7fff7f' : '#ff6060', m.chaos || m.wing); if (m.ok) this.fx.pillar(this.pos.x, this.pos.y, 1, 5, m.chaos || m.wing ? 0xffd040 : 0x7fd4ff, 1); break;
       case 'welcome': this.log('GİRİŞ', `${m.name} olarak girildi (sürüm ${m.ver}) • GPU: ${this.gpuName()} • ekran ${innerWidth}x${innerHeight}@${devicePixelRatio}`); this.isAdmin = !!m.admin; $('#admbtn').classList.toggle('hidden', !m.admin); this.ver = m.ver; this.myId = m.id; this.name = m.name; this.cls = m.cls; this.race = m.race; $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); if (!this._reconn) { this.ui.buildSkillbar(); this.buildMobile(); } this._reconn = 0; break;
       case 'zone': if (this.auto) this.toggleAuto(false); this.enterZone(m); break;
+      case 'lvlup': this.ui.levelUp(m); this.sound.play('levelup'); break;
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); this.zTitle(); this.vilSync(); break;
       case 'vil': { const V = D.VILLAGES[m.v]; this.vilSync(); this.ui.place(V.n, m.burn ? 'Yanıyor' : D.VIL_STAGE[m.s], m.s === 0 ? V.d : m.s >= 1 ? V.svc : ''); break; }
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
@@ -198,14 +199,16 @@ class Game {
   // ---------- menü ----------
   menu(m) {
     const ch = $('#chars');
-    ch.innerHTML = m.chars.length ? '<div class="lbl" style="width:100%">Kayıtlı Kahramanlar</div>' + m.chars.map(c => `<div class="card" data-n="${esc(c.name)}"><b>${esc(c.name)}</b><small>${D.RACES[c.race]?.name || ''} ${D.CLASSES[c.cls]?.name || ''} — Seviye ${c.lvl}${c.para ? ' • P' + c.para : ''}${m.online.includes(c.name) ? ' <span style="color:#7f7">(oyunda)</span>' : ''}</small></div>`).join('') : '';
+    ch.innerHTML = m.chars.length ? '<div class="lbl" style="width:100%">Kayıtlı Kahramanlar</div>' + m.chars.map(c => `<div class="card" data-n="${esc(c.name)}" style="--art:url(assets/art/c_${esc(c.cls)}.webp)"><b>${esc(c.name)}</b><small>${D.RACES[c.race]?.name || ''} ${D.CLASSES[c.cls]?.name || ''} — Seviye ${c.lvl}${c.para ? ' • P' + c.para : ''}${m.online.includes(c.name) ? ' <span style="color:#7f7">(oyunda)</span>' : ''}</small></div>`).join('') : '';
     ch.querySelectorAll('.card').forEach(el => el.onclick = () => { $('#cname').value = el.dataset.n; $('#cpass').focus(); });
     let race = 'human', cls = 'barb';
     const rc = $('#races'), cc = $('#classes');
     rc.innerHTML = Object.entries(D.RACES).map(([k, r]) => `<div class="card ${k === race ? 'sel' : ''}" data-k="${k}"><b>${r.name}</b><small>${r.desc}</small></div>`).join('');
-    cc.innerHTML = Object.entries(D.CLASSES).map(([k, c]) => `<div class="card ${k === cls ? 'sel' : ''}" data-k="${k}"><b>${c.name}</b><small>${c.desc}<br><b style="color:#ffcc33">Ana stat: ${D.STAT_NAME[c.prim]}</b><br>Kaynak: ${c.res}${D.RES_TIP[k] ? " — " + D.RES_TIP[k] : ""}</small><div class="ic">${c.skills.map(s => D.skIcon(s)).join('')}</div></div>`).join('');
+    cc.innerHTML = Object.entries(D.CLASSES).map(([k, c]) => `<div class="card ${k === cls ? 'sel' : ''}" data-k="${k}"><img src="assets/art/c_${k}.webp" alt="" loading="lazy"><b>${c.name}</b></div>`).join('');
+    // seçilen sınıf: boyalı tablo + kimliği + ilk becerileri (adlarıyla)
+    const showCls = () => { const c = D.CLASSES[cls]; $('#cdet').style.setProperty('--art', `url(assets/art/c_${cls}.webp)`); $('#cdet').innerHTML = `<div class="cd"><h2>${c.name}</h2><p>${c.desc}</p><p class="st"><b>${D.STAT_NAME[c.prim]}</b> ${c.res}${D.RES_TIP[cls] ? ', ' + D.RES_TIP[cls] : ''}</p><div class="cs">${c.skills.slice(0, 5).map(q => `<span>${D.skIcon(q)}<small>${D.SKILLS[q].name}</small></span>`).join('')}</div></div>`; }; showCls();
     const pickc = (box, cb) => box.querySelectorAll('.card').forEach(el => el.onclick = () => { box.querySelectorAll('.card').forEach(x => x.classList.remove('sel')); el.classList.add('sel'); cb(el.dataset.k); });
-    pickc(rc, k => { race = k; nl.s = 0; this._drawLook && this._drawLook(); }); pickc(cc, k => { cls = k; this._drawLook && this._drawLook(); });
+    pickc(rc, k => { race = k; nl.s = 0; this._drawLook && this._drawLook(); }); pickc(cc, k => { cls = k; showCls(); this._drawLook && this._drawLook(); });
     const saved = lsGet('kul_login', null); if (saved) { $('#cname').value = saved.n; $('#cpass').value = saved.p || ''; }
     $('#newtog').onclick = () => $('#create').classList.toggle('hidden');
     if (sessionStorage.getItem('kul_auto') && saved && saved.p) { sessionStorage.removeItem('kul_auto'); setTimeout(() => join(false), 300); } // bağlantı kopup geri gelince otomatik giriş
@@ -232,20 +235,20 @@ class Game {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
     for (const e of this.ents.values()) this.freeEnt(e.mesh); this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
-    $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set(town ? W : mt)], !town); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
+    this.ui.loadArt(z); const prog = v => $('#loading .lp i').style.width = v + '%'; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set(town ? W : mt)], !town); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
     this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
     this.sound.play('portal');
     this.ui.close(); this.ui.hideTip(); this.snapCam = true;
-    await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 25000))]);
-    this.cull.clear(); await this.prewarm(z); this.cull.scan(this.world.root);
+    prog(35); await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 25000))]);
+    prog(65); this.cull.clear(); await this.prewarm(z); prog(92); this.cull.scan(this.world.root);
     // eşya ikonları (her biri ayrı gölgelendirici + GPU okuması) oyun açılınca takılma yapıyordu: yükleme ekranındayken çiz
     if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); const t0 = performance.now(); for (const it of its) { try { if ((it.slot === 'weapon' || it.slot === 'helm') && performance.now() - t0 < 4000) await wepReady(it.base, D.itemVar(it)); itemIconURL(it); } catch {} } }
     if (!this._portraitWarm && this.inv) { this._portraitWarm = 1; try { portraitURL(this.cls, this.race, D.RACES[this.race], D.lookStr(this.inv.eq, this.inv.look)); } catch {} } // karakter paneli ilk açılışta takılmasın
     this._prgSeen = new Set(this.renderer.info.programs || []);
-    this._shown = 1; requestAnimationFrame(() => requestAnimationFrame(() => $('#loading').classList.add('hidden'))); // perde, ilk gerçek kare çizildikten sonra kalkar
+    prog(100); this._shown = 1; requestAnimationFrame(() => requestAnimationFrame(() => $('#loading').classList.add('hidden'))); // perde, ilk gerçek kare çizildikten sonra kalkar
   }
   myLook() { return D.lookStr(this.inv.eq, this.inv.look); }
   updateMyModel() { const e = this.ents.get(this.myId); if (e) this.setLook(e, this.myLook()); }

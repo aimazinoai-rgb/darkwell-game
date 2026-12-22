@@ -48,4 +48,4 @@ export const SK19 = {
 };
 export const ALCH_TREE = Object.keys(SK19);
 export const ALCH_CLASS = { tree: ALCH_TREE, st: { str: 16, agi: 20, vit: 20, ene: 30 }, prim: 'ene', name: 'Simyacı', res: 'Öz', resColor: '#c0e040', resMax: 120, resRegen: 8, hp: 108, hpLvl: 11, armor: 12, atkSpd: 1.15, speed: 5.4, color: 0xa0c030, accent: 0xffc040, weapon: 'staff',
-  desc: 'İksir, asit ve ateşle savaşan; homunkülüs ve golem yaratan simya ustası (MU Online Simyacısı esinli).', skills: ['al_vial', 'al_acid', 'al_bomb', 'al_homun', 'al_golem'] };
+  desc: 'İksir, asit ve ateşle savaşan; homunkülüs ve golem yaratan simya ustası.', skills: ['al_vial', 'al_acid', 'al_bomb', 'al_homun', 'al_golem'] };

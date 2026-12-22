@@ -34,6 +34,7 @@ export class UI {
     rs.querySelector('.fill').style.setProperty('--f', (me.res / me.mres * 100) + '%'); rs.querySelector('span').textContent = `${me.res}`;
     $('#xpbar .xf').style.width = (me.xp / me.xpn * 100) + '%';
     $('#xpbar span').textContent = `Sv ${me.lvl}${this.inv && this.inv.para ? ' • P' + this.inv.para : ''} — ${Math.floor(me.xp / me.xpn * 100)}%`;
+    if (this._gl !== me.lvl || this._gi !== this.inv) { this._gl = me.lvl; this._gi = this.inv; let e = $('#goal'); if (!e) { e = document.createElement('button'); e.id = 'goal'; $('#xpbar').before(e); e.onclick = () => { this.skTab = 'fate'; this.open('skills'); }; } const o = this.inv ? D.fateOpen(this.inv) : -1, g = this.nextGoal(me.lvl); e.className = o >= 0 ? 'rdy' : ''; e.textContent = o >= 0 ? `Kader seçimi hazır: ${D.FATE[o].n}` : g ? `Sv ${g[0]}: ${g[1]}` : ''; }
     $('#pot span').textContent = `${me.pot}/${me.mpot}`; $('#gold').textContent = me.gold.toLocaleString('tr-TR') + ' 💰';
     const els = document.querySelectorAll('#skillbar .sk');
     D.barOf(this.inv, this.g.cls).forEach((k, i) => {
@@ -55,8 +56,13 @@ export class UI {
   loreOf(k) { const [t, id] = k.split(':'); if (t === 'p') return { h: D.PROLOGUE.t, s: D.PROLOGUE.s }; if (t === 'z') { const L = D.ZONE_LORE[id]; return L && { h: L.t, s: L.s }; }
     if (t === 'r') { const L = D.REGION_LORE[+id]; return L && { h: L.t, s: L.s }; } const L = D.BOSS_LORE[id], M = D.MONSTERS[id]; return L && M && { h: M.name, sub: `${L.ep} • Günahı: ${L.sin}`, s: L.s, tip: L.tip }; }
   /** v25 sahne: karşılıklı konuşma + kalıcı seçim. Dokununca yazı tamamlanır / ilerler; oyun arkada sürer */
+  /** yükleme ekranı: bölgenin tablosu, adı ve masaldan bir cümle */
+  loadArt(z) {
+    const A = { ds: 'd3', pvp: 'arena', equal: 'arena' }, k = z.zid || 'town', L = D.ZONE_LORE[k], s = L && L.s ? L.s.split(/(?<=[.!?…])\s/).slice(0, 2).join(' ') : '', g = this.g.me && this.nextGoal(this.g.me.lvl);
+    $('#loading').style.setProperty('--art', `url(assets/art/z_${A[k] || k}.webp)`); $('#loading').innerHTML = `<div class="ld"><h2>${esc(z.name || '')}</h2><p>${s}</p>${g ? `<small>${g[0]}. seviyede: ${g[1]}</small>` : ''}<div class="lp"><i></i></div></div>`;
+  }
   scene(q, end) {
-    const S = D.SCENES[q]; if (!S) return; let d = $('#scene'); if (d) d.remove(); d = document.createElement('div'); d.id = 'scene'; document.body.appendChild(d); document.body.classList.add('inscene');
+    const S = D.SCENES[q]; if (!S) return; let d = $('#scene'); if (d) d.remove(); d = document.createElement('div'); d.id = 'scene'; d.style.setProperty('--art', `url(assets/art/s_${Object.keys(D.SCENES).indexOf(q)}.webp)`); document.body.appendChild(d); document.body.classList.add('inscene');
     const L = [...(end && end.text ? [['', end.text.replace(/\\?"/g, '”')]] : []), ...S.l], st = this.inv && this.inv.sc && this.inv.sc[q]; let i = -1, tm = 0, full = 0;
     const close = () => { clearInterval(tm); d.remove(); document.body.classList.remove('inscene'); };
     const line = (who, t) => { clearInterval(tm); full = 0; let n = 0; d.innerHTML = `<div class="sb"><div class="sw">${esc(who)}</div><div class="sl ${who ? '' : 'na'}"></div><div class="sn"><span>Devam</span><button class="sx">Geç</button></div></div>`; const T = d.querySelector('.sl'); tm = setInterval(() => { n += 2; T.textContent = t.slice(0, n); if (n >= t.length) { clearInterval(tm); full = 1; } }, 28); d.querySelector('.sx').onclick = e => { e.stopPropagation(); S.ch ? choose() : close(); }; d._fill = () => { clearInterval(tm); T.textContent = t; full = 1; }; };
@@ -221,7 +227,24 @@ export class UI {
     const heads = D.SKILL_TIERS.map((t, i) => rows[i].length ? `<div class="th ${inv.lvl < t.lv && !inv.resets ? 'lock' : ''}" style="top:${ys[i]}px">${t.n}<small>${inv.lvl < t.lv && !inv.resets ? `${t.lv}. seviyede açılır` : ''}</small></div>` : '').join('');
     const lnk = D.linksOf(sel, C.tree, D.SKILLS), n = mst[sel] || 0, ml = D.mastLv(n), sks = D.SKILLS[sel];
     const det = `<div class="skd">${card(sel)}${sks.type === 'passive' ? '' : `<div class="ms"><b>Ustalık: ${D.MASTERY_N[ml]}</b> <small>${ml < 5 ? `${n} / ${D.MASTERY[ml + 1]} öldürme` : `${n} öldürme`}</small><div class="mb"><i style="width:${ml < 5 ? Math.round((n - D.MASTERY[ml]) / (D.MASTERY[ml + 1] - D.MASTERY[ml]) * 100) : 100}%"></i></div>${D.MASTERY_D.map((d, i) => i ? `<div class="${i <= ml ? 'ok' : ''}">${D.MASTERY_N[i]}: ${d}</div>` : '').join('')}</div>${lnk.length ? `<div class="ms"><b>Kök bağları</b> <small>bağlı becerinin her sırası +%${D.LINK_PCT} hasar • şu an +%${Math.round((D.linkMul(sel, C.tree, D.SKILLS, inv.skills) - 1) * 100)}</small><div class="lk">${lnk.map(q => `<button data-act="sknode" data-k="${q}">${D.skIcon(q)}<span>${D.SKILLS[q].name} <small>${inv.skills[q] || 0}</small></span></button>`).join('')}</div></div>` : ''}`}<div class="ms"><small><b>Akış:</b> farklı becerileri art arda kullan; her biri +%${D.FLOW.pct} hasar, beşincide sonraki beceri bedelsiz ve yankılı çıkar. <b>Kusursuz kaçış:</b> uyarı alanından son yarım saniyede atıl; 3 sn +%${D.PERFECT.dmg} hasar.</small></div></div>`;
-    return `<div class="skh">Beceri puanı: <b>${inv.pts}</b><button data-act="respec">Puanları sıfırla</button></div><div class="skw"><div class="skt" style="height:${y}px"><svg viewBox="0 0 100 ${y}" preserveAspectRatio="none">${lines}</svg>${heads}${nodes}</div>${det}</div>`;
+    if (this.skTab === 'fate') return this.skTabs() + this.htmlFate();
+    return `${this.skTabs()}<div class="skh">Beceri puanı: <b>${inv.pts}</b><button data-act="respec">Puanları sıfırla</button></div><div class="skw"><div class="skt" style="height:${y}px"><svg viewBox="0 0 100 ${y}" preserveAspectRatio="none">${lines}</svg>${heads}${nodes}</div>${det}</div>`;
+  }
+  skTabs() { const o = D.fateOpen(this.inv) >= 0; return `<div class="ftabs"><button data-act="sktab" data-k="tree" class="${this.skTab === 'fate' ? '' : 'on'}">Beceri Ağacı</button><button data-act="sktab" data-k="fate" class="${this.skTab === 'fate' ? 'on' : ''} ${o ? 'new' : ''}">Kader Yolu</button></div>`; }
+  /** Kader Yolu: dönüm seviyelerinde üç yoldan biri. Seçilen parlak, sıradaki açık, ilerisi karanlıkta ama okunur (hedef). */
+  htmlFate() {
+    const inv = this.inv, F = inv.fate || {}, town = this.g.zone?.type === 'town' || this.g.zone?.safe;
+    return `<div class="fway">${D.FATE.map((T, i) => { const open = inv.lvl >= T.lv, c = F[i];
+      return `<section class="${open ? '' : 'far'} ${open && !(c >= 0) ? 'now' : ''}"><header><b>${T.n}</b><small>${T.lv}. seviye</small><p>${T.t}</p></header><div class="fcs">${T.o.map((o, j) => `<button data-act="fate" data-i="${i}" data-c="${j}" class="fc ${c === j ? 'on' : c >= 0 ? 'no' : ''}" ${!open || c === j || (c >= 0 && !town) ? 'disabled' : ''}>${D.skIcon(o[3])}<b>${o[1]}</b><span>${o[2]}</span></button>`).join('')}</div></section>`; }).join('')}</div><p class="fnote">${town ? 'Kasabada seçimini istediğin zaman ücretsiz değiştirebilirsin.' : 'Seçimini değiştirmek için kasabaya dön.'}</p>`;
+  }
+  /** sıradaki büyük ödül: XP çubuğunun üstünde hep görünür */
+  nextGoal(lvl) { const f = D.FATE.find(T => T.lv > lvl), t = D.SKILL_TIERS.find(T => T.lv > lvl); return t && (!f || t.lv <= f.lv) ? [t.lv, t.n + ' becerileri'] : f ? [f.lv, 'Kader: ' + f.n] : null; }
+  /** seviye atlama anı: yeni seviye, açılan beceriler, bekleyen kader seçimi */
+  levelUp(m) {
+    let b = $('#lvup'); if (!b) { b = document.createElement('div'); b.id = 'lvup'; $('#hud').appendChild(b); }
+    const T = D.CLASSES[this.g.cls].tree.filter(k => D.SKILLS[k].unlock > m.from && D.SKILLS[k].unlock <= m.lvl), F = D.FATE.find(f => f.lv > m.from && f.lv <= m.lvl), g = this.nextGoal(m.lvl);
+    b.innerHTML = `<i>SEVİYE</i><b>${m.lvl}</b><span>+${(m.lvl - m.from) * D.STAT_PER_LVL} istatistik, +${m.lvl - m.from} beceri puanı</span>${T.length ? `<div class="nw">${T.slice(0, 6).map(k => D.skIcon(k)).join('')}<em>${T.length} yeni beceri açıldı</em></div>` : ''}${F ? `<div class="ft">Kader seçimi: ${F.n}</div>` : g ? `<small>${g[0]}. seviyede ${g[1]}</small>` : ''}`;
+    b.className = ''; void b.offsetWidth; b.className = 'on' + (T.length || F ? ' big' : ''); clearTimeout(this._lt); this._lt = setTimeout(() => b.className = '', T.length || F ? 5200 : 3000);
   }
   htmlSettings() {
     const s = this.g.settings, Q = ['Düşük', 'Optimum', 'Yüksek', 'Ultra'];
@@ -313,7 +336,7 @@ export class UI {
     if (here === 'wilds') { const w = inv.wx || {}; h += `<h3>🌀 Bölge kapıları</h3>` + D.REGIONS.map((R, i) => `<div class="zl"><div><b>${(w.disc || [])[i] ? esc(R.n) : '???'}</b><br><small>${(w.disc || [])[i] ? (w.camps || [])[i] ? 'Kamp dağıtıldı ⚑' : 'Kamp: ' + esc(R.cn) : 'Keşfedince açılır'}</small></div><button data-rg="${i}" ${(w.disc || [])[i] ? '' : 'disabled'}>Git</button></div>`).join(''); }
     if (here !== 'town') h += `<div class="zl"><div><b>Son Kervan</b><br><small>Güvenli kamp</small></div><button data-wp="town">Git</button></div>`;
     if (here !== 'wilds') h += `<div class="zl"><div><b>Küllü Ovalar</b><br><small>Açık dünya • Canavarlar seviyene göre • Lanet Olayları</small></div><button data-wp="wilds">Git</button></div>`;
-    if ((inv.jw || {}).sigil) h += `<div class="zl" style="border-color:#a02030"><div><b style="color:#ff5060">🩸 Kabus Mührü: ${inv.jw.sigil}</b><br><small>Kabus kademesindeki zindana girerken kullan: 1 olumlu + 2 olumsuz rastgele ek, boss glif deneyimi ve yeni glif verir (Diablo 4)</small></div><label style="white-space:nowrap"><input type="checkbox" id="usesig" ${this.useSig ? 'checked' : ''}> Kullan</label></div>`;
+    if ((inv.jw || {}).sigil) h += `<div class="zl" style="border-color:#a02030"><div><b style="color:#ff5060">🩸 Kabus Mührü: ${inv.jw.sigil}</b><br><small>Kabus kademesindeki zindana girerken kullan: 1 olumlu + 2 olumsuz rastgele ek, boss glif deneyimi ve yeni glif verir</small></div><label style="white-space:nowrap"><input type="checkbox" id="usesig" ${this.useSig ? 'checked' : ''}> Kullan</label></div>`;
     for (const z of Object.keys(D.ZONES).filter(k => D.ZONES[k].type === 'dungeon' && !D.ZONES[k].hidden)) {
       const d = D.ZONES[z], max = (inv.tiers[z] ?? -1) + 1, lock = false; /* v14: Normal herkese açık; kabus kademesi seviye ister */
       h += `<div class="zl"><div><b>${d.name}</b><br><small>Önerilen Sv ${d.req}${inv.lvl < d.req ? ' (canavarlar sana göre ayarlanır)' : ''} • Boss: ${D.MONSTERS[d.boss].name}</small><br><small>Kabus: <select data-tier="${z}" ${lock ? 'disabled' : ''}>${Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === max ? 'selected' : ''}>${i ? 'Kabus ' + i : 'Normal'} (canavar Sv ${(i ? Math.max(d.minLvl, inv.lvl) : Math.max(inv.lvl, Math.min(d.minLvl, inv.lvl + 2))) + i * 2})</option>`).join('')}</select></small></div><button data-wp="${z}" ${lock ? 'disabled' : ''}>Gir</button></div>`;
@@ -436,6 +459,8 @@ export class UI {
       else if (a === 'trout') { this.trans = (this.trans || []).filter(i => i !== +k); this.render(); }
       else if (a === 'transmute') { g.send({ t: 'transmute', i: this.trans }); this.trans = []; this.sel = null; }
       else if (a === 'lgsock') g.send({ t: 'lgsock', k: el.dataset.k });
+      else if (a === 'sktab') { this.skTab = el.dataset.k; this.render(); B.scrollTop = 0; }
+      else if (a === 'fate') { const y = B.scrollTop; g.send({ t: 'fate', i: +el.dataset.i, c: +el.dataset.c }); setTimeout(() => B.scrollTop = y, 150); }
       else if (a === 'devote') g.send({ t: 'devote', k: el.dataset.k });
       else if (a === 'paragon') this.open('paragon');
       else if (a === 'pbreset') { if (confirm('Paragon tahtası sıfırlansın mı?')) g.send({ t: 'pbreset' }); }

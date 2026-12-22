@@ -209,3 +209,14 @@
 - v25 kıyas tablosu: docs/KIYAS_V25.md (dört GitHub projesinin README'si 2026-12-22'de okundu).
 - **Objaverse (allenai/objaverse, huggingface.co; Sketchfab CC0/CC BY)**: 53 bin adaylık süzülmüş liste. KULLANILDI: silah/kalkan/miğfer (public/assets/wep/CREDITS.md), zırh parçaları (12140, 49855, 23733, 31761, 34233, 6884, 51706, 277), çevre modelleri ve beceri geometrileri (public/assets/env/CREDITS.md), canavarlar (public/assets/mon/CREDITS_OBV.md). Aranıp BULUNAMAYAN (iyi, ücretsiz): kanat, yarasa, boğa, çan, köşesiz yumruk, ikinci bir omuzluk/kolluk. Elenen: başka oyundan sökülmüş modeller, gerçek adlı mezar taşları, çizgi film tarzı olanlar.
 - **FSD50K (Freesound, CC0/CC BY; huggingface.co)**: public/assets/snd2 ses havuzu (~5.000 ses) KULLANILDI; atıf snd2 içindeki kredi dosyasında, araçlar tools/gt/ses_*.py.
+
+## v26: seviye ilerleyişi, simgeler ve tablolar (2026-12-22)
+- **Rakip ilerleyiş analizi (arama özetleri, sayfalar tek tek açılmadı):**
+  - Grim Dawn: 2-50 arası seviye başına 3 beceri puanı, 51-90 arası 2, sonra 1; adanmışlık puanı seviyeden değil tapınaktan gelir (temel oyunda en çok 50); seçimler geri alınabilir. https://www.grimdawn.com/guide/character/character-basics/ , https://www.grimdawn.com/guide/character/devotion
+  - Diablo 4: tavan 60'a indi, sonrası Paragon (diyar ortak); eleştiri 150 saatlik tırmanışın uzunluğuydu. https://www.ginx.tv/en/level-changes-realm-wide-paragon , https://www.pcgamesn.com/diablo-4/blizzcon-interview-max-level
+  - Diablo Immortal: 60'a 16-30 saat; ~33, ~40 ve 60'ta seviye kapıları (oyuncu anlatımı). https://www.icy-veins.com/diablo-immortal/speed-leveling , https://mein-mmo.de/en/leveling-up-quickly-in-diablo-immortal-guide-to-max-level-60,832907
+  - Chris Wilson (Path of Exile): eşikli güç sıçraması, düz artıştan daha ödüllendirici. https://www.windowscentral.com/gaming/diablo-2-addictive-secret-chris-wilson
+  - Diablo 3 katliam ödülü: XP'den çok eğlence için; uzun seri iki kısa seriden çok verir. https://di.diablowiki.net/Massacre
+- **Bizde bulunan açık:** beceriler 35. seviyede bitiyordu, 50'de Paragon tahtası, sonrası 150'ye kadar boş. Seviye atlama tek satır yazıydı, sıradaki ödül görünmüyordu.
+- **Uygulanan:** shared/fate.js Kader Yolu (13 dönüm, 39 seçenek, oynanış değiştirir), seviye atlama patlaması + ekranı, XP çubuğunda sıradaki hedef.
+- **Resim üretimi:** OpenVINO/LCM_Dreamshaper_v7-fp16-ov (huggingface.co, MIT), yerelde işlemciyle, hesapsız. FLUX.1-schnell Space hesapsız kotası dolu; FLUX yerelde bu makine için çok yavaş (hesap, denenmedi). openvino-genai (PyPI, Apache 2.0).
