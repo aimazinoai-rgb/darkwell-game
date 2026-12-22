@@ -1209,7 +1209,7 @@ function setupVillage(z, r) {
   const V = z.vil[r] = { x: (tx + .5) * TILE, y: (ty + .5) * TILE, burn: 0, rt: 90 + R() * 200 }, h = [];
   [-118, -66, 0, 66, 118].forEach((g, i) => { const b = a + g * Math.PI / 180, hx = Math.round(tx + Math.cos(b) * 4.6), hy = Math.round(ty + Math.sin(b) * 4.6); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (Math.abs(dx) + Math.abs(dy) < 2) S(hx + dx, hy + dy, 6); h.push([(hx - tx) * TILE, (hy - ty) * TILE, +Math.atan2(tx - hx, ty - hy).toFixed(2), i]); });
   S(tx, ty, 6); return h; }
-function vilProps(z, r, h) { const V = z.vil[r], B = D.VILLAGES[r]; addProp(z, 'vil', V.x, V.y, { r: 0, v: r, h, name: B.n }); { const a = (r + .5) * 1.0472 + 3.14 - .75; addProp(z, 'board', V.x + Math.cos(a) * 5.2, V.y + Math.sin(a) * 5.2, { r: Math.atan2(-Math.cos(a), -Math.sin(a)), v: r, name: 'İlan Tahtası' }); }
+function vilProps(z, r, h) { const V = z.vil[r], B = D.VILLAGES[r]; addProp(z, 'vil', V.x, V.y, { r: 0, v: r, h, name: B.n }); { const a = (r + .5) * 1.0472 + 3.14 - 2.05; addProp(z, 'board', V.x + Math.cos(a) * 5.2, V.y + Math.sin(a) * 5.2, { r: 0, v: r, name: 'İlan Tahtası' }); }
   const a = (r + .5) * 1.0472 + 3.14, at = (g, d) => [V.x + Math.cos(a + g) * d, V.y + Math.sin(a + g) * d];
   D.SIDEQ.filter(q => q.r === r).forEach((q, i) => { const [x, y] = at([.9, -.9, 3.0][i % 3], 4.2); addProp(z, q.who, x, y, { sq: D.SIDEQ.indexOf(q), name: q.wn + ' (Yan görev)', v: r }); });
   const [x, y] = at(2.1, 4.4); addProp(z, 'npc_vendor', x, y, { name: B.n + ' Tüccarı', v: r }); const [wx, wy] = at(0, 5.2); addProp(z, 'waypoint', wx, wy, { rg: r });
