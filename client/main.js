@@ -326,6 +326,7 @@ class Game {
       case 'ring': fx.ringWarn(f.x, f.y, f.r0, f.r, f.t, f.c); break;
       case 'vil': (this.vilB ||= {})[f.v] = f.b; this.vilSync(); break;
       case 'flowb': { if (E) { const x = E.mesh.position.x, y = E.mesh.position.z; fx.shockwave(x, y, 3, f.c || 0xffa040, .5, 1.3); fx.light(x, y, f.c || 0xffa040, 10, 12, .4); S.play('slam', x, y, .5); } break; }
+      case 'heal': { const y = 1 * (E?.info?.size || 1); fx.emit(f.x, .3, f.y, { n: 26, f: 5, c: 0xff3a20, c2: 0x5a0408, sp: 2.6, up: 3.4, life: 1, s: .22, drag: 1.4, spread: 1.6 }); fx.emit(f.x, y, f.y, { n: 6, f: 12, blend: 'alpha', c: 0x7a0a08, sp: 1, up: 1.6, life: .8, s: .6, a: .7 }); fx.ring(f.x, f.y, 2.2, 0x8a1410, .5); S.play('c_blood', f.x, f.y, .6); break; } // v25: bossun can emdiği görünür
       case 'perfect': { if (f.id === this.myId) { this.hitStop(.16, .35); this.ui.msg('KUSURSUZ KAÇIŞ', '#ffe0a0', 1); fx.shake = Math.max(fx.shake, this.settings.shake ? .15 : 0); } fx.shockwave(f.x, f.y, 2.2, 0xd0c0a0, .45, 1.1); S.play('blink', f.x, f.y, .9); S.play('crit', f.x, f.y, .7); break; }
       case 'dig': { this.phys.burst('rock', f.x, f.y, 4, { sp: 3, up: 5, y: .1, size: .7 }); fx.dust(f.x, f.y, .9, 7); S.play('smallboom', f.x, f.y, .35); break; }
       case 'horde': { this.ui.msg('Toprak kabarıyor… sürü geliyor!', '#ff6a3a', 1); S.play('roar', f.x, f.y, 1); setTimeout(() => S.play('mgrowl', f.x + 8, f.y, .9), 260); setTimeout(() => S.play('roar', f.x - 8, f.y, .8), 620); this._hordeT = performance.now(); fx.shake = Math.max(fx.shake, this.settings.shake ? .35 : 0); break; }
@@ -380,7 +381,7 @@ class Game {
       // gölgelendiriciler ekrana değil efekt zincirinin ara hedefine çizilecek: aynı varyantı derle (yoksa her obje görüş alanına girince yeniden derleniyordu)
       const rt = this.composer ? this.composer.readBuffer : null, prevRT = R.getRenderTarget(); R.setRenderTarget(rt);
       if (R.compileAsync) await R.compileAsync(this.scene, this.camera); else R.compile(this.scene, this.camera); R.setRenderTarget(prevRT);
-      this.scene.traverse(o => { if (o.material) for (const mm of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (mm[k]) R.initTexture(mm[k]); });
+      this.scene.traverse(o => { if (o.material) for (const mm of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (mm[k] && mm[k].image && mm[k].image.width && !(mm[k].isCompressedTexture && !(mm[k].mipmaps || []).some(q => q.data))) R.initTexture(mm[k]); }); // v25: görüntüsü henüz gelmemiş doku ısıtmayı yarıda kesiyordu
       // görüş alanı dışındakiler (kasaba fenerleri, fırın, su…) dahil her şeyi bir kez, gölge geçişiyle birlikte çiz → oyunda hiç yeni derleme kalmasın
       const cull = []; this.scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; cull.push(o); } }); const sh = R.shadowMap.needsUpdate; R.shadowMap.needsUpdate = true;
       if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); cull.forEach(o => o.frustumCulled = true); R.shadowMap.needsUpdate = sh;
