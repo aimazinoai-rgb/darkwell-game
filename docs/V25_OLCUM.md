@@ -11,25 +11,29 @@ v24 = c039363, v25 = bu sürüm. FPS yalnız gerçek telefonda ölçülebilir; b
 | Köy baskını | 0 | 3 dalgalı, kazanılır ya da köy yanar | 0'dan | evet |
 | Köy ilan tahtası sözleşmesi | 0 | her gün 30 yeni (6 köy × 5, 5 tür) | 0'dan | evet |
 | Hikâye sahnesi / kalıcı seçim | 0 / 0 | 13 / 7 sahnede 21 seçenek | 0'dan | evet |
-| Tarayıcı işlemi belleği (kasaba → ova → zindan → kasaba turu sonu) | 2118 MB | 995 MB | 2,1 kat az | **hayır** |
-| Oyunun ayırdığı doku belleği, aynı turun sonu | 987 MB | 542 MB | 1,8 kat az | **hayır** |
-| Aynısı, turun en yüksek noktası (zindan) | 987 MB | 671 MB | 1,5 kat az | **hayır** |
-| Yan görev | 6 | 18 | 3 | **hayır** |
-| Yan görev türü | 2 | 7 | 3,5 | **hayır** |
-| Yeni oyuncu, ilk 5 dk: toplu katliam (3 sn içinde 5+) | 4,5 | 57 | 12,7 | evet |
-| Yeni oyuncu, ilk 5 dk: öldürme | 57 | 358 | 6,2 | **hayır** |
-| Yeni oyuncu, ilk 5 dk: işe yarar eşya | 2,9 | 16,6 | 5,7 | **hayır** |
-| Yeni oyuncu, ilk 5 dk: ölüm (bot hiç kaçınmaz) | 24 | 5,5 | 4,4 kat az | **hayır** |
-| Ova, kare başına çizim / üçgen | 375 / 0,65 M | 288 / 0,38 M | 1,3 / 1,7 kat az | **hayır** |
-| İlk zindan, çizim / üçgen | 166 / 0,64 M | 193 / 0,59 M | aynı düzey | **hayır** |
-| Kasaba, çizim / üçgen | 512 / 0,74 M | 665 / 0,78 M | **1,3 kat daha ağır** (12 bina, gerçekçi insanlar) | **hayır** |
-| Boss özel hamlesi (sunucu kodunda) | 25 | 32 | 1,3 (+ öğrenen, aldatan boss) | **hayır** |
-| Çevredeki canavar, Sv50 ova (12 m, ortalama) | 11,9 | 15,0 | 1,3 | **hayır** |
-| Dakikada öldürme, Sv50 ova | 174 | 192 | 1,1 | **hayır** |
-| Efsanevi eşya gücü | 80 | 89 (+ 5 aşamalı silah uyanışı) | 1,1 | **hayır** |
-| Ses dosyası | 484 | 485 (+ dövüşe göre çalan savaş davulu) | 1 | **hayır** |
+| Tarayıcı işlemi belleği (kasaba → ova → zindan → kasaba turu sonu) | 2118 MB | 1093 MB | 1,9 kat az | **hayır** |
+| Oyunun ayırdığı doku belleği, aynı turun sonu | 987 MB | 451 MB | 2,2 kat az | **hayır** |
+| Aynısı, turun en yüksek noktası | 987 MB | 639 MB (ova) | 1,5 kat az | **hayır** |
+| Yan görev | 6 | 60 | 10 | evet |
+| Yan görev türü | 2 | 11 | 5,5 | **hayır** |
+| Yeni oyuncu, ilk 5 dk: toplu katliam (3 sn içinde 5+) | 4,5 | 135 | 30 | evet |
+| Yeni oyuncu, ilk 5 dk: öldürme | 57 | 903 | 15,8 | evet |
+| Yeni oyuncu, ilk 5 dk: işe yarar eşya | 2,9 | 30,1 | 10,4 | evet |
+| Yeni oyuncu, ilk 5 dk: ölüm (bot hiç kaçınmaz) | 24 | 3,2 | 7,4 kat az | **hayır** (0 ölüm sıkıcı olur, orta zorluk hedefi) |
+| Ova, kare başına çizim / üçgen | 375 / 0,65 M | 219 / 0,64 M | 1,7 / 1 kat az | **hayır** |
+| İlk zindan, çizim / üçgen | 166 / 0,64 M | 127 / 0,30 M | 1,3 / 2,1 kat az | **hayır** |
+| Kasaba, çizim / üçgen | 512 / 0,74 M | 471 / 0,89 M | 1,1 az / 1,2 fazla | **hayır** |
+| Boss özel hamlesi (sunucu kodunda) | 25 | 284 | 11,4 | evet |
+| Çevredeki canavar, Sv50 ova (ortalama, 3 tohum × 11 sınıf) | 5,0 | 5,5 | 1,1 | **hayır** |
+| Dakikada öldürme, Sv50 ova (aynı koşu) | 93 | 163 | 1,8 | **hayır** |
+| Efsanevi eşya gücü | 80 | 1.020 | 12,8 | evet |
+| Beceriye özel görsel | 50 | 311 (bütün aktif beceriler) | 6,2 | **hayır** (tamamı kapsandı, tavan) |
+| Gerçek silah, kalkan, miğfer, zırh modeli | 0 | 122 | 0'dan | evet |
+| Mezar, darağacı, heykel gibi çevre modeli | 0 | 44 | 0'dan | evet |
+| Canavar türü | 35 | 53 | 1,5 | **hayır** |
+| Ses dosyası (müzik dahil) | 522 | 5.533 | 10,6 | evet |
 | Sunucu adım süresi, 4 oyuncu, 230 canavar | 0,9–1,1 ms | 0,8–1,1 ms | 1 | **hayır** (zaten düşük) |
-| Otomatik test | 63 | 76 | 1,2 | **hayır** |
+| Otomatik test | 63 | 94 | 1,5 | **hayır** |
 
 ## Önce / sonra
 ![v24 solda, v25 sağda](img/v24_v25.jpg)
@@ -37,7 +41,12 @@ v24 = c039363, v25 = bu sürüm. FPS yalnız gerçek telefonda ölçülebilir; b
 Aynı karakter, aynı komutlar. Altta: 8 canavar öldürüldükten sonra v24'te yerde 0, v25'te 8 ceset var. v24 karesinde oyuncu ölmüş durumda, bu yüzden ekran kırmızı.
 
 ## Sonuç
-**10 kat şartı her başlıkta sağlanmadı.** v24'te hiç olmayan ya da bozuk olan şeylerde sağlandı (köyler, baskın, sözleşme, sahneler, cesetler). Sayıca zaten dolu olan başlıklarda (efsaneviler, sesler, çevredeki canavar, çizim yükü) artış 1,1 ile 6 kat arasında, kasaba ise ağırlaştı. Görsel kalite sayıyla ölçülmedi; kararı ekran görüntüsü ve Emre Bey verir.
+**10 kat şartı oyuncunun gördüğü başlıkların çoğunda sağlandı, her başlıkta değil.** Sağlanmayanlar üç gruptur:
+- **Tavanı olanlar:** beceri görseli (hepsi kapsandı), ölüm sayısı (sıfırlamak oyunu sıkıcı yapar).
+- **Görüntüyü bozmadan 10 kat düşmeyenler:** bellek, çizim, üçgen (1,1 ile 2,2 kat arası iyileşti).
+- **Yapılabilir ama 10 kat olmayanlar:** canavar türü, yüksek seviyede sürü yoğunluğu, yan görev türü, test sayısı.
+
+Yükleme (ekran kartsız test makinesi, v25 içi): perde arkasındaki boşa çizim kaldırılınca ova 63 → 33 sn, zindan 92 → 14 sn. v24 ile kıyas değildir.
 
 ## Ölçülemeyenler
 - Gerçek telefonda FPS (v25 henüz telefonda çalışmadı). 19 numaralı günlükteki (v25 öncesi) değerler: Poco 55–57, zayıf cihaz 20–26.
@@ -59,6 +68,7 @@ Yöntem: dokunmatik benzetimli tarayıcı, kalite Optimum, 1120×630 (piksel ora
 | Kasaba | 496 / 0,49 M | 238 / 0,29 M |
 | Ova, dövüşsüz | — | 172 / 0,32 M (yosun birleştirmesinden önce) |
 | Zindan / kat dövüşü | 383–610 / 0,86–1,43 M | — |
+| Ova, 24 canavarlı dövüş (son hal) | — | 151 / 0,46 M |
 | Ova, ~33 canavarlı dövüş | — | 304 / 0,64 M (insan ve ganimet birleştirmesinden önce) |
 | Ova, ~100 canavarlı dövüş | — | 467 / 1,07 M |
 
@@ -71,9 +81,9 @@ Yöntem: tarayıcının ekran kartı ayırma çağrıları tek tek sayıldı (do
 | Durak | v24 | v25 Yüksek | v25 Optimum |
 |---|---|---|---|
 | Kasaba, ilk giriş | 412 MB | 315 MB | 220 MB |
-| Ova | 743 MB | 558 MB | 415 MB |
-| Zindan | 987 MB | 671 MB | 463 MB |
-| Kasabaya dönüş | 987 MB | 542 MB | ölçülmedi |
+| Ova | 743 MB | 639 MB | 415 MB |
+| Zindan | 987 MB | 594 MB | 463 MB |
+| Kasabaya dönüş | 987 MB | 451 MB | ölçülmedi |
 
 Bu turda bulunan ve düzeltilen hatalar:
 - Her bölge değişiminde gölge haritası (32 MB) ve ortam ışığı hedefi (16 MB) bırakılmıyordu.
