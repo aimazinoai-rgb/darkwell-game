@@ -1185,13 +1185,16 @@ function tideUse(z, p, pr) { const t = p.tide; if (!z.tide || !z.tide.on) return
 
 // ---------- v14 açık dünya: bölgeler, kamplar, lore notları, yan görev NPC'leri, fraksiyon itibarı, Nemesis ----------
 function regionOf(z, x, y) { const cx = z.w * TILE / 2, cy = z.h * TILE / 2, dx = x - cx, dy = y - cy; if (Math.hypot(dx, dy) < 14 * TILE) return -1; return Math.floor(((Math.atan2(dy, dx) + 6.2832) % 6.2832) / (6.2832 / D.REGIONS.length)); }
+/** v25: başlangıçtan yürünerek ulaşılan karolar; kamp, not, görev nesnesi ve av hedefi yalnız buralara konur */
+function reachMap(z) { const s = new Uint8Array(z.w * z.h), q = [((z.spawn.y / TILE) | 0) * z.w + ((z.spawn.x / TILE) | 0)]; s[q[0]] = 1; while (q.length) { const i = q.pop(); for (const d of [1, -1, z.w, -z.w]) { const j = i + d; if (j >= 0 && j < s.length && !s[j] && (z.tiles[j] === 1 || z.tiles[j] === 2)) { s[j] = 1; q.push(j); } } } z.reach = s; }
+const reached = (z, x, y) => !z.reach || z.reach[((y / TILE) | 0) * z.w + ((x / TILE) | 0)];
 function sectorSpot(z, r, f0, f1) { const cx = z.w * TILE / 2, cy = z.h * TILE / 2, Rm = Math.min(z.w, z.h) * TILE / 2;
-  for (let k = 0; k < 400; k++) { const wide = k >= 120, a = (r + (wide ? .05 + R() * .9 : .2 + R() * .6)) * 6.2832 / D.REGIONS.length, d = Rm * (wide ? Math.max(.36, f0 - .1) + R() * (Math.min(.95, f1 + .15) - Math.max(.36, f0 - .1)) : f0 + R() * (f1 - f0)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (canStand(z, x, y, k >= 250 ? .5 : 1.2) && regionOf(z, x, y) === r) return { x, y }; }
-  for (let ty = 1; ty < z.h - 1; ty++) for (let tx = 1; tx < z.w - 1; tx++) { const x = (tx + .5) * TILE, y = (ty + .5) * TILE, d = Math.hypot(x - cx, y - cy); if (d > Rm * f0 && canStand(z, x, y, .4) && regionOf(z, x, y) === r) return { x, y }; } return null; } // dar alan bulunmazsa genişler, en son tarar
+  for (let k = 0; k < 400; k++) { const wide = k >= 120, a = (r + (wide ? .05 + R() * .9 : .2 + R() * .6)) * 6.2832 / D.REGIONS.length, d = Rm * (wide ? Math.max(.36, f0 - .1) + R() * (Math.min(.95, f1 + .15) - Math.max(.36, f0 - .1)) : f0 + R() * (f1 - f0)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (canStand(z, x, y, k >= 250 ? .5 : 1.2) && regionOf(z, x, y) === r && reached(z, x, y)) return { x, y }; }
+  for (let ty = 1; ty < z.h - 1; ty++) for (let tx = 1; tx < z.w - 1; tx++) { const x = (tx + .5) * TILE, y = (ty + .5) * TILE, d = Math.hypot(x - cx, y - cy); if (d > Rm * f0 && canStand(z, x, y, .4) && regionOf(z, x, y) === r && reached(z, x, y)) return { x, y }; } return null; } // dar alan bulunmazsa genişler, en son tarar
 function addProp(z, k, x, y, extra = {}) { const pr = { i: z.props.length, k, x, y, r: R() * 6.28, ...extra }; z.props.push(pr); return pr; }
 function carveRegion(z, r) { // bölge kayalarla kapalı kalmışsa merkezden geniş bir yol ve meydan aç
   const cx = z.w / 2, cy = z.h / 2, a = (r + .5) * 6.2832 / D.REGIONS.length, L = Math.min(z.w, z.h) / 2 * .6, ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
-  const open = (x, y) => { x = Math.round(x); y = Math.round(y); if (x > 2 && y > 2 && x < z.w - 3 && y < z.h - 3) z.tiles[y * z.w + x] = 1; };
+  const open = (x, y) => { x = Math.round(x); y = Math.round(y); if (x > 2 && y > 2 && x < z.w - 3 && y < z.h - 3 && z.tiles[y * z.w + x] !== 6) z.tiles[y * z.w + x] = 1; }; // evler (6) kalır
   for (let t = 0; t <= 1; t += 1 / (L * 2)) { const x = cx + (ex - cx) * t, y = cy + (ey - cy) * t; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) open(x + dx, y + dy); }
   for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 25) open(ex + dx, ey + dy);
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) open(cx + Math.cos(a) * L * .65 + dx, cy + Math.sin(a) * L * .65 + dy);
@@ -1234,8 +1237,8 @@ function vilTick(z, dt) {
 }
 function vilRaid(z, v) { if (z.vraid) return; z.vraid = { v, t: 150, w: 0, next: 5, ids: [] }; const V = z.vil[v]; msgZone(z, `${D.VILLAGES[v].n} baskın altında! Köyü savun.`, '#ff6040'); fx(z, { k: 'snd', n: 'horn', x: V.x, y: V.y }); fx(z, { k: 'vil', v, b: 2 }); }
 function setupWilds(z) {
-  z.camps = []; z.vil = []; let note = 0; const vh = D.REGIONS.map((_, r) => setupVillage(z, r)); z.carved = 1; D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
-  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) carveRegion(z, r); });
+  z.camps = []; z.vil = []; let note = 0; const vh = D.REGIONS.map((_, r) => setupVillage(z, r)); z.carved = 1; reachMap(z);
+  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) { carveRegion(z, r); reachMap(z); } }); D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
   if (z.carved) { let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs); }
   D.REGIONS.forEach((RG, r) => {
     const c = sectorSpot(z, r, .66, .85); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }

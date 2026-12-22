@@ -49,7 +49,7 @@ h3{color:#e0b060;font-weight:normal;letter-spacing:3px;margin:10px 0}
 #msgs{position:absolute;top:22%;left:50%;transform:translateX(-50%);text-align:center;font-size:16px;text-shadow:0 2px 3px #000,0 0 6px #000;width:90vw}
 #msgs div{animation:fade 4s forwards;margin:3px 0}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
-#bigmsg{position:absolute;top:35%;width:100%;text-align:center;font-size:44px;color:#ffd700;text-shadow:0 0 20px #f80,0 3px 0 #000;letter-spacing:4px;opacity:0;transition:opacity .4s}
+#bigmsg{position:absolute;top:35%;width:100%;text-align:center;font-size:34px;color:#c9975a;text-shadow:0 0 14px #7a1608,0 2px 6px #000,0 0 2px #000;letter-spacing:3px;opacity:0;transition:opacity .4s}
 #chat{position:absolute;left:10px;bottom:150px;width:min(380px,45vw);font-size:13px}
 #chatlog div{text-shadow:0 1px 2px #000;margin:2px 0;opacity:.9}#chatlog b{color:#8cf}
 #chatin{width:100%;margin-top:4px;font-size:14px}
@@ -123,7 +123,7 @@ body.touch #mini{width:var(--mini,110px);height:var(--mini,110px)}body.touch #fp
 body.touch #tl{max-width:34vw}body.touch #zname{font-size:15px}body.touch #party{max-height:30vh;overflow:hidden}
 body.touch #chat{left:max(10px,env(safe-area-inset-left));top:auto;bottom:calc(var(--joy,140px) + 24px);width:min(42vw,360px);font-size:12px}
 body.touch #chatlog div{margin:1px 0}
-body.touch #msgs{top:16%;font-size:14px}body.touch #bigmsg{font-size:30px}
+body.touch #msgs{top:16%;font-size:14px}body.touch #bigmsg{font-size:24px}
 body.touch #boss{width:40vw;top:max(6px,env(safe-area-inset-top))}body.touch #boss .bn{font-size:14px}
 body.touch #panel{width:98vw;max-height:94vh}body.touch .ph{font-size:16px;padding:5px 10px}body.touch #pbody{padding:8px}
 body.touch #chatbar{position:fixed;left:8px;right:8px;top:8px;z-index:30}

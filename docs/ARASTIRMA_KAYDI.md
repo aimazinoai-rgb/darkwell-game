@@ -199,10 +199,10 @@
 - Araç: PyPI bpy 5.3.1 (Blender Python, ücretsiz) .blend/.fbx → glb; NOT: gltf-transform meshopt iskeletli modelde konumu nicemler, ters bağlama matrisiyle telafi edilir (sorunsuz).
 
 ## 2026-12-22 — v25 kıyas ve kaynak araştırması
-- Diablo Immortal 2026: https://news.blizzard.com/en-us/article/24315207 , https://news.blizzard.com/en-us/article/24262571 (yeni bölge, boss ve etkinlik düzeni)
-- Grim Dawn: Fangs of Asterkarn haberleri: pcgamer.com, wccftech.com, massivelyop.com (kan/buz temalı bölge, dönüşen sınıf, yükselen eşyalar)
-- GitHub ARPG'leri: marginsystems/the-lost-storm (MIT), miguelsolorio/hallowmere, feuvan/abyssfire, relintai/broken_seals — yalnız yapı incelendi, kod ya da varlık alınmadı.
+- Diablo Immortal 2026: news.blizzard.com 24315207 , https://news.blizzard.com/en-us/article/24262571
+- Grim Dawn: Fangs of Asterkarn haberleri: pcgamer.com, wccftech.com, massivelyop.com
+- GitHub ARPG'leri: marginsystems/the-lost-storm (MIT), miguelsolorio/hallowmere, feuvan/abyssfire, relintai/broken_seals — kod ya da varlık alınmadı.
 - Three.js forumu (çizim yükü, parça birleştirme): discourse.threejs.org konu 58196, 47326, 89928
-- OpenGameArt 3B arama: 54 model incelendi; kullanılanlar public/assets/mon/CREDITS_OGA.md. Elenen: flareteam/flare-game art_src (stil uymadı), night-demon (animasyonsuz).
+- OpenGameArt 3B arama: 54 model incelendi; kullanılanlar public/assets/mon/CREDITS_OGA.md. Elenen: flareteam/flare-game art_src. Kullanılmayan aday: night-demon (CC-BY 3.0).
 - Kahraman: makehumancommunity/mpfb2 (CC0 gövde ve giysi) KULLANILDI.
 - Doku: Poly Haven thatch_roof_angled, roof_slates_02, reed_roof_04, roof_planks, rough_plaster_broken, worn_mossy_plasterwall, weathered_peeling_timber (CC0) KULLANILDI.

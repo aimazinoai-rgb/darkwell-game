@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 LOG=${TMPDIR:-/tmp}/qa_srv.log; bad=0
 ./build.sh >/dev/null 2>&1 || { echo "HATA  derleme"; exit 1; }
-T=$(node --test --test-reporter=tap test/sim.test.mjs 2>&1); F=$(echo "$T" | sed -n 's/^# fail //p')
+T=$(node --test --test-reporter=tap test/sim.test.mjs test/ai.test.mjs test/phys.test.mjs test/village.test.mjs 2>&1); F=$(echo "$T" | sed -n 's/^# fail //p')
 [ "$F" = "0" ] && echo "TAMAM birim testleri: $(echo "$T" | sed -n 's/^# pass //p') geçti" || { echo "HATA  birim testleri: $F başarısız"; echo "$T" | grep "^not ok" | head -5; bad=1; }
 pkill -f "^node dist/server.cjs" 2>/dev/null; KUL_DEBUG=1 node dist/server.cjs --sunucu --acma > "$LOG" 2>&1 & SP=$!; sleep 3
 NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules} node tools/qa.cjs "$1" || bad=1
