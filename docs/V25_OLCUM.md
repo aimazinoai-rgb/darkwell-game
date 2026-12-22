@@ -11,13 +11,17 @@ v24 = c039363, v25 = bu sürüm. FPS yalnız gerçek telefonda ölçülebilir; b
 | Köy baskını | 0 | 3 dalgalı, kazanılır ya da köy yanar | 0'dan | evet |
 | Köy ilan tahtası sözleşmesi | 0 | her gün 30 yeni (6 köy × 5, 5 tür) | 0'dan | evet |
 | Hikâye sahnesi / kalıcı seçim | 0 / 0 | 13 / 7 sahnede 21 seçenek | 0'dan | evet |
-| Bellekte tutulan doku verisi | 1272 MB | 101–142 MB | 9–12,6 kat az | sınırda |
+| Tarayıcı + ekran kartı işlemi belleği, kasaba | 2775 MB | 1934 MB | 1,4 kat az | **hayır** |
+| Aynısı, ova | 3893 MB | 2733 MB | 1,4 kat az | **hayır** |
 | Yan görev | 6 | 18 | 3 | **hayır** |
 | Yan görev türü | 2 | 7 | 3,5 | **hayır** |
-| Zindan üçgeni (d2, aynı yer) | 3,28 M | 0,66 M | 5 kat az | **hayır** |
-| Zindan çizim sayısı (d2) | 551 | 305 | 1,8 kat az | **hayır** |
-| Ova üçgeni / çizimi | 3,30 M / 1136 | 1,38 M / 735 | 2,4 / 1,5 kat az | **hayır** |
-| Kasaba çizimi (v25 geliştirilirken 954 → son) | 1025 | 717 | 1,4 kat az | **hayır** |
+| Yeni oyuncu, ilk 5 dk: toplu katliam (3 sn içinde 5+) | 4,5 | 57 | 12,7 | evet |
+| Yeni oyuncu, ilk 5 dk: öldürme | 57 | 358 | 6,2 | **hayır** |
+| Yeni oyuncu, ilk 5 dk: işe yarar eşya | 2,9 | 16,6 | 5,7 | **hayır** |
+| Yeni oyuncu, ilk 5 dk: ölüm (bot hiç kaçınmaz) | 24 | 5,5 | 4,4 kat az | **hayır** |
+| Ova, kare başına çizim / üçgen | 375 / 0,65 M | 288 / 0,38 M | 1,3 / 1,7 kat az | **hayır** |
+| İlk zindan, çizim / üçgen | 166 / 0,64 M | 193 / 0,59 M | aynı düzey | **hayır** |
+| Kasaba, çizim / üçgen | 512 / 0,74 M | 665 / 0,78 M | **1,3 kat daha ağır** (12 bina, gerçekçi insanlar) | **hayır** |
 | Boss özel hamlesi (sunucu kodunda) | 25 | 32 | 1,3 (+ öğrenen, aldatan boss) | **hayır** |
 | Çevredeki canavar, Sv50 ova (12 m, ortalama) | 11,9 | 15,0 | 1,3 | **hayır** |
 | Dakikada öldürme, Sv50 ova | 174 | 192 | 1,1 | **hayır** |
@@ -32,14 +36,15 @@ v24 = c039363, v25 = bu sürüm. FPS yalnız gerçek telefonda ölçülebilir; b
 Aynı karakter, aynı komutlar. Altta: 8 canavar öldürüldükten sonra v24'te yerde 0, v25'te 8 ceset var. v24 karesinde oyuncu ölmüş durumda, bu yüzden ekran kırmızı.
 
 ## Sonuç
-**10 kat şartı her başlıkta sağlanmadı.** v24'te hiç olmayan ya da bozuk olan şeylerde sağlandı (köyler, baskın, sözleşme, sahneler, cesetler). Sayıca zaten dolu olan başlıklarda (efsaneviler, sesler, çevredeki canavar, çizim yükü) artış 1,1 ile 5 kat arasında. Görsel kalite sayıyla ölçülmedi; kararı ekran görüntüsü ve Emre Bey verir.
+**10 kat şartı her başlıkta sağlanmadı.** v24'te hiç olmayan ya da bozuk olan şeylerde sağlandı (köyler, baskın, sözleşme, sahneler, cesetler). Sayıca zaten dolu olan başlıklarda (efsaneviler, sesler, çevredeki canavar, çizim yükü) artış 1,1 ile 6 kat arasında, kasaba ise ağırlaştı. Görsel kalite sayıyla ölçülmedi; kararı ekran görüntüsü ve Emre Bey verir.
 
 ## Ölçülemeyenler
 - Gerçek telefonda FPS (v25 henüz telefonda çalışmadı). 19 numaralı günlükteki (v25 öncesi) değerler: Poco 55–57, zayıf cihaz 20–26.
-- v24'ün toplam işlem belleği. v25 kasabada tarayıcı işlemi 934 MB, ekran kartı işlemi 1179 MB (yazılım çizimiyle).
 
 ## Ölçüm yöntemi
+- Bellek: aynı makine, yazılım çiziminde Chromium'un iki işleminin toplam RSS değeri; telefonda mutlak değerler farklı olur.
 - Sürü ve öldürme: `test/farm.mjs`, 11 sınıf, 3 tohum, 60 sn.
 - Ceset/parça: `tools/qa.cjs` "ölüm" adımı. v24 için aynı paket sırası `sim.js` çıktısından doğrulandı: ölen canavar, ölüm olayını taşıyan pakette artık yok; istemci onu olaydan önce siliyordu.
-- Çizim/üçgen: aynı bölge ve kalite, `renderer.info`.
+- Çizim/üçgen: iki sürümde aynı betik, aynı bölge girişi, 960×540, kalite Yüksek, kararlı kare (gölge ve ortam gölgesi geçişleri dahil). Zindan haritası her girişte farklıdır. Geliştirme sırasındaki ara değerler (3,3 M gibi) v24'ün değil, v25'in yarım hâlinindi; tablodan çıkarıldı.
+- Yeni oyuncu: `test/pace.mjs 5`, 11 sınıfın ortalaması, 1. seviyeden ovada.
 - Sunucu adımı: 1200 adım, 4 oyuncu, 40 ek canavar.
