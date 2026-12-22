@@ -201,9 +201,7 @@ export class FX {
     }
   }
   debris(x, z, n = 8, sp = 6) {
-    for (let i = 0; i < n * this.mul; i++) { const m = new THREE.Mesh(this.rockGeo, this.rockMat), a = Math.random() * 6.28, s = sp * (.4 + Math.random() * .6); m.position.set(x, .3, z); m.scale.setScalar(.5 + Math.random()); m.castShadow = false; this.scene.add(m);
-      const v = { x: Math.cos(a) * s, y: 4 + Math.random() * 5, z: Math.sin(a) * s }, rs = Math.random() * 10;
-      this.objs.push({ m, t: 0, d: 1.4, upd: (o, k, dt) => { v.y -= 22 * dt; m.position.x += v.x * dt; m.position.y += v.y * dt; m.position.z += v.z * dt; if (m.position.y < .1) { m.position.y = .1; v.y *= -.35; v.x *= .6; v.z *= .6; } m.rotation.x += rs * dt; m.rotation.z += rs * dt; if (k > .8) m.scale.multiplyScalar(.9); }, keepMat: true }); }
+    this.phys.burst('rock', x, z, Math.ceil(n * this.mul), { sp, up: 6, y: .2, r: .5, size: 1.15 });
   }
   cloud(x, z, r, dur, color, kind) {
     const disc = this.decal(x, z, r * 1.05, kind === 'rain' ? T.ring : kind === 'fire' ? T.rune : T.glow, { dur, color, add: true, opacity: kind === 'fire' ? .5 : .35, spin: kind === 'fire' ? .4 : 0 });
@@ -262,7 +260,7 @@ export class FX {
     m.scale.set(size, size * (o.tall || 1), 1); m.position.set(x, y, z); m.material.rotation = o.rot ?? (name === 'fire' ? 0 : Math.random() * 6.28); this.scene.add(m); const loop = name === 'fire', f0 = Math.random() * 64 | 0;
     this.objs.push({ m, t: 0, d: dur, tex, upd: (ob, k) => { const fr = loop ? (f0 + Math.floor(ob.t * 30)) % 64 : Math.min(63, Math.floor(k * 64)); tex.offset.set((fr % 8) / 8, 1 - (Math.floor(fr / 8) + 1) / 8); if (loop) m.material.opacity = (o.opacity ?? 1) * Math.min(1, ob.t * 6, (dur - ob.t) * 3); if (o.rise) m.position.y = y + ob.t * o.rise; } });
   }
-  boom(x, z, r, color, big) {
+  boom(x, z, r, color, big) { this.onBlast && this.onBlast(x, z, r);
     const lc = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .4).getHex(); this.ring(x, z, r * 1.1, color, .45); this.emit(x, 1, z, { n: 1, f: T.star, c: lc, sp: 0, up: 0, life: .16, s: r * 1.6, grow: 1.3, spin: 0, a: .8 });
     const hot = ((color >> 16) & 255) > 180 && (color & 255) < 120;
     if (hot) { this.flip('boom', x, r * .7 + .4, z, r * 2.8, .95); this.flip('smoke', x, r * .9 + .8, z, r * 3, 2.2, { opacity: .6, rise: 1.2, color: 0x4a4038 }); for (let i = 0; i < 2 + r * .5; i++) { const a = Math.random() * 6.28, rr = Math.random() * r * .6; this.fire(x + Math.cos(a) * rr, .4, z + Math.sin(a) * rr, 1.2 + r * .2, { sp: r * 1.2 }); } this.decal(x, z, r * 1.1, T.scorch, { dur: 7, opacity: .85 }); }
@@ -324,7 +322,7 @@ export class FX {
     }
   }
   deathFx(x, z, kind, elite) {
-    if (kind === 'bone') { this.emit(x, 1, z, { n: 16, f: T.rock, c: 0xe8e0d0, sp: 4, up: 4, life: 1, s: .22, grav: -16, spin: 6 }); this.dust(x, z, 1, 6); }
+    if (kind === 'bone') { this.phys.burst('bone', x, z, Math.ceil(5 * this.mul), { sp: 3.2, up: 4, y: .5, dy: .8 }); this.emit(x, 1, z, { n: 5, f: T.rock, c: 0xe8e0d0, sp: 4, up: 4, life: 1, s: .22, grav: -16, spin: 6 }); this.dust(x, z, 1, 6); }
     else if (kind === 'fire') { this.fire(x, .6, z, 2.2); this.decal(x, z, 1.2, T.scorch, { dur: 6 }); }
     else if (kind === 'ghost') { this.emit(x, 1, z, { n: 18, f: T.smoke, blend: 'alpha', c: 0xd0e4ff, c2: 0x405060, sp: 2, up: 3, life: 1.2, s: .5, a: .6 }); }
     else { this.emit(x, 1, z, { n: 14, f: T.blood, blend: 'alpha', c: 0x7a0606, c2: 0x2a0202, sp: 4.5, up: 4, life: .8, s: .26, grav: -16 }); this.decal(x, z, 1.1 + Math.random() * .5, T.blood, { dur: 9, opacity: .9 }); }
@@ -332,10 +330,8 @@ export class FX {
   }
   /** parçalanarak ölüm (Grim Dawn tarzı): et/kemik parçaları vuruş yönüne savrulur */
   gibs(x, z, kind, a, size = 1) {
-    const col = kind === 'bone' ? 0xe0d8c8 : kind === 'ghost' ? 0xc8e0ff : kind === 'fire' ? 0x3a1a10 : 0x6a1010, mat = new THREE.MeshStandardMaterial({ color: col, roughness: .6, metalness: 0, emissive: kind === 'fire' ? 0xff3300 : 0, emissiveIntensity: .4 });
-    for (let i = 0; i < 10 * Math.max(.6, this.mul) * size; i++) { const m = new THREE.Mesh(this.rockGeo, mat), aa = a + (Math.random() - .5) * 1.6, sp = 3 + Math.random() * 6; m.position.set(x, .8 + Math.random() * .8, z); m.scale.set(.5 + Math.random() * .8, .4 + Math.random() * .6, .5 + Math.random()); this.scene.add(m);
-      const v = { x: Math.cos(aa) * sp, y: 3 + Math.random() * 5, z: Math.sin(aa) * sp }, rs = (Math.random() - .5) * 16; let bled = false;
-      this.objs.push({ m, t: 0, d: 3, upd: (o, k, dt) => { if (m.position.y > .12) { v.y -= 22 * dt; m.position.x += v.x * dt; m.position.y += v.y * dt; m.position.z += v.z * dt; m.rotation.x += rs * dt; m.rotation.z += rs * dt; if (kind === 'flesh' && Math.random() < .3) this.emit(m.position.x, m.position.y, m.position.z, { n: 1, f: T.blood, blend: 'alpha', c: 0x7a0606, sp: .2, up: 0, life: .4, s: .15, grav: -10 }); } else { m.position.y = .1; if (!bled && kind === 'flesh') { bled = true; this.decal(m.position.x, m.position.z, .35 + Math.random() * .3, T.blood, { dur: 6, opacity: .85 }); } } if (k > .8) m.scale.multiplyScalar(.95); }, keepMat: true }); }
+    const col = kind === 'bone' ? 0xb8a88a : kind === 'ghost' ? 0x8098b0 : kind === 'fire' ? 0x3a1a10 : 0x5a0c0c, n = Math.ceil(11 * Math.max(.6, this.mul) * Math.min(2, size)), o = { a, sp: 7, up: 6, y: .7, dy: .9 * size, size: Math.min(2.2, size), life: 11 };
+    if (kind === 'bone') { this.phys.burst('bone', x, z, n, o); this.phys.burst('metal', x, z, 2, o); } else if (kind === 'fire') this.phys.burst('rock', x, z, n, o); else if (kind === 'flesh') { this.phys.burst('flesh', x, z, n, o); this.phys.burst('bone', x, z, 3, o); }
     this.emit(x, 1, z, { n: 24, f: kind === 'flesh' ? T.blood : T.smoke, blend: 'alpha', c: col, c2: 0x200202, sp: 6, up: 5, life: .8, s: .35, grav: -14, vx: Math.cos(a) * 3, vz: Math.sin(a) * 3 });
     if (kind === 'flesh') this.decal(x + Math.cos(a), z + Math.sin(a), 1.8, T.blood, { dur: 9, opacity: .95 });
   }

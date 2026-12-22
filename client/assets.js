@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { limbPre, limbPost } from './phys.js';
 import { LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
 import { forgeWeapon, forgeShield, setForgeMats } from './forge.js';
 
@@ -165,7 +166,21 @@ function heroMerge(src, list, tint) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); out[m] = g; }
   return out;
 }
-const HMAT = (src, m) => { const c = (m === 'Skin' ? src : HERO.m).mats[m].clone(); c.color.setScalar(HMUL[m] || 1); return c; }, HGEO = new Map();
+/** v25 pelerin kumaşı: hızın tersine yatar, dönüşte savrulur, dururken hafif dalgalanır (yay + gölgelendirici; kemik gerekmez) */
+let CAPE_Y = null; function capeMat(c) {
+  if (!CAPE_Y) { let a = 9, b = -9; for (const r of HERO.m.parts.Cape || []) for (let i = 1; i < r.pos.length; i += 3) { a = Math.min(a, r.pos[i]); b = Math.max(b, r.pos[i]); } CAPE_Y = [b, b - a || 1]; }
+  const U = c.userData.U = { uSw: { value: new THREE.Vector3() }, uCy: { value: new THREE.Vector2(...CAPE_Y) } };
+  c.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = 'uniform vec3 uSw; uniform vec2 uCy;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float ck = clamp((uCy.x - position.y) / uCy.y, 0., 1.), cw = sin(uSw.z * 3.1 + position.y * 7. + position.x * 5.) + .6 * sin(uSw.z * 5.3 + position.y * 11. - position.x * 9.); ck *= ck;
+    transformed.x += (uSw.x + cw * .012) * ck; transformed.z -= (uSw.y + cw * (.018 + abs(uSw.y) * .09)) * ck; transformed.y += (uSw.x * uSw.x + uSw.y * uSw.y) * .45 * ck;`); };
+  c.customProgramCacheKey = () => 'cape';
+}
+function capeSway(w, u, dt) {
+  const S = u.capeS ||= { x: w.position.x, z: w.position.z, r: w.rotation.y, a: 0, b: 0, va: 0, vb: 0, t: Math.random() * 9 }, h = Math.min(dt, .033) || .001; let dx = (w.position.x - S.x) / h, dz = (w.position.z - S.z) / h, dr = w.rotation.y - S.r; S.x = w.position.x; S.z = w.position.z; S.r = w.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)) / h;
+  const c = Math.cos(w.rotation.y), s = Math.sin(w.rotation.y), k = Math.min(1, 9 / (Math.hypot(dx, dz) || 1)); dx *= k; dz *= k; const f = dx * s + dz * c, l = dx * c - dz * s, tb = Math.max(-.12, Math.min(.62, f * .075)), ta = Math.max(-.4, Math.min(.4, -l * .05 - dr * .035));
+  S.va += ((ta - S.a) * 70 - S.va * 7) * h; S.vb += ((tb - S.b) * 70 - S.vb * 8) * h; S.a += S.va * h; S.b += S.vb * h; S.t += h * (1 + Math.min(3, Math.abs(S.b) * 5)); u.capeU.uSw.value.set(S.a, S.b, S.t);
+}
+const HMAT = (src, m) => { const c = (m === 'Skin' ? src : HERO.m).mats[m].clone(); c.color.setScalar(HMUL[m] || 1); if (m === 'Cape') capeMat(c); return c; }, HGEO = new Map();
 // ---------- MU tarzı kanatlar (prosedürel: tüy / zar / peri), yoldaşlar ve +seviye parıltısı ----------
 const WTEX = {};
 function featherTex() { if (WTEX.f) return WTEX.f; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
@@ -236,7 +251,7 @@ function heroLook(w, L) {
   const RS = RACE_SKIN[u.race], LK = LOOK, SR = new THREE.Color(SKIN_REF), sk = new THREE.Color(L.skinHex ?? (RS ? RS[Math.min(L.s, RS.length - 1)] : LK.skin[L.s]) ?? 0xffffff), skin = L.skinHex || L.s || u.race !== 'human' ? new THREE.Color(Math.min(1, sk.r / SR.r), Math.min(1, sk.g / SR.g), Math.min(1, sk.b / SR.b)) : new THREE.Color(1, 1, 1);
   const pal = (CPAL[u.cls] || NPAL).slice(), dye = (i, hex, k) => { if (hex != null && hex !== 0xffffff) pal[i] = new THREE.Color(pal[i]).lerp(new THREE.Color(hex).multiplyScalar(.45), k).getHex(); }; if (L.clothHex) pal[0] = L.clothHex; else dye(0, LK.cloth[L.c], .55); if (L.capeHex) pal[1] = L.capeHex; else dye(1, LK.cape[L.k], .7); if (L.steelHex) pal[2] = L.steelHex;
   const list = heroParts(u, L), tint = heroTint(pal, skin, new THREE.Color(LK.hair[L.hc] ?? 0x3a2618)), shared = u.mon || u.npc, key = shared && u.g + JSON.stringify([list, pal, L.skinHex, L.s, L.hc]); let G = shared && HGEO.get(key); if (!G) { G = heroMerge(src, list, tint); if (shared) HGEO.set(key, G); }
-  for (const m in G) { const o = new THREE.SkinnedMesh(G[m], HMAT(src, m)); o.name = 'H_' + m; o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
+  for (const m in G) { const o = new THREE.SkinnedMesh(G[m], HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') u.capeU = o.material.userData.U; o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
   u.mats = u.skins.map(o => o.material); const MT = m => u.skins.find(o => o.name === 'H_' + m)?.material, top = Math.max(L.cr, L.gr, L.br, L.hr);
   if (L.eyes && MT('Eyes')) { MT('Eyes').emissive = new THREE.Color(L.eyes); MT('Eyes').emissiveIntensity = 1.6; } if (top >= 3 && MT('trim')) { MT('trim').emissive = new THREE.Color(RAR_COL[top]); MT('trim').emissiveIntensity = .035; }
   u.emis = u.mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]);
@@ -343,7 +358,7 @@ export function animateGltf(w, s, dt, speed = 1) {
     if (u.pet) { u.pet.position.y = 2.1 + Math.sin(t * 2.2) * .12; u.pet.position.x = .75 + Math.sin(t * .9) * .15; if (u.pet.userData.flap) { const a = Math.sin(t * 9) * .5; u.pet.userData.flap[0].rotation.y = a; u.pet.userData.flap[1].rotation.y = -a; } u.pet.userData.mixer?.update(dt); }
     if (u.glow) for (const gl of u.glow) { if (gl.lv >= 13) { const c = new THREE.Color().setHSL((t * .25) % 1, .9, .6); gl.m ? gl.m.emissive.copy(c) : gl.sp.material.color.copy(c); } else if (gl.lv >= 11 && gl.m) gl.m.emissiveIntensity = (gl.wpn ? .3 : .1) + Math.sin(t * 4) * .06; } }
   if (s.flash > 0) { s.flash -= dt; const f = Math.max(0, s.flash) / .15; u.mats.forEach((m, i) => { m.emissive.setHex(f > 0 ? 0xffffff : u.emis[i][0]); m.emissiveIntensity = f > 0 ? f * .5 : u.emis[i][1]; }); }
-  if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; u.mixer.update(dt); return; }
+  if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; limbPre(u); u.mixer.update(dt); limbPost(u, dt, u.fax || 0, u.faz || 0, 34, 4.5); return; }
   if (s.deadPlayed) { s.deadPlayed = false; u.one = null; u.curName = ''; w.position.y = 0; w.rotation.z = 0; }
   if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] || (u.hero && heroSkAnim(s.sk)) : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; playOnce(w, nm, s.animDur || .55); }
   if (s.hitNew) { s.hitNew = false; if (!u.one && s.mv < .2) playOnce(w, N.hit[Math.random() < .5 ? 0 : 1], .35); }
@@ -356,7 +371,10 @@ export function animateGltf(w, s, dt, speed = 1) {
     else if (s.mv > .12) playLoop(w, u.def.walk || N.walk, Math.max(.45, Math.min(2.2, vel / (u.stride * .85))));
     else playLoop(w, s.stun ? N.stun : (u.def.idle || N.idle), 1);
   }
+  if (u.limbE) limbPre(u);
   u.macc = (u.macc || 0) + dt; u.fc = (u.fc || 0) + 1; if (u.fc % (s.lod || 1) === 0 || u.one) { u.mixer.update(u.macc); u.macc = 0; }
+  if (u.limbE) limbPost(u, dt);
+  if (u.capeU) capeSway(w, u, dt);
   if (u.hero && u.one && SKCLS[s.sk] === 'hunter' && u.curName === '#Pistol_Shoot') bowPose(u, 1 - Math.max(0, u.one.t) / (u.one.a.getClip().duration / u.one.a.timeScale));
 }
 // v18.1 yay çekme pozu: tabanca atışının üstüne kemik eklemesi — sol kol yayı ileri tutar, sağ kol kirişi yanağa çeker, sonunda bırakır

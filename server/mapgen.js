@@ -172,7 +172,7 @@ function dressDungeon(def, m, order) {
     for (const [px, py] of [[r.x, r.y], [r.x + r.w - 1, r.y + r.h - 1]]) if (WALK(get(m, px, py))) prop(m, 'brazier', px, py, true);
     for (let k = 0, nb = def.theme === 1 ? 9 : def.theme >= 3 ? 2 : 4; k < nb; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1); if (WALK(get(m, x, y))) prop(m, R() < .5 ? 'bones' : 'skull', x, y, false, { r: R() * 6.28 }); }
     if (r !== start && r !== boss && R() < .4) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'chest', x, y, true, { r: R() * 6.28 }); }
-    if (r !== start && r !== boss) for (let k = 0, n = 2 + ((R() * 3) | 0); k < n; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'urn', x + (R() - .5) * .5, y + (R() - .5) * .5, false, { r: R() * 6.28 }); } // kırılabilir küpler (Grim Dawn)
+    if (r !== start && r !== boss) for (let k = 0, n = 2 + ((R() * 3) | 0); k < n; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'urn', x + (R() - .5) * .5, y + (R() - .5) * .5, false, R() < .2 ? { r: R() * 6.28, keg: 1 } : { r: R() * 6.28 }); } // kırılabilir küpler, barut fıçıları (Grim Dawn)
   }
   // v10.2 tema süslemesi (Poly Haven CC0): büyük eşyalar duvar dibine, küçükler aralarına; hiçbiri yolu kapatmaz
   const DECO = [

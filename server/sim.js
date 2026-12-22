@@ -33,6 +33,21 @@ function getZone(key, creator) {
 const blockedAt = (z, x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); if (tx < 0 || ty < 0 || tx >= z.w || ty >= z.h) return true; return !WALK(z.tiles[ty * z.w + tx]); };
 const projBlocked = (z, x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); if (tx < 0 || ty < 0 || tx >= z.w || ty >= z.h) return true; const t = z.tiles[ty * z.w + tx]; return t === 0 || t === 4 || t === 6; };
 function canStand(z, x, y, r = .4) { return !blockedAt(z, x - r, y - r) && !blockedAt(z, x + r, y - r) && !blockedAt(z, x - r, y + r) && !blockedAt(z, x + r, y + r); }
+/** v25 fizik: itilen canavar duvara çarparsa hasar + sersemleme, başka canavara çarparsa onu da savurur (domino) */
+function wallSlam(z, m, C, cx, cy, dt) {
+  const v = Math.hypot(C.vx, C.vy); if (v < 5) return false;
+  if (Math.hypot(m.x - cx, m.y - cy) < v * dt * .45) { const p = C.by, a = Math.atan2(C.vy, C.vx); m.charge = null; if (!m.elite) m.stunT = Math.max(m.stunT, .8); fx(z, { k: 'slam', id: m.id, x: m.x, y: m.y, a }); if (p.zone === z && !p.dead) hitMon(z, p, m, .45, { color: 0xd8c8a0 }, { noProc: 1 }); return true; }
+  for (const o of z.mons.values()) if (o !== m && o.alive && !o.charge && !o.def.boss && !o.pvp && !C.hit.has(o) && dist(o, m) < ((o.size || 1) + (m.size || 1)) * .45) { C.hit.add(o); const a = Math.atan2(o.y - m.y, o.x - m.x); o.charge = { vx: Math.cos(a) * v * .6, vy: Math.sin(a) * v * .6, t: Math.min(.12, C.t + .04), hit: new Set([m, ...C.hit]), soft: 1, by: C.by }; C.vx *= .6; C.vy *= .6; }
+  return false;
+}
+/** v25: beceriler ve patlamalar çevredeki kapları kırar; barut fıçısı patlar ve zincirleme yayılır */
+function breakNear(z, p, x, y, r) { if (z.urns === undefined) z.urns = z.props.filter(o => o.k === 'urn'); if (!z.urns.length) return; for (const o of z.urns.slice()) if (Math.hypot(o.x - x, o.y - y) < r + .5) openUrn(z, p, o); }
+function openUrn(z, p, pr) {
+  if (z.opened.has(pr.i)) return; z.opened.add(pr.i); if (z.urns) z.urns = z.urns.filter(o => o !== pr); fx(z, { k: 'break', i: pr.i, x: pr.x, y: pr.y, keg: pr.keg }); const lv = zoneLevel(z), r = R();
+  if (pr.keg) { later(.12, () => { fx(z, { k: 'boom', x: pr.x, y: pr.y, r: 3.6, c: 0xff6a20, shake: 1, el: 'fire' }); for (const m of [...z.mons.values()]) if (m.alive && !m.pvp && dist(m, pr) < 3.8) { if (!m.def.boss) { const a = Math.atan2(m.y - pr.y, m.x - pr.x); m.charge = { vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, t: .2, hit: new Set(), soft: 1, by: p }; } hitMon(z, p, m, 2.6, { color: 0xff6a20 }, { noProc: 1 }); } for (const q of z.players) if (!q.dead && dist(q, pr) < 2.6) q.hp = Math.max(1, q.hp - q.stats.maxHp * .08); breakNear(z, p, pr.x, pr.y, 3.6); }); return; }
+  if (r < .4) addDrop(z, p, { kind: 'gold', amt: Math.round((8 + lv * 4) * (1 + z.tier * .3) * (1 + p.stats.goldFind / 100)), x: pr.x, y: pr.y });
+  else if (r < .5) addDrop(z, p, { kind: 'orb', x: pr.x, y: pr.y }); else if (r < .56) addDrop(z, p, { kind: 'item', item: D.genItem(lv, D.rollRarity(p.stats.magicFind, z.tier), null, p.cls), x: pr.x, y: pr.y }); else if (r < .57) addDrop(z, p, { kind: 'jewel', j: D.pick(['bless', 'soul', 'chaos']), x: pr.x, y: pr.y });
+}
 function moveEnt(z, e, dx, dy, r = .4) {
   if (canStand(z, e.x + dx, e.y, r)) e.x += dx;
   if (canStand(z, e.x, e.y + dy, r)) e.y += dy;
@@ -277,7 +292,7 @@ function monsterTick(z, m, dt) {
     return;
   }
   if (m.charge) { // boss hücumu
-    m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6);
+    const cx = m.x, cy = m.y, C = m.charge; C.t -= dt; moveEnt(z, m, C.vx * dt, C.vy * dt, .6); if (C.by && wallSlam(z, m, C, cx, cy, dt)) return;
     if (!m.charge.soft) for (const p of z.players) if (!p.dead && !m.charge.hit.has(p) && dist(m, p) < m.size * .6 + .6) { m.charge.hit.add(p); hurtPlayer(z, p, m.dmg * (m.charge.mul || 1.6), m.lvl, m); if (m.charge.push) knock(z, p, m.x, m.y, m.charge.push); }
     if (m.charge.t <= 0) m.charge = null; return;
   }
@@ -638,7 +653,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   if (!m.alive) return;
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (sk.pull && !m.def.boss && sk.type === 'proj') { const a = Math.atan2(p.y - m.y, p.x - m.x), dd = Math.max(0, dist(p, m) - 2); m.charge = { vx: Math.cos(a) * dd / .18, vy: Math.sin(a) * dd / .18, t: .18, hit: new Set(), soft: 1 }; } // v13 zincirli mızrak: yanına çek
-  else if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1 }; }
+  else if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1, by: p }; }
   const s = p.stats;
   if (!opts.noProc && sk.basic && !(p.ultT > 0)) p.ug = Math.min(100, (p.ug || 0) + 2.2);
   if (!opts.noProc && p.lgs && p.lgs.length) lgOnHit(z, p, m, sk, opts);
@@ -840,6 +855,7 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
   if (sk.buff && sk.type !== 'buff') addBuff(p, { id: key + '_b', ...sk.buff });
   let a = Math.atan2(ty - p.y, tx - p.x); if (!isFinite(a)) a = p.face; p.face = a;
   let d = Math.hypot(tx - p.x, ty - p.y); if (sk.range) d = Math.min(d, sk.range);
+  { const far = ['ground', 'cloud', 'leap', 'dash'].includes(sk.type), k = far ? d : sk.type === 'melee' ? 1.3 : 0; if (sk.type !== 'buff') breakNear(z, p, p.x + Math.cos(a) * k, p.y + Math.sin(a) * k, sk.type === 'nova' || far ? Math.min(6, sk.radius || sk.r || 2.5) : 1.6); }
   const ca = Math.cos(a), sa = Math.sin(a); let gx = p.x + ca * d, gy = p.y + sa * d;
   // kombo (Diablo Immortal / Grim Dawn Cadence): temel saldırının her 3. vuruşu %60 daha güçlü ve görsel olarak ayrı
   let fin = 0; if (slot === 0 && sk.basic) { p.combo = ((p.comboT > 0 ? p.combo : 0) || 0) + 1; p.comboT = 2; if (p.combo >= 3) { fin = 1; p.combo = 0; } }
@@ -929,7 +945,7 @@ function castV18(z, p, sk, key, mul, a, gx, gy) {
       break; }
     case 'cone': { // koni: nefes/yelpaze; push ise geri savurur
       for (const m of z.mons.values()) { if (!m.alive) continue; const md = dist(p, m); if (md > sk.range + m.size * .4) continue; let da = Math.atan2(m.y - p.y, m.x - p.x) - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
-        if (Math.abs(da) <= sk.arc / 2 || md < 1) { H(m); if (sk.push && m.alive && !m.def.boss) { const aa = Math.atan2(m.y - p.y, m.x - p.x); m.charge = { vx: Math.cos(aa) * sk.push, vy: Math.sin(aa) * sk.push, t: .25, hit: new Set(), soft: 1 }; } } }
+        if (Math.abs(da) <= sk.arc / 2 || md < 1) { H(m); if (sk.push && m.alive && !m.def.boss) { const aa = Math.atan2(m.y - p.y, m.x - p.x); m.charge = { vx: Math.cos(aa) * sk.push, vy: Math.sin(aa) * sk.push, t: .25, hit: new Set(), soft: 1, by: p }; } } }
       fx(z, { k: 'cone', x: p.x, y: p.y, a, r: sk.range, arc: sk.arc, c: sk.color, el: sk.el }); break; }
     case 'orbit': // yörünge: etrafında dönen bıçak/ruh/küreler; sahibini izler
       z.areas = z.areas.filter(ar => !(ar.kind === 'orbit' && ar.owner === p && ar.key === key));
@@ -1542,10 +1558,7 @@ function onMessage(p, m) {
     case 'return': if (p.ret && zones.has(p.ret.key)) { const r = p.ret; p.ret = null; enterZone(p, r.key, r); } else { p.ret = null; } break;
     case 'use': {
       const pr = z && at(z.props, m.i); if (!pr || Math.hypot(pr.x - p.x, pr.y - p.y) > 4) return;
-      if (pr.k === 'urn' && !z.opened.has(pr.i)) { z.opened.add(pr.i); fx(z, { k: 'break', i: pr.i, x: pr.x, y: pr.y }); const lv = zoneLevel(z), r = R();
-        if (r < .4) addDrop(z, p, { kind: 'gold', amt: Math.round((8 + lv * 4) * (1 + z.tier * .3) * (1 + p.stats.goldFind / 100)), x: pr.x, y: pr.y });
-        else if (r < .5) addDrop(z, p, { kind: 'orb', x: pr.x, y: pr.y }); else if (r < .56) addDrop(z, p, { kind: 'item', item: D.genItem(lv, D.rollRarity(p.stats.magicFind, z.tier), null, p.cls), x: pr.x, y: pr.y }); else if (r < .57) addDrop(z, p, { kind: 'jewel', j: D.pick(['bless', 'soul', 'chaos']), x: pr.x, y: pr.y });
-        return; }
+      if (pr.k === 'urn') { openUrn(z, p, pr); return; }
       if ((pr.tc || pr.s === 'maiden') && z.def.type === 'wilds' && !z.opened.has(pr.i) && tideUse(z, p, pr)) return;
       if (pr.k === 'chest' && !z.opened.has(pr.i)) {
         z.opened.add(pr.i); fx(z, { k: 'chest', i: pr.i, x: pr.x, y: pr.y });
