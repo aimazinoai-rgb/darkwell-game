@@ -207,3 +207,5 @@
 - Kahraman: makehumancommunity/mpfb2 (CC0 gövde ve giysi) KULLANILDI.
 - Doku: Poly Haven thatch_roof_angled, roof_slates_02, reed_roof_04, roof_planks, rough_plaster_broken, worn_mossy_plasterwall, weathered_peeling_timber (CC0) KULLANILDI.
 - v25 kıyas tablosu: docs/KIYAS_V25.md (dört GitHub projesinin README'si 2026-12-22'de okundu).
+- **Objaverse (allenai/objaverse, huggingface.co; Sketchfab CC0/CC BY)**: 53 bin adaylık süzülmüş liste. KULLANILDI: silah/kalkan/miğfer (public/assets/wep/CREDITS.md), zırh parçaları (12140, 49855, 23733, 31761, 34233, 6884, 51706, 277), çevre modelleri ve beceri geometrileri (public/assets/env/CREDITS.md), canavarlar (public/assets/mon/CREDITS_OBV.md). Aranıp BULUNAMAYAN (iyi, ücretsiz): kanat, yarasa, boğa, çan, köşesiz yumruk, ikinci bir omuzluk/kolluk. Elenen: başka oyundan sökülmüş modeller, gerçek adlı mezar taşları, çizgi film tarzı olanlar.
+- **FSD50K (Freesound, CC0/CC BY; huggingface.co)**: public/assets/snd2 ses havuzu (~5.000 ses) KULLANILDI; atıf snd2 içindeki kredi dosyasında, araçlar tools/gt/ses_*.py.
