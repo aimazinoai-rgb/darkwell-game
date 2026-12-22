@@ -414,7 +414,7 @@ export const ZONES = {
   pvp:   { name: 'Düello Alanı', type: 'dungeon', arena: 1, pvp: 1, w: 22, h: 22, pool: [], minLvl: 1, music: 'hell', theme: 1, hidden: 1 },
   equal: { name: 'Eşitler Meydanı', type: 'dungeon', arena: 1, pvp: 1, equal: 1, w: 26, h: 26, pool: [], minLvl: 1, music: 'hell', theme: 3, hidden: 1 },
   arena: { name: 'Kan Arenası', type: 'dungeon', arena: 1, pvp: 1, w: 30, h: 30, pool: [], minLvl: 1, music: 'hell', theme: 2, hidden: 1 },
-  town:  { name: 'Son Kervan', type: 'town', w: 26, h: 26, safe: true, music: 'town' },
+  town:  { name: 'Son Kervan', type: 'town', w: 23, h: 23, safe: true, music: 'town' },
   wilds: { name: 'Küllü Ovalar', type: 'wilds', w: 80, h: 80, pool: ['zombie', 'hound', 'skelarcher', 'cultist', 'orc', 'dino', 'bee', 'whirl', 'spikyblob', 'monkroose', 'tribal', 'gravetroll'], minLvl: 1, music: 'wild' },
   d1:    { name: 'Çürük Mahzen', type: 'dungeon', w: 50, h: 50, pool: ['zombie', 'ghoul', 'skelarcher', 'spikyblob', 'ghost', 'gravetroll'], boss: 'butcher', minLvl: 3, req: 1, music: 'dungeon', theme: 0 },
   d5:    { name: 'Çürümüş Bataklık', type: 'dungeon', w: 56, h: 56, pool: ['spikyblob', 'blobwizard', 'dino', 'bee', 'tribal', 'monkroose', 'gravetroll'], boss: 'mushking', minLvl: 5, req: 3, music: 'dungeon', theme: 4 },

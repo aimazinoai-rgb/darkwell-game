@@ -436,7 +436,7 @@ class Game {
   }
   corpses() { const now = performance.now(); if (now - (this._cT || 0) > 250) { this._cT = now; let n = 0; for (const e of this.ents.values()) if (e.dying) n++; this._cN = n; } return this._cN || 0; }
   /** köylerin görünüşü bu oyuncunun hikâyesine göre */
-  vilSync() { const w = this.inv && this.inv.wx; for (const v of this.world?.vils || []) { const s = D.vilStage(w, v.v, D.SIDEQ), b = this.vilB?.[v.v] === 1; if (v._s !== s || v._b !== b) { v._s = s; v._b = b; v.set(s, b); } } }
+  vilSync() { const w = this.inv && this.inv.wx; for (const v of this.world?.vils || []) { if (v.tw) continue; const s = D.vilStage(w, v.v, D.SIDEQ), b = this.vilB?.[v.v] === 1; if (v._s !== s || v._b !== b) { v._s = s; v._b = b; v.set(s, b); } } }
   zTitle() { const z = this.zone; if (!z) return; const a = this.inv && this.inv.adapt || 1; $('#zname').textContent = z.name + (a > 1.05 && z.type !== 'town' ? ` • Güç ×${a.toFixed(1)}` : ''); $('#zname').title = 'Güç: öldürme hızına göre canavar canı/hasarı ve ödül (XP, altın) birlikte artar'; } // v19.1
   hitStop(sec, k = .08) { if (sec > (this.hs || 0)) { this.hs = sec; this.hsK = k; } }
   addNum(x, y, v, c, size, crit) {

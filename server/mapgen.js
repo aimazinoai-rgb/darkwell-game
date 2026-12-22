@@ -51,13 +51,18 @@ export function genTown(def) {
   prop(m, 'npc_healer', c - 5, c + 4, true, { name: 'Şifacı Elora' });
   prop(m, 'npc_goblin', c + 5, c + 4, true, { name: 'Goblin Zırgo (Kaos Makinesi)' });
   prop(m, 'chaosmachine', c + 6, c + 5, true);
-  prop(m, 'npc_quest', c - 2, c - 8, true, { name: 'Komutan Darius (Görevler)' });
+  prop(m, 'npc_quest', c - 3, c - 5, true, { name: 'Komutan Darius (Görevler)' });
   for (const [x, y] of [[c - 4, 3], [c + 4, 3], [c - 4, m.h - 4], [c + 4, m.h - 4]]) prop(m, 'npc_guard', x, y, true, { name: 'Kervan Muhafızı' });
-  prop(m, 'npc_bard', c + 3, c + 9, true, { name: 'Ozan Kerem' });
+  prop(m, 'npc_bard', c + 3, c + 1, true, { name: 'Ozan Kerem' });
   for (const [x, y, r] of [[4, 4, 0], [m.w - 5, 4, 1.2], [4, m.h - 5, 2.4], [m.w - 5, m.h - 5, 3.9], [c - 8, c, 1.6], [c + 8, c + 1, 4.5]]) prop(m, 'tent', x, y, true, { r });
   for (const [x, y, r] of [[c - 3, 3, .3], [c + 4, m.h - 4, 1.9], [3, c + 3, 1.57], [m.w - 4, c - 3, 1.4]]) prop(m, 'wagon', x, y, true, { r });
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; prop(m, 'torch', Math.round(c + Math.cos(a) * 10), Math.round(c + Math.sin(a) * 10), true); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; prop(m, 'torch', Math.round(c + Math.cos(a) * 7), Math.round(c + Math.sin(a) * 7), true); }
   for (let i = 0; i < 10; i++) prop(m, 'crate', ri(2, m.w - 3), ri(2, m.h - 3), false);
+  // v25: kampın çevresine gerçek yapılar (demirhane, tapınak, büyük salon, evler); üstlerine denk gelen eşyalar kalkar ya da içeri kayar
+  const H = [['lodge', 0, -8, 2], ['lodge', 5, -8, 0], ['lodge', 8, 7, 3], ['mill', -5, -8, 0], ['mill', -8, -4, 1], ['mill', -5, 8, 3], ['mill', 0, 8, 1], ['mill', 5, 8, 0], ['forge', 8, -3, 2], ['forge', 8, 2, 1], ['crypt', -8, 5, 2], ['crypt', -8, 0, 3]];
+  m.props = m.props.filter(p => { for (const [, hx, hy] of H) { const x = W(c + hx), y = W(c + hy), d = Math.hypot(p.x - x, p.y - y); if (d > 4.4) continue; if (/tent|wagon|crate|torch/.test(p.k)) return false; const a = Math.atan2(W(c) - y, W(c) - x); p.x = x + Math.cos(a) * 5; p.y = y + Math.sin(a) * 5; } return true; });
+  const by = {}; for (const [A, x, y, i] of H) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) set(m, c + x + dx, c + y + dy, Math.abs(dx) + Math.abs(dy) < 2 ? 6 : 1); (by[A] ||= []).push([x * TILE, y * TILE, Math.abs(x) > Math.abs(y) ? (x < 0 ? 1.57 : -1.57) : y < 0 ? 0 : 3.14, i]); }
+  for (const A in by) prop(m, 'vil', c, c, false, { v: 0, tw: A, h: by[A], r: 0 });
   m.spawn = { x: W(c), y: W(c + 2) };
   return m;
 }

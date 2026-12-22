@@ -1,6 +1,7 @@
 // Demirci: her eşya tabanı için kademe (eşya seviyesi) ve stil (eşya kimliği) ile değişen, PBR malzemeli, prosedürel silah/miğfer/takı modelleri.
 // Model +Y boyunca uzanır, kabza (tutma noktası) orijindedir. İkon, yerdeki ganimet ve karakterin elindeki silah aynı modeli kullanır.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { charShade } from './assets.js';
 
 const RCOL = [0xc8c8c8, 0x6a9cff, 0xffd84a, 0xff8a1e, 0xc07a3a];
@@ -129,10 +130,15 @@ const B = {
     g.position.x = .16; g.userData.len = L * 2 + .05;
   },
 };
+/** v25: aynı malzemeli parçaları tek parça yap (görüntü aynı, çizim ~8 → 2-3). Kök grubun kendi dönüşümü korunur. */
+export function fuse(g, ok = () => true) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(); g.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && ok(o)) { const k = o.material.uuid + '|' + Object.keys(o.geometry.attributes).sort(); (by.get(k) || by.set(k, []).get(k)).push(o); } });
+  for (const l of by.values()) { if (l.length < 2) continue; const G = mergeGeometries(l.map(o => { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), m = inv.clone().multiply(o.matrixWorld); q.applyMatrix4(m); if (m.determinant() < 0) for (const a of Object.values(q.attributes)) for (let i = 0; i < a.count; i += 3) for (let c = 0; c < a.itemSize; c++) { const t = a.array[(i + 1) * a.itemSize + c]; a.array[(i + 1) * a.itemSize + c] = a.array[(i + 2) * a.itemSize + c]; a.array[(i + 2) * a.itemSize + c] = t; } return q; })); if (!G) continue; for (const o of l) { o.parent.remove(o); o.geometry.dispose(); } const m = new THREE.Mesh(G, l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; g.add(m); }
+}
 /** Silah modeli: taban + kademe(0-4) + stil + nadirlik */
 export function forgeWeapon(base, v = 0, rar = 0) {
   const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);
-  (B[base] || B['Kılıç'])(g, M, t, st, rar); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
+  (B[base] || B['Kılıç'])(g, M, t, st, rar); fuse(g); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.forged = 1; } }); return g;
 }
 /** v25 kalkan: kavisli uçurtma/ısı kalkanı, çelik kenar, deri yüz, göbek ve haç kuşağı */
 export function forgeShield(v = 0, rar = 0) {

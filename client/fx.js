@@ -398,6 +398,7 @@ export class FX {
   /** oyuncu skill görselleri (sunucunun 'cast' olayı) */
   skillCast(key, sk, f) {
     const x = f.x, z = f.y, a = f.a ?? 0, c = sk.color || 0xffffff;
+    this.motif(SK_CLS[key], key, sk, x, z, f.tx ?? x, f.ty ?? z, a, c); // v25: her beceride (eskiden yalnız genel daldakilerde çıkıyordu)
     switch (key) {
       case 'cleave': this.slash(x, z, a, sk.range * 1.05, sk.arc || 2.4, c, { tilt: -.25 }); this.slash(x, z, a, sk.range * .8, (sk.arc || 2.4) * .8, new THREE.Color(c).lerp(new THREE.Color(0xffffff), .35).getHex(), { tilt: -.25, dur: .18 }); break;
       case 'rotblade': this.slash(x, z, a, sk.range, sk.arc || 2, c, { tilt: .3, reverse: true }); this.emit(x + Math.cos(a) * 1.5, 1, z + Math.sin(a) * 1.5, { n: 6, f: T.smoke, blend: 'alpha', c: 0x5a8a22, sp: 2, up: 1, life: .8, s: .5, a: .5 }); break;
@@ -446,7 +447,7 @@ export class FX {
         else if (sk.type === 'summon') { this.decal(x, z, 3, T.rune, { dur: 1.4, color: c, add: true, spin: -1.5 }); this.pillar(x, z, 1.4, 5, c, .7); this.light(x, z, c, 6, 10, .6); }
         else if (['chain', 'beam', 'cone', 'rush', 'mark', 'barrage', 'wall'].includes(sk.type)) { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .14, s: 1.8, grow: 1.4, spin: 0, a: .9 }); this.elemFx(hx, 1.2, hz, f.el || sk.el, .5); }
         else if (sk.type === 'orbit' || sk.type === 'turret' || sk.type === 'totem') { this.ring(x, z, sk.radius || 2.5, c, .5); this.pillar(f.tx ?? x, f.ty ?? z, .9, 3.5, c, .6); }
-        else if (sk.type === 'proj') { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .12, s: 1.6, grow: 1.4, spin: 0, a: .9 }); this.sparks(hx, 1.2, hz, c, 5, 4); } this.motif(SK_CLS[key], key, sk, x, z, tx, tz, a, c); }
+        else if (sk.type === 'proj') { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.2, hz, { n: 1, f: T.star, c: lt(c, .3), sp: 0, up: 0, life: .12, s: 1.6, grow: 1.4, spin: 0, a: .9 }); this.sparks(hx, 1.2, hz, c, 5, 4); } }
     }
     if (sk.ult && sk.el !== 'earth') { this.decal(x, z, 4, T.rune, { dur: 1.8, color: c, add: true, spin: 1.5, opacity: 1 }); this.pillar(x, z, 1.4, 6, c, .8); this.light(x, z, c, 8, 14, .8); this.shake = Math.max(this.shake, .35); }
     // kombo bitirici (her 3. temel vuruş): büyük ikinci iz, parlama, sarsıntı

@@ -148,7 +148,7 @@ function heroBuild(g, o = {}) {
   const wrap = new THREE.Group(), s = 1.95 / src.h; root.scale.setScalar(s); if (o.scale) root.scale.multiply(new THREE.Vector3(...o.scale)); wrap.add(root);
   const mixer = new THREE.AnimationMixer(root), def = { idle: H_IDLE[o.cls] || 'Idle_Loop', atk: 'Sword_Attack' };
   wrap.userData = { gltf: true, hero: true, g: HERO[g] ? g : 'm', root, bones, skel: new THREE.Skeleton(src.names.map(n => bones[n]), src.inv), skins: [], mixer, clips: HCLIPS, def, an: H_AN, mats: [], emis: [], cur: null, curName: '', one: null, cls: o.cls, race: o.race, baseScale: root.scale.clone() };
-  playLoop(wrap, def.idle); return wrap;
+  playLoop(wrap, o.mon ? def.idle : 'Idle_Loop'); return wrap;
 }
 const HAIR = { m: [['Hair_Short'], ['Hair_Buzzed'], ['Hair_Long', 'Hair_Beard'], ['Hair_Buzzed', 'Hair_Beard']], f: [['Hair_Long'], ['Hair_Buns'], ['Hair_Short'], ['Hair_Long']] };
 /** v25: sınıf → zırh takımı (B gövde, A kol, L bacak, F ayak, P omuz, H baş); eşyanın türü (Cübbe, Plaka Zırh…) bunu değiştirir */
@@ -288,6 +288,7 @@ function heroLook(w, L) {
   for (const o of u.skins) { root.remove(o); if (o.userData.own) o.geometry.dispose(); o.material.dispose(); } u.skins = [];
   const RS = RACE_SKIN[u.race], LK = LOOK, SR = new THREE.Color(SKIN_REF), sk = new THREE.Color(L.skinHex ?? (RS ? RS[Math.min(L.s, RS.length - 1)] : LK.skin[L.s]) ?? 0xffffff), skin = L.skinHex || L.s || u.race !== 'human' ? new THREE.Color(Math.min(1, sk.r / SR.r), Math.min(1, sk.g / SR.g), Math.min(1, sk.b / SR.b)) : new THREE.Color(1, 1, 1);
   const pal = (CPAL[u.cls] || NPAL).slice(), dye = (i, hex, k) => { if (hex != null && hex !== 0xffffff) pal[i] = new THREE.Color(pal[i]).lerp(new THREE.Color(hex).multiplyScalar(.45), k).getHex(); }; if (L.clothHex) pal[0] = L.clothHex; else dye(0, LK.cloth[L.c], .55); if (L.capeHex) pal[1] = L.capeHex; else dye(1, LK.cape[L.k], .7); if (L.steelHex) pal[2] = L.steelHex;
+  if (u.npc) for (let i = 0; i < pal.length; i++) { const c = new THREE.Color(pal[i]), h = c.getHSL({}); pal[i] = c.setHSL(h.h * .6 + .03, h.s * .38, h.l * .85).getHex(); } // v25: köylüler soluk, topraklı kumaş giyer
   const list = heroParts(u, L), tint = heroTint(pal, skin, new THREE.Color(LK.hair[L.hc] ?? 0x3a2618)), shared = u.mon || u.npc, key = shared && u.g + JSON.stringify([list, pal, L.skinHex, L.s, L.hc]); let G = shared && HGEO.get(key); if (!G) { G = heroMerge(src, list, tint); if (shared) HGEO.set(key, G); }
   for (const m in G) { const o = new THREE.SkinnedMesh(G[m], HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') u.capeU = o.material.userData.U; o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
   u.mats = u.skins.map(o => o.material); const MT = m => u.skins.find(o => o.name === 'H_' + m)?.material, top = Math.max(L.cr, L.gr, L.br, L.hr);
@@ -409,7 +410,7 @@ export function animateGltf(w, s, dt, speed = 1) {
     const vel = s.vel ?? speed * s.mv;
     if (s.mv > .12 && vel > u.stride * 1.5) playLoop(w, N.run, Math.max(.45, Math.min(2.4, vel / (u.stride * 2.4))));
     else if (s.mv > .12) playLoop(w, u.def.walk || N.walk, Math.max(.45, Math.min(2.2, vel / (u.stride * .85))));
-    else playLoop(w, s.stun ? N.stun : (u.def.idle || N.idle), 1);
+    else { if (s.atk >= 0) u.fgt = performance.now(); playLoop(w, s.stun ? N.stun : u.hero && !u.mon && performance.now() - (u.fgt || -9e9) > 5000 ? 'Idle_Loop' : (u.def.idle || N.idle), 1); } // v25: savaş duruşu yalnız dövüşte, sonra dik durur
   }
   if (u.limbE) limbPre(u);
   u.macc = (u.macc || 0) + dt; u.fc = (u.fc || 0) + 1; if (u.fc % (s.lod || 1) === 0 || u.one) { u.mixer.update(u.macc); u.macc = 0; }

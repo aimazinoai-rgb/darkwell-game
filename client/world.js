@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { npcModel, animate } from './models.js';
 import { TILE, VILLAGES } from '../shared/data.js';
 import { buildVillage } from './village.js';
+import { fuse } from './forge.js';
 import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
@@ -249,6 +250,7 @@ export class World {
     // objeler
     this.props = {}; // v25: this.fires burada sıfırlanmaz — duvar meşaleleri yukarıda eklendi (eskiden ışıkları siliniyordu)
     const op = new Set(z.op || []); this.urns = []; for (const p of z.props) { if (p.k === 'urn' && op.has(p.i)) continue; this.addProp(p); if (p.k === 'urn') this.urns.push(p); }
+    this.fuseProps(z, root);
     // kül parçacıkları
     if (z.type === 'town' && A.ok) { const c = z.w / 2; for (let i = 0; i < 7; i++) { const kind = 'npc_villager' + (i % 4), m = gltfNpc(kind); if (!m) continue; const a = Math.random() * 6.28, r = 7 + Math.random() * 6, x = c + Math.cos(a) * r, zz = c + Math.sin(a) * r; m.position.set(x, 0, zz); root.add(m); this.npcs.push({ m, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, x, z: zz, k: 'villager', walk: { c, tx: x, tz: zz, wait: Math.random() * 4 }, base: 0, gT: 99 }); } }
     // v13 yer sisi: dünya koordinatlı, ağır akan iki katman gürültü (her kalitede aynı)
@@ -301,7 +303,7 @@ export class World {
       case 'bones': for (let i = 0; i < 4; i++) { const b = add(new THREE.CylinderGeometry(.04, .04, .6, 4), M(0xc8c0a8), (Math.random() - .5) * .8, .05, (Math.random() - .5) * .8); b.rotation.z = Math.PI / 2; b.rotation.y = Math.random() * 6; b.castShadow = false; } break;
       case 'skull': add(new THREE.SphereGeometry(.18, 8, 6), M(0xd0c8b0), 0, .15, 0).castShadow = false; break;
       case 'chest': { add(new THREE.BoxGeometry(1.1, .6, .7), M(0x5a3a1a), 0, .3, 0); const lid = add(new THREE.BoxGeometry(1.15, .25, .75), M(0x6a4a2a), 0, .72, 0); add(new THREE.BoxGeometry(1.16, .08, .76), M(0xb08a30, { m: .9, r: .3 }), 0, .45, 0); g.userData.lid = lid; if (p.ev) add(new THREE.BoxGeometry(1.2, .1, .8), M(0xff2200, { e: 0xff2200 }), 0, .02, 0); break; }
-      case 'waypoint': { add(new THREE.CylinderGeometry(1.6, 1.8, .3, 16), stone, 0, .15, 0); const rune = add(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ map: sigilTex(), color: 0x5a90d8, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .32, 0); rune.rotation.x = Math.PI / 2; g.userData.spin = rune; for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(.3, 1.6, .3), stone, Math.cos(i * 1.57) * 1.5, .8, Math.sin(i * 1.57) * 1.5); this.fires.push({ x: p.x, z: p.y, s: .6, c: 0x3388ff, y: .5, magic: 1 }); break; }
+      case 'waypoint': { const stone = M(0x2c2a2c, { r: .8 }); add(new THREE.CylinderGeometry(1.6, 1.8, .3, 16), stone, 0, .15, 0); add(new THREE.CylinderGeometry(1.85, 2.05, .14, 16), stone, 0, .06, 0); const rune = add(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ map: sigilTex(), color: 0x5a90d8, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .32, 0); rune.rotation.x = Math.PI / 2; g.userData.spin = rune; for (let i = 0; i < 4; i++) { const h = [2.1, 1.5, 1.9, .9][i], o = add(new THREE.CylinderGeometry(.12, .24, h, 5), stone, Math.cos(i * 1.57) * 1.55, h / 2, Math.sin(i * 1.57) * 1.55); o.rotation.set(Math.sin(i * 1.57) * -.12, i, Math.cos(i * 1.57) * .12); } this.fires.push({ x: p.x, z: p.y, s: .6, c: 0x3388ff, y: .5, magic: 1 }); break; }
       case 'chaosmachine': { add(new THREE.CylinderGeometry(1.1, 1.3, .5, 12), stone, 0, .25, 0); const pot = add(new THREE.SphereGeometry(.75, 16, 12, 0, 6.29, 0, 1.9), M(0x3a2a1a, { m: .8, r: .35 }), 0, 1.05, 0); pot.rotation.x = Math.PI;
         const core = add(new THREE.SphereGeometry(.42, 16, 12), M(0xff7a20, { e: 0xff5a10, ei: 3 }), 0, 1.25, 0); const ring = add(new THREE.TorusGeometry(1, .05, 6, 40), M(0xffaa40, { e: 0xff8020, ei: 2.5 }), 0, 1.4, 0); ring.rotation.x = 1.2; g.userData.spin = ring;
         for (let i = 0; i < 3; i++) { const t = add(new THREE.CylinderGeometry(.06, .08, 1.8, 6), M(0x6a5030, { m: .9, r: .3 }), Math.cos(i * 2.1) * .9, .9, Math.sin(i * 2.1) * .9); t.rotation.z = Math.cos(i * 2.1) * .2; }
@@ -313,7 +315,16 @@ export class World {
       default:
         if (p.k.startsWith('npc_')) { const m = (A.ok && gltfNpc(p.k)) || npcModel(p.k); if (m.userData.gltf) m.rotation.y = Math.PI; g.add(m); this.npcs.push({ m, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, x: p.x, z: p.y, k: p.k, name: p.name, v: p.v, base: m.rotation.y, gT: 0 }); this.labels.push({ x: p.x, z: p.y, y: 2.6, text: p.name, color: '#ffd27a', npc: p.k, i: p.i }); }
     }
+    if (!p.k.startsWith('npc_') && p.k !== 'vil' && !p.keg) { const sp = g.userData.spin; fuse(g, o => o !== sp && o.geometry.type !== 'BufferGeometry' && !o.material.transparent && !o.userData.k && o.parent === g); } // elle kurulan eşyaların parçaları tek çizim
     this.root.add(g); this.props[p.i] = { g, p };
+  }
+  /** v25: yerinden oynamayan aynı eşyalar tek çizimde (InstancedMesh). Kırılan, alınan, dönen ve canlı nesneler dışarıda kalır; görüntü aynı. */
+  fuseProps(z, root) {
+    if (z.type === 'wilds') return; // açık dünya parça parça kırpılıyor; orada birleştirmek kırpmayı bozar
+    const FIX = new Set(['deco', 'torch', 'brazier', 'pillar', 'statue', 'grave', 'campfire', 'crate', 'barrel']), by = new Map(); root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+    for (const { g, p } of Object.values(this.props)) { if (!FIX.has(p.k) || p.keg || g.userData.spin) continue; g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible) return; const k = o.geometry.uuid + o.material.uuid; (by.get(k) || by.set(k, []).get(k)).push(o); }); }
+    let n = 0; for (const l of by.values()) { if (l.length < 2) continue; const o0 = l[0], im = new THREE.InstancedMesh(o0.geometry, o0.material, l.length); l.forEach((o, i) => im.setMatrixAt(i, inv.clone().multiply(o.matrixWorld))); im.castShadow = o0.castShadow; im.receiveShadow = o0.receiveShadow; im.name = 'fuse'; im.computeBoundingSphere(); root.add(im); l.forEach(o => o.parent.remove(o)); n += l.length - 1; }
+    this.fused = n;
   }
   breakUrn(i) { this.urns = (this.urns || []).filter(u => u.i !== i); this.removeProp(i); }
   removeProp(i) { const o = this.props[i]; if (!o) return; this.root.remove(o.g); delete this.props[i]; }
@@ -407,9 +418,9 @@ export class World {
     const g = propInstances(Math.random() < .5 ? 'hb_fence' : 'hb_fence', mats); if (g) this.root.add(g);
     const deco = [['keg', -3, 2], ['barrel_large', -3.6, 3.2], ['table_long_decorated_A', 3, 3], ['stool', 2, 4.2], ['crates_stacked', -9, -6], ['box_stacked', 9, -7], ['barrel_large', 10, 6], ['shelves', -10, 7], ['candle_triple', 3.2, 2.9], ['coin_stack_large', 0, -9.5]];
     const c = (W >> 1) * TILE + 1;
-    if (this.pbr) { const cs = ['cs_pottery_updraft_kiln', 'cs_dairy_lever_cheese_press', 'cs_laundry_wash_tub', 'cs_courtyard_post_dovecote', 'cs_pantry_rotary_quern', 'cs_spinning_great_wheel', 'cs_apiary_straw_skep', 'cs_bakery_kneading_trough', 'ph_stone_fire_pit', 'ph_wooden_stool_01', 'ph_Lantern_01'];
-      const H2 = { cs_pottery_updraft_kiln: 2.2, cs_courtyard_post_dovecote: 3.2, cs_spinning_great_wheel: 1.6, cs_dairy_lever_cheese_press: 1.8, ph_Lantern_01: .5 }, rad = (Math.min(W, H) >> 1) * TILE * .85;
-      cs.forEach((k, i) => { const o = propClone(k, 1); if (!o) return; const a = i / cs.length * 6.28 + .4, sc = propFit(k, H2[k] || 1.1); o.scale.setScalar(sc); o.position.set(c + Math.cos(a) * rad, -A.propBox[k].min.y * sc, c + Math.sin(a) * rad); o.rotation.y = -a + Math.PI / 2; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); this.root.add(o); }); }
+    if (this.pbr) { const cs = ['cs_pottery_updraft_kiln', 'cs_dairy_lever_cheese_press', 'cs_laundry_wash_tub', 'cs_courtyard_post_dovecote', 'cs_pantry_rotary_quern', 'cs_spinning_great_wheel', 'cs_apiary_straw_skep', 'cs_bakery_kneading_trough', 'ph_wooden_stool_01', 'ph_Lantern_01'];
+      const H2 = { cs_pottery_updraft_kiln: 2.2, cs_courtyard_post_dovecote: 3.2, cs_spinning_great_wheel: 1.6, cs_dairy_lever_cheese_press: 1.8, ph_Lantern_01: .5 }, rad = 12.4, busy = Object.values(this.z.props || {});
+      cs.forEach((k, i) => { const o = propClone(k, 1); if (!o) return; const a = i / cs.length * 6.28 + .4, sc = propFit(k, H2[k] || 1.1); if (busy.some(p => p.k !== 'vil' && Math.hypot(p.x - c - Math.cos(a) * rad, p.y - c - Math.sin(a) * rad) < 2.4)) return; o.scale.setScalar(sc); o.position.set(c + Math.cos(a) * rad, -A.propBox[k].min.y * sc, c + Math.sin(a) * rad); o.rotation.y = -a + Math.PI / 2; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); this.root.add(o); }); }
     for (const [k, dx, dz] of deco) { const o = propClone(k, .5); if (o) { o.position.set(c + dx, k === 'candle_triple' || k === 'coin_stack_large' ? 1 : 0, c + dz); o.rotation.y = Math.random() * 6.28; this.root.add(o); } }
   }
   /** Poly Haven modellerini tohuma göre seçilmiş türlerle örnekli (instanced) dağıtır. kinds: bu bölgede kullanılacak tür sayısı */
