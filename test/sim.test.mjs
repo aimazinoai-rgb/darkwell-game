@@ -706,9 +706,9 @@ test('v18.6 PvP: düello daveti → alan, beceri rakibe hasar verir (azaltılmı
   s1({ t: 'arena' }); assert.equal(a.zone.key, 'arena');
 });
 
-test('v19 Simyacı: 39 beceri, her aktif beceri çökmeden hasar verir, karakter oluşturulur', async () => {
+test('v19 Simyacı: v19 + v27 becerileri, her aktif beceri çökmeden hasar verir, karakter oluşturulur', async () => {
   const { bench } = await import('./balance.mjs'); const { SK19 } = await import('../shared/alch19.js');
-  assert.equal(D.CLASSES.alch.tree.length, 39);
+  assert.equal(D.CLASSES.alch.tree.length, 43);
   for (const [k, sk] of Object.entries(SK19)) { if (sk.type === 'passive' || sk.type === 'buff' || sk.type === 'blink') continue; const [dps] = bench('alch', ['al_vial', k, '', '', ''], true); assert.ok(dps > 0, k + ' hasar verdi'); }
   const w = world(); assert.ok(last(w.join(1, { name: 'Simya', pass: '1234', cls: 'alch', race: 'dwarf' }), 'welcome'));
 });

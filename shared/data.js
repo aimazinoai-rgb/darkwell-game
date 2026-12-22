@@ -1,6 +1,7 @@
 import { SK_BAL, CLS_BAL } from './bal26.js';
 import { SK18, TREE18 } from './skills18.js';
 import { SK19, ALCH_CLASS } from './alch19.js';
+import { SK27, TREE27, MODS27 } from './skills27.js'; export { T27 } from './skills27.js';
 import { paragonBonus } from './endgame18.js';
 export * from './endgame18.js';
 export * from './social18.js';
@@ -531,6 +532,7 @@ function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) {
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
 Object.assign(SKILLS, SK18); for (const c in TREE18) if (CLASSES[c]) CLASSES[c].tree.push(...TREE18[c]); // v18: ağaçlar 2 kat
 Object.assign(SKILLS, SK19); CLASSES.alch = ALCH_CLASS; // v19: 11. sınıf Simyacı (MU Online S20 esinli)
+Object.assign(SKILLS, SK27); for (const c in TREE27) CLASSES[c].tree.push(...TREE27[c]); // v27: ikinci basışlı/zamanlamalı 44 beceri
 for (const k of ['stonefist', 'earthspike', 'd_boulder', 'd_roots', 'cataclysm', 'd_pulse', 'd_stampede', 'quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', color: k === 'quake' ? 0xd08a40 : 0xb08850 }; // v20.1 toprak elementi (Druid, Barbar Deprem)
 for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight', 'fallingsword', 'pl_quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', ...(k[1] === '_' || k === 'seismic' ? { color: 0xc09060 } : {}) }; // v24 toprak: Barbar 5, Keşiş/Haçlı/Veba 1
 // v20.1 sınıf efsanevileri (DI: her sınıfa kendi becerisini değiştiren efsaneviler): her sınıfa toplam 6 olacak şekilde, becerinin türüne göre
@@ -962,6 +964,7 @@ function skillMods0(k) {
   const sk = SKILLS[k]; if (!sk || sk.type === 'passive') return [];
   if (sk.ult) return [{ n: 'Uzun Kıyamet', d: '+%40 süre ve alan', fx: { dur: 1.4, bdur: 1.4, radius: 1.2 } }, { n: 'Erken Dönüş', d: '-%30 bekleme', fx: { cd: .7 } }];
   if (sk.basic && !sk.cost && !sk.cd) return [{ n: 'Hırs', d: '+%60 kaynak üretimi', fx: { gen: 1.6 } }, { n: 'Keskin', d: '+%30 hasar', fx: { dmg: 1.3 } }];
+  if (MODS27[sk.type]) return MODS27[sk.type];
   switch (sk.type) {
     case 'melee': return [{ n: 'Geniş Savuruş', d: '+%40 menzil ve açı', fx: { range: 1.25, arc: 1.4 } }, { n: 'Ezici', d: '+%35 hasar, 0.5 sn sersemletme', fx: { dmg: 1.35, stun: .5 } }];
     case 'proj': return [{ n: 'Çoğalma', d: '+2 mermi (mermi başına -%35 hasar)', fx: { count: 2, dmg: .65 } }, { n: 'Yoğun', d: '+%45 hasar, daha büyük', fx: { dmg: 1.45, size: 1.3 } }];
@@ -988,6 +991,7 @@ export function modSkill(sk, fx) {
   m('dmg', 'dmg'); m('radius', 'radius'); m('range', 'range'); m('arc', 'arc'); m('cd', 'cd'); m('size', 'size'); m('dur', 'dur'); m('gen', 'gen');
   m('width', 'width'); m('cost', 'cost'); if (o.cost) o.cost = Math.round(o.cost); if (fx.jumps) o.jumps = (sk.jumps || 3) + fx.jumps;
   if (fx.count) o.count = (sk.count || 1) + fx.count; if (fx.stun) o.stun = (sk.stun || 0) + fx.stun;
+  for (const k of ['hold', 'win', 'echo', 'share', 'back']) if (fx[k] && sk[k]) o[k] = sk[k] * fx[k]; for (const k of ['max', 'n']) if (fx[k] && sk[k]) o[k] = sk[k] + fx[k]; // v27
   if (fx.bdur && sk.buff) o.buff = { ...sk.buff, dur: sk.buff.dur * fx.bdur };
   if (fx.addBuff) o.buff = { ...(sk.buff || {}), ...fx.addBuff };
   if (fx.el) { o.el = fx.el; o.color = fx.color; }

@@ -6,6 +6,7 @@ import { BossMind, Habit, packOrders, ctxOf } from './ai.js';
 import { MOVES, PAT, EXTRA, draw as drawMoves, cast as castMove, inShape } from './moves25.js';
 import * as LP from './legs25.js';
 import * as FT from './fate.js';
+import * as V27 from './cast27.js';
 import { passHash } from '../shared/sha256.js';
 const { TILE, TICK, CLASSES, RACES, SKILLS, MONSTERS, ZONES, SLOTS } = D;
 
@@ -642,7 +643,8 @@ function bossAbility(z, m, tgt, td, dt) {
 const PRESS = { win: 8, hi: .75, lo: .35, up: 1.25, down: 1.3, max: 5, min: .8 };
 function pressTick(p, dt) { if (p.lvl < 15 || !(p.combatT > 0) || !p.zone || p.zone.def.pvp) return; const h = p.hp / p.stats.maxHp; p.prL = Math.min(p.prL ?? 1, h); if ((p.prT = (p.prT || 0) + dt) < PRESS.win) return;
   const a = p.press || 1; p.press = +Math.max(PRESS.min, Math.min(PRESS.max, p.prL > PRESS.hi ? a * PRESS.up : p.prL < PRESS.lo ? a / PRESS.down : a)).toFixed(3); p.prT = 0; p.prL = 1; }
-function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god) return;
+function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god && !(p.v && p.v.ctr)) return;
+  if (!p.dead && p.v && p.v.ctr && !z.def.safe && V27.parry(A27, z, p, src)) return; // v27 karşılama
   if (p.dead || p.invuln > 0 || z.def.safe) return;
   const s = p.stats; if (s.dodge && R() * 100 < s.dodge) { fx(z, { k: 'dmg', x: p.x, y: p.y, v: 'KAÇTI', p: p.id }); return; }
   let d = dmg * (1 - D.dmgReduction(s.armor * (1 + buffSum(p, 'armorPct') / 100), lvl)) * D.rnd(.9, 1.1) * (1 - (s.absorb || 0) / 100) * (1 - (s.dmgRed || 0) / 100);
@@ -664,6 +666,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god) return;
   if (p.hp <= 0) killPlayer(z, p, src);
 }
 function killPlayer(z, p, src) {
+  V27.clear(p);
   if (src && src.mind) { src.mind.mem.w++; src.mind.hurt(.3); }
   if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
   if (z.def.pvp) { pvpDown(z, p, src && src.stats ? src : null); return; } // v18.6 PvP'de ölüm altın/XP kaybettirmez
@@ -714,6 +717,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   if (sk.exec && m.hp < m.mhp * sk.exec.hp) mul *= sk.exec.mul; // v18 infaz: düşük canlıya ağır vuruş
   if (opts.key) m.lastK = opts.key; const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
+  if (m.bnd || m.tet) V27.hit(A27, z, p, m, d, simT);
   if (!m.alive) return;
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (sk.pull && !m.def.boss && sk.type === 'proj') { const a = Math.atan2(p.y - m.y, p.x - m.x), dd = Math.max(0, dist(p, m) - 2); m.charge = { vx: Math.cos(a) * dd / .18, vy: Math.sin(a) * dd / .18, t: .18, hit: new Set(), soft: 1 }; } // v13 zincirli mızrak: yanına çek
@@ -914,12 +918,19 @@ function addBuff(p, b) { p.buffs = p.buffs.filter(x => x.id !== b.id); p.buffs.p
 function recalcMove(p) { p.moveMul = 1 + buffSum(p, 'moveSpeed') / 100; }
 
 const LPS = { fx: (...a) => fx(...a), hitMon: (...a) => hitMon(...a), explode: (...a) => explode(...a), healP: (...a) => healP(...a), addBuff: (...a) => addBuff(...a), castEcho: (...a) => castSkill(...a), now: () => simT, later: (...a) => later(...a), send: (...a) => send(...a) }; // v25 beceri güçleri
-function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava, bekleme yok, hasar çarpanı)
+const A27 = { ...LPS, damageMon: (...a) => damageMon(...a), landSpot: (...a) => landSpot(...a), recalcMove: p => recalcMove(p), segDist: (...a) => segDist(...a), moveEnt: (...a) => moveEnt(...a), dist: (a, b) => dist(a, b), // v27 mekanik araçları
+  shoot(z, p, a, sk, key, mul) { const pr = { id: EID++, x: p.x + Math.cos(a) * .6, y: p.y + Math.sin(a) * .6, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed, life: sk.life, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.pierce || 0, hit: new Set(), c: sk.color }; z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el }); },
+  cloud(z, p, x, y, sk, key) { const C = sk.cloud; z.areas.push({ kind: 'cloud', x, y, r: C.radius, t: C.dur, tick: C.tick, acc: 0, owner: p, sk: { dmg: C.dmg, color: sk.color, el: sk.el }, key }); fx(z, { k: 'cloud', x, y, r: C.radius, t: C.dur, c: sk.color, s: key }); },
+  raise(z, p, x, y, key, mul) { z.allies = z.allies || []; if (z.allies.filter(a => a.owner === p && a.skKey === key).length >= 4) return; z.allies.push({ id: EID++, owner: p, type: 'skeleton', nm: 'Fermanlı', sz: 1, skKey: key, x, y, face: p.face, t: 12, atkT: .4, mul, sk: SKILLS[key] }); } };
+function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yankı (bedava, bekleme yok, hasar çarpanı)
   const z = p.zone; if (!z || p.dead || z.def.safe) return;
   const key = D.barOf(p, p.cls)[slot]; let sk = SKILLS[key]; if (!sk || sk.type === 'passive' || !(p.skills[key] > 0)) return;
+  if (!echo && V27.again(A27, z, p, key, sk, tx, ty, rep27)) return; // v27 ikinci basış
   { const mi = p.mods && p.mods[key], md = mi != null && p.skills[key] >= D.MOD_RANK && D.skillMods(key)[mi]; if (md) sk = D.modSkill(sk, md.fx); }
   const s = p.stats, mlv = D.mastLv(p.mst && p.mst[key]); let rep = null, flowEcho = 0; if (mlv) sk = D.modSkill(sk, D.mastFx(mlv)); // v25 ustalık
   if (slot === 0 && p.ultT > 0 && D.ULT[p.cls]) { const U = D.ULT[p.cls]; if (U.fx) sk = D.modSkill(sk, U.fx); if (U.set) sk = { ...sk, ...U.set, dmg: sk.dmg * (U.set.type === 'nova' ? 1 : 1) }; if (U.heal) healP(p, s.maxHp * U.heal); }
+  { const fo = slot === 0 && !(p.ultT > 0) && V27.formOf(p); if (fo) sk = { ...sk, ...fo.sk.set, color: fo.sk.color, dmg: sk.dmg * fo.sk.set.k }; } // v27 dönüşüm: temel saldırı değişir
+  let spent = 0;
   for (const lk in s.legs) { const LG = D.LEGENDS[lk]; if (LG && LG.sk === key) { if (LG.fx) sk = D.modSkill(sk, LG.fx); if (LG.rep && !echo) rep = LG.rep; } }
   const lp = s.lp && s.lp[key]; if (lp) sk = LP.shape(p, key, sk, lp);
   if (echo) { /* yankı: bedel/bekleme yok */ } else {
@@ -929,6 +940,7 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
   const free = s.legs.echo && R() < .2;
   const full = slot && p.flow && p.flow.n >= D.FLOW.max && p.flow.t > simT;
   if (sk.cost && !free && !full) { if (p.res < sk.cost) { send(p, { t: 'nores' }); return; } p.res -= sk.cost; }
+  if (sk.type === 'spend') { spent = p.res; if (!free && !full) p.res = 0; }
   if (sk.gen) p.res = Math.min(s.maxRes, p.res + sk.gen);
   if (sk.cd && !sk.ch) p.cds[key] = sk.cd * (1 - s.cdr / 100);
   if (slot) p.lockT = .25;
@@ -940,14 +952,15 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
   if (s.fate && !echo) { const f = FT.cast(LPS, z, p, slot, sk, p.x, p.y); if (f) later(.18, () => { if (p.zone === z && !p.dead) f === 'twin' ? castSkill(p, slot, p.x * 2 - tx, p.y * 2 - ty, .7) : castSkill(p, slot, tx, ty, .6); }); }
   p.combatT = 3;
   if (sk.heal) p.hp = Math.min(s.maxHp, p.hp + s.maxHp * sk.heal);
-  if (sk.buff && sk.type !== 'buff') addBuff(p, { id: key + '_b', ...sk.buff });
+  if (sk.buff && sk.type !== 'buff' && sk.type !== 'form') addBuff(p, { id: key + '_b', ...sk.buff });
   let a = Math.atan2(ty - p.y, tx - p.x); if (!isFinite(a)) a = p.face; p.face = a;
   let d = Math.hypot(tx - p.x, ty - p.y); if (sk.range) d = Math.min(d, sk.range);
   { const far = ['ground', 'cloud', 'leap', 'dash'].includes(sk.type), k = far ? d : sk.type === 'melee' ? 1.3 : 0; if (sk.type !== 'buff') breakNear(z, p, p.x + Math.cos(a) * k, p.y + Math.sin(a) * k, sk.type === 'nova' || far ? Math.min(6, sk.radius || sk.r || 2.5) : 1.6); }
   const ca = Math.cos(a), sa = Math.sin(a); let gx = p.x + ca * d, gy = p.y + sa * d;
   // kombo (Diablo Immortal / Grim Dawn Cadence): temel saldırının her 3. vuruşu %60 daha güçlü ve görsel olarak ayrı
   let fin = 0; if (slot === 0 && sk.basic) { p.combo = ((p.comboT > 0 ? p.combo : 0) || 0) + 1; p.comboT = 2; if (p.combo >= 3) { fin = 1; p.combo = 0; } }
-  fx(z, { k: 'cast', id: p.id, s: key, x: p.x, y: p.y, tx: gx, ty: gy, a, fin, el: sk.el });
+  fx(z, { k: 'cast', id: p.id, s: key, x: p.x, y: p.y, tx: gx, ty: gy, a, fin, el: sk.el, ...(p._sh ? { sh: 1 } : {}) });
+  if (!echo && !['dash', 'blink', 'leap', 'buff', 'summon', 'rush'].includes(sk.type) && !V27.T.has(sk.type)) { const S = V27.shadowOf(p, key); if (S) later(.18, () => { if (p.zone !== z || p.dead) return; const o = [p.x, p.y, p.face]; p.x = S.x; p.y = S.y; p._sh = 1; try { castSkill(p, slot, tx, ty, S.sk.echo); } finally { [p.x, p.y, p.face] = o; p._sh = 0; } }); } // v27 gölge
   let mul = (sk.dmg || 0) * (fin ? 1.6 : 1) * (echo || 1) * D.linkMul(key, D.CLASSES[p.cls].tree, SKILLS, p.skills) * (p.flow && p.flow.t > simT ? 1 + p.flow.n * D.FLOW.pct / 100 : 1); // v25 kök bağları + akış
   // v14 Nekromant ceset ustalığı (Diablo/Grim Dawn): ölen canavarlar ceset bırakır; ceset tüketen beceriler güçlenir
   if (key === 'corpse') { const cs = takeCorpses(z, p, gx, gy, sk.radius * 2.2, 5);
@@ -955,6 +968,7 @@ function castSkill(p, slot, tx, ty, echo = 0) { // echo: efsanevi yankı (bedava
     mul *= .6; }
   else if (p.cls === 'necro' && (key === 'skeletons' || key === 'golem')) { const cs = takeCorpses(z, p, p.x, p.y, 10, key === 'golem' ? 4 : 3); if (cs.length) sk = { ...sk, count: (sk.count || 3) + (key === 'golem' ? 0 : cs.length), dmg: sk.dmg * (1 + cs.length * (key === 'golem' ? .25 : .1)), dur: sk.dur * 1.3 }; }
   else if (key === 'soulharvest' || key === 'deathnova') { const cs = takeCorpses(z, p, p.x, p.y, sk.radius + 1, 5); if (cs.length) { mul *= 1 + cs.length * .15; healP(p, s.maxHp * .015 * cs.length); } }
+  if (V27.T.has(sk.type)) { V27.cast(A27, z, p, sk, key, mul, a, gx, gy, echo, spent); return; }
   switch (sk.type) {
     case 'melee':
       for (const m of z.mons.values()) {
@@ -1117,6 +1131,7 @@ function zoneTick(z, dt) {
     for (const k in p.lgT) if (p.lgT[k] > 0) p.lgT[k] -= dt; if (p.lgShield > 0) p.lgShield -= dt; if (p.ultT > 0) p.ultT -= dt;
     for (const k in p.chg) { const S = SKILLS[k]; if (!S || p.chg[k] >= S.ch) { p.cds[k] = 0; continue; } const cd = S.cd * (1 - s.cdr / 100); p.chgT[k] = (p.chgT[k] || 0) + dt; if (p.chgT[k] >= cd) { p.chgT[k] = 0; p.chg[k]++; } p.cds[k] = p.chg[k] > 0 ? 0 : cd - p.chgT[k]; }
     let ch = false; for (let i = p.buffs.length - 1; i >= 0; i--) { p.buffs[i].t -= dt; if (p.buffs[i].t <= 0) { p.buffs.splice(i, 1); ch = true; } } if (ch) recalcMove(p);
+    if (p.v) V27.tick(A27, z, p, dt);
     p.hp = Math.min(s.maxHp, p.hp + s.hpRegen * dt * (z.def.safe ? 15 : 1));
     const rr = CLASSES[p.cls].resRegen, mv = Math.hypot(p.x - (p._lx ?? p.x), p.y - (p._ly ?? p.y)) > .02; p._lx = p.x; p._ly = p.y;
     // v18.1 sınıfa özgü kaynak: okçu odağı dururken, fırtına akıntısı koşarken hızlı dolar; druid her canlı çağrısı için ek doğa kazanır
@@ -1550,7 +1565,8 @@ function onMessage(p, m) {
       if (d < 4 && canStand(z, m.x, m.y, .3)) { p.x = m.x; p.y = m.y; } else if (d >= 4) send(p, { t: 'tele', x: p.x, y: p.y });
       if (isFinite(m.f)) p.face = m.f; p.mv = !!m.mv; break;
     }
-    case 'cast': if (m.s >= 0 && m.s < D.BAR_N) castSkill(p, m.s | 0, +m.x, +m.y); break;
+    case 'cast': if (m.s >= 0 && m.s < D.BAR_N) castSkill(p, m.s | 0, +m.x, +m.y, 0, m.r ? 1 : 0); break;
+    case 'rel': if (z && !p.dead) V27.release(A27, z, p, +m.x, +m.y); break;
     case 'pot':
       if (p.dead || p.pot <= 0 || p.potT > Date.now()) return; p.pot--; p.potT = Date.now() + 800; if (p.stats.fate) FT.potion(LPS, z, p); healP(p, p.stats.maxHp * .45 * (z && z.nm && z.nm.pot || 1)); send(p, { t: 'sfx', n: 'potion' }); break;
     case 'pick': {
@@ -1958,7 +1974,7 @@ function tick(dt) {
       const vis = []; for (const q of me) if (q[2] || Math.abs(q[0] - p.x) < 36 && Math.abs(q[1] - p.y) < 36) vis.push(q[3]);
       const vStr = JSON.stringify(vis).slice(1, -1), head = '{"t":"s","e":[' + pStr + (pStr && vStr ? ',' : '') + vStr + ']' + tail;
       const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = +p.cds[k].toFixed(2);
-      send(p, head + JSON.stringify({ hp: Math.round(p.hp), mhp: p.stats.maxHp, res: Math.round(p.res), mres: p.stats.maxRes, xp: p.xp, xpn: D.xpFor(p.lvl), lvl: p.lvl, gold: p.gold, pot: p.pot, mpot: p.mpot, cds, at: p.atkT > 0 ? +p.atkT.toFixed(2) : 0, buffs: p.buffs.map(b => [b.id, +b.t.toFixed(1)]), dead: p.dead ? +p.deathT.toFixed(1) : 0, ...(p.ms >= 5 ? { ks: [p.ms, +Math.max(0, 1 - (simT - p.msT) / (D.MASSACRE.gap + (p.stats.fate?.chain ? 1 : 0))).toFixed(2), p.msBest || 0] } : {}), ug: Math.round(p.ug || 0), ut: p.ultT > 0 ? +p.ultT.toFixed(1) : 0, chg: p.chg, ms: +(p.stats.moveSpeed * p.moveMul * (p.slowT > 0 ? 1 - p.slowP / 100 : 1)).toFixed(2) }) + '}');
+      send(p, head + JSON.stringify({ hp: Math.round(p.hp), mhp: p.stats.maxHp, res: Math.round(p.res), mres: p.stats.maxRes, xp: p.xp, xpn: D.xpFor(p.lvl), lvl: p.lvl, gold: p.gold, pot: p.pot, mpot: p.mpot, cds, at: p.atkT > 0 ? +p.atkT.toFixed(2) : 0, buffs: p.buffs.map(b => [b.id, +b.t.toFixed(1)]), dead: p.dead ? +p.deathT.toFixed(1) : 0, ...(p.v ? { v: V27.hud(p) } : {}), ...(p.ms >= 5 ? { ks: [p.ms, +Math.max(0, 1 - (simT - p.msT) / (D.MASSACRE.gap + (p.stats.fate?.chain ? 1 : 0))).toFixed(2), p.msBest || 0] } : {}), ug: Math.round(p.ug || 0), ut: p.ultT > 0 ? +p.ultT.toFixed(1) : 0, chg: p.chg, ms: +(p.stats.moveSpeed * p.moveMul * (p.slowT > 0 ? 1 - p.slowP / 100 : 1)).toFixed(2) }) + '}');
     }
   }
   dsTick(dt); bcTick(dt); if (CL.dirty && (CL.saveT = (CL.saveT || 0) - dt) <= 0) { CL.saveT = 10; CL.dirty = 0; env.save('__clans', JSON.stringify({ clans: CL.clans })); }

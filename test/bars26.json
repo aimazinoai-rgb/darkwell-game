@@ -11,7 +11,8 @@
   "cleave,b_sunder,seismic,warcry,b_bullrush",
   "cleave,b_ricochet,leap,b_earthsplit,quake",
   "cleave,b_lunge,b_ricochet,leap,seismic",
-  "cleave,b_lunge,b_ricochet,leap,quake"
+  "cleave,b_lunge,b_ricochet,leap,quake",
+  "cleave,b_lunge,b_sunder,leap,b_execute"
  ],
  "sorc": [
   "firebolt,chainlight,frostnova,s_firewall,meteor",
@@ -26,7 +27,8 @@
   "firebolt,s_icecone,frostnova,s_timewarp,s_meteorshower",
   "firebolt,s_icecone,s_firewall,s_disint,meteor",
   "firebolt,s_icecone,s_stormchain,s_meteorshower,s_timewarp",
-  "firebolt,arcorb,s_disint,s_timewarp,s_meteorshower"
+  "firebolt,arcorb,s_disint,s_timewarp,s_meteorshower",
+  "firebolt,arcorb,s_glacier,s_timewarp,s_meteorshower"
  ],
  "hunter": [
   "arrow,h_deathring,vault,h_huntmark,strafe",
@@ -56,7 +58,9 @@
   "rotblade,pl_spit,pl_infect,graspgrave,pl_breath",
   "rotblade,pl_vomit,pl_stench,pl_swarm,pestilence",
   "rotblade,pl_spit,graspgrave,pl_vortex,pestilence",
-  "rotblade,skeletons,shieldbash,pl_rotcharge,pl_breath"
+  "rotblade,skeletons,shieldbash,pl_rotcharge,pl_breath",
+  "rotblade,skeletons,shieldbash,pl_quake,pl_breath",
+  "rotblade,graspgrave,cloud,pl_rain,miasma"
  ],
  "necro": [
   "soulfire,n_deathbreath,n_revive,n_bonewall,deathnova",
@@ -71,7 +75,8 @@
   "soulfire,golem,n_corpselance,n_decrepify,cursedland",
   "soulfire,n_deathbreath,n_decrepify,deathnova,golem",
   "soulfire,n_bonespirit,n_deathbreath,cursedland,golem",
-  "soulfire,n_bonespirit,n_bonewall,n_decrepify,n_revive"
+  "soulfire,n_bonespirit,n_bonewall,n_decrepify,n_revive",
+  "soulfire,n_vortex,n_soulrift,soulharvest,n_corpselance"
  ],
  "crusader": [
   "punish,sacredfire,angels,condemn,sweep",
@@ -87,7 +92,8 @@
   "punish,sacredfire,angels,fallingsword,condemn",
   "punish,sacredfire,angels,fallingsword,c_judgment",
   "punish,sacredfire,angels,sweep,c_judgment",
-  "punish,c_judgment,condemn,sweep,c_hammerstorm"
+  "punish,c_judgment,condemn,sweep,c_hammerstorm",
+  "punish,c_judgment,spinshield,sweep,c_hammerstorm"
  ],
  "monk": [
   "fists,m_force,allies,dashingstrike,palm",
@@ -102,7 +108,8 @@
   "fists,m_tempest,cyclone,waveoflight,sevensided",
   "fists,m_force,allies,dashingstrike,m_deathpalm",
   "fists,m_tempest,m_deathpalm,m_soulchain,palm",
-  "fists,m_force,allies,palm,m_deathpalm"
+  "fists,m_force,allies,palm,m_deathpalm",
+  "fists,chainlight,m_mirror,palm,m_deathpalm"
  ],
  "bloodknight": [
   "bloodslash,batswarm,bats,sanguine,bloodleap",
@@ -117,7 +124,9 @@
   "bloodslash,bk_drain,bk_rain,bk_hemo,bk_impale",
   "bloodslash,bk_chain,bats,bk_hemo,bloodpool",
   "bloodslash,bk_drain,bats,bk_hemo,bloodleap",
-  "bloodslash,bk_drain,sanguine,bk_hemo,bk_storm"
+  "bloodslash,bk_drain,sanguine,bk_hemo,bk_storm",
+  "bloodslash,bloodlance,bats,bk_hemo,bloodleap",
+  "bloodslash,bk_claw,bk_rain,bk_hemo,bk_storm"
  ],
  "tempest": [
   "wavecut,t_tidering,tempestrush,stormspirits,t_brine",
@@ -129,7 +138,8 @@
   "wavecut,stormspirits,thunderclap,tidal,t_tidewall",
   "wavecut,t_tidering,t_surf,t_spout,whirlpool",
   "wavecut,t_tidering,tempestrush,tidal,t_brine",
-  "wavecut,t_shock,t_spout,t_lighthouse,tempestrush"
+  "wavecut,t_shock,t_spout,t_lighthouse,tempestrush",
+  "wavecut,t_tidering,tempestrush,stormspirits,flurry"
  ],
  "druid": [
   "thornlash,d_boulder,lavaburst,d_spore,grizzly",
@@ -144,7 +154,9 @@
   "thornlash,d_thorns,earthspike,lavaburst,grizzly",
   "thornlash,d_storm,earthspike,d_stampede,grizzly",
   "thornlash,tornado,lavaburst,d_spore,grizzly",
-  "thornlash,d_boulder,tornado,d_stampede,lavaburst"
+  "thornlash,d_boulder,tornado,d_stampede,lavaburst",
+  "thornlash,d_maul,d_boulder,d_spore,grizzly",
+  "thornlash,grizzly,d_pulse,d_stampede,lavaburst"
  ],
  "alch": [
   "al_vial,al_spark,al_breath,al_homun,al_golem",
@@ -159,6 +171,7 @@
   "al_vial,al_breath,al_transmute,al_quick,al_firewall",
   "al_vial,al_spark,al_venom,al_mark,al_golem",
   "al_vial,al_quick,al_breath,al_golem,al_acid",
-  "al_vial,al_breath,al_mark,al_quick,al_acid"
+  "al_vial,al_breath,al_mark,al_quick,al_acid",
+  "al_vial,al_breath,al_rain,al_transmute,al_quick"
  ]
 }
