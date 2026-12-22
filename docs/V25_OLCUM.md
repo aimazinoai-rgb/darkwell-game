@@ -11,8 +11,9 @@ v24 = c039363, v25 = bu sürüm. FPS yalnız gerçek telefonda ölçülebilir; b
 | Köy baskını | 0 | 3 dalgalı, kazanılır ya da köy yanar | 0'dan | evet |
 | Köy ilan tahtası sözleşmesi | 0 | her gün 30 yeni (6 köy × 5, 5 tür) | 0'dan | evet |
 | Hikâye sahnesi / kalıcı seçim | 0 / 0 | 13 / 7 sahnede 21 seçenek | 0'dan | evet |
-| Tarayıcı + ekran kartı işlemi belleği, kasaba | 2775 MB | 1934 MB | 1,4 kat az | **hayır** |
-| Aynısı, ova | 3893 MB | 2733 MB | 1,4 kat az | **hayır** |
+| Tarayıcı işlemi belleği (kasaba → ova → zindan → kasaba turu sonu) | 2118 MB | 995 MB | 2,1 kat az | **hayır** |
+| Oyunun ayırdığı doku belleği, aynı turun sonu | 987 MB | 542 MB | 1,8 kat az | **hayır** |
+| Aynısı, turun en yüksek noktası (zindan) | 987 MB | 671 MB | 1,5 kat az | **hayır** |
 | Yan görev | 6 | 18 | 3 | **hayır** |
 | Yan görev türü | 2 | 7 | 3,5 | **hayır** |
 | Yeni oyuncu, ilk 5 dk: toplu katliam (3 sn içinde 5+) | 4,5 | 57 | 12,7 | evet |
@@ -62,3 +63,19 @@ Yöntem: dokunmatik benzetimli tarayıcı, kalite Optimum, 1120×630 (piksel ora
 | Ova, ~100 canavarlı dövüş | — | 467 / 1,07 M |
 
 Görüntü değişmeden yapılanlar: insan modeli 8–12 çizimden 1'e (katmanlı doku), yosun/çalı/taş kümeleri tek ağ, zemin gürültüsü 11 hesap yerine 4 doku okuması, menzil dışı ateş ışığı atlanır, telefonda 32 bit HDR ara görüntü, üst üste binen eş patlamalar teke iner, efekt süresi gerçek zamana bağlı (kasınca birikmiyor), kolye zinciri tek çizim, darboğaz işlemciyse çözünürlük %76'nın altına inmez.
+
+## Bellek turu, 2026-12-22
+
+Yöntem: tarayıcının ekran kartı ayırma çağrıları tek tek sayıldı (doku), kasaba → ova → zindan → kasaba. Yazılım çiziminde ekran kartı işlemi sıkıştırılmış dokuyu açtığı için toplam RSS şişer; telefonda belirleyici olan doku satırıdır.
+
+| Durak | v24 | v25 Yüksek | v25 Optimum |
+|---|---|---|---|
+| Kasaba, ilk giriş | 412 MB | 315 MB | 220 MB |
+| Ova | 743 MB | 558 MB | 415 MB |
+| Zindan | 987 MB | 671 MB | 463 MB |
+| Kasabaya dönüş | 987 MB | 542 MB | ölçülmedi |
+
+Bu turda bulunan ve düzeltilen hatalar:
+- Her bölge değişiminde gölge haritası (32 MB) ve ortam ışığı hedefi (16 MB) bırakılmıyordu.
+- Fener, büyüteç ve şarap şişesi modellerindeki cam malzeme motoru sahneyi ikinci kez çizmeye zorluyordu (Optimum'da ayrıca 55 MB çizim hedefi).
+- Eski bölgelerin dokuları üç bölge boyunca tutuluyordu; artık yalnız bir önceki bölgeninki tutuluyor.
