@@ -32,7 +32,7 @@ let RIP = null; function rippleTex() { if (RIP) return RIP; const c = document.c
     d.data[o] = 128 + a * 40; d.data[o + 1] = 128 + b * 40; d.data[o + 2] = 255; d.data[o + 3] = 255; }
   g.putImageData(d, 0, 0); RIP = new THREE.CanvasTexture(c); RIP.wrapS = RIP.wrapT = THREE.RepeatWrapping; return RIP; }
 
-function shaftMat() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(0xffd9a0) }, uA: { value: .16 } },
+function shaftMat() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(0xffd9a0) }, uA: { value: .07 } },
   vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }',
   fragmentShader: 'uniform float uT; uniform vec3 uC; uniform float uA; varying vec2 vU; void main(){ float e=smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x); float v=smoothstep(0.,.25,vU.y)*(1.-vU.y*.55); float f=.75+.25*sin(uT*.7+vU.x*6.); gl_FragColor=vec4(uC,e*v*uA*f); }' }); }
 

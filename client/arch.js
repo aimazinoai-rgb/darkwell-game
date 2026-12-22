@@ -1,0 +1,54 @@
+// v25 zindan mimarisi: taş bloklu gotik duvar takımı, payanda, moloz, geçit kemeri, yol taşı mührü (hepsi kendi üretimimiz; dokular Poly Haven CC0)
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * R();
+const shade = y => Math.min(1, .5 + y * .9) * (1 - .55 * THREE.MathUtils.smoothstep(y, 1.9, 2.9)); // dipte kir, tepede karanlık
+function geo(q) { // q: [[a,b,c,d], koyuluk] dörtgenler
+  const p = [], c = [], id = []; for (const [v, k] of q) { const b = p.length / 3; for (const a of v) { p.push(...a); const s = k * shade(a[1]); c.push(s, s, s); } id.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(id); g.computeVertexNormals(); return g;
+}
+/** pahlı taş blok: ön yüz içeride, 4 pah + üst */
+function block(Q, x0, x1, y0, y1, zb, zf, k = 1, b = .035) {
+  const j = () => rr(-.012, .012), a = [x0 + j(), y0, zb], c = [x1 + j(), y0, zb], d = [x1 + j(), y1, zb], e = [x0 + j(), y1, zb], z = zf + j() * 1.5, A = [x0 + b, y0 + b, z], C = [x1 - b, y0 + b, z + j()], D = [x1 - b + j(), y1 - b, z], E = [x0 + b + j(), y1 - b, z + j()];
+  Q.push([[A, C, D, E], k], [[a, c, C, A], k * .55], [[c, d, D, C], k * .8], [[d, e, E, D], k * 1.1], [[e, a, A, E], k * .8]);
+}
+function box(Q, x0, x1, y0, y1, z0, z1, k = 1) { const P = (x, y, z) => [x, y, z]; Q.push([[P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], k], [[P(x1, y0, z1), P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1)], k], [[P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0)], k], [[P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0)], k], [[P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0)], k]); }
+const H = 2.75;
+function wall(kind, s) { seed = 101 + s * 977; const Q = [];
+  Q.push([[[-1, 0, .1], [1, 0, .1], [1, H, .1], [-1, H, .1]], .3]); // derz arkası
+  Q.push([[[-1, H, .24], [1, H, .24], [1, H, -1.75], [-1, H, -1.75]], .04]); // üst: karanlığa gömülür
+  block(Q, -1, 0, 0, .3, .1, .4, .95, .05); block(Q, 0, 1, 0, .3, .1, .4, .95, .05); // süpürgelik
+  const ar = kind === 'arch' || kind === 'bars', in_ = (x, y) => ar && Math.abs(x) < .52 && y < 1.95; let y = .3, r = 0;
+  while (y < H - .32) { const h = Math.min(rr(.34, .48), H - .3 - y), n = 3, off = r++ % 2 ? .33 : 0; const xs = [-1]; for (let i = 1; i < n; i++) xs.push(-1 + (i - off) * 2 / n + rr(-.08, .08)); xs.push(1);
+    for (let i = 0; i < n; i++) { let a = xs[i], b = xs[i + 1]; if (kind === 'broken' && y > 1.3 && a > -.6 && R() < .62) continue; if (ar && y < 1.9) { const w = y < 1.15 ? .52 : .52 * Math.sqrt(Math.max(0, 1 - ((y + h / 2 - 1.15) / .85) ** 2)); if (b > -w && a < w) { if (a < -w) block(Q, a, -w, y, y + h, .1, .25 + rr(-.03, .03), rr(.8, 1.1)); if (b > w) block(Q, w, b, y, y + h, .1, .25 + rr(-.03, .03), rr(.8, 1.1)); continue; } }
+      block(Q, a, b, y, y + h, .1, .25 + rr(-.035, .035), rr(.78, 1.12)); } y += h; }
+  if (kind !== 'broken') { block(Q, -1, 1, H - .3, H - .14, .1, .36, 1, .05); block(Q, -1, 1, H - .14, H, .1, .44, .9, .03); } // korniş
+  if (ar) { const N = 9, P = (t, o) => { const u = Math.abs(t), s2 = Math.sign(t) || 1; return u < .42 ? [s2 * (.52 + o), .3 + (u / .42) * .85] : (() => { const q = (u - .42) / .58, a = q * 1.05; return [s2 * Math.max(0, (.52 + o) * (Math.cos(a) * 1.75 - .75) ), 1.15 + (.93 + o) * Math.sin(a)]; })(); };
+    for (let i = -N; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N, a = P(t0, 0), b = P(t1, 0), c = P(t1, .13), d = P(t0, .13); const f = z => [[...a, z], [...b, z], [...c, z], [...d, z]], F = f(.4), ok = [F[3], F[2], F[1], F[0]]; Q.push([ok, i % 2 ? 1.05 : .9], [[[...d, .2], [...c, .2], [...c, .4], [...d, .4]], .7], [[[...a, .4], [...b, .4], [...b, -.05], [...a, -.05]], .5]); }
+    Q.push([[[-.6, .3, -.05], [.6, .3, -.05], [.6, 2.1, -.05], [-.6, 2.1, -.05]], .1]);
+    if (kind === 'bars') for (let i = -2; i <= 2; i++) box(Q, i * .19 - .02, i * .19 + .02, .3, 1.95 - Math.abs(i) * .16, .08, .12, .22); if (kind === 'bars') for (const yy of [.75, 1.35]) box(Q, -.5, .5, yy, yy + .05, .07, .13, .22); }
+  return geo(Q); }
+function pier() { seed = 5; const Q = []; const st = [[0, .34, .34], [.34, .46, .28], [.46, 2.1, .2], [2.1, 2.24, .25], [2.24, 2.42, .31], [2.42, 2.95, .26]]; for (const [a, b, w] of st) { const n = b - a > 1 ? 4 : 1; for (let i = 0; i < n; i++) { const y0 = a + (b - a) * i / n, y1 = a + (b - a) * (i + 1) / n, k = rr(.85, 1.1); box(Q, -w, w, y0 + .008, y1 - .008, -w - .1, w, k); } } Q.push([[[-.3, 2.955, .3], [.3, 2.955, .3], [.3, 2.955, -.4], [-.3, 2.955, -.4]], .05]); return geo(Q); }
+function rubble(s) { seed = 31 + s * 71; const g = new THREE.DodecahedronGeometry(.16, 0), P = g.attributes.position, m = {}; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(2)).join(), f = m[k] ||= rr(.65, 1.3); P.setXYZ(i, P.getX(i) * f * 1.2, Math.max(-.05, P.getY(i) * f * .75), P.getZ(i) * f); } g.computeVertexNormals(); const c = new Float32Array(P.count * 3).fill(.62); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
+let SET = null; export const wallSet = () => SET ||= { walls: [wall('plain', 1), wall('plain', 2), wall('plain', 3), wall('arch', 4), wall('bars', 5), wall('broken', 6)], pier: pier(), rubble: [rubble(1), rubble(2), rubble(3)] };
+const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+let TX = {}; const once = (k, f) => TX[k] ||= f();
+export const aoTex = () => once('ao', () => cv(8, 64, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(0,0,0,.92)'); q.addColorStop(.35, 'rgba(0,0,0,.5)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }));
+/** zemin lekesi: 0 kan, 1 is/kir, 2 çatlak */
+export const stainTex = k => once('st' + k, () => cv(256, 256, g => { seed = 17 + k * 13; g.translate(128, 128); if (k === 2) { g.strokeStyle = 'rgba(4,3,2,.9)'; for (let i = 0; i < 9; i++) { let a = R() * 6.28, x = 0, y = 0; g.lineWidth = rr(1.5, 4); g.beginPath(); g.moveTo(0, 0); for (let j = 0; j < 9; j++) { a += rr(-.7, .7); x += Math.cos(a) * 13; y += Math.sin(a) * 13; g.lineTo(x, y); if (R() < .25) { g.moveTo(x, y); g.lineTo(x + rr(-22, 22), y + rr(-22, 22)); g.moveTo(x, y); } } g.stroke(); } return; }
+  for (let i = 0; i < (k ? 60 : 90); i++) { const a = R() * 6.28, d = R() ** 1.6 * 100, s = (k ? 34 : 24) * (1 - d / 130) * rr(.4, 1.2), x = Math.cos(a) * d, y = Math.sin(a) * d * .8, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, k ? 'rgba(6,5,4,.34)' : 'rgba(44,5,3,.6)'); q.addColorStop(k ? .4 : .75, k ? 'rgba(6,5,4,.2)' : 'rgba(34,3,2,.45)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); } }));
+/** duvar mührü/yol taşı: halkalar + kazınmış rünler */
+export const sigilTex = () => once('sig', () => cv(512, 512, g => { seed = 77; g.translate(256, 256); g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round'; for (const [r, w] of [[246, 5], [236, 2], [182, 3], [120, 2], [112, 4]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+  for (let i = 0; i < 26; i++) { g.save(); g.rotate(i / 26 * 6.283); g.translate(0, -209); g.lineWidth = 4; g.beginPath(); g.moveTo(0, -17); g.lineTo(0, 17); for (let j = 0; j < 3; j++) { const y = rr(-15, 12), s = R() < .5 ? -1 : 1; g.moveTo(0, y); g.lineTo(s * rr(6, 12), y + rr(-9, 9)); } g.stroke(); g.restore(); }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, b = (i + 3) / 7 * 6.283; g.lineWidth = 3; g.beginPath(); g.moveTo(Math.cos(a) * 180, Math.sin(a) * 180); g.lineTo(Math.cos(b) * 180, Math.sin(b) * 180); g.stroke(); g.beginPath(); g.arc(Math.cos(a) * 150, Math.sin(a) * 150, 9, 0, 7); g.stroke(); } }));
+/** geçit perdesi: içe akan girdap, koyu çekirdek, yanan kenar */
+export function gateMat(color) { return new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, uniforms: { uT: { value: 0 }, c: { value: new THREE.Color(color) } }, vertexShader: 'varying vec2 v; void main(){ v = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec2 v; uniform float uT; uniform vec3 c; float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+    void main(){ float r = length(v); if (r > 1.) discard; float a = atan(v.y, v.x), s = a * 3. / 3.14159 + log(r + .06) * 2.6 + uT * .5; vec2 p = vec2(cos(s * 1.0472) , sin(s * 1.0472)) * 2.2 + vec2(r * 3. + uT * .7, 0.);
+      float f = n(p * 1.6) * .6 + n(p * 3.7 + 9.) * .3 + n(p * 8. + 3.) * .15, w = smoothstep(.42, .8, f), e = smoothstep(.72, 1., r); vec3 q = c * (.1 + w * 1.1 + e * 1.3) + vec3(1., .9, .8) * pow(w, 3.) * .5 * r; gl_FragColor = vec4(q * smoothstep(.0, .5, r + w * .2), mix(.96, 0., smoothstep(.93, 1., r))); }` }); }
+/** gotik geçit: blok ayaklar + sivri kemer + zincir taşı; g içine ekler, perdeyi döndürür */
+export function gateFrame(stone) { return once('gate', () => { seed = 9; const Q = [];
+  for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) { const w = .3 + rr(-.03, .03); box(Q, s * 1.32 - w, s * 1.32 + w, i * .4, i * .4 + .385, -.32 + rr(-.03, .03), .32 + rr(-.03, .03), rr(.8, 1.1)); } box(Q, s * 1.32 - .42, s * 1.32 + .42, 0, .16, -.45, .45, .9); box(Q, s * 1.32 - .38, s * 1.32 + .38, 2, 2.14, -.4, .4, 1); }
+  const N = 7; for (const s of [-1, 1]) for (let i = 0; i < N; i++) { const f = (q, o) => { const a = q * 1.12; return [s * Math.max(0, (1.05 + o) * (Math.cos(a) * 1.77 - .77)), 2.14 + (1.35 + o) * Math.sin(a)]; }, a = f(i / N, 0), b = f((i + .96) / N, 0), c = f((i + .96) / N, .5), d = f(i / N, .5), z = .3 + rr(-.03, .03), k = rr(.8, 1.1), V = (p, zz) => [p[0], p[1], zz], fw = v => s > 0 ? v : v.slice().reverse(); Q.push([fw([V(a, z), V(d, z), V(c, z), V(b, z)]), k], [fw([V(d, z), V(d, -z), V(c, -z), V(c, z)]), k], [fw([V(a, -z), V(a, z), V(b, z), V(b, -z)]), k * .7], [fw([V(b, -z), V(c, -z), V(d, -z), V(a, -z)]), k]); }
+  box(Q, -.2, .2, 3.3, 3.95, -.36, .36, 1.05); for (const [x, y] of [[0, 4.1]]) box(Q, x - .09, x + .09, y - .2, y + .35, -.09, .09, 1); const g = geo(Q), c = g.attributes.color; for (let i = 0; i < c.array.length; i++) c.array[i] = Math.min(1, c.array[i] + .35); return g; }); }
