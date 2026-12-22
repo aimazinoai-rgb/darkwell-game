@@ -220,3 +220,4 @@
 - **Bizde bulunan açık:** beceriler 35. seviyede bitiyordu, 50'de Paragon tahtası, sonrası 150'ye kadar boş. Seviye atlama tek satır yazıydı, sıradaki ödül görünmüyordu.
 - **Uygulanan:** shared/fate.js Kader Yolu (15 dönüm, 45 seçenek, oynanış değiştirir), seviye atlama patlaması + ekranı, XP çubuğunda sıradaki hedef.
 - **Resim üretimi:** OpenVINO/LCM_Dreamshaper_v7-fp16-ov (huggingface.co, MIT), yerelde işlemciyle, hesapsız. FLUX.1-schnell Space hesapsız kotası dolu; FLUX yerelde bu makine için çok yavaş (hesap, denenmedi). openvino-genai (PyPI, Apache 2.0).
+- 2026-12-22 (v27): https://m.youtube.com/watch?v=oyqf3-T_gew — "Diablo Immortal Walkthrough Part 10 | Gameplay" (Metaphysical Gaming Reviews). Emre Bey'in gönderdiği bağlantı (share.google → www.google.com → YouTube). Yalnız başlık/açıklama okunabildi; video ve altyazı YouTube bot denetiminde kapalı (LOGIN_REQUIRED). İzlenmedi. Tekrar deneme; dosya olarak istenmeli.

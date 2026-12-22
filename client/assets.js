@@ -443,6 +443,25 @@ export function playOnce(w, name, dur, hold) {
   a.timeScale = dur ? Math.max(.6, Math.min(3.5, len / dur)) : 1; a.enabled = true; a.setEffectiveWeight(1);
   if (u.cur) a.crossFadeFrom(u.cur, .08, false); a.play(); u.one = { a, t: len / a.timeScale, hold }; u.cur = a; u.curName = '#' + name;
 }
+// v27 adım ölçümü: yer hızını kutudan değil AYAK KEMİĞİNDEN oku (kutuya pelerin, kanat, asa, yoldaş giriyordu → adım 24 birim sanılıyor, kahraman kayıyordu)
+const GAIT = new WeakMap(), _gv = new THREE.Vector3(), _gw = new THREE.Vector3();
+function gaitOf(w, name) {
+  const u = w.userData, k = name + w.scale.y.toFixed(2), G = GAIT.get(u.clips) || {}; GAIT.set(u.clips, G); if (k in G) return G[k];
+  const clip = u.clips[name]; let feet = [], v = 0; w.traverse(o => { if (o.isBone && /foot|ankle|hoof|paw|(^|_)ball_[lr]$/i.test(o.name) && !/leaf|end|ctrl|ik|pole/i.test(o.name)) feet.push(o); }); feet = feet.slice(0, 6);
+  if (clip && feet.length) { const mx = new THREE.AnimationMixer(u.mixer.getRoot()); mx.clipAction(clip).play(); const N = 24, T = clip.duration, P = feet.map(() => []);
+    for (let i = 0; i <= N; i++) { mx.setTime(T * i / N * .9999); w.updateMatrixWorld(true); w.getWorldPosition(_gw); feet.forEach((f, j) => { f.getWorldPosition(_gv); P[j].push([_gv.x - _gw.x, _gv.y, _gv.z - _gw.z]); }); }
+    mx.stopAllAction(); const V = []; for (const q of P) { const ys = q.map(a => a[1]), lo = Math.min(...ys), hi = Math.max(...ys); for (let i = 0; i < N; i++) if ((q[i][1] + q[i + 1][1]) / 2 < lo + (hi - lo) * .22) V.push(Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][2] - q[i][2]) * N / T); }
+    V.sort((a, b) => a - b); v = V[V.length * .6 | 0] || 0; }
+  if (!(v > .3)) { const sz = new THREE.Vector3(); if (u.skel) { const b = new THREE.Box3(); for (const o of u.skel.bones || []) b.expandByPoint(o.getWorldPosition(_gv)); b.getSize(sz); } const h = Math.min(6, Math.max(.6, sz.y || 1.8, Math.max(sz.x, sz.z) * .7)); v = h * (/run|sprint|jog/i.test(name) ? 2.4 : .85); }
+  return G[k] = v; }
+/** koşarken saldırı: klibin yalnız üst gövdesi. Bacaklar koşmaya devam eder */
+function upperClip(w, name) { const u = w.userData, n = name + '^'; if (n in u.clips) return u.clips[n] && n; const c = u.clips[name]; let sp = null; w.traverse(o => { if (!sp && o.isBone && /spine|torso|chest|abdomen/i.test(o.name)) sp = o; }); if (!c || !sp) { u.clips[n] = null; return null; }
+  const S = new Set(); sp.traverse(o => S.add(THREE.PropertyBinding.sanitizeNodeName(o.name))); const tr = c.tracks.filter(t => S.has(t.name.slice(0, t.name.lastIndexOf('.'))) || S.has(t.name.split('.')[0].replace(/^.*\[|\]$/g, ''))); u.clips[n] = tr.length ? new THREE.AnimationClip(n, c.duration, tr) : null; return u.clips[n] && n; }
+const WHOLE = /Roll|Jump|Dodge|Death|Hit|Spin|Slide/i, _ty = new THREE.Vector3(), _tq = new THREE.Quaternion(), _tr = new THREE.Quaternion();
+export function playUpper(w, name, dur, at = 0) { const u = w.userData, n = upperClip(w, name); if (!n) return false; const a = act(w, n), len = a.getClip().duration; if (u.up && u.up.a !== a) u.up.a.stop(); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = dur ? Math.max(.6, Math.min(3.5, len / dur)) : 1; a.time = at; a.enabled = true; a.setEffectiveWeight(.01); a.play(); u.up = { a, t: (len - at) / a.timeScale, e: 0 }; return true; }
+function upperTick(u, dt) { const q = u.up; if (!q) return; q.t -= dt; q.e += dt; const k = Math.min(1, q.e / .07, Math.max(0, q.t) / .14); if (q.t <= 0) { q.a.stop(); u.up = null; } else q.a.setEffectiveWeight(Math.max(.01, k * k * 14)); }
+/** gövdeyi nişana çevir: bacaklar gittiği yöne, omuzlar hedefe */
+function twist(u, s, dt) { const want = s.aimT > 0 ? Math.max(-1.75, Math.min(1.75, s.aim || 0)) : 0; if (s.aimT > 0) s.aimT -= dt; u.tw = (u.tw || 0) + (want - (u.tw || 0)) * Math.min(1, dt * 14); if (Math.abs(u.tw) < .02) return; u.twB ||= ['spine_01', 'spine_02', 'spine_03'].map(n => u.bones?.[n]).filter(b => b?.isBone); for (const b of u.twB) { b.parent.getWorldQuaternion(_tq).invert(); _ty.set(0, 1, 0).applyQuaternion(_tq).normalize(); b.quaternion.premultiply(_tr.setFromAxisAngle(_ty, u.tw / u.twB.length)); } }
 const SKILL_ANIM = {
   cleave: '2H_Melee_Attack_Slice', leap: 'Jump_Full_Short', whirl: '2H_Melee_Attack_Spin', warcry: 'Cheer', quake: '2H_Melee_Attack_Chop',
   firebolt: 'Spellcast_Shoot', fireball: 'Spellcast_Shoot', frostnova: 'Spellcast_Raise', teleport: 'Spellcast_Raise', meteor: 'Spellcast_Long',
@@ -473,19 +492,19 @@ export function animateGltf(w, s, dt, speed = 1) {
   if (s.flash > 0) { s.flash -= dt; const f = Math.max(0, s.flash) / .15; u.mats.forEach((m, i) => { m.emissive.setHex(f > 0 ? 0xff7a48 : u.emis[i][0]); m.emissiveIntensity = f > 0 ? f * .2 : u.emis[i][1]; /* v25: bembeyaz siluet yerine sıcak parıltı; biçim kaybolmaz */ }); }
   if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; limbPre(u); u.mixer.update(dt); limbPost(u, dt, u.fax || 0, u.faz || 0, 34, 4.5); return; }
   if (s.deadPlayed) { s.deadPlayed = false; u.one = null; u.curName = ''; w.position.y = 0; w.rotation.z = 0; }
-  if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] || (u.hero && heroSkAnim(s.sk)) : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; playOnce(w, nm, s.animDur || .55); }
+  if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] || (u.hero && heroSkAnim(s.sk)) : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; if (!(s.mv > .12 && !WHOLE.test(nm) && playUpper(w, nm, s.animDur || .55))) playOnce(w, nm, s.animDur || .55); }
   if (s.hitNew) { s.hitNew = false; if (!u.one && s.mv < .2) playOnce(w, N.hit[Math.random() < .5 ? 0 : 1], .35); }
+  if (u.one && !u.one.hold && s.mv > .3 && u.one.t > .12 && !WHOLE.test(u.curName) && playUpper(w, u.curName.slice(1), u.one.t + u.one.a.time / u.one.a.timeScale, u.one.a.time)) { u.one = null; } // dururken başlayan büyü sırasında yürüyünce bacaklar serbest kalır
+  upperTick(u, dt);
   if (u.one) { u.one.t -= dt; if (u.one.t <= 0 && !u.one.hold) { u.one = null; u.curName = ''; } }
   if (!u.one) {
-    // v14: ayak kaymasın — klip hızı gerçek yer hızına ve modelin adım boyuna (dünya boyutu) bağlı
-    if (!u.stride) { const b = new THREE.Box3().setFromObject(w), v = b.getSize(new THREE.Vector3()); u.stride = Math.max(.6, Math.max(v.y, Math.max(v.x, v.z) * .7)); }
-    const vel = s.vel ?? speed * s.mv;
-    if (s.mv > .12 && vel > u.stride * 1.5) playLoop(w, N.run, Math.max(.45, Math.min(2.4, vel / (u.stride * 2.4))));
-    else if (s.mv > .12) playLoop(w, u.def.walk || N.walk, Math.max(.45, Math.min(2.2, vel / (u.stride * .85))));
+    const vel = s.vel ?? speed * s.mv, wn = u.clips[u.def.walk] ? u.def.walk : N.walk;
+    if (s.mv > .12) { const gw = u.gW ||= gaitOf(w, wn), gr = u.gR ||= u.clips[N.run] ? gaitOf(w, N.run) : 0, run = gr && (vel > gw * 1.7 || vel > gr * .75); playLoop(w, run ? N.run : wn, Math.max(.5, Math.min(3, vel / (run ? gr : gw)))); }
     else { if (s.atk >= 0) u.fgt = performance.now(); playLoop(w, s.stun ? N.stun : u.hero && !u.mon && performance.now() - (u.fgt || -9e9) > 5000 ? 'Idle_Loop' : (u.def.idle || N.idle), 1); } // v25: savaş duruşu yalnız dövüşte, sonra dik durur
   }
   if (u.limbE) limbPre(u);
   u.macc = (u.macc || 0) + dt; u.fc = (u.fc || 0) + 1; if (u.fc % (s.lod || 1) === 0 || u.one) { u.mixer.update(u.macc); u.macc = 0; }
+  if (u.hero && (s.aimT > 0 || Math.abs(u.tw || 0) > .02)) twist(u, s, dt);
   if (u.limbE) limbPost(u, dt);
   if (u.capeU) capeSway(w, u, dt);
   if (u.hero && u.one && SKCLS[s.sk] === 'hunter' && u.curName === '#Pistol_Shoot') bowPose(u, 1 - Math.max(0, u.one.t) / (u.one.a.getClip().duration / u.one.a.timeScale));

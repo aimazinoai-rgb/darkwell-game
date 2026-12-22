@@ -598,7 +598,7 @@ class Game {
     return { x: this.pos.x + Math.cos(this.face) * 5, y: this.pos.y + Math.sin(this.face) * 5 };
   }
   /** v27 bas-tut-bırak: tuş bırakılınca nişan alınan yere salınır */
-  letGo(slot) { if (!this.inv) return; const k = D.barOf(this.inv, this.cls)[slot]; if (D.SKILLS[k]?.type !== 'charge' || !this.me || this.me.dead) return; const p = this.aimPoint(slot); this.face = Math.atan2(p.y - this.pos.y, p.x - this.pos.x); this.send({ t: 'rel', x: p.x, y: p.y }); }
+  letGo(slot) { if (!this.inv) return; const k = D.barOf(this.inv, this.cls)[slot]; if (D.SKILLS[k]?.type !== 'charge' || !this.me || this.me.dead) return; const p = this.aimPoint(slot); this.face = Math.atan2(p.y - this.pos.y, p.x - this.pos.x); { const E = this.ents.get(this.myId); if (E) { E.s.aimA = this.face; E.s.aimT = .55; } } this.send({ t: 'rel', x: p.x, y: p.y }); }
   cast(slot, at, rep) {
     if (!this.me || this.me.dead || this.zone?.type === 'town') return;
     const p = at || this.aimPoint(slot); this.face = Math.atan2(p.y - this.pos.y, p.x - this.pos.x);
@@ -748,7 +748,7 @@ class Game {
         this.face = Math.atan2(vy, vx); this.sound.step(this.pos.x, this.pos.y);
       }
     }
-    e.x = this.pos.x; e.y = this.pos.y; e.f = this.face; e.s.mv += ((vx || vy ? 1 : 0) - e.s.mv) * Math.min(1, dt * 12); e.s.vel = (this.me?.ms || 5) * e.s.mv;
+    e.x = this.pos.x; e.y = this.pos.y; e.f = this.face; e.s.mv += ((vx || vy ? 1 : 0) - e.s.mv) * Math.min(1, dt * 12); e.s.vel = (this.me?.ms || 5) * e.s.mv; if (e.s.aimT > 0) e.s.aim = -(((e.s.aimA - this.face + 9.4248) % 6.2832) - 3.1416);
     e.mesh.position.x = this.pos.x; e.mesh.position.z = this.pos.y; e.mesh.rotation.y = Math.PI / 2 - this.face;
     if (performance.now() - this.lastSend > 50) { this.lastSend = performance.now(); this.send({ t: 'pos', x: +this.pos.x.toFixed(2), y: +this.pos.y.toFixed(2), f: +this.face.toFixed(2), mv: !!(vx || vy) }); }
     // dokunmatik etkileşim butonu
