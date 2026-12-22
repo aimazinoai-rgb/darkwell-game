@@ -16,7 +16,7 @@ function box(Q, x0, x1, y0, y1, z0, z1, k = 1) { const P = (x, y, z) => [x, y, z
 const H = 2.75;
 function wall(kind, s) { seed = 101 + s * 977; const Q = [];
   Q.push([[[-1, 0, .1], [1, 0, .1], [1, H, .1], [-1, H, .1]], .3]); // derz arkası
-  Q.push([[[-1, H, .24], [1, H, .24], [1, H, -1.75], [-1, H, -1.75]], .04]); // üst: karanlığa gömülür
+  Q.push([[[-1, H, .24], [1, H, .24], [1, H, -.4], [-1, H, -.4]], .5]); // üst: karanlığa gömülür
   block(Q, -1, 0, 0, .3, .1, .4, .95, .05); block(Q, 0, 1, 0, .3, .1, .4, .95, .05); // süpürgelik
   const ar = kind === 'arch' || kind === 'bars', in_ = (x, y) => ar && Math.abs(x) < .52 && y < 1.95; let y = .3, r = 0;
   while (y < H - .32) { const h = Math.min(rr(.34, .48), H - .3 - y), n = 3, off = r++ % 2 ? .33 : 0; const xs = [-1]; for (let i = 1; i < n; i++) xs.push(-1 + (i - off) * 2 / n + rr(-.08, .08)); xs.push(1);
