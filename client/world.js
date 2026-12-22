@@ -1,5 +1,6 @@
 // Bölge (harita) inşası: zemin, duvarlar, objeler, ışık ve atmosfer
 import { edgeMap, raise } from './ground.js';
+import { noiseTex } from './fx.js';
 import { wallSet, aoTex, stainTex, sigilTex, gateMat, gateFrame } from './arch.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -50,8 +51,8 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0) { // ti
         #define ST(t) textureGrad(t, vMapUv, gX, gY)` : `float kI = vn(vSW * .21) * 7.; vec2 oA = sin(vec2(3., 7.) * floor(kI)), oB = sin(vec2(3., 7.) * (floor(kI) + 1.)); float kF = smoothstep(.25, .75, fract(kI));
         #define ST(t) mix(textureGrad(t, vMapUv + oA, gX, gY), textureGrad(t, vMapUv + oB, gX, gY), kF)`}
         vec3 eD = vec3(0.); ${ed ? 'vec2 wb = vec2(vn(vSW * .55), vn(vSW * .55 + 7.)) - .5; eD = texture2D(uEd, (vSW + wb * 2.4 + (vec2(vn(vSW * 2.3), vn(vSW * 2.3 + 3.)) - .5) * .7) / uEs).rgb;' : ''}
-        sF = vn(vSW * .045) * .6 + vn(vSW * .19) * .28 + vn(vSW * 1.3) * .12; sF = smoothstep(.40, .62, sF + eD.r * .16);
-        vec3 gc; if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else { vec3 cA = ST(map).rgb, cB = ST(map2).rgb; sF = smoothstep(.34, .66, sF + (dot(cB, vec3(.33)) - dot(cA, vec3(.33))) * .8); gc = mix(cA, cB, sF); } // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
+        sF = vn(vSW * .045) * .6 + vn(vSW * .19) * .28 + vn(vSW * 1.3) * .12; sF = smoothstep(.40, .62, sF + ${tile === 2 ? 'eD.r * .3 - .3' : 'eD.r * .16'});
+        vec3 gc; if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else { vec3 cA = ST(map).rgb, cB = ST(map2).rgb; sF = smoothstep(.34, .66, sF + (dot(cB, vec3(.33)) - dot(cA, vec3(.33))) * ${tile === 2 ? '.4' : '.8'}); gc = mix(cA, cB, sF); } // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
         float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (vn(vSW * 1.7) - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * vn(vSW * vec2(5., 4.))), gP * .88); // çiğnenmiş patika
         gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * vn(vSW * .06 + 9.) * (.7 + .6 * vn(vSW * .33)); gc *= 1. - .62 * eD.r * eD.r; diffuseColor.rgb *= gc;
 #endif`)
@@ -80,7 +81,7 @@ function triplanar(mat, set, scale = .35) {
       vec3 tpW() { vec3 w = pow(abs(normalize(vTN + vec3(1e-5))), vec3(4.0)) + vec3(1e-4); return w / (w.x + w.y + w.z); }
       vec4 tpT(sampler2D t) { vec3 w = tpW(); vec3 p = vTP * tpS; return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }`)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= tpT(map);\n #endif')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n #ifdef USE_ROUGHNESSMAP\n roughnessFactor *= tpT(roughnessMap).g;\n #endif')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n #ifdef USE_ROUGHNESSMAP\n roughnessFactor = max(roughnessFactor * tpT(roughnessMap).g, .84); // taş metal gibi parlamasın\n #endif')
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
       { vec3 wn = normalize(vTN), w = tpW(), p = vTP * tpS;
         vec3 tx = texture2D(normalMap, p.zy).xyz * 2.0 - 1.0, ty = texture2D(normalMap, p.xz).xyz * 2.0 - 1.0, tz = texture2D(normalMap, p.xy).xyz * 2.0 - 1.0;
@@ -172,9 +173,19 @@ const THEMES = {
   d2:     { fog: 0x1a0604, fogD: .02, amb: 0x6a4436, ambI: .8, sun: 0xb87058, sunI: .5, floor: 'flag', tint: [.98, .82, .74], bg: 0x0d0302, ash: 1, shd: [1.08, .9, .82] },
 };
 
+/** v25 alevler: bölgedeki en yakın 40 ateş tek çizimde; gürültüyle yalpalayan, tabanı parlak ucu kopuk alev dili */
+const FLN = 40, ironMat = () => new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: .62, metalness: .55, vertexColors: true });
+function flameMesh() {
+  const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(FLN * 4), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(FLN * 3), 3)); g.instanceCount = 0;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { nt: { value: noiseTex() }, t: LAVA_T },
+    vertexShader: 'attribute vec4 iP; attribute vec3 iC; varying vec2 p; varying vec3 c; varying float sd; void main(){ p = vec2(uv.x * 2. - 1., uv.y); c = iC; sd = fract(iP.x * .37 + iP.z * .73); vec4 m = viewMatrix * vec4(iP.xyz, 1.); vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); m.xyz += (vec3(1., 0., 0.) * position.x * 1.15 + up * position.y * 1.9) * iP.w; m.z += .2 * iP.w; gl_Position = projectionMatrix * m; }',
+    fragmentShader: `varying vec2 p; varying vec3 c; varying float sd; uniform sampler2D nt; uniform float t; void main(){ float y = p.y; vec2 w = texture2D(nt, vec2(p.x * .16 + sd, y * .3 - t * .42 + sd * 3.)).rg - .5; float x = p.x + w.x * 1.5 * y; float n = texture2D(nt, vec2(x * .34 + sd * 5., y * .42 - t * .72)).r * .6 + texture2D(nt, vec2(x * .8 - sd, y * 1.05 - t * 1.2)).g * .4;
+      float wd = mix(.62, .12, pow(y, .8)) * smoothstep(-.06, .16, y), d = abs(x) / max(wd, .01), b = (1. - d) * 1.1 + (.5 - n) * (1.1 + y * 1.9) - y * y * .55; float a = smoothstep(.0, .3, b) * smoothstep(1., .8, y) * smoothstep(1., .75, abs(p.x)); float h = smoothstep(.25, 1.05, b + .25 - y * .55);
+      vec3 q = mix(c * vec3(.75, .5, .4), c * 1.5 + .12, h) + vec3(1., .86, .62) * pow(h, 4.) * .9; gl_FragColor = vec4(q * a, a * .55); }` })); m.frustumCulled = false; m.renderOrder = 3; m.userData.flame = 1; return m;
+}
 export class World {
   static triFail = false;
-  constructor(scene) { this.scene = scene; this.root = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
+  constructor(scene) { this.scene = scene; this.root = null; this.flm = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
   applyCut() { for (const W of this.walls || []) for (const im of W.ims) if (!im.userData.shadowProxy) [].concat(im.material).forEach(m => addCut(m, W.rock)); }
   build(z, q, renderer) {
     this.texP = [];
@@ -239,7 +250,7 @@ export class World {
       const cliff = new THREE.DodecahedronGeometry(1.6, 0); const cm = new THREE.MeshStandardMaterial({ color: 0x2a221e, roughness: 1, flatShading: true });
       inst(cliff, cm, wallPos, d => { d.position.y = .8 + Math.random() * .6; d.scale.set(1 + Math.random() * .4, 1.4 + Math.random() * 1.2, 1 + Math.random() * .4); d.rotation.set(Math.random(), Math.random() * 6, Math.random()); });
     }
-    if (this.pbr && rockPos.length) { this.phScatter(rockPos, ['ph_namaqualand_boulder_02', 'ph_namaqualand_boulder_03', 'ph_stone_01', 'ph_rock_07', 'ph_rock_09', 'ph_boulder_01', 'ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_04', 'ph_namaqualand_boulder_06', 'ph_moon_rock_02', 'ph_moon_rock_03', 'ph_moon_rock_05', 'ph_moon_rock_06', 'ph_moon_rock_07'], 5, [.9, 1.6], .5, true); rockPos.length = 0; }
+    if (this.pbr && rockPos.length) { this.phScatter(rockPos, ['ph_namaqualand_boulder_02', 'ph_namaqualand_boulder_03', 'ph_stone_01', 'ph_rock_07', 'ph_rock_09', 'ph_boulder_01', 'ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_04', 'ph_namaqualand_boulder_06'], 5, [.9, 1.6], .5, true); rockPos.length = 0; }
     if (this.pbr && treePos.length && z.type !== 'town') { const half = treePos.filter((_, i) => (i + seed) % 2 === 0); this.phScatter(half, ['ph_fir_tree_01', 'ph_pine_tree_01', 'ph_jacaranda_tree', 'ph_fir_sapling', 'ph_dead_quiver_trunk', 'ph_tree_stump_02', 'ph_dead_tree_trunk', 'ph_dead_tree_trunk_02', 'ph_quiver_tree_01', 'ph_quiver_tree_02', 'ph_root_cluster_02', 'ph_dry_branches_medium_01', 'ph_tree_stump_01', 'ph_tree_small_02', 'ph_island_tree_02', 'ph_dead_quiver_branch_02'], 5, [1.2, 4.5], .4, true); for (let i = treePos.length - 1; i >= 0; i--) if ((i + seed) % 2 === 0) treePos.splice(i, 1); }
     if (z.type === 'wilds' || z.type === 'town') this.grass(tiles, W, H, seed, z.type === 'town' ? ['#5a6a34', '#6e7a40', '#7a7448'] : ['#5c5844', '#6a6048', '#48463a'], (z.type === 'town' ? 3 : 4) * (q === 0 ? 3 : q === 1 ? 2 : 1)); /* düşük kalitede daha seyrek ama yine var */
     if (this.pbr && z.type === 'wilds') { const deco = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y * W + x] === 1 && ((x * 73856093 ^ y * 19349663 ^ seed) >>> 0) % (this.ed.d[y * W + x] < 3 ? 3 : 6) === 0 && !this.ed.path[y * W + x]) deco.push([x * TILE + .3 + Math.random() * 1.4, y * TILE + .3 + Math.random() * 1.4]);
@@ -292,6 +303,12 @@ export class World {
         B.forEach((l, i) => { if (!l.length) return; const im = new THREE.InstancedMesh(K[i], mt, l.length); l.forEach((m, j) => im.setMatrixAt(j, m)); im.castShadow = im.receiveShadow = true; g.add(im); });
         wallSet().rubble.forEach((q, k) => { const l = rub.filter((_, i) => i % 3 === k), im = new THREE.InstancedMesh(q, mt, l.length); l.forEach((o, i) => { d.position.set(o[0], .02, o[1]); d.rotation.set(0, Math.random() * 6, 0); d.scale.setScalar(.5 + Math.random() ** 2 * 1.8); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.castShadow = im.receiveShadow = true; g.add(im); });
         const me = this.root; (this.texP ||= []).push(pbrSet('old_stone_wall').then(t => { if (t && this.root === me && !World.triFail) triplanar(mt, t, .42); })); break; }
+      case 'scene': { const C = p.c, B = [[], [], [], []], d = new THREE.Object3D(), can = [], ring = [], mt = new THREE.MeshStandardMaterial({ color: 0x8f897f, roughness: .92, vertexColors: true }); mt.userData.vc = 1; addCut(mt); // v25: tüm sahne parçaları tür başına tek çizim
+        for (let i = 0; i < C.length; i += 4) { const [x, y, k, a] = C.slice(i, i + 4); d.position.set(x - p.x, 0, y - p.y); d.rotation.set(0, a, 0); d.scale.setScalar(1); if (k < 4) { d.updateMatrix(); B[k].push(d.matrix.clone()); } else if (k === 4) for (let j = 0; j < 6; j++) can.push([x - p.x + Math.cos(j * 2.4) * .09 * j, y - p.y + Math.sin(j * 2.4) * .09 * j, .1 + (j * 7 % 5) * .055]); else ring.push([x - p.x, y - p.y, a]); if (k === 4) this.fires.push({ x, z: y, s: .3, c: 0xffa050, y: .5, cnd: 1 }); }
+        B.forEach((l, i) => { if (!l.length) return; const im = new THREE.InstancedMesh(wallSet().set[i], mt, l.length); l.forEach((m, j) => im.setMatrixAt(j, m)); im.castShadow = im.receiveShadow = true; g.add(im); });
+        if (can.length) { const wx = new THREE.MeshStandardMaterial({ color: 0x9c8a6a, roughness: .7, emissive: 0x3a1c08 }), im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.036, .046, 1, 8).translate(0, .5, 0), wx, can.length), fl = new THREE.InstancedMesh(new THREE.SphereGeometry(.018, 6, 5).scale(1, 2.4, 1), new THREE.MeshBasicMaterial({ color: 0xffb45a }), can.length); can.forEach((o, i) => { d.rotation.set(0, 0, 0); d.position.set(o[0], 0, o[1]); d.scale.set(1, o[2], 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); d.position.y = o[2] + .045; d.scale.setScalar(1); d.updateMatrix(); fl.setMatrixAt(i, d.matrix); }); im.castShadow = true; g.add(im, fl); }
+        if (ring.length) { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sigilTex(), color: 0x1c0604, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), ring.length); ring.forEach((o, i) => { d.position.set(o[0], .015, o[1]); d.rotation.set(0, 0, 0); d.scale.setScalar(o[2]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.renderOrder = 1; g.add(im); }
+        const me = this.root; (this.texP ||= []).push(pbrSet('rough_block_wall').then(t => { if (t && this.root === me && !World.triFail) triplanar(mt, t, .5); })); break; }
       case 'board': { const W2 = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: .95 }), pap = new THREE.MeshStandardMaterial({ color: 0x9a8a68, roughness: 1, side: THREE.DoubleSide }); pbrSet('weathered_peeling_timber').then(t => { if (t) { Object.assign(W2, t); W2.needsUpdate = true; } });
         for (const x of [-1.05, 1.05]) add(new THREE.BoxGeometry(.16, 2.5, .16), W2, x, 1.25, 0); for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(2.1, .32, .07), W2, 0, .95 + i * .34, 0); for (const s of [-1, 1]) add(new THREE.BoxGeometry(2.7, .06, .5), W2, 0, 2.55, s * .2).rotation.x = s * .55;
         for (let i = 0; i < 6; i++) { const o = add(new THREE.PlaneGeometry(.34 + (i % 3) * .06, .46), pap, -.8 + (i % 3) * .75 + (i % 2) * .12, 1.2 + (i > 2 ? .52 : 0), .06 + i * .003); o.rotation.z = Math.sin(i * 5) * .16; o.rotation.x = -.05; } this.labels.push({ x: p.x, z: p.y, y: 3, text: p.name, color: '#c9a878', i: p.i }); break; }
@@ -389,8 +406,8 @@ export class World {
     if (segs.length) this.gothicWalls(z, segs, segPos);
     this.dressing(z, segPos, floors);
     const cg = propInstances('column', cols.map(p => new THREE.Matrix4().compose(S(p[0], 0, p[1]), Q(0), S(.8, 1.9, .8))), { tint }); if (cg) this.root.add(cg);
-    const tg = propInstances('torch_mounted', torches); if (tg) this.root.add(tg);
-    torches.forEach(m => { const v = new THREE.Vector3().setFromMatrixPosition(m); this.fires.push({ x: v.x, z: v.z, s: .45, c: z.theme === 3 ? 0x66aaff : z.theme === 4 ? 0x99c060 : 0xff8a3a, y: 2.0 }); });
+    if (torches.length) { const im = new THREE.InstancedMesh(wallSet().iron[0], ironMat(), torches.length); torches.forEach((m, i) => im.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(m, new THREE.Matrix4().makeTranslation(0, .1, -.1)))); im.castShadow = true; this.root.add(im); }
+    torches.forEach(m => { const v = new THREE.Vector3(0, .62, .38).applyMatrix4(m); this.fires.push({ x: v.x, z: v.z, s: .45, c: z.theme === 3 ? 0x66aaff : z.theme === 4 ? 0x99c060 : 0xff8a3a, y: v.y }); });
     const bg = [3, 4, 5].includes(z.theme) ? null : propInstances(z.theme === 2 ? 'banner_triple_red' : 'banner_patternA_red', banners, { tint: 0xb0a8a0 }); if (bg) this.root.add(bg); /* mağarada sancak olmaz; diğerlerinde soluk (çizgi film kırmızı-beyaz değil) */
     this.ground.visible = !!this.pbr;
   }
@@ -464,7 +481,7 @@ export class World {
     const buckets = sel.map(() => []), up = new THREE.Vector3(0, 1, 0);
     list.forEach(p => { const k = (Math.random() * sel.length) | 0, h = h0 + Math.random() * (h1 - h0), sc = propFit(sel[k], h);
       buckets[k].push(new THREE.Matrix4().compose(new THREE.Vector3(p[0] + (Math.random() - .5) * jitter, -A.propBox[sel[k]].min.y * sc + (this.hAt ? this.hAt(p[0], p[1]) * .85 : 0), p[1] + (Math.random() - .5) * jitter), new THREE.Quaternion().setFromAxisAngle(up, Math.random() * 6.28), new THREE.Vector3(sc * (.85 + Math.random() * .3), sc, sc * (.85 + Math.random() * .3)))); });
-    sel.forEach((k, i) => { const g = propInstances(k, buckets[i], { shadow, chunk: 20 }); if (g) this.root.add(g); });
+    sel.forEach((k, i) => { const g = propInstances(k, buckets[i], { shadow, chunk: 20, matte: /rock|stone|boulder|cliff/.test(k) }); if (g) this.root.add(g); });
   }
   kitProp(p, g) {
     const put = (k, s = .5, y = 0, sy) => { const o = propClone(k, s); if (!o) return null; if (sy) o.scale.y = sy; o.position.y = y; g.add(o); return o; };
@@ -473,9 +490,9 @@ export class World {
       case 'pillar': return !!put(t === 'dungeon' ? rnd(['pillar', 'pillar_decorated']) : 'hb_pillar', t === 'dungeon' ? .5 : .55, 0, t === 'dungeon' ? .65 : 0);
       case 'statue': return !!put('hb_shrine_candles', .6);
       case 'grave': return !!put(rnd(['hb_grave_A', 'hb_grave_B', 'hb_gravestone']), .65);
-      case 'brazier': if (!put(t === 'dungeon' ? 'column' : 'hb_lantern_standing', t === 'dungeon' ? .9 : 1.6)) return false; if (t === 'dungeon') put('torch_lit', 1.1, 1.3);
-        this.fires.push({ x: p.x, z: p.y, s: .7, c: (this.z.theme === 1 || this.z.theme === 3) && t === 'dungeon' ? 0x55aaff : (this.z.theme === 0 || this.z.theme === 4) && t === 'dungeon' ? 0xff8a3a : 0xff7722, y: t === 'dungeon' ? 1.95 : 1.25 }); return true;
-      case 'torch': if (!put('hb_post_lantern', .9)) return false; this.fires.push({ x: p.x, z: p.y, s: .45, c: 0xff8833, y: 1.9 }); return true;
+      case 'brazier': if (!put(t === 'dungeon' ? 'column' : 'hb_lantern_standing', t === 'dungeon' ? .9 : 1.6)) return false; if (t === 'dungeon') { const o = new THREE.Mesh(wallSet().iron[1], ironMat()); o.position.y = 1.5; o.castShadow = true; g.add(o); }
+        this.fires.push({ lan: t !== 'dungeon', x: p.x, z: p.y, s: .7, c: (this.z.theme === 1 || this.z.theme === 3) && t === 'dungeon' ? 0x55aaff : (this.z.theme === 0 || this.z.theme === 4) && t === 'dungeon' ? 0xff8a3a : 0xff7722, y: t === 'dungeon' ? 1.95 : 1.25 }); return true;
+      case 'torch': if (!put('hb_post_lantern', .9)) return false; this.fires.push({ lan: 1, x: p.x, z: p.y, s: .45, c: 0xff8833, y: 1.9 }); return true;
       case 'crate': { if (this.pbr && Math.random() < .55) { const k = rnd(t === 'dungeon' ? ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_ceramic_vase_01', 'ph_ceramic_vase_03', 'ph_antique_ceramic_vase_01', 'ph_brass_pot_01', 'ph_planter_pot_clay'] : ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_wooden_bucket_01', 'ph_wicker_basket_01', 'ph_jug_01']); const o = propClone(k, 1); if (o) { o.scale.setScalar(propFit(k, /crate/.test(k) ? .75 : .6)); o.rotation.y = Math.random() * 6.28; g.add(o); return true; } }
         return !!put(rnd(['crates_stacked', 'box_stacked', 'barrel_large', 'keg', 'barrel_small']), .5); }
       case 'bones': return !!put(rnd(['hb_ribcage', 'hb_bone_A']), .7);
@@ -491,16 +508,17 @@ export class World {
     CUT.value.set(px, 0, pz);
     { const st = 52 / (this.sun.shadow.mapSize.x || 2048) * 2, sx = Math.round(px / st) * st, sz = Math.round(pz / st) * st; this.sun.position.set(sx - 18, 40, sz + 22); this.sun.target.position.set(sx, 0, sz); } // v18.7: gölge kamerası doku pikseline hizalı → hareket ederken gölge kenarı titremez
     this.torch.position.set(px, 3.2, pz); this.torch.intensity = (this.ztype === 'wilds' ? 15 : 24) + Math.sin(t * 9) * 1.6 + Math.sin(t * 23) * 1.2;
-    if (this.lava || this.fogLayer) LAVA_T.value = t;
+    LAVA_T.value = t;
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.map(f => [f, (f.x - px) ** 2 + (f.z - pz) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
+    if (this._fT === t && this.root) { const F = this.flm ||= flameMesh(); if (F.parent !== this.root) this.root.add(F); const P = F.geometry.attributes.iP, C = F.geometry.attributes.iC, L = this.fires.filter(f => !f.magic && !f.cnd && (f.x - px) ** 2 + (f.z - pz) ** 2 < 1200).slice(0, FLN), c = new THREE.Color(); L.forEach((f, i) => { P.setXYZW(i, f.x, (f.y || .6) - (f.lan ? .1 : .16), f.z, f.lan ? f.s * .45 : f.s * 1.15); c.setHex(f.c).toArray(C.array, i * 3); }); P.needsUpdate = C.needsUpdate = true; F.geometry.instanceCount = L.length; }
     (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
     for (let i = (this.near ? this.near.length : 0); i < this.fireLights.length; i++) this.fireLights[i].intensity = 0;
     // alevler
     for (const f of this.fires) {
-      const d2 = (f.x - px) ** 2 + (f.z - pz) ** 2; if (d2 > 900) continue;
+      const d2 = (f.x - px) ** 2 + (f.z - pz) ** 2; if (d2 > 900 || f.cnd) continue;
       if (f.magic) { if (Math.random() < .3) fx.emit(f.x + (Math.random() - .5) * 2, f.y, f.z + (Math.random() - .5) * 2, { n: 1, c: f.c, sp: .1, up: 1.2, life: 1.2, s: .25, drag: .5 }); continue; }
-      fx.emit(f.x, f.y, f.z, { n: Math.ceil(f.s * 2), c: Math.random() < .5 ? 0xff6611 : 0xffaa33, sp: .25 * f.s, up: 1.6 * f.s, life: .55, s: .55 * f.s, drag: 1, spread: .25 * f.s });
+      if (Math.random() < .12) fx.emit(f.x, f.y, f.z, { n: 1, c: Math.random() < .5 ? 0xff6611 : 0xffaa33, sp: .25 * f.s, up: 1.6 * f.s, life: .55, s: .55 * f.s, drag: 1, spread: .25 * f.s });
       if (Math.random() < .08) fx.emit(f.x, f.y + .4, f.z, { n: 1, c: 0xffcc66, sp: .5, up: 3, life: 1.5, s: .1, drag: .3, shrink: 0 });
       if (Math.random() < .05) fx.emit(f.x, f.y + 1, f.z, { n: 1, c: 0x222222, sp: .2, up: 1.2, life: 2.5, s: 1.3 * f.s, drag: .4, a: .25 });
     }
@@ -531,6 +549,6 @@ export class World {
   dispose() {
     if (!this.root) return; this.scene.remove(this.root);
     this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
-    this.root = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.lava = null;
+    this.root = null; this.flm = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.lava = null;
   }
 }

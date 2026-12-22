@@ -122,6 +122,14 @@ function genCave(def) {
   if (def.theme === 5) for (let k = 0; k < 10; k++) { const r = order[1 + ((R() * (order.length - 2)) | 0)]; if (!r) break; const lx = r.cx + ri(-3, 3), ly = r.cy + ri(-3, 3), rr = 1 + R() * 1.6; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= rr * rr && Math.hypot(lx + x - r.cx, ly + y - r.cy) > 2 && WALK(get(m, lx + x, ly + y))) set(m, lx + x, ly + y, 3); }
   return { m, order };
 }
+/** v25: dar geçidin ağzına denk gelen mangal/sütun/sandık yolu kesiyordu (2. zindanda her 4 haritadan 1'inde boss odası kapalıydı) → kesen engel kaldırılır */
+export function unblock(m) {
+  const W2 = m.w, T = m.tiles, N = T.length, D4 = [1, -1, W2, -W2], S0 = (m.spawn.y / 2 | 0) * W2 + (m.spawn.x / 2 | 0); let cut = 0;
+  for (let go = 1; go;) { go = 0; const s = new Uint8Array(N), par = new Int32Array(N).fill(-1), q = [S0]; s[S0] = 1; for (let k = 0; k < q.length; k++) for (const d of D4) { const j = q[k] + d; if (!s[j] && WALK(T[j])) { s[j] = 1; q.push(j); } }
+    for (let k = 0; k < q.length && !go; k++) for (const d of D4) { const j = q[k] + d, x = j % W2; if (s[j] || par[j] >= 0 || x < 2 || x > W2 - 3 || j < W2 * 2 || j >= N - W2 * 2) continue; par[j] = q[k]; if (!WALK(T[j])) { q.push(j); continue; }
+      for (let i = q[k]; !s[i]; i = par[i]) { T[i] = 1; cut = 1; m.props = m.props.filter(p => !(/^(pillar|brazier)$/.test(p.k) && (p.y / 2 | 0) * W2 + (p.x / 2 | 0) === i)); } go = 1; break; } } // en kısa kopukluğu aç, baştan tara
+  if (cut) m.props.forEach((p, i) => p.i = i);
+}
 export function genDungeon(def) {
   if ([3, 4, 5].includes(def.theme)) { const { m, order } = genCave(def); return dressDungeon(def, m, order); }
   // tema başına yerleşim: 0 mahzen (oda+koridor), 1 katakomb (çok küçük oda, dar dolambaçlı koridor), 2 cehennem (az ama dev arena, geniş geçit, lav)
@@ -181,14 +189,21 @@ function dressDungeon(def, m, order) {
     if (r !== start && r !== boss && R() < .4) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'chest', x, y, true, { r: R() * 6.28 }); }
     if (r !== start && r !== boss) for (let k = 0, n = 2 + ((R() * 3) | 0); k < n; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'urn', x + (R() - .5) * .5, y + (R() - .5) * .5, false, R() < .2 ? { r: R() * 6.28, keg: 1 } : { r: R() * 6.28 }); } // kırılabilir küpler, barut fıçıları (Grim Dawn)
   }
+  // v25 sahne parçaları: lahit, kırık sütun, mum öbeği, zemin mührü. Engel yalnız çevresi tümüyle boş karoya konur → yol asla kapanmaz
+  const sc = [], free = (x0, y0, x1, y1) => { for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (!WALK(get(m, x, y)) || m.props.some(p => (p.x / 2 | 0) === x && (p.y / 2 | 0) === y)) return false; return true; };
+  if (def.theme < 3 || def.theme === 5) for (const r of order) { const cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1); if (r === boss) sc.push(W(cx), W(cy), 5, Math.min(r.w, r.h, 11) * 1.4);
+    for (let k = 0, n = Math.min(12, r.w * r.h / 8 | 0); k < n; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (Math.hypot(x - cx, y - cy) < (r === boss ? 4.5 : 2.6)) continue; const t = R(), v = R() < .5, lz = t < (def.theme === 1 ? .6 : .35);
+      if (lz ? !free(x, y, x + (v ? 0 : 1), y + (v ? 1 : 0)) : !free(x, y, x, y)) continue; set(m, x, y, 6); if (lz) set(m, x + (v ? 0 : 1), y + (v ? 1 : 0), 6);
+      if (lz) sc.push(W(x) + (v ? 0 : 1), W(y) + (v ? 1 : 0), R() < .45 ? 1 : 0, v ? 1.571 : 0); else sc.push(W(x), W(y), R() < .6 ? 2 : 3, +(R() * 6.28).toFixed(2)); if (R() < .55) sc.push(W(x) + (lz ? (v ? 1.15 : 2.1) : .95), W(y) + (lz ? (v ? 2.1 : 1.15) : .7), 4, 0); } }
+  if (sc.length) prop(m, 'scene', start.x + (start.w >> 1), start.y + (start.h >> 1), false, { r: 0, c: sc });
   // v10.2 tema süslemesi (Poly Haven CC0): büyük eşyalar duvar dibine, küçükler aralarına; hiçbiri yolu kapatmaz
   const DECO = [
-    [['GothicCabinet_01', 'wooden_bookshelf_worn', 'Shelf_01', 'WoodenTable_01', 'wooden_barrels_01', 'wine_barrel_01', 'Barrel_01', 'drawer_cabinet', 'GothicBed_01', 'wooden_ladder', 'vintage_grandfather_clock_01', 'vintage_wooden_drawer_01', 'wooden_table_02', 'ornate_mirror_01', 'ladder_sectioned_01'], ['wooden_bowl_01', 'wooden_lantern_01', 'wooden_hammer_01', 'wooden_bucket_02', 'wicker_basket_02', 'wine_bottles_01', 'metal_jug', 'wooden_candlestick', 'vintage_oil_lamp', 'wooden_stool_02', 'folding_wooden_stool', 'book_encyclopedia_set_01', 'brass_diya_lantern', 'chess_set', 'magnifying_glass_01', 'food_apple_01', 'street_rat']],
-    [['marble_bust_01', 'horse_statue_01', 'GothicCommode_01', 'gothic_statue', 'gothic_coffee_table', 'large_castle_door', 'large_iron_gate', 'WoodenTable_03'], ['ornate_medieval_dagger', 'brass_vase_01', 'brass_vase_02', 'wooden_candlestick', 'kite_shield', 'lion_head', 'brass_vase_03', 'brass_vase_04', 'brass_pot_02', 'brass_pan_01', 'food_pomegranate_01', 'antique_katana_01']],
-    [['bull_head', 'horse_head', 'kite_shield', 'Barrel_02', 'barrel_03', 'moon_rock_03', 'cannon_01'], ['hatchet', 'wooden_axe_02', 'wooden_handle_saber', 'ornate_war_hammer', 'ornate_medieval_mace', 'antique_estoc', 'wooden_axe', 'metal_jug', 'street_rat']],
-    [['coast_rocks_01', 'namaqualand_rocks_01', 'wooden_barrels_01', 'wooden_military_crate', 'small_wooden_table_01', 'painted_wooden_stool'], ['rusted_spade_01', 'kite_shield', 'antique_estoc', 'wooden_bucket_02', 'watering_can_metal_01', 'wooden_cutting_board', 'street_rat']],
+    [['GothicCabinet_01', 'wooden_bookshelf_worn', 'Shelf_01', 'WoodenTable_01', 'wooden_barrels_01', 'wine_barrel_01', 'Barrel_01', 'drawer_cabinet', 'GothicBed_01', 'wooden_ladder', 'vintage_wooden_drawer_01', 'wooden_table_02', 'ornate_mirror_01', 'ladder_sectioned_01'], ['wooden_bowl_01', 'wooden_lantern_01', 'wooden_hammer_01', 'wooden_bucket_02', 'wicker_basket_02', 'wine_bottles_01', 'metal_jug', 'wooden_candlestick', 'vintage_oil_lamp', 'wooden_stool_02', 'folding_wooden_stool', 'book_encyclopedia_set_01', 'brass_diya_lantern', 'magnifying_glass_01', 'street_rat']],
+    [['marble_bust_01', 'horse_statue_01', 'GothicCommode_01', 'gothic_statue', 'gothic_coffee_table', 'large_castle_door', 'large_iron_gate', 'WoodenTable_03'], ['ornate_medieval_dagger', 'brass_vase_01', 'brass_vase_02', 'wooden_candlestick', 'kite_shield', 'lion_head', 'brass_vase_03', 'brass_vase_04', 'brass_pot_02', 'brass_pan_01']],
+    [['bull_head', 'horse_head', 'kite_shield', 'Barrel_02', 'barrel_03', 'cannon_01'], ['hatchet', 'wooden_axe_02', 'wooden_handle_saber', 'ornate_war_hammer', 'ornate_medieval_mace', 'antique_estoc', 'wooden_axe', 'metal_jug', 'street_rat']],
+    [['coast_rocks_01', 'namaqualand_rocks_01', 'wooden_barrels_01', 'wooden_military_crate', 'small_wooden_table_01', 'painted_wooden_stool'], ['rusted_spade_01', 'kite_shield', 'antique_estoc', 'wooden_bucket_02', 'street_rat']],
     [['tree_stump_02', 'root_cluster_01', 'pine_roots', 'tree_small_02', 'dead_quiver_branch_02', 'coast_rocks_05', 'fir_sapling_medium', 'pine_sapling_medium', 'cheiridopsis_succulent'], ['single_root', 'moss_01', 'fern_02', 'wicker_basket_02', 'flower_heliophila', 'periwinkle_plant', 'weed_plant_02']],
-    [['marble_bust_01', 'wine_barrel_01', 'GothicCabinet_01', 'moon_rock_06', 'gothic_statue', 'modular_fort_01'], ['brass_vase_01', 'brass_vase_02', 'metal_jug', 'ornate_medieval_mace', 'kite_shield', 'wooden_axe_03', 'lambis_shell']],
+    [['marble_bust_01', 'wine_barrel_01', 'GothicCabinet_01', 'gothic_statue', 'modular_fort_01'], ['brass_vase_01', 'brass_vase_02', 'metal_jug', 'ornate_medieval_mace', 'kite_shield', 'wooden_axe_03']],
   ][def.theme] || [[], []];
   for (const r of order) { if (r === start) continue;
     const edge = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { if (!WALK(get(m, x, y))) continue; const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => get(m, x + dx, y + dy) === 0); if (n) edge.push([x, y, Math.atan2(-n[0], -n[1])]); }
@@ -204,7 +219,7 @@ function dressDungeon(def, m, order) {
   m.spawn = { x: W(start.cx), y: W(start.cy) };
   m.rooms = order.map(r => ({ x: W(r.x), y: W(r.y), w: r.w * TILE, h: r.h * TILE, cx: W(r.cx), cy: W(r.cy), kind: r.kind || '' }));
   m.bossRoom = m.rooms[m.rooms.length - 1];
-  return m;
+  unblock(m); return m;
 }
 
 /** Şeytan Meydanı: açık, sütunlu, mangallı kare arena (etkinlik) */

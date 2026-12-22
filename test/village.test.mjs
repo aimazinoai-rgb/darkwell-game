@@ -1,6 +1,6 @@
 // v25 yerleşimler: köyler ulaşılabilir, baskın kazanılır/kaybedilir, her yan görev türü biter
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
+import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js'; import { genDungeon } from '../server/mapgen.js';
 const mk = () => { const out = [], sim = createSim({ debug: true, send: (c, s) => out.push(JSON.parse(s)), close() { }, save() { }, load: () => null, log() { }, list: () => [] }); sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Vil', pass: '1234', cls: 'barb', race: 'human' }));
   const p = [...sim._dbg.players.values()][0]; sim._dbg.enterZone(p, 'wilds'); p.lvl = 40; sim._dbg.recalc(p); const z = p.zone; return { out, sim, p, z, run(s, x, y) { for (let i = 0; i < s / .05; i++) { p.dead = false; p.hp = p.stats.maxHp; if (x != null) { p.x = x; p.y = y; } sim.tick(.05); } } }; };
 const reach = z => { const seen = new Uint8Array(z.w * z.h), q = [((z.spawn.y / 2) | 0) * z.w + ((z.spawn.x / 2) | 0)]; seen[q[0]] = 1; while (q.length) { const i = q.pop(); for (const d of [1, -1, z.w, -z.w]) { const j = i + d; if (j < 0 || j >= seen.length || seen[j]) continue; if (z.tiles[j] === 1 || z.tiles[j] === 2) { seen[j] = 1; q.push(j); } } } return seen; };
@@ -19,4 +19,12 @@ test('ilan tahtası: her sözleşme türü alınır, ilerler, bir kez ödenir; g
     else for (let k = 0; k < 400 && b.a === a; k++) { const m = a.k === 'hunt' ? z.mons.get(p.btM) : [...z.mons.values()].find(m => m.alive && !m.vr && (a.k !== 'elite' || m.elite) && (a.k === 'elite' || m.type === a.mt)); if (!m) { run(1, V.x + 3, V.y + 3); continue; } p.x = m.x; p.y = m.y; sim._dbg.killMon(z, m, p); }
     assert.equal(b.a, null, `${a.k} bitmedi ${b.p}/${a.n}`); assert.ok(b.ok.includes(a.id)); p.x = V.x + 3; p.y = V.y + 3; say({ t: 'bty', r, i }); assert.equal(b.a, null, 'biten sözleşme yeniden alınamaz'); }
   assert.ok(p.gold > g0); assert.equal(p.wx.bt.tr[r], 4);
+});
+
+test('zindan: her bölgede boss odası dahil bütün zemin yürünerek ulaşılır', () => {
+  for (const [k, def] of Object.entries(D.ZONES)) if (def.type === 'dungeon' && !def.arena) for (let n = 0; n < 12; n++) {
+    const m = genDungeon(def), W = m.w, s = new Uint8Array(m.tiles.length), q = [(m.spawn.y / 2 | 0) * W + (m.spawn.x / 2 | 0)], ok = t => t === 1 || t === 2; s[q[0]] = 1;
+    while (q.length) { const c = q.pop(); for (const d of [1, -1, W, -W]) if (!s[c + d] && ok(m.tiles[c + d])) { s[c + d] = 1; q.push(c + d); } }
+    let miss = 0; m.tiles.forEach((t, i) => { if (ok(t) && !s[i]) miss++; }); assert.equal(miss, 0, k + ' ulaşılamayan karo: ' + miss);
+  }
 });

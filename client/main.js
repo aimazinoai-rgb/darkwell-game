@@ -229,7 +229,7 @@ class Game {
     this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
     this.sound.play('portal');
     this.ui.close(); this.ui.hideTip(); this.snapCam = true;
-    await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 12000))]);
+    await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 25000))]);
     this.cull.clear(); await this.prewarm(z); this.cull.scan(this.world.root);
     // eşya ikonları (her biri ayrı gölgelendirici + GPU okuması) oyun açılınca takılma yapıyordu: yükleme ekranındayken çiz
     if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); for (const it of its) { try { itemIconURL(it); } catch {} } }

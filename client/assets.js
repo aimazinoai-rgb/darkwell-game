@@ -10,11 +10,19 @@ import { MeshoptSimplifier } from 'meshoptimizer';
 import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
 import { LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { forgeWeapon, forgeShield, setForgeMats } from './forge.js';
 
 // v25: KayKit süsleri yerine tek kasvetli paket (tools/gt/v25_props.py → assets/props.glb; düğüm adı = süs adı) + aynı işlevli Poly Haven modelleri
 const ALIAS = { barrel_large: ['wine_barrel_01', 2], barrel_small: ['wine_barrel_01', 1.3], keg: ['wooden_barrels_01', 2], crates_stacked: ['wooden_crate_01', 1.7], box_stacked: ['wooden_military_crate', 1.5], chest: ['treasure_chest', 1.5], chest_gold: ['treasure_chest', 1.7], table_long_decorated_A: ['WoodenTable_01', 1.6], stool: ['wooden_stool_01', 1], shelves: ['wooden_bookshelf_worn', 3.8] };
-function aliasProps() { for (const k in ALIAS) { const [n, h] = ALIAS[k], src = A.props['ph_' + n], b = A.propBox['ph_' + n]; if (!src) continue; const g = new THREE.Group(), c = src.clone(true), sc = h / Math.max(.05, b.max.y - b.min.y), mid = b.getCenter(new THREE.Vector3()); c.scale.multiplyScalar(sc); c.position.set(-mid.x * sc, -b.min.y * sc, -mid.z * sc); g.add(c); g.updateMatrixWorld(true); A.props[k] = g; A.propBox[k] = new THREE.Box3().setFromObject(g); } }
+/** v25 kafatası: yontulmuş yoğun küre — göz/burun çukuru, elmacık, şakak, diş sırası; aynı boyut ve taban */
+function skullProp() { const b = A.propBox.hb_skull; if (!b) return; const g = new THREE.IcosahedronGeometry(1, 8), P = g.attributes.position, v = new THREE.Vector3(), C = new Float32Array(P.count * 3), D = (x, y, z) => new THREE.Vector3(x, y, z).normalize(), ss = THREE.MathUtils.smoothstep;
+  const B = [[D(.37, -.06, .93), .034, -.36, 1], [D(-.37, -.06, .93), .034, -.36, 1], [D(0, -.36, .93), .010, -.2, .9], [D(.66, -.3, .7), .03, .1, 0], [D(-.66, -.3, .7), .03, .1, 0], [D(.9, 0, .42), .07, -.1, .15], [D(-.9, 0, .42), .07, -.1, .15], [D(.3, .2, .93), .03, .06, 0], [D(-.3, .2, .93), .03, .06, 0]];
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let r = 1, dk = 0; for (const [c, w, h, k] of B) { const e = Math.exp(-v.distanceToSquared(c) / w); r += h * e; dk = Math.max(dk, k * e); } const lo = Math.max(0, -v.y), f = ss(v.z, -.2, .6); let x = v.x * r * .74 * (1 - .42 * ss(lo, .25, .85)), y = v.y * r * .8 * (1 - .12 * f), z = v.z * r * (1 - .1 * lo) + lo * .22 * f; if (v.y < -.45) z -= (1 - f) * .2 * v.z;
+    const th = ss(lo, .5, .58) * (1 - ss(lo, .74, .82)) * ss(v.z, .25, .45); dk = Math.max(dk, th * (Math.abs(Math.sin(v.x * 26)) < .34 ? .85 : lo > .63 && lo < .68 ? .8 : .1)); z -= th * .03; const st = .78 + .22 * Math.sin(v.x * 5 + v.y * 7) * Math.sin(v.z * 6 + 1), k = (1 - dk * .94) * st * (1 - .35 * lo); C[i * 3] = .62 * k; C[i * 3 + 1] = .53 * k; C[i * 3 + 2] = .39 * k; P.setXYZ(i, x, y, z); }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-4); q.computeVertexNormals(); q.computeBoundingBox(); const k = (b.max.y - b.min.y) / (q.boundingBox.max.y - q.boundingBox.min.y); q.scale(k, k, k); q.translate(0, b.min.y - q.boundingBox.min.y * k, 0);
+  const m = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .82 })), w = new THREE.Group(); m.castShadow = m.receiveShadow = true; w.add(m); A.props.hb_skull = w; A.propBox.hb_skull = new THREE.Box3().setFromObject(w); }
+function aliasProps() { skullProp(); for (const k in ALIAS) { const [n, h] = ALIAS[k], src = A.props['ph_' + n], b = A.propBox['ph_' + n]; if (!src) continue; const g = new THREE.Group(), c = src.clone(true), sc = h / Math.max(.05, b.max.y - b.min.y), mid = b.getCenter(new THREE.Vector3()); c.scale.multiplyScalar(sc); c.position.set(-mid.x * sc, -b.min.y * sc, -mid.z * sc); g.add(c); g.updateMatrixWorld(true); A.props[k] = g; A.propBox[k] = new THREE.Box3().setFromObject(g); } }
 // karakterlerin üzerindeki aksesuar/silah düğümleri (varsayılan gizli, tanıma göre gösterilir)
 
 export const A = { ok: false, chars: {}, props: {}, weapons: {}, hero: false, propBox: {}, um: {} };
@@ -453,7 +461,7 @@ export function propInstances(name, mats, opts = {}) {
   // sadeleştirilmiş kopyada doku yok: malzemeyi asıl modelden al (aynı doku, ek bellek yok)
   const ms = name.startsWith('phvl_') ? A.props['ph_' + name.slice(5)] : mid ? p : null, mm = []; if (ms) ms.traverse(o => { if (o.isMesh) mm.push(o.material); });
   for (const [pi, o] of parts.entries()) {
-    let mat = mm.length ? mm[Math.min(pi, mm.length - 1)] : o.material; if (opts.tint || opts.rough) { mat = mat.clone(); if (opts.tint) mat.color.multiply(new THREE.Color(opts.tint)); if (opts.rough) { mat.roughness = 1; mat.metalness = 0; } }
+    let mat = mm.length ? mm[Math.min(pi, mm.length - 1)] : o.material; if (opts.tint || opts.rough || opts.matte) { mat = mat.clone(); if (opts.matte) { mat.roughnessMap = mat.metalnessMap = null; mat.metalness = 0; mat.roughness = .96; } if (opts.tint) mat.color.multiply(new THREE.Color(opts.tint)); if (opts.rough) { mat.roughness = 1; mat.metalness = 0; } }
     const im = new THREE.InstancedMesh(o.geometry, mat, mats.length), m = new THREE.Matrix4();
     mats.forEach((pm, i) => { m.multiplyMatrices(pm, o.matrixWorld); im.setMatrixAt(i, m); });
     im.castShadow = opts.shadow !== false && !lo; if (mid) im.userData.mid = 1; im.receiveShadow = true; im.userData.local = o.matrixWorld.clone(); im.computeBoundingSphere(); g.add(im);
