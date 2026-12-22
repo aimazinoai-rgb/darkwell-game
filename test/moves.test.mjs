@@ -1,9 +1,10 @@
 // v25 boss koreografisi: her hamle çalışır, duran oyuncuya bir şey yapar, uyarısını izleyen oyuncu çoğundan kaçabilir
-import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import { MOVES, PAT, inShape, draw } from '../server/moves25.js';
+import { seed } from './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import { MOVES, PAT, inShape, draw } from '../server/moves25.js';
 const mk = () => { const out = [], sim = createSim({ debug: true, send: (c, s) => out.push(JSON.parse(s)), close() { }, save() { }, load: () => null, log(...a) { errs.push(a.join(' ')); }, list: () => [] }), errs = []; sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Mov', pass: '1234', cls: 'barb', race: 'human' }));
   const p = [...sim._dbg.players.values()][0]; sim._dbg.enterZone(p, 'wilds'); p.lvl = 40; sim._dbg.recalc(p); return { out, sim, p, z: p.zone, errs }; };
 /** açık alanda tek boss, tek oyuncu; dodge: gelen şekillerden kaçan basit oyuncu */
 function run(type, i, dodge) {
+  seed(7919 + i * 31 + type.length); // tohumlu: sonuç her çalıştırmada aynı
   const { out, sim, p, z, errs } = mk(); for (const m of [...z.mons.values()]) z.mons.delete(m.id); z.tiles.fill(1); p.x = z.w; p.y = z.h; p.zoneInv = 0;
   sim.message(1, JSON.stringify({ t: 'dbg_spawn', type, dx: 5, dy: 0 })); const b = [...z.mons.values()].find(m => m.type === type); assert.ok(b, type); b.aggro = 0; b.abilT = {}; b.hp = b.mhp; b.speed = 0; b.atkT = 99; b.def = { ...b.def, range: 0 };
   sim.message(1, JSON.stringify({ t: 'dbg_move', i })); let hits = 0, acts = 0, T = []; const h0 = b.hp;

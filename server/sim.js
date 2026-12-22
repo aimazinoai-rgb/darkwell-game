@@ -371,15 +371,15 @@ function packBrain(z, dt) {
 }
 /** önder ölünce: korkaklar dağılır, ölümsüzler çıldırır */
 function morale(z, m) { for (const o of z.mons.values()) { if (o === m || !o.alive || o.elite || o.def.boss || dist(o, m) > 11) continue; if (/skelet|zombie|ghoul|lich|bone|ghost|golem/i.test(o.type)) { o.buffT = 4; o.enrage = true; } else if (R() < .6) { o.fleeT = 1.4 + R() * 1.2; o.fled = true; } } }
-/** sürü yaratığı can damlatır; her 17 (Sv20+ 45) sürü ölümünde en zayıf yuvana uygun bir eşya düşer: kalabalığa dalmak ödüllü */
-function hordeLoot(z, m, p) { healP(p, p.stats.maxHp * .012); p.hrK = (p.hrK || 0) + 1; if (p.hrK % (p.lvl < 20 ? 17 : 45) === 0) { const sl = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet'], pw = i => i ? (i.rarity + 1) * (i.ilvl || 1) : 0, val = k => k === 'ring' ? Math.min(pw(p.eq.ring1), pw(p.eq.ring2)) : pw(p.eq[k]), slot = sl.sort((a, b) => val(a) - val(b))[0]; addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 1, p.lvl >= 20 || R() < .35 ? 2 : 1, slot, p.cls), x: m.x, y: m.y }); } return true; }
+/** sürü yaratığı can damlatır; her 12 (Sv20+ 45) sürü ölümünde en zayıf yuvana uygun bir eşya düşer: kalabalığa dalmak ödüllü */
+function hordeLoot(z, m, p) { healP(p, p.stats.maxHp * (p.lvl < 20 ? .012 : .003)); p.hrK = (p.hrK || 0) + 1; if (p.hrK % (p.lvl < 20 ? 12 : 45) === 0) { const sl = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet'], pw = i => i ? (i.rarity + 1) * (i.ilvl || 1) : 0, val = k => k === 'ring' ? Math.min(pw(p.eq.ring1), pw(p.eq.ring2)) : pw(p.eq[k]), slot = sl.sort((a, b) => val(a) - val(b))[0]; addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 1, p.lvl >= 20 || R() < .35 ? 2 : 1, slot, p.cls), x: m.x, y: m.y }); } return true; }
 /** Sürü baskını: hızlı kırımda çevreden zayıf ama kalabalık bir dalga boşanır (ödülü canı kadar) */
 const HORDE = { need: 8, gap: 8, gapHi: 11, max: 60 }; // v25: sık ve kalabalık ama tek vuruşluk sürüler; ekrandaki toplam canavar üst sınırı aynı (max)
 function hordeKill(z, m, p) {
   if (!p || !p.stats || z.def.safe || z.def.pvp || (m.horde && hordeLoot(z, m, p)) || m.def.boss || !z.def.pool || z.ds || (z.def.type !== 'dungeon' && z.def.type !== 'wilds')) return; const H = z.hrd ||= new Map(), h = H.get(p.id) || { n: 0, t: 0, cd: 0 }; H.set(p.id, h); if (simT - h.t > 9) h.n = 0; h.t = simT; h.n++;
   let near = 0; for (const o of z.mons.values()) if (o.alive && dist(o, p) < 26) near++; if (h.n < HORDE.need || simT < h.cd || near > HORDE.max - 28) return; h.n = 0; h.cd = simT + (p.lvl < 20 ? HORDE.gap : HORDE.gapHi);
   const type = D.pick(z.def.pool.filter(k => D.MONSTERS[k] && !D.MONSTERS[k].abil && !D.MONSTERS[k].support && (D.MONSTERS[k].size || 1) < 1.5).flatMap(k => D.MONSTERS[k].prey ? [k, k, k] : [k])) || z.def.pool[0], N = Math.min(32, 26 + z.players.size * 2), a0 = R() * 6.28; fx(z, { k: 'horde', x: p.x, y: p.y }); fx(z, { k: 'snd', n: 'roar', x: p.x, y: p.y });
-  for (let w = 0; w < 3; w++) later(.5 + w * .55, () => { for (let i = 0; i < N / 3; i++) { const a = a0 + w * 2.1 + (R() - .5) * 1.5, r = 6.5 + R() * 3, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!canStand(z, x, y) || !los(z, { x, y }, p)) continue; const o = spawnMon(z, type, x, y, m.lvl); if (!o) continue; o.horde = 1; o.noRespawn = 1; o.target = p; o.aggro = 40; o.hp = o.mhp = Math.max(1, Math.round(o.mhp * (m.lvl < 20 ? .14 : .24))); o.dmg *= m.lvl < 20 ? .25 : .4; o.speed *= 1.18; o.rw = (o.rw || 1) * .16; fx(z, { k: 'dig', x, y }); } });
+  for (let w = 0; w < 3; w++) later(.5 + w * .55, () => { for (let i = 0; i < N / 3; i++) { const a = a0 + w * 2.1 + (R() - .5) * 1.5, r = 6.5 + R() * 3, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!canStand(z, x, y) || !los(z, { x, y }, p)) continue; const o = spawnMon(z, type, x, y, m.lvl); if (!o) continue; o.horde = 1; o.noRespawn = 1; o.target = p; o.aggro = 40; o.hp = o.mhp = Math.max(1, Math.round(o.mhp * (m.lvl < 20 ? .14 : .4))); o.dmg *= m.lvl < 20 ? .25 : .65; o.speed *= 1.18; o.rw = (o.rw || 1) * (m.lvl < 20 ? .16 : .38); fx(z, { k: 'dig', x, y }); } });
 }
 function alertPack(z, m, tgt) { for (const o of z.mons.values()) if (o !== m && !o.target && o.alive && Math.hypot(o.x - m.x, o.y - m.y) < 10) { o.target = tgt; o.thinkT = .5; } }
 function supportCast(z, m) {
@@ -633,10 +633,16 @@ function bossAbility(z, m, tgt, td, dt) {
   return true;
 }
 
+/** v25 orta zorluk: 8 sn'lik dövüş penceresinde can hiç %75'in altına inmiyorsa canavarlar bu oyuncuya daha sert vurur, %35'in altına inerse yumuşar.
+ *  Kişiye özeldir (partide güçsüzü ezmez), Sv15'te başlar, 0,8–5 arası; tek sıradan vuruş canın %22'sini geçemez. */
+const PRESS = { win: 8, hi: .75, lo: .35, up: 1.25, down: 1.3, max: 5, min: .8 };
+function pressTick(p, dt) { if (p.lvl < 15 || !(p.combatT > 0) || !p.zone || p.zone.def.pvp) return; const h = p.hp / p.stats.maxHp; p.prL = Math.min(p.prL ?? 1, h); if ((p.prT = (p.prT || 0) + dt) < PRESS.win) return;
+  const a = p.press || 1; p.press = +Math.max(PRESS.min, Math.min(PRESS.max, p.prL > PRESS.hi ? a * PRESS.up : p.prL < PRESS.lo ? a / PRESS.down : a)).toFixed(3); p.prT = 0; p.prL = 1; }
 function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god) return;
   if (p.dead || p.invuln > 0 || z.def.safe) return;
   const s = p.stats; if (s.dodge && R() * 100 < s.dodge) { fx(z, { k: 'dmg', x: p.x, y: p.y, v: 'KAÇTI', p: p.id }); return; }
   let d = dmg * (1 - D.dmgReduction(s.armor * (1 + buffSum(p, 'armorPct') / 100), lvl)) * D.rnd(.9, 1.1) * (1 - (s.absorb || 0) / 100) * (1 - (s.dmgRed || 0) / 100);
+  if (src && src.def && !src.pvp && p.press) { if (!src.def.boss) d = Math.min(d * p.press, Math.max(d, s.maxHp * .22)); else if (p.press > 1) d *= Math.sqrt(p.press); } // v25 baskı: bkz. pressTick
   if (src && src.def && src.def.boss) d = Math.min(d, s.maxHp * Math.min(.8, .5 + Math.min(z.tier || 0, 10) * .03)); // v20.1: boss tam candan tek vuruşta öldüremez (DI: uyarılı büyük vuruş can götürür, öldürmez)
   if (s.refl && src && src.alive && src.hp != null && !src.def?.boss) { src.hp -= dmg * s.refl / 100; if (src.hp <= 0) killMon(z, src, p); }
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
@@ -656,7 +662,7 @@ function killPlayer(z, p, src) {
   if (src && src.mind) { src.mind.mem.w++; src.mind.hurt(.3); }
   if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
   if (z.def.pvp) { pvpDown(z, p, src && src.stats ? src : null); return; } // v18.6 PvP'de ölüm altın/XP kaybettirmez
-  p.hp = 0; p.dead = true; p.deathT = 5; if (p.lvl < 30 && !p.zone.def.pvp) p.adapt = +Math.max(D.ADAPT.min, (p.adapt || 1) / D.ADAPT.step).toFixed(3); /* v25: acemi peş peşe ölmesin */ p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
+  p.hp = 0; p.dead = true; if (p.press > 1) p.press = Math.max(1, p.press / 1.6); p.deathT = 5; if (p.lvl < 30 && !p.zone.def.pvp) p.adapt = +Math.max(D.ADAPT.min, (p.adapt || 1) / D.ADAPT.step).toFixed(3); /* v25: acemi peş peşe ölmesin */ p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
   env.log(`ÖLÜM ${p.name} (${z.def.name})`); const killer = arguments[2]; if (killer && killer.alive) { if (killer.def.boss) bossLine(z, killer, 'kill'); else bark(z, killer, 'kill', .8); } fx(z, { k: 'pdie', id: p.id }); msgZone(z, `${p.name} düştü!` + (lost ? ` (-${lost} altın)` : ''), '#ff5050'); sendInv(p);
 }
 
@@ -780,7 +786,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 
 function killMon(z, m, killer) {
   if (m.pvp) return;
-  if (!m.horde) adaptKill(m, killer); /* tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
+  if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
@@ -1107,7 +1113,7 @@ function zoneTick(z, dt) {
     p.res = Math.max(0, Math.min(s.maxRes, p.res + (rr < 0 ? (p.combatT > 0 ? 0 : rr) : (rr + s.resRegen) * rk + rx) * dt + (rr < 0 ? s.resRegen * dt * .5 : 0)));
     if (p.wtX === p.x && p.wtY === p.y) p.wtT = (p.wtT || 0) + dt; else { p.wtX = p.x; p.wtY = p.y; p.wtT = 0; }
     if (s.legs.bu_sins && p.combatT > 0 && simT - (p.sinT ?? -9) > 5) { p.sinT = simT; p.sinI = ((p.sinI ?? -1) + 1) % 6; addBuff(p, { id: 'sin', dur: 5, ...[{ dmgPct: 30 }, { crit: 20 }, { atkSpd: 25 }, { lifeSteal: 8 }, { armorPct: 50 }, { dmgPct: 12, moveSpeed: 15 }][p.sinI] }); if (p.sinI === 5) p.res = Math.min(s.maxRes, p.res + s.maxRes * .4); }
-    p.combatT -= dt; p.achT = (p.achT || 0) - dt; if (p.achT <= 0) { p.achT = 5; achCheck(p); }
+    pressTick(p, dt); p.combatT -= dt; p.achT = (p.achT || 0) - dt; if (p.achT <= 0) { p.achT = 5; achCheck(p); }
     // otomatik toplama
     for (const d of [...z.drops.values()]) {
       if (d.owner !== p.id || d.kind === 'item') continue;
