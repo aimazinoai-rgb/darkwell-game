@@ -32,29 +32,42 @@ function addCut(mat, rock) {
         if (smoothstep(.47, .55, a + (br - .5) * .34) > n * .98 + .01) discard; }`); };
   mat.customProgramCacheKey = () => pk() + '|cut' + (rock === 'h' ? 'h' : rock ? 'r' : 'w'); mat.needsUpdate = true;
 }
+// v25: menzili dışındaki ateş ışığı piksel başına hesaplanmaz (sonuç zaten sıfırdı; görüntü aynı, zayıf GPU'da zemin belirgin ucuzlar)
+{ const C = THREE.ShaderChunk, a = C.lights_fragment_begin, i = a.indexOf('RE_Direct( directLight', a.indexOf('getPointLightInfo( pointLight')); if (i > 0) C.lights_fragment_begin = a.slice(0, i) + 'if ( directLight.visible ) ' + a.slice(i); }
+const LOD = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+/** 32x32 hücreli tekrarlı değer gürültüsü, bir kez hesaplanır (zemin gölgelendiricisi piksel başına ~11 kez okur; eskiden her biri 4 karma hesabıydı) */
+let VN = null; function vnTex() {
+  if (VN) return VN; const S = 256, G = 32, K = S / G, L = Float32Array.from({ length: G * G * 4 }, Math.random), d = new Uint8Array(S * S * 4), g = (x, y, c) => L[((y % G) * G + x % G) * 4 + c], w = t => t * t * (3 - 2 * t);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x / K | 0, Y = y / K | 0, u = w(x / K - X), v = w(y / K - Y); for (let c = 0; c < 4; c++) d[(y * S + x) * 4 + c] = 255 * ((g(X, Y, c) * (1 - u) + g(X + 1, Y, c) * u) * (1 - v) + (g(X, Y + 1, c) * (1 - u) + g(X + 1, Y + 1, c) * u) * v); }
+  VN = new THREE.DataTexture(d, S, S); VN.wrapS = VN.wrapT = THREE.RepeatWrapping; VN.magFilter = THREE.LinearFilter; VN.minFilter = THREE.LinearMipmapLinearFilter; VN.generateMipmaps = true; VN.needsUpdate = true; return VN;
+}
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
 function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0) { // tile: 0 kaydırmalı (kasaba), 1 altıgen (doğal zemin: tekrar yok), 2 düz (desenli zindan karosu)
   for (const k of ['map', 'normalMap']) if (t2[k]) t2[k].repeat.set(2, 2);
-  const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, uEd: { value: ed && ed.tex }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) } };
+  const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, uEd: { value: ed && ed.tex }, uVN: { value: vnTex() }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) } };
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
-    const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}';
+    const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} uniform sampler2D uVN; \n#define VN4(p) texture2D(uVN, (p) * .03125)\n';
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; float gP = 0.; ' + nz)
       // v25: rastgele kaydırmalı doku (karo tekrarı görünmez); her noktada yalnız gereken katman okunur → ortalama okuma sayısı eskisinden az
       .replace('#include <map_fragment>', `
 #ifdef USE_MAP
         vec2 gX = dFdx(vMapUv), gY = dFdy(vMapUv);
+        ${LOD ? `float gD = .5 * log2(max(dot(gX, gX), dot(gY, gY))) - .4; // Mali/Adreno: açık türevli okuma pahalı, düzeyi bir kez hesapla
+        #define SG(t, u) textureLod(t, u, gD + log2(float(textureSize(t, 0).x)))` : `
+        #define SG(t, u) textureGrad(t, u, gX, gY)`}
+        vec4 n1 = VN4(vSW * .55), n2 = VN4(vSW * .055), n3 = VN4(vSW * 2.), n4 = VN4(vSW * .2); // 4 okuma = 11 gürültü
         ${tile === 1 ? `vec2 hS = mat2(1., 0., -.57735027, 1.15470054) * (vMapUv * 1.35), hB = floor(hS), hF = fract(hS); float hZ = 1. - hF.x - hF.y, hs = step(0., -hZ), hq = 2. * hs - 1.; vec3 hW = pow(vec3(-hZ * hq, hs - hF.y * hq, hs - hF.x * hq), vec3(7.)); hW /= hW.x + hW.y + hW.z;
         #define HO(v) vec2(h2(v), h2(v + 31.7))
         vec2 o1 = HO(hB + hs), o2 = HO(hB + vec2(hs, 1. - hs)), o3 = HO(hB + vec2(1. - hs, hs));
-        #define ST(t) ((hW.x > .02 ? textureGrad(t, vMapUv + o1, gX, gY) * hW.x : vec4(0.)) + (hW.y > .02 ? textureGrad(t, vMapUv + o2, gX, gY) * hW.y : vec4(0.)) + (hW.z > .02 ? textureGrad(t, vMapUv + o3, gX, gY) * hW.z : vec4(0.)))` : tile === 2 ? `
-        #define ST(t) textureGrad(t, vMapUv, gX, gY)` : `float kI = vn(vSW * .21) * 7.; vec2 oA = sin(vec2(3., 7.) * floor(kI)), oB = sin(vec2(3., 7.) * (floor(kI) + 1.)); float kF = smoothstep(.25, .75, fract(kI));
-        #define ST(t) mix(textureGrad(t, vMapUv + oA, gX, gY), textureGrad(t, vMapUv + oB, gX, gY), kF)`}
-        vec3 eD = vec3(0.); ${ed ? 'vec2 wb = vec2(vn(vSW * .55), vn(vSW * .55 + 7.)) - .5; eD = texture2D(uEd, (vSW + wb * 2.4 + (vec2(vn(vSW * 2.3), vn(vSW * 2.3 + 3.)) - .5) * .7) / uEs).rgb;' : ''}
-        sF = vn(vSW * .045) * .6 + vn(vSW * .19) * .28 + vn(vSW * 1.3) * .12; sF = smoothstep(.40, .62, sF + ${tile === 2 ? 'eD.r * .3 - .3' : 'eD.r * .16'});
+        #define ST(t) ((hW.x > .02 ? SG(t, vMapUv + o1) * hW.x : vec4(0.)) + (hW.y > .02 ? SG(t, vMapUv + o2) * hW.y : vec4(0.)) + (hW.z > .02 ? SG(t, vMapUv + o3) * hW.z : vec4(0.)))` : tile === 2 ? `
+        #define ST(t) SG(t, vMapUv)` : `float kI = n4.g * 7.; vec2 oA = sin(vec2(3., 7.) * floor(kI)), oB = sin(vec2(3., 7.) * (floor(kI) + 1.)); float kF = smoothstep(.25, .75, fract(kI));
+        #define ST(t) mix(SG(t, vMapUv + oA), SG(t, vMapUv + oB), kF)`}
+        vec3 eD = vec3(0.); ${ed ? 'vec2 wb = n1.rg - .5; eD = texture2D(uEd, (vSW + wb * 2.4 + (n3.rg - .5) * .7) / uEs).rgb;' : ''}
+        sF = n2.r * .6 + n4.r * .28 + n3.b * .12; sF = smoothstep(.40, .62, sF + ${tile === 2 ? 'eD.r * .3 - .3' : 'eD.r * .16'});
         vec3 gc; if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else { vec3 cA = ST(map).rgb, cB = ST(map2).rgb; sF = smoothstep(.34, .66, sF + (dot(cB, vec3(.33)) - dot(cA, vec3(.33))) * ${tile === 2 ? '.4' : '.8'}); gc = mix(cA, cB, sF); } // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
-        float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (vn(vSW * 1.7) - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * vn(vSW * vec2(5., 4.))), gP * .88); // çiğnenmiş patika
-        gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * vn(vSW * .06 + 9.) * (.7 + .6 * vn(vSW * .33)); gc *= 1. - .62 * eD.r * eD.r; diffuseColor.rgb *= gc;
+        float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (n3.a - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * texture2D(uVN, vSW * .14).b), gP * .88); // çiğnenmiş patika
+        gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; diffuseColor.rgb *= gc;
 #endif`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (sF < .5 ? ST(normalMap).xyz : ST(nmap2).xyz) * 2.0 - 1.0; mapN.xy *= 1. - gP * .45;'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= mix(ST(roughnessMap).g, .72, gP * .5);\n#endif'); };
@@ -174,6 +187,8 @@ const THEMES = {
 };
 
 /** v25 alevler: bölgedeki en yakın 40 ateş tek çizimde; gürültüyle yalpalayan, tabanı parlak ucu kopuk alev dili */
+/** aynı malzemeli parçaları tek ağa indirir (kamp ateşi 35 → 5 çizim) */
+function mergeKids(g) { const by = new Map(); for (const o of g.children) if (o.isMesh) (by.get(o.material) || by.set(o.material, []).get(o.material)).push(o); for (const [mt, L] of by) { if (L.length < 2) continue; const q = mergeGeometries(L.map(o => { o.updateMatrix(); const c = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); return c.applyMatrix4(o.matrix); })); if (!q) continue; const m = new THREE.Mesh(q, mt); m.castShadow = L[0].castShadow; m.receiveShadow = true; g.remove(...L); g.add(m); } }
 const FLN = 40, ironMat = () => new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: .62, metalness: .55, vertexColors: true });
 function flameMesh() {
   const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(FLN * 4), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(FLN * 3), 3)); g.instanceCount = 0;
@@ -185,7 +200,7 @@ function flameMesh() {
 }
 export class World {
   static triFail = false;
-  constructor(scene) { this.scene = scene; this.root = null; this.flm = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
+  constructor(scene) { this.scene = scene; this.root = null; this.flm = this.ironM = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
   applyCut() { for (const W of this.walls || []) for (const im of W.ims) if (!im.userData.shadowProxy) [].concat(im.material).forEach(m => addCut(m, W.rock)); }
   build(z, q, renderer) {
     this.texP = [];
@@ -253,14 +268,14 @@ export class World {
     if (this.pbr && rockPos.length) { this.phScatter(rockPos, ['ph_namaqualand_boulder_02', 'ph_namaqualand_boulder_03', 'ph_stone_01', 'ph_rock_07', 'ph_rock_09', 'ph_boulder_01', 'ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_04', 'ph_namaqualand_boulder_06'], 5, [.9, 1.6], .5, true); rockPos.length = 0; }
     if (this.pbr && treePos.length && z.type !== 'town') { const half = treePos.filter((_, i) => (i + seed) % 2 === 0); this.phScatter(half, ['ph_fir_tree_01', 'ph_pine_tree_01', 'ph_jacaranda_tree', 'ph_fir_sapling', 'ph_dead_quiver_trunk', 'ph_tree_stump_02', 'ph_dead_tree_trunk', 'ph_dead_tree_trunk_02', 'ph_quiver_tree_01', 'ph_quiver_tree_02', 'ph_root_cluster_02', 'ph_dry_branches_medium_01', 'ph_tree_stump_01', 'ph_tree_small_02', 'ph_island_tree_02', 'ph_dead_quiver_branch_02'], 5, [1.2, 4.5], .4, true); for (let i = treePos.length - 1; i >= 0; i--) if ((i + seed) % 2 === 0) treePos.splice(i, 1); }
     if (z.type === 'wilds' || z.type === 'town') this.grass(tiles, W, H, seed, z.type === 'town' ? ['#5a6a34', '#6e7a40', '#7a7448'] : ['#5c5844', '#6a6048', '#48463a'], (z.type === 'town' ? 3 : 4) * (q === 0 ? 3 : q === 1 ? 2 : 1)); /* düşük kalitede daha seyrek ama yine var */
-    if (this.pbr && z.type === 'wilds') { const deco = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y * W + x] === 1 && ((x * 73856093 ^ y * 19349663 ^ seed) >>> 0) % (this.ed.d[y * W + x] < 3 ? 3 : 6) === 0 && !this.ed.path[y * W + x]) deco.push([x * TILE + .3 + Math.random() * 1.4, y * TILE + .3 + Math.random() * 1.4]);
-      this.phScatter(deco, ['ph_grass_bermuda_01', 'ph_weed_plant_02', 'ph_shrub_02', 'ph_shrub_04', 'ph_wild_rooibos_bush', 'ph_nettle_plant', 'ph_dry_branches_medium_01', 'ph_rock_09', 'ph_fern_02', 'ph_moss_01', 'ph_shrub_01', 'ph_shrub_03', 'ph_single_root', 'ph_pine_roots', 'ph_grass_medium_02', 'ph_celandine_01', 'ph_dandelion_01', 'ph_dead_quiver_branch_01', 'ph_root_cluster_01', 'ph_searsia_burchellii', 'ph_searsia_lucida', 'ph_namaqualand_stones_01'], 6, [.35, .9], 0, false); }
+    if (this.pbr && z.type === 'wilds') { const deco = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y * W + x] === 1 && ((x * 73856093 ^ y * 19349663 ^ seed) >>> 0) % (this.ed.d[y * W + x] < 3 ? 4 : 8) === 0 && !this.ed.path[y * W + x]) deco.push([x * TILE + .3 + Math.random() * 1.4, y * TILE + .3 + Math.random() * 1.4]);
+      this.phScatter(deco, ['ph_grass_bermuda_01', 'ph_weed_plant_02', 'ph_shrub_02', 'ph_shrub_04', 'ph_wild_rooibos_bush', 'ph_nettle_plant', 'ph_dry_branches_medium_01', 'ph_rock_09', 'ph_fern_02', 'ph_moss_01', 'ph_shrub_03', 'ph_single_root', 'ph_pine_roots', 'ph_grass_medium_02', 'ph_celandine_01', 'ph_dandelion_01', 'ph_dead_quiver_branch_01', 'ph_root_cluster_01', 'ph_searsia_burchellii', 'ph_searsia_lucida', 'ph_namaqualand_stones_01'], 6, [.35, .9], 0, false); }
     const rm = new THREE.MeshStandardMaterial({ color: 0x3e3530, roughness: 1, flatShading: true });
     inst(new THREE.DodecahedronGeometry(1.1, 0), rm, rockPos, d => { d.position.y = .4; d.scale.set(1 + Math.random() * .3, .7 + Math.random() * .6, 1 + Math.random() * .3); d.rotation.set(Math.random(), Math.random() * 6, Math.random()); });
     if (A.ok && treePos.length) {
       const kinds = ['hb_tree_dead_large', 'hb_tree_dead_medium', 'hb_tree_dead_large_decorated', 'hb_tree_dead_small'], buckets = kinds.map(() => []);
       treePos.forEach(p => { const k = (Math.random() * kinds.length) | 0; buckets[k].push(new THREE.Matrix4().compose(new THREE.Vector3(p[0], 0, p[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.28), new THREE.Vector3().setScalar(.7 + Math.random() * .35))); });
-      kinds.forEach((k, i) => { const g = propInstances(k, buckets[i], { tint: 0x9a8a80, chunk: 20 }); if (g) root.add(g); });
+      kinds.forEach((k, i) => { const g = propInstances(k, buckets[i], { tint: 0x9a8a80 }); if (g) root.add(g); });
       treePos.length = 0;
     }
     const branches = [new THREE.CylinderGeometry(.1, .22, 3.5, 5).translate(0, 1.75, 0)];
@@ -319,8 +334,8 @@ export class World {
       case 'campfire': { // v25: çatılmış yanık kütükler, kor yatağı, isli taş halkası
         const bark = new THREE.MeshStandardMaterial({ color: 0x3a2c22, roughness: 1, vertexColors: true }), ash = M(0x1a1614, { r: 1 }), rk = new THREE.MeshStandardMaterial({ color: 0x5c554d, roughness: 1, vertexColors: true }); rk.userData.vc = 1; pbrSet('weathered_peeling_timber').then(t => { if (t) { Object.assign(bark, { map: t.map, normalMap: t.normalMap }); bark.color.set(0x8a7462); bark.needsUpdate = true; } });
         for (let i = 0; i < 7; i++) { const L = 1.15 + (i % 3) * .18, q = new THREE.CylinderGeometry(.055 + (i % 2) * .02, .1, L, 9, 5), P = q.attributes.position, C = []; for (let j = 0; j < P.count; j++) { const t = P.getY(j) / L + .5, w = Math.sin(j * 7.3 + i) * .012; P.setX(j, P.getX(j) * (1 + w * 6) + Math.sin(t * 4 + i) * .03); P.setZ(j, P.getZ(j) * (1 - w * 5)); const c = .12 + (1 - t) * .9; C.push(c, c * .96, c * .92); } q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.computeVertexNormals(); const l = add(q, bark, 0, .3, 0), a = i * .9 + .3; l.position.set(Math.cos(a) * .3, .3, Math.sin(a) * .3); l.rotation.order = 'YXZ'; l.rotation.y = -a + Math.PI / 2; l.rotation.x = -.95 + (i % 3) * .08; }
-        add(new THREE.CircleGeometry(.95, 20).rotateX(-Math.PI / 2), ash, 0, .025, 0).castShadow = false; for (let i = 0; i < 14; i++) add(new THREE.IcosahedronGeometry(.07 + (i % 3) * .03, 0), M(0x140a06, { e: 0xff3a08, ei: i % 2 ? 1.6 : .5, r: 1 }), Math.cos(i * 2.4) * (.1 + i * .028), .04, Math.sin(i * 2.4) * (.1 + i * .028)).castShadow = false;
-        const RB = wallSet().rubble; for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283, o = add(RB[i % 3], rk, Math.cos(a) * (.86 + (i % 3) * .05), .06, Math.sin(a) * (.86 + (i % 2) * .06)); o.scale.setScalar(1 + (i * 5 % 4) * .2); o.rotation.set(i, i * 2.1, 0); } } this.fires.push({ x: p.x, z: p.y, s: 1.4, c: 0xff7722, y: .3 }); break;
+        add(new THREE.CircleGeometry(.95, 20).rotateX(-Math.PI / 2), ash, 0, .025, 0).castShadow = false; const EM = [.5, 1.6].map(ei => M(0x140a06, { e: 0xff3a08, ei, r: 1 })); for (let i = 0; i < 14; i++) add(new THREE.IcosahedronGeometry(.07 + (i % 3) * .03, 0), EM[i % 2], Math.cos(i * 2.4) * (.1 + i * .028), .04, Math.sin(i * 2.4) * (.1 + i * .028)).castShadow = false;
+        const RB = wallSet().rubble; for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283, o = add(RB[i % 3], rk, Math.cos(a) * (.86 + (i % 3) * .05), .06, Math.sin(a) * (.86 + (i % 2) * .06)); o.scale.setScalar(1 + (i * 5 % 4) * .2); o.rotation.set(i, i * 2.1, 0); } mergeKids(g); } this.fires.push({ x: p.x, z: p.y, s: 1.4, c: 0xff7722, y: .3 }); break;
       case 'torch': add(new THREE.CylinderGeometry(.06, .08, 2.2, 5), wood, 0, 1.1, 0); add(new THREE.CylinderGeometry(.14, .08, .3, 6), dark, 0, 2.25, 0); this.fires.push({ x: p.x, z: p.y, s: .5, c: 0xff8833, y: 2.45 }); break;
       case 'brazier': add(new THREE.CylinderGeometry(.08, .12, 1, 6), M(0x3a3a3a, { m: .8, r: .4 }), 0, .5, 0); add(new THREE.CylinderGeometry(.45, .25, .35, 10), M(0x3a3a3a, { m: .8, r: .4 }), 0, 1.15, 0); this.fires.push({ x: p.x, z: p.y, s: .8, c: this.z.theme === 1 ? 0x55aaff : this.z.theme === 0 && this.z.type === 'dungeon' ? 0xff8a3a : 0xff7722, y: 1.35 }); break;
       case 'deco': { const k = 'ph_' + p.m, o = A.ok && propClone(k, 1); if (!o) break; grime(o, /bust|statue|lion_head/.test(k) ? .38 : .8); g.add(o); const sc = propFit(k, p.h || 1); o.scale.setScalar(sc); o.position.y = -((A.propBox[k] && A.propBox[k].min.y) || 0) * sc; o.rotation.y = p.r || 0; break; }
@@ -481,7 +496,7 @@ export class World {
     const buckets = sel.map(() => []), up = new THREE.Vector3(0, 1, 0);
     list.forEach(p => { const k = (Math.random() * sel.length) | 0, h = h0 + Math.random() * (h1 - h0), sc = propFit(sel[k], h);
       buckets[k].push(new THREE.Matrix4().compose(new THREE.Vector3(p[0] + (Math.random() - .5) * jitter, -A.propBox[sel[k]].min.y * sc + (this.hAt ? this.hAt(p[0], p[1]) * .85 : 0), p[1] + (Math.random() - .5) * jitter), new THREE.Quaternion().setFromAxisAngle(up, Math.random() * 6.28), new THREE.Vector3(sc * (.85 + Math.random() * .3), sc, sc * (.85 + Math.random() * .3)))); });
-    sel.forEach((k, i) => { const g = propInstances(k, buckets[i], { shadow, chunk: 20, matte: /rock|stone|boulder|cliff/.test(k) }); if (g) this.root.add(g); });
+    sel.forEach((k, i) => { const g = propInstances(k, buckets[i], { shadow, matte: /rock|stone|boulder|cliff/.test(k) }); if (g) this.root.add(g); });
   }
   kitProp(p, g) {
     const put = (k, s = .5, y = 0, sy) => { const o = propClone(k, s); if (!o) return null; if (sy) o.scale.y = sy; o.position.y = y; g.add(o); return o; };
@@ -490,7 +505,7 @@ export class World {
       case 'pillar': return !!put(t === 'dungeon' ? rnd(['pillar', 'pillar_decorated']) : 'hb_pillar', t === 'dungeon' ? .5 : .55, 0, t === 'dungeon' ? .65 : 0);
       case 'statue': return !!put('hb_shrine_candles', .6);
       case 'grave': return !!put(rnd(['hb_grave_A', 'hb_grave_B', 'hb_gravestone']), .65);
-      case 'brazier': if (!put(t === 'dungeon' ? 'column' : 'hb_lantern_standing', t === 'dungeon' ? .9 : 1.6)) return false; if (t === 'dungeon') { const o = new THREE.Mesh(wallSet().iron[1], ironMat()); o.position.y = 1.5; o.castShadow = true; g.add(o); }
+      case 'brazier': if (!put(t === 'dungeon' ? 'column' : 'hb_lantern_standing', t === 'dungeon' ? .9 : 1.6)) return false; if (t === 'dungeon') { const o = new THREE.Mesh(wallSet().iron[1], this.ironM ||= ironMat()); o.position.y = 1.5; o.castShadow = true; g.add(o); }
         this.fires.push({ lan: t !== 'dungeon', x: p.x, z: p.y, s: .7, c: (this.z.theme === 1 || this.z.theme === 3) && t === 'dungeon' ? 0x55aaff : (this.z.theme === 0 || this.z.theme === 4) && t === 'dungeon' ? 0xff8a3a : 0xff7722, y: t === 'dungeon' ? 1.95 : 1.25 }); return true;
       case 'torch': if (!put('hb_post_lantern', .9)) return false; this.fires.push({ lan: 1, x: p.x, z: p.y, s: .45, c: 0xff8833, y: 1.9 }); return true;
       case 'crate': { if (this.pbr && Math.random() < .55) { const k = rnd(t === 'dungeon' ? ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_ceramic_vase_01', 'ph_ceramic_vase_03', 'ph_antique_ceramic_vase_01', 'ph_brass_pot_01', 'ph_planter_pot_clay'] : ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_wooden_bucket_01', 'ph_wicker_basket_01', 'ph_jug_01']); const o = propClone(k, 1); if (o) { o.scale.setScalar(propFit(k, /crate/.test(k) ? .75 : .6)); o.rotation.y = Math.random() * 6.28; g.add(o); return true; } }
@@ -549,6 +564,6 @@ export class World {
   dispose() {
     if (!this.root) return; this.scene.remove(this.root);
     this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
-    this.root = null; this.flm = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.lava = null;
+    this.root = null; this.flm = this.ironM = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.lava = null;
   }
 }

@@ -48,3 +48,17 @@ Aynı karakter, aynı komutlar. Altta: 8 canavar öldürüldükten sonra v24'te 
 - Çizim/üçgen: iki sürümde aynı betik, aynı bölge girişi, 960×540, kalite Yüksek, kararlı kare (gölge ve ortam gölgesi geçişleri dahil). Zindan haritası her girişte farklıdır. Geliştirme sırasındaki ara değerler (3,3 M gibi) v24'ün değil, v25'in yarım hâlinindi; tablodan çıkarıldı.
 - Yeni oyuncu: `test/pace.mjs 5`, 11 sınıfın ortalaması, 1. seviyeden ovada.
 - Sunucu adımı: 1200 adım, 4 oyuncu, 40 ek canavar.
+
+## Optimum ayarı (zayıf cihaz), 2026-12-22
+
+Yöntem: dokunmatik benzetimli tarayıcı, kalite Optimum, 1120×630 (piksel oranı 1,25). "Eski" sütunu Emre Bey'in 19 numaralı günlüğündeki gerçek tablet kayıtlarıdır (20–26 FPS, çözünürlük x1.00). Gerçek cihazda FPS yeni sürümle henüz ölçülmedi.
+
+| Yer | Eski çizim / üçgen | Yeni çizim / üçgen |
+|---|---|---|
+| Kasaba | 496 / 0,49 M | 238 / 0,29 M |
+| Ova, dövüşsüz | — | 172 / 0,32 M (yosun birleştirmesinden önce) |
+| Zindan / kat dövüşü | 383–610 / 0,86–1,43 M | — |
+| Ova, ~33 canavarlı dövüş | — | 304 / 0,64 M (insan ve ganimet birleştirmesinden önce) |
+| Ova, ~100 canavarlı dövüş | — | 467 / 1,07 M |
+
+Görüntü değişmeden yapılanlar: insan modeli 8–12 çizimden 1'e (katmanlı doku), yosun/çalı/taş kümeleri tek ağ, zemin gürültüsü 11 hesap yerine 4 doku okuması, menzil dışı ateş ışığı atlanır, telefonda 32 bit HDR ara görüntü, üst üste binen eş patlamalar teke iner, efekt süresi gerçek zamana bağlı (kasınca birikmiyor), kolye zinciri tek çizim, darboğaz işlemciyse çözünürlük %76'nın altına inmez.

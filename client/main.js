@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import * as D from '../shared/data.js';
 import { World } from './world.js';
@@ -17,7 +18,7 @@ import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { RIM, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
-import { forgeWeapon, forgeJewel } from './forge.js';
+import { fuse, forgeWeapon, forgeJewel } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
@@ -37,6 +38,11 @@ const keep = o => { o.traverse(c => { c.userData.forged = 1; c.userData.shared =
 const RCOL = [0xcccccc, 0x6b8cff, 0xffe14a, 0xff8a1a, 0xd8b77a];
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+
+/** Ganimet ışığı: kameraya dönen, kenarları yumuşak ince ışık sütunu (eskiden düz renkli plastik boru gibiydi) */
+const lootBeam = (hex, h, op) => { const b = keep(new THREE.Mesh(dc('lbg', () => new THREE.PlaneGeometry(1, 1, 1, 6).translate(0, .5, 0)), dc('lbm' + hex + op + h, () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(hex).multiplyScalar(.9) }, t: VT, op: { value: op }, h: { value: h } },
+  vertexShader: 'uniform float h; varying vec2 u; void main(){ u = vec2(uv.x * 2. - 1., uv.y); vec4 w = modelMatrix * vec4(0., 0., 0., 1.); vec3 d = cameraPosition - w.xyz; vec2 s = normalize(vec2(d.z, -d.x) + 1e-5); w.xyz += vec3(s.x * position.x * .9, position.y * h, s.y * position.x * .9); gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: 'uniform vec3 c; uniform float t, op; varying vec2 u; void main(){ float w = mix(.34, .12, u.y), x = u.x / w, f = pow(1. - u.y, 1.6) * smoothstep(0., .03, u.y); float core = exp(-x * x * 9.), halo = exp(-x * x * 1.1) * .32; float p = .86 + .14 * sin(t * 1.3 + u.y * 9.); gl_FragColor = vec4((c * (core * .8 + halo) + vec3(core * core * .22)) * f * p * op, 1.); }' })))); b.frustumCulled = false; return b; };
 
 class Game {
   constructor() {
@@ -78,12 +84,13 @@ class Game {
       if (this.composer) { this.composer.dispose?.(); this.composer = null; } this.composerQ = q; this.bloom = null;
       { // her kalitede aynı renk düzeni (renk/kenar kararması); düşükte yalnız ağır geçişler kapalı
         // MSAA (mobil karo tabanlı GPU'larda neredeyse bedava) + HDR ara görüntü; FXAA yalnız MSAA yoksa
-        const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: q >= 2 ? 4 : 0 });
+        const F11 = { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type }, hdr = TOUCH && this.renderer.getContext().getExtension('EXT_color_buffer_float') ? F11 : { type: THREE.HalfFloatType }; // v25: telefonda 32 bit HDR (64 yerine) → bellek bant genişliği yarı, görüntü aynı
+        const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { ...hdr, samples: q >= 2 ? 4 : 0 });
         const C = this.composer = new EffectComposer(this.renderer, rt); C.addPass(new RenderPass(this.scene, this.camera));
         if (q >= 2 && !TOUCH) { const ao = new GTAOPass(this.scene, this.camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.4, thickness: 1.2, scale: 1.2 }); ao.blendIntensity = .85; C.addPass(ao);
           // GTAO yalnız katı nesnelerden gölge hesaplasın: kamera yönlü efekt kareleri (parçacık, iz, çıkartma, ışın) AO'ya girince yerde siyah dikdörtgenler çıkıyordu
           ao._overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { if (!o.visible) return; const m = o.material, tr = m && (Array.isArray(m) ? m.some(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)); if (o.isPoints || o.isLine || o.isLine2 || o.isSprite || tr) { o.visible = false; cache.push(o); } }); }; }
-        if (q >= 1) { const bs = q >= 2 && !TOUCH ? 1 : .5; /* v18 ısınma: telefonda parıltı yarım çözünürlükte (bulanık efekt → görünür fark yok) */ this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
+        if (q >= 1) { const bs = q >= 2 && !TOUCH ? 1 : .5; /* v18 ısınma: telefonda parıltı yarım çözünürlükte (bulanık efekt → görünür fark yok) */ this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) if (hdr === F11) Object.assign(t.texture, F11); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
         C.addPass(new OutputPass()); this.fxaa = null; if (q < 2) { this.fxaa = new ShaderPass(FXAAShader); C.addPass(this.fxaa); }
         C.addPass(this.grade = new ShaderPass(GradeShader)); this.resize(); // son geçiş tam çözünürlükte: iç görüntüyü keskinleştirerek büyütür (v25 uyarlanır iç çözünürlük)
       }
@@ -454,21 +461,25 @@ class Game {
       const c = d.item.set ? 0x3cdc8c : d.item.exc ? 0x3cff6a : RCOL[d.item.rarity], sl0 = d.item.slot;
       if (A.ok && d.item.slot === 'weapon') { const m = new THREE.Group(), w = keep(dc('fw' + d.item.base + ':' + D.itemVar(d.item) + ':' + d.item.rarity, () => keep(forgeWeapon(d.item.base, D.itemVar(d.item), d.item.rarity))).clone(true)); w.rotation.z = Math.PI / 2; w.position.x = -(w.userData.len || 1) * .35; m.add(w); m.position.y = .12; g.add(m); g.userData.gem = m; }
       else if (A.ok && ['helm', 'chest', 'gloves', 'boots'].includes(sl0)) { const m = keep(dc('ar' + d.item.base + d.item.rarity, () => { const o = heroPart(sl0, d.item.rarity, 0, d.item.base), bx = new THREE.Box3().setFromObject(o), c0 = bx.getCenter(new THREE.Vector3()), h = new THREE.Group(); for (const q of o.children) { q.position.copy(c0).negate(); q.castShadow = true; } h.add(o); o.rotation.x = sl0 === 'chest' ? -1.25 : sl0 === 'helm' ? -.35 : -.1; h.scale.setScalar(sl0 === 'chest' ? .85 : 1.25); return keep(h); }).clone(true)); m.position.y = sl0 === 'chest' ? .16 : .17; m.rotation.y = d.id * 1.7 % 6.28; g.add(m); g.userData.gem = m; } // v25: yerde duran gerçek zırh parçası
-      else if (['ring', 'amulet'].includes(sl0)) { const m = keep(dc('jw' + d.item.base + D.itemVar(d.item) + d.item.rarity, () => { const o = forgeJewel(sl0, d.item.base, D.itemVar(d.item), d.item.rarity); o.scale.multiplyScalar(.32); const h = new THREE.Group(); h.add(o); return keep(h); }).clone(true)); m.position.y = .2; g.add(m); g.userData.gem = m; }
+      else if (['ring', 'amulet'].includes(sl0)) { const m = keep(dc('jw' + d.item.base + D.itemVar(d.item) + d.item.rarity, () => { const o = forgeJewel(sl0, d.item.base, D.itemVar(d.item), d.item.rarity); o.scale.multiplyScalar(.32); const h = new THREE.Group(); h.add(o); fuse(h); /* zincir halkaları tek tek çiziliyordu: kolye başına ~15 çizim */ return keep(h); }).clone(true)); m.position.y = .2; g.add(m); g.userData.gem = m; }
       else { const m = keep(new THREE.Mesh(dc('oct', () => new THREE.OctahedronGeometry(.22)), dc('octm' + c, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .8, metalness: .6, roughness: .3 })))); m.position.y = .3; g.add(m); g.userData.gem = m; }
-      if (d.item.rarity >= 2 || d.item.exc) { const h = d.item.rarity >= 3 || d.item.exc ? 9 : 3; const hi = d.item.rarity >= 3 || d.item.exc, beam = keep(new THREE.Mesh(dc('bm' + h, () => new THREE.CylinderGeometry(.12, .3, h, 8, 1, true)), dc('bmm' + c + hi, () => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: hi ? .45 : .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })))); beam.position.y = h / 2; g.add(beam); }
+      if (d.item.rarity >= 2 || d.item.exc) { const h = d.item.rarity >= 3 || d.item.exc ? 8 : 3; const hi = d.item.rarity >= 3 || d.item.exc, beam = lootBeam(c, h, hi ? 1 : .6); g.add(beam); }
       { const sl = d.item.slot, k = sl === 'weapon' ? 'drop_weapon' : ['amulet', 'ring'].includes(sl) ? 'drop_jewel' : ['helm', 'chest', 'gloves', 'boots'].includes(sl) ? 'drop_armor' : 'drop'; this.sound.play(this.sound.samples?.[k] ? k : 'drop', d.x, d.y, .8); if (d.item.rarity >= 3) this.sound.play('legend', d.x, d.y); else if (d.item.rarity === 2) this.sound.play('rare', d.x, d.y, .7); }
       if (d.item.rarity >= 2) this.log('GANİMET', `${D.RARITY[d.item.rarity].name}: ${d.item.name}`);
       if (d.item.set) { this.ui.msg(`◆ Antik set eşyası düştü: ${d.item.name}`, D.SET_COLOR); this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.log('GANİMET', 'Antik: ' + d.item.name); }
       if (d.item.exc) { this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.ui.msg(`Mükemmel eşya düştü: ${D.itemTitle(d.item)}`, D.EXC_COLOR); this.sound.play('legend', d.x, d.y); }
       else if (d.item.rarity >= 3) { this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.ui.msg(`${D.RARITY[d.item.rarity].name} eşya düştü!`, D.RARITY[d.item.rarity].color); }
-    } else if (d.kind === 'gold') { const gm = dc('goldm', () => new THREE.MeshStandardMaterial({ color: 0xffc830, metalness: .9, roughness: .3, emissive: 0x442200 })), gg = dc('goldg', () => new THREE.CylinderGeometry(.11, .11, .04, 10)); for (let i = 0; i < 3 + Math.min(4, d.amt / 50 | 0); i++) { const c = keep(new THREE.Mesh(gg, gm)); c.position.set((Math.random() - .5) * .4, .03 + i * .03, (Math.random() - .5) * .4); g.add(c); } }
-    else if (d.kind === 'jewel') { const J = D.JEWELS[d.j], m = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), new THREE.MeshStandardMaterial({ color: J.hex, emissive: J.hex, emissiveIntensity: 1.6, metalness: .3, roughness: .15 })); m.scale.y = 1.4; m.position.y = .4; g.add(m); g.userData.gem = m;
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .25, 4, 8, 1, true), new THREE.MeshBasicMaterial({ color: J.hex, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 2; g.add(beam); this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, J.hex, 4, 8, .8); }
-    else if (d.kind === 'lgem') { const hx = parseInt(D.LGEMS[d.g].c.slice(1), 16), m = new THREE.Mesh(new THREE.IcosahedronGeometry(.22, 0), new THREE.MeshStandardMaterial({ color: hx, emissive: hx, emissiveIntensity: 2.2, metalness: .4, roughness: .1 })); m.position.y = .45; g.add(m); g.userData.gem = m; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.1, .3, 6, 8, 1, true), new THREE.MeshBasicMaterial({ color: hx, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 3; g.add(beam); this.sound.play('legend', d.x, d.y); this.fx.light(d.x, d.y, hx, 6, 10, 1.2); this.ui.msg('💠 Efsanevi Mücevher düştü!', D.LGEMS[d.g].c); }
+    } else if (d.kind === 'gold') { const n = d.amt > 120 ? 26 : 14; g.add(dc('gold' + n, () => { // v25: dağılmış eski sikkeler, tek çizim (eskiden 3-7 iri parlak sarı pul, her biri ayrı çizim)
+      const L = []; for (let i = 0; i < n; i++) { const c = new THREE.CylinderGeometry(.062, .062, .014, 9), h = Math.random() < .55 ? 0 : 1, r = (h ? .12 : .3) * Math.sqrt(Math.random()), a = Math.random() * 6.28; c.rotateX((Math.random() - .5) * (h ? 1.1 : .3)); c.rotateZ((Math.random() - .5) * (h ? 1.1 : .3)); c.translate(Math.cos(a) * r, .012 + h * (.03 + Math.random() * .05), Math.sin(a) * r); L.push(c); }
+      return keep(new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ color: 0xa67c34, metalness: .8, roughness: .42, emissive: 0x2c1a04 }))); }).clone()); }
+    else if (d.kind === 'jewel') { const J = D.JEWELS[d.j], m = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), new THREE.MeshStandardMaterial({ color: J.hex, emissive: J.hex, emissiveIntensity: .55, metalness: .1, roughness: .12, flatShading: true })); m.scale.y = 1.4; m.position.y = .4; g.add(m); g.userData.gem = m;
+      g.add(lootBeam(J.hex, 4, .7)); this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, J.hex, 4, 8, .8); }
+    else if (d.kind === 'lgem') { const hx = parseInt(D.LGEMS[d.g].c.slice(1), 16), m = new THREE.Mesh(new THREE.IcosahedronGeometry(.22, 0), new THREE.MeshStandardMaterial({ color: hx, emissive: hx, emissiveIntensity: 2.2, metalness: .4, roughness: .1 })); m.position.y = .45; g.add(m); g.userData.gem = m; g.add(lootBeam(hx, 6, 1)); this.sound.play('legend', d.x, d.y); this.fx.light(d.x, d.y, hx, 6, 10, 1.2); this.ui.msg('💠 Efsanevi Mücevher düştü!', D.LGEMS[d.g].c); }
     else if (d.kind === 'comp') { const hx = parseInt(D.COMPS[d.c].c.slice(1), 16), m = new THREE.Mesh(new THREE.DodecahedronGeometry(.16, 0), new THREE.MeshStandardMaterial({ color: hx, emissive: hx, emissiveIntensity: 1.1, metalness: .5, roughness: .35 })); m.position.y = .35; g.add(m); g.userData.gem = m; this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, hx, 3, 6, .6); }
     else if (d.kind === 'orb') { /* Diablo can küresi: koyu kırmızı cam, içte parlayan çekirdek (düz turuncu top değil) */ const o = new THREE.Mesh(new THREE.SphereGeometry(.17, 18, 14), new THREE.MeshStandardMaterial({ color: 0x5a0606, emissive: 0x8a0a0a, emissiveIntensity: .6, roughness: .08, metalness: .2, transparent: true, opacity: .85 })); const core = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3020, toneMapped: true })); o.add(core); o.position.y = .5; g.add(o); g.userData.gem = o; }
-    else { const b = new THREE.Mesh(new THREE.CylinderGeometry(.1, .14, .3, 8), new THREE.MeshStandardMaterial({ color: 0xcc1010, emissive: 0x880000, roughness: .2 })); b.position.y = .2; g.add(b); }
+    else { g.add(dc('pot', () => { const p = new THREE.Group(), V = L => L.map(q => new THREE.Vector2(...q)); // mantar tıpalı cam şişe
+      p.add(new THREE.Mesh(new THREE.LatheGeometry(V([[0, 0], [.085, 0], [.115, .03], [.12, .09], [.1, .15], [.045, .2], [.036, .26], [.05, .27], [.05, .285], [.03, .285]]), 14), new THREE.MeshStandardMaterial({ color: 0x4a0808, emissive: 0x5a0404, emissiveIntensity: .7, roughness: .08, metalness: .15 })), new THREE.Mesh(new THREE.CylinderGeometry(.03, .026, .06, 8).translate(0, .3, 0), new THREE.MeshStandardMaterial({ color: 0x4a3420, roughness: .95 })));
+      p.rotation.z = .16; p.position.y = .02; p.traverse(o => o.castShadow = true); return keep(p); }).clone(true)); }
     g.userData.t = 0; this.scene.add(g); this.drops.set(d.id, { d, mesh: g });
   }
   removeDrop(id) { const o = this.drops.get(id); if (o) { this.freeDrop(o.mesh); this.drops.delete(id); } }
@@ -632,7 +643,7 @@ class Game {
     if (!this.composer || !this.zoneReady || !this._shown || document.hidden) { this._arN = this._arS = 0; return; } const L = [1, .87, .76, .66, .58]; this._arS = (this._arS || 0) + ms; this._arN = (this._arN || 0) + 1; if (this._arS < 1500) return;
     const f = this._arS / this._arN, now = performance.now(); this._arS = this._arN = 0; if (this._arZ !== this.zone) { this._arZ = this.zone; this._arT = now + 3000; } if (now < (this._arT || 0)) return;
     let i = Math.max(0, L.indexOf(this.iq || 1)); const i0 = i; if (f > 19.5 && i < L.length - 1) { i += f > 30 && i < L.length - 2 ? 2 : 1; this._arUp = now + (this._arR && now - this._arR < 9000 ? 90000 : 12000); } else if (f < 17.2 && i > 0 && now > (this._arUp || 0)) { i--; this._arR = now; }
-    if (i === i0) return; this.iq = L[i]; this._arT = now + 2500; this._rsz = 1; try { localStorage.setItem('kul_iq', this.iq); } catch { } this.log('GRAFİK', `iç çözünürlük %${Math.round(this.iq * 100)} (kare ${f.toFixed(1)}ms)`);
+    if (i > 2 && i > i0 && this._cpuE > f * .7) i = Math.max(i0, 2); /* v25: darboğaz işlemciyse çözünürlük düşürmek hız kazandırmaz, yalnız bulanıklaştırır */ if (i === i0) return; this.iq = L[i]; this._arT = now + 2500; this._rsz = 1; try { localStorage.setItem('kul_iq', this.iq); } catch { } this.log('GRAFİK', `iç çözünürlük %${Math.round(this.iq * 100)} (kare ${f.toFixed(1)}ms)`);
   }
   // ---------- döngü ----------
   loop(t) {
@@ -659,7 +670,7 @@ class Game {
         if (r >= Math.max(1, lf) && Math.hypot(d.x - this.pos.x, d.y - this.pos.y) < 3.5) { this.send({ t: 'pick', id: d.id }); break; } } }
     for (const o of this.drops.values()) { const u = o.mesh.userData; u.t += dt; if (u.t < .4) o.mesh.position.y = Math.sin(u.t / .4 * Math.PI) * 1.2; else o.mesh.position.y = 0;  }
     this.world.update(dt, this.pos.x, this.pos.y, this.fx); this.npcBrain(dt); if (this.world.vils) { if (this.world._vs !== this.world.vils.length) { this.world._vs = this.world.vils.length; this.vilB = {}; this.vilSync(); } for (const v of this.world.vils) if (Math.hypot(v.x - this.pos.x, v.y - this.pos.y) < 34) v.tick(dt, this.fx); }
-    this.fx.update(vdt); VT.value = (performance.now() * .0024) % 6.2832; this.physN = this.phys.update(vdt, this.fx.wallAt);
+    this.fx.update(vdt * Math.min(.3, rdt) / Math.max(dt, .001)); /* efektler gerçek zamanda söner: kare düşünce birikip kareyi daha da düşürüyordu */ VT.value = (performance.now() * .0024) % 6.2832; this.physN = this.phys.update(vdt, this.fx.wallAt);
     // cehennem zinciri: iki oyuncu arasında titreşen kırmızı bağ (uzaklaşırlarsa ikisi de yanar)
     if (this.tethers && this.tethers.length) { for (const T of this.tethers) { T.t -= vdt; const A = this.ents.get(T.a), B = this.ents.get(T.b); // uçlardan biri oyuncu da olabilir
         if (!T.mesh) { T.mesh = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: T.c, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(T.mesh); }
@@ -683,7 +694,7 @@ class Game {
     if (TOUCH && this.renderer.shadowMap.enabled) { const R = this.renderer; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = ((this._shF = (this._shF || 0) + 1) & 1) === 0; } // v18 ısınma: telefonda gölge haritası 30 Hz (fark edilmez)
     else if (this.renderer.shadowMap.enabled) { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; } // v25: ortam gölgesi geçişi gölge haritasını aynı karede ikinci kez çiziyordu
     const c1 = performance.now(); this.renderer.info.reset(); if (this.grade) { const cv = this.renderer.domElement, iq = this.iq || 1; this.grade.uniforms.px.value.set(1 / (cv.width * iq), 1 / (cv.height * iq)); this.grade.uniforms.shp.value = .1 + (1 - iq) * .3; this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; this.grade.uniforms.shd.value.fromArray(this.world.th && this.world.th.shd || [.8, .92, 1.1]); } try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
-    const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
+    const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); this._cpuE = (this._cpuE || 8) * .96 + (c3 - c0) * .04; const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
     if (t - (this._mmT || 0) > 120) { this._mmT = t; this.drawMini(); }
   }
   updateSelf(dt) {
@@ -754,7 +765,7 @@ class Game {
       e.mesh.visible = vis;
       if (!vis) { e.x = x; e.y = y; e.mesh.position.x = x; e.mesh.position.z = y; continue; }
       e.s.lod = e.id === this.myId || dd < 14 ? 1 : dd < 24 ? 2 : 3; // uzaktakilerin iskelet animasyonu seyrek güncellenir
-      const sh = dd < (this.settings.q >= 3 ? 22 : 13); if (e.shOn !== sh && e.mesh.userData.gltf) { e.shOn = sh; e.mesh.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
+      const sh = dd < (this.settings.q >= 3 ? 22 : 13); if (e.shOn !== sh && e.mesh.userData.gltf) { e.shOn = sh; e.mesh.traverse(o => { if (o.name === 'H_Eyes') { o.visible = this.settings.q > 1 || o.material.emissiveIntensity > 1; return; } /* kuş bakışında 1 pikselden küçük; insan başına bir çizim */ if (o.isMesh) o.castShadow = sh; }); }
       const mv = Math.hypot(x - e.x, y - e.y) / Math.max(dt, .001);
       e.s.mv += (Math.min(1, mv / 4) - e.s.mv) * Math.min(1, dt * 10); e.s.vel = (e.s.vel || 0) + (Math.min(mv, 14) - (e.s.vel || 0)) * Math.min(1, dt * 8);
       e.x = x; e.y = y; if (e.s.atk < 0) e.f = f;

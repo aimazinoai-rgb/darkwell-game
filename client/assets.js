@@ -15,8 +15,10 @@ import { forgeWeapon, forgeShield, setForgeMats } from './forge.js';
 
 // v25: KayKit süsleri yerine tek kasvetli paket (tools/gt/v25_props.py → assets/props.glb; düğüm adı = süs adı) + aynı işlevli Poly Haven modelleri
 const ALIAS = { barrel_large: ['wine_barrel_01', 2], barrel_small: ['wine_barrel_01', 1.3], keg: ['wooden_barrels_01', 2], crates_stacked: ['wooden_crate_01', 1.7], box_stacked: ['wooden_military_crate', 1.5], chest: ['treasure_chest', 1.5], chest_gold: ['treasure_chest', 1.7], table_long_decorated_A: ['WoodenTable_01', 1.6], stool: ['wooden_stool_01', 1], shelves: ['wooden_bookshelf_worn', 3.8] };
+/** v25: sadeleştirilmiş modellerin doku koordinatı 12 bitlik değerle 16 bitlik alana yazılmış → dokunun %6'sı bütün modele geriliyordu (dümdüz, köşeli kayalar) */
+const fixUV = root => root.traverse(o => { const u = o.isMesh && o.geometry.attributes.uv; if (!u || !u.normalized || o.geometry.userData.uvx) return; o.geometry.userData.uvx = 1; let mx = 0; for (let i = 0; i < u.count; i++) mx = Math.max(mx, u.getX(i), u.getY(i)); if (mx > .0626 || mx <= 0) return; const F = new Float32Array(u.count * 2); for (let i = 0; i < u.count; i++) { F[i * 2] = u.getX(i) * 65535 / 4095; F[i * 2 + 1] = u.getY(i) * 65535 / 4095; } o.geometry.setAttribute('uv', new THREE.BufferAttribute(F, 2)); });
 /** v25 kafatası: yontulmuş yoğun küre — göz/burun çukuru, elmacık, şakak, diş sırası; aynı boyut ve taban */
-function skullProp() { const b = A.propBox.hb_skull; if (!b) return; const g = new THREE.IcosahedronGeometry(1, 8), P = g.attributes.position, v = new THREE.Vector3(), C = new Float32Array(P.count * 3), D = (x, y, z) => new THREE.Vector3(x, y, z).normalize(), ss = THREE.MathUtils.smoothstep;
+function skullProp() { const b = A.propBox.hb_skull; if (!b) return; const g = new THREE.IcosahedronGeometry(1, 6), P = g.attributes.position, v = new THREE.Vector3(), C = new Float32Array(P.count * 3), D = (x, y, z) => new THREE.Vector3(x, y, z).normalize(), ss = THREE.MathUtils.smoothstep;
   const B = [[D(.37, -.06, .93), .034, -.36, 1], [D(-.37, -.06, .93), .034, -.36, 1], [D(0, -.36, .93), .010, -.2, .9], [D(.66, -.3, .7), .03, .1, 0], [D(-.66, -.3, .7), .03, .1, 0], [D(.9, 0, .42), .07, -.1, .15], [D(-.9, 0, .42), .07, -.1, .15], [D(.3, .2, .93), .03, .06, 0], [D(-.3, .2, .93), .03, .06, 0]];
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let r = 1, dk = 0; for (const [c, w, h, k] of B) { const e = Math.exp(-v.distanceToSquared(c) / w); r += h * e; dk = Math.max(dk, k * e); } const lo = Math.max(0, -v.y), f = ss(v.z, -.2, .6); let x = v.x * r * .74 * (1 - .42 * ss(lo, .25, .85)), y = v.y * r * .8 * (1 - .12 * f), z = v.z * r * (1 - .1 * lo) + lo * .22 * f; if (v.y < -.45) z -= (1 - f) * .2 * v.z;
     const th = ss(lo, .5, .58) * (1 - ss(lo, .74, .82)) * ss(v.z, .25, .45); dk = Math.max(dk, th * (Math.abs(Math.sin(v.x * 26)) < .34 ? .85 : lo > .63 && lo < .68 ? .8 : .1)); z -= th * .03; const st = .78 + .22 * Math.sin(v.x * 5 + v.y * 7) * Math.sin(v.z * 6 + 1), k = (1 - dk * .94) * st * (1 - .35 * lo); C[i * 3] = .62 * k; C[i * 3 + 1] = .53 * k; C[i * 3 + 2] = .39 * k; P.setXYZ(i, x, y, z); }
@@ -93,7 +95,7 @@ export async function loadAssets(onProg, R, hd, lean) {
         if (key.startsWith('oga_')) { g.scene.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(g.scene, true); } // v23: kesin (kemik dönüşümlü) ölçüm // v23: Mixamo/Blender iskelet ölçeği (kesin, kemik dönüşümlü ölçüm)
         A.um[key] = { scene: g.scene, clips, h: Math.max(.3, box.max.y - box.min.y), minY: box.min.y }; }
       else if (t === 'k') { g.scene.updateMatrixWorld(true); for (const o of [...g.scene.children]) { const w = new THREE.Group(); w.add(o); w.updateMatrixWorld(true); A.props[o.name] = w; A.propBox[o.name] = new THREE.Box3().setFromObject(w); } }
-      else { g.scene.updateMatrixWorld(true); A.props[key] = g.scene; const bb = new THREE.Box3().setFromObject(g.scene); A.propBox[key] = bb; }
+      else { if (/^ph(vl|lo)_/.test(key)) fixUV(g.scene); g.scene.updateMatrixWorld(true); A.props[key] = g.scene; const bb = new THREE.Box3().setFromObject(g.scene); A.propBox[key] = bb; }
     } catch (e) { console.warn('model yüklenemedi', url, e); }
     done++; onProg && onProg(done / jobs.length);
   }).then(() => clipsP).then(() => { aliasProps(); A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = A.hero; return A.ok; });
@@ -298,6 +300,37 @@ function raceBody(w, race, L, skin) {
   if (iri) for (const k of ['spine_03', 'upperarm_l', 'upperarm_r']) if (B[k]) B[k].scale.multiplyScalar(1 + iri);
   if (B.Head && (B.spine_03 || B.neck_01)) B.Head.scale.multiplyScalar(1 / ((B.spine_03?.scale.x || 1) * (B.neck_01?.scale.x || 1)) ** .5); // baş göğüsle birlikte büyümesin
 }
+/** v25: insan modelinin 8-12 malzemesi tek katmanlı dokuda → gövde TEK çizim (kasaba halkı, insansı canavarlar; zayıf cihazda oyuncular da). Pelerin ve göz ayrı kalır */
+const ONE = ['Skin', 'SkinF', 'Chain', 'Steel', 'trim', 'Leather', 'Cloth', 'Fur', 'Cloth2', 'Bone', 'HairCap', 'Hair'], ONE_S = 512; let OT; // undefined: denenmedi, null: bu cihazda olmuyor
+function oneTex() {
+  if (OT !== undefined) return OT; const H = HERO.m.mats, ms = ONE.map(k => k === 'SkinF' ? HERO.f?.mats?.Skin || H.Skin : H[k]);
+  const mk = slot => { const T = ms.map(m => m && m[slot]), t0 = T[0]; if (T.some(t => !t || !t.mipmaps?.length || t.format !== t0.format || t.type !== t0.type)) return null;
+    const L = T.map(t => t.mipmaps.filter(q => q.width <= ONE_S)), n = Math.min(...L.map(l => l.length)); if (L.some(l => l[0].width !== ONE_S || l[0].height !== ONE_S || !l[0].data)) return null;
+    const mips = []; for (let i = 0; i < n; i++) { const b = L[0][i].data.byteLength; if (L.some(l => !l[i].data || l[i].data.byteLength !== b)) return null; const d = new Uint8Array(b * L.length); L.forEach((l, j) => d.set(new Uint8Array(l[i].data.buffer, l[i].data.byteOffset, b), j * b)); mips.push({ data: d, width: L[0][i].width, height: L[0][i].height }); }
+    const a = new THREE.CompressedArrayTexture(mips, ONE_S, ONE_S, ONE.length, t0.format, t0.type); a.colorSpace = t0.colorSpace; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.magFilter = THREE.LinearFilter; a.minFilter = THREE.LinearMipmapLinearFilter; a.needsUpdate = true; return a; };
+  const a = mk('map'), b = a && mk('normalMap'), c = b && mk('roughnessMap'); return OT = c ? [a, b, c] : null;
+}
+function heroOne(G, sex) {
+  if (!oneTex()) return null; const ks = Object.keys(G).filter(m => ONE.includes(m)); if (ks.length < 2) return null; const out = {}, KS = ['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight'];
+  for (const m in G) if (!ks.includes(m)) out[m] = G[m];
+  let N = 0, I = 0; for (const m of ks) { N += G[m].attributes.position.count; I += G[m].index.count; } const g = new THREE.BufferGeometry(), lay = new Uint8Array(N), idx = N > 65535 ? new Uint32Array(I) : new Uint16Array(I);
+  for (const k of KS) { const A0 = G[ks[0]].attributes[k], d = new A0.array.constructor(N * A0.itemSize); let v = 0; for (const m of ks) { const q = G[m].attributes[k]; d.set(q.array.subarray(0, q.count * q.itemSize), v); v += q.count * q.itemSize; } g.setAttribute(k, new THREE.BufferAttribute(d, A0.itemSize, A0.normalized)); }
+  let v = 0, q = 0; for (const m of ks) { const n = G[m].attributes.position.count, ix = G[m].index, l = ONE.indexOf(m === 'Skin' && sex === 'f' ? 'SkinF' : m); lay.fill(l, v, v + n); for (let i = 0; i < ix.count; i++) idx[q + i] = ix.array[i] + v; v += n; q += ix.count; }
+  g.setAttribute('lay', new THREE.BufferAttribute(lay, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); out.All = g; return out;
+}
+let ONE_M = null; function oneMat() {
+  if (!ONE_M) { ONE_M = HERO.m.mats.Steel.clone(); ONE_M.color.setScalar(1); ONE_M.side = THREE.DoubleSide; ONE_M.alphaTest = 0; }
+  const c = ONE_M.clone(), T = oneTex(), F = a => a.map(x => Number(x).toFixed(3)).join(), n = ONE.length; charShade(c); const prev = c.onBeforeCompile, pk = c.customProgramCacheKey;
+  c.onBeforeCompile = (sh, R) => { prev.call(c, sh, R); sh.uniforms.uA1 = { value: T[0] }; sh.uniforms.uA2 = { value: T[1] }; sh.uniforms.uA3 = { value: T[2] };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float lay; flat varying float vLay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLay = lay;');
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 uDk;', `vec3 uDk; flat varying float vLay; uniform highp sampler2DArray uA1, uA2, uA3;
+      const float HU[${n}] = float[${n}](${F(ONE.map(k => HMUL[k] || 1))}), HS[${n}] = float[${n}](${F(ONE.map(k => k.startsWith('Skin') ? 7 : k === 'Steel' ? 4 : 5))}), HB[${n}] = float[${n}](${F(ONE.map(k => k.startsWith('Skin') ? .28 : k === 'Steel' ? .3 : k === 'Hair' ? .1 : .5))});`)
+      .replace('#include <map_fragment>', `int hL = int(vLay + .5); uDk = vec3(HS[hL], HB[hL], 1.); vec4 hT = texture(uA1, vec3(vMapUv, vLay)); if (hT.a < .4 && (hL == ${ONE.indexOf('Hair')} || hL == ${ONE.indexOf('Fur')})) discard; diffuseColor.rgb *= hT.rgb * HU[hL];`)
+      .replace('#include <roughnessmap_fragment>', 'vec4 hR = texture(uA3, vec3(vMapUv, vLay)); float roughnessFactor = roughness * hR.g;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * hR.b;')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv )', 'texture(uA2, vec3(vNormalMapUv, vLay))')); };
+  c.customProgramCacheKey = () => pk.call(c) + 'one'; return c;
+}
 const SKIN_REF = new THREE.Color(0xd8a888);
 function heroLook(w, L) {
   const u = w.userData, root = u.root, src = HERO[u.g]; (u.attached || []).forEach(o => o.parent && o.parent.remove(o)); u.attached = [];
@@ -306,7 +339,8 @@ function heroLook(w, L) {
   const pal = (CPAL[u.cls] || NPAL).slice(), dye = (i, hex, k) => { if (hex != null && hex !== 0xffffff) pal[i] = new THREE.Color(pal[i]).lerp(new THREE.Color(hex).multiplyScalar(.45), k).getHex(); }; if (L.clothHex) pal[0] = L.clothHex; else dye(0, LK.cloth[L.c], .55); if (L.capeHex) pal[1] = L.capeHex; else dye(1, LK.cape[L.k], .7); if (L.steelHex) pal[2] = L.steelHex;
   if (u.npc) for (let i = 0; i < pal.length; i++) { const c = new THREE.Color(pal[i]), h = c.getHSL({}); pal[i] = c.setHSL(h.h * .6 + .03, h.s * .38, h.l * .85).getHex(); } // v25: köylüler soluk, topraklı kumaş giyer
   const list = heroParts(u, L), tint = heroTint(pal, skin, new THREE.Color(LK.hair[L.hc] ?? 0x3a2618)), shared = u.mon || u.npc, key = shared && u.g + JSON.stringify([list, pal, L.skinHex, L.s, L.hc]); let G = shared && HGEO.get(key); if (!G) { G = heroMerge(src, list, tint); if (u.npc && !A.hd) for (const m in G) thin(G[m], .4, .004); if (shared) HGEO.set(key, G); }
-  for (const m in G) { const o = new THREE.SkinnedMesh(G[m], HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') u.capeU = o.material.userData.U; o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
+  const one = (shared || A.lowq && Math.max(L.cu, L.gu, L.bu, L.hu) < 7) && !u.sep && !G.All && heroOne(G, u.g); if (one) { G = one; if (shared) HGEO.set(key, G); }
+  for (const m in G) { if (m === 'Eyes' && shared && A.lowq && !L.eyes) continue; /* kuş bakışında pikselden küçük */ const o = new THREE.SkinnedMesh(G[m], m === 'All' ? oneMat() : HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') u.capeU = o.material.userData.U; o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
   u.mats = u.skins.map(o => o.material); const MT = m => u.skins.find(o => o.name === 'H_' + m)?.material, top = Math.max(L.cr, L.gr, L.br, L.hr);
   if (L.eyes && MT('Eyes')) { MT('Eyes').emissive = new THREE.Color(L.eyes); MT('Eyes').emissiveIntensity = 1.6; } if (top >= 3 && MT('trim')) { MT('trim').emissive = new THREE.Color(RAR_COL[top]); MT('trim').emissiveIntensity = .035; }
   u.emis = u.mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]);
@@ -355,7 +389,7 @@ const _gc = new THREE.Color(); function grimify(o, vein) { o.traverse(c => { if 
 export function gltfMonster(type, size) { const r = gltfMonster0(type, size); if (!r) return r; grimify(r, bossVein(type)); return dressBoss(type, r, A, charShade); }
 function gltfMonster0(type, size) {
   const h = MON_HERO[type];
-  if (h && A.hero) { const w = heroBuild(h.g, { cls: h.wb === 'Asa' ? 'sorc' : 'barb' }); if (w) { const L = Object.assign({ s: 0, c: 0, k: 0, h: 2, w: 2, g: h.g === 'f' ? 1 : 0, y: 0, hc: 0, wb: h.wb || '', wr: 0, wu: 0, hb: '', hr: -1, cr: -1, gr: -1, br: -1 }, h.L); w.userData.mon = 1; Object.assign(w.userData, { set: h.set, extra: h.extra, cape: h.cape }); applyLook(w, L); if (h.scale) w.userData.root.scale.multiplyScalar(h.scale); w.userData.mon = 1; if (h.wb === 'Asa' || type === 'cultist') { w.userData.def.atk = 'Spell_Simple_Shoot'; w.userData.def.idle = 'Spell_Simple_Idle_Loop'; } if (type === 'zombie' || type === 'ghoul') w.userData.def.atk = 'Punch_Cross'; return w; } }
+  if (h && A.hero) { const w = heroBuild(h.g, { cls: h.wb === 'Asa' ? 'sorc' : 'barb' }); if (w) { const L = Object.assign({ s: 0, c: 0, k: 0, h: 2, w: 2, g: h.g === 'f' ? 1 : 0, y: 0, hc: 0, wb: h.wb || '', wr: 0, wu: 0, hb: '', hr: -1, cr: -1, gr: -1, br: -1 }, h.L); w.userData.mon = 1; Object.assign(w.userData, { sep: type === 'ashking' /* zırhına ayrı işlem yapılıyor */, set: h.set, extra: h.extra, cape: h.cape }); applyLook(w, L); if (h.scale) w.userData.root.scale.multiplyScalar(h.scale); w.userData.mon = 1; if (h.wb === 'Asa' || type === 'cultist') { w.userData.def.atk = 'Spell_Simple_Shoot'; w.userData.def.idle = 'Spell_Simple_Idle_Loop'; } if (type === 'zombie' || type === 'ghoul') w.userData.def.atk = 'Punch_Cross'; return w; } }
   const d = MON_DEF[type]; return umBuild(d, d.h || 1.9); }
 // NPC'ler gerçekçi kahraman modeliyle (cinsiyet, saç, kıyafet, eldeki eşya)
 const NPC_HERO = { npc_vendor: { g: 'f', L: { c: 3, k: 2, y: 1, hc: 2, cr: 0, s: 1 }, w: '' }, npc_smith: { g: 'm', L: { c: 6, y: 2, hc: 0, gr: 1, br: 0, s: 2, w: 3 }, w: 'Topuz' },
@@ -447,26 +481,37 @@ export const propFit = (name, h) => { const b = A.propBox[name]; if (!b) return 
 export function propClone(name, scale = 1) { const p = A.props[name]; if (!p) return null; texNeed(p); const c = p.clone(true); c.scale.setScalar(scale); return c; }
 /** Aynı objeyi çok sayıda yerleştirmek için InstancedMesh grubu. mats: Matrix4[] */
 const SHADOW_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+/** aynı malzemeli parçaları (yosun kümesi 24, çalı 8 ayrı ağ) tek ağa indirir; görüntü aynı, çizim 24 → 1. Sonuç model başına bir kez üretilir */
+const JOIN = new WeakMap();
+function joinParts(src, parts, mm) {
+  let R = JOIN.get(src); if (R) return R; const by = new Map(); R = [];
+  parts.forEach((o, i) => { const mt = mm.length ? mm[Math.min(i, mm.length - 1)] : o.material; (by.get(mt) || by.set(mt, []).get(mt)).push(o); });
+  for (const [mt, L] of by) {
+    if (L.length < 2 || Array.isArray(mt)) { for (const o of L) R.push({ geometry: o.geometry, material: mt, matrixWorld: o.matrixWorld }); continue; }
+    const KS = ['position', 'normal', 'uv'].filter(k => L.every(o => o.geometry.attributes[k])), v = new THREE.Vector3(), N = L.reduce((a, o) => a + o.geometry.attributes.position.count, 0), out = {}, idx = []; let base = 0;
+    for (const k of KS) out[k] = new Float32Array(N * (k === 'uv' ? 2 : 3));
+    for (const o of L) { const g = o.geometry, n = g.attributes.position.count, nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), flip = o.matrixWorld.determinant() < 0;
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld).toArray(out.position, (base + i) * 3); if (out.normal) v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize().toArray(out.normal, (base + i) * 3); if (out.uv) { out.uv[(base + i) * 2] = g.attributes.uv.getX(i); out.uv[(base + i) * 2 + 1] = g.attributes.uv.getY(i); } }
+      const c = g.index ? g.index.count : n; for (let i = 0; i < c; i += 3) { const t = [i, i + 1, i + 2].map(q => base + (g.index ? g.index.getX(q) : q)); if (flip) t.reverse(); idx.push(...t); } base += n; }
+    const G = new THREE.BufferGeometry(); for (const k of KS) G.setAttribute(k, new THREE.BufferAttribute(out[k], k === 'uv' ? 2 : 3)); G.setIndex(idx); G.computeBoundingSphere(); R.push({ geometry: G, material: mt, matrixWorld: new THREE.Matrix4() });
+  }
+  JOIN.set(src, R); return R;
+}
 export function propInstances(name, mats, opts = {}) {
   const p = A.props[name]; if (!p || !mats.length) return null; texNeed(name.startsWith('phvl_') && A.props['ph_' + name.slice(5)] || p); const g = new THREE.Group(); const parts = [];
-  if (opts.chunk) { // bölgelere böl: görünmeyen bölgeler kamera dışı kalınca hiç çizilmez
-    const cells = new Map(), v = new THREE.Vector3(); for (const m of mats) { v.setFromMatrixPosition(m); const k = Math.floor(v.x / opts.chunk) + ',' + Math.floor(v.z / opts.chunk); (cells.get(k) || cells.set(k, []).get(k)).push(m); }
-    for (const list of cells.values()) { const sub = propInstances(name, list, { ...opts, chunk: 0, total: mats.length }); if (sub) for (const c of [...sub.children]) g.add(c); }
-    g.userData.base = mats; return g;
-  }
   // Ultra: çok kopyalı (uçurum, kaya duvarı, çalı) ph modellerinde yüksek poligonlu sürüm milyonlarca üçgen ediyordu → orta sürüm
-  const mid = name.startsWith('ph_') && ((opts.total || mats.length) > 24 || A.lowq) && (A.props['phvl_' + name.slice(3)] || A.props['phlo_' + name.slice(3)]);
+  const mid = name.startsWith('ph_') && (mats.length > 24 || A.lowq) && (A.props['phvl_' + name.slice(3)] || A.props['phlo_' + name.slice(3)]);
   (mid || p).updateMatrixWorld(true); (mid || p).traverse(o => { if (o.isMesh) parts.push(o); });
   const lo = !mid && opts.shadow !== false && name.startsWith('ph_') && A.props['phlo_' + name.slice(3)];
   // sadeleştirilmiş kopyada doku yok: malzemeyi asıl modelden al (aynı doku, ek bellek yok)
   const ms = name.startsWith('phvl_') ? A.props['ph_' + name.slice(5)] : mid ? p : null, mm = []; if (ms) ms.traverse(o => { if (o.isMesh) mm.push(o.material); });
-  for (const [pi, o] of parts.entries()) {
-    let mat = mm.length ? mm[Math.min(pi, mm.length - 1)] : o.material; if (opts.tint || opts.rough || opts.matte) { mat = mat.clone(); if (opts.matte) { mat.roughnessMap = mat.metalnessMap = null; mat.metalness = 0; mat.roughness = .96; } if (opts.tint) mat.color.multiply(new THREE.Color(opts.tint)); if (opts.rough) { mat.roughness = 1; mat.metalness = 0; } }
+  for (const o of joinParts(mid || p, parts, mm)) {
+    let mat = o.material; if (opts.tint || opts.rough || opts.matte) { mat = mat.clone(); if (opts.matte) { mat.roughnessMap = mat.metalnessMap = null; mat.metalness = 0; mat.roughness = .96; mat.color.multiply(new THREE.Color(0x9a9690)); } if (opts.tint) mat.color.multiply(new THREE.Color(opts.tint)); if (opts.rough) { mat.roughness = 1; mat.metalness = 0; } }
     const im = new THREE.InstancedMesh(o.geometry, mat, mats.length), m = new THREE.Matrix4();
     mats.forEach((pm, i) => { m.multiplyMatrices(pm, o.matrixWorld); im.setMatrixAt(i, m); });
     im.castShadow = opts.shadow !== false && !lo; if (mid) im.userData.mid = 1; im.receiveShadow = true; im.userData.local = o.matrixWorld.clone(); im.computeBoundingSphere(); g.add(im);
   }
-  if (lo) { lo.updateMatrixWorld(true); lo.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, SHADOW_MAT, mats.length), m = new THREE.Matrix4();
+  if (lo) { lo.updateMatrixWorld(true); const lp = []; lo.traverse(o => { if (o.isMesh) lp.push(o); }); joinParts(lo, lp, [SHADOW_MAT]).forEach(o => { const im = new THREE.InstancedMesh(o.geometry, SHADOW_MAT, mats.length), m = new THREE.Matrix4();
     mats.forEach((pm, i) => { m.multiplyMatrices(pm, o.matrixWorld); im.setMatrixAt(i, m); }); im.castShadow = true; im.receiveShadow = false; im.layers.set(1); im.userData.shadowProxy = 1; im.computeBoundingSphere(); g.add(im); }); }
   g.userData.base = mats; return g;
 }

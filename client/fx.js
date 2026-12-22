@@ -144,10 +144,11 @@ export class FX {
     const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(tile), color, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6.28; m.position.set(x, y + this.decals.length * .0005, z); m.scale.setScalar(r); m.renderOrder = 1; this.scene.add(m);
     const o = { m, t: 0, d: dur, upd: (o, k, dt) => { m.material.opacity = opacity * (k < .7 ? 1 : 1 - (k - .7) / .3); if (spin) m.rotation.z += spin * dt; if (grow) m.scale.setScalar(r * (1 + grow * k)); } };
-    this.objs.push(o); if (!add) { this.decals.push(o); if (this.decals.length > 30) { const old = this.decals.shift(); old.t = Math.max(old.t, old.d * .9); } } return m;
+    this.objs.push(o); if (!add) { this.decals.push(o); if (this.decals.length > [12, 18, 30, 40][this.q ?? 2]) { const old = this.decals.shift(); old.t = Math.max(old.t, old.d * .9); } } return m;
   }
   /** v11 hacimli şok dalgası: yerden yükselen, dışa genişleyen ışık duvarı (nova/deprem/patlama) */
   shockwave(x, z, r, color, dur = .5, h = 1.6) {
+    if (this.dup('sw', x, z, r * .25, 120)) return;
     this.swGeo ||= new THREE.CylinderGeometry(1.16, .96, 1, 56, 1, true).translate(0, .5, 0);
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color).multiplyScalar(.72) }, o: { value: 1 }, k: { value: 0 }, nt: { value: noiseTex() }, sd: { value: Math.random() * 9 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -260,7 +261,10 @@ export class FX {
   }
   // v22 kendi flipbook dokularımız (tools/gt/flipbook.py; 8x8 kare): 'fire' döngülü alev, 'boom' patlama, 'smoke' duman
   /** v25 hacimli ateş/duman: gürültüyle aşınan yoğunluk alanı, sıcaklık rengine göre kor → alev → kara duman (tek geçişte hem parlar hem arkasını örter). 'boom' patlama, 'smoke' duman, 'fire' sürekli alev */
+  /** v25: aynı anda aynı yerde doğan eş süs efekti gözle ayırt edilmez ama GPU'da tam maliyetlidir → teke iner; toplam süs efekti kaliteye göre sınırlı. Uyarı işaretleri buradan geçmez */
+  dup(key, x, z, R, ms) { const now = performance.now(), L = this._dup ||= []; while (L.length && now - L[0].t > 250) L.shift(); if (this.objs.length > [30, 60, 110, 160][this.q ?? 2]) return true; for (const e of L) if (e.key === key && now - e.t < ms && Math.hypot(e.x - x, e.z - z) < R) return true; L.push({ key, x, z, t: now }); return false; }
   flip(name, x, y, z, size, dur, o = {}) {
+    if (this.dup(name, x, z, size * .22, 110)) return;
     if (name === 'boom' && o.color != null) { const q = new THREE.Color(o.color), h = q.getHSL({}); if (h.l > .6 || h.s < .35) o = { ...o, color: q.setHSL(h.s < .12 ? .07 : h.h, Math.min(.75, h.s + .15), Math.min(h.l, .46)).getHex() }; } // soluk renkler krem bulut değil kor/toz olur
     if (this.q < 1 && name !== 'boom') return; const kind = name === 'boom' ? 0 : name === 'smoke' ? 1 : 2, c = new THREE.Color(o.color ?? (kind === 1 ? 0x2a2420 : 0xff5a14)).lerp(new THREE.Color(0x5a5048), kind === 0 ? .22 : 0), hot = c.clone().lerp(new THREE.Color(0xffb066), kind === 1 ? 0 : .5);
     this.volGeo ||= new THREE.PlaneGeometry(1, 1); this.volBase ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: {},
