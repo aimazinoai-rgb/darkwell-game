@@ -8,4 +8,6 @@ export const ENV = {
   e_guil: [15434, 3.3, 400], e_guil2: [9020, 3.5, 2600], e_cage: [48934, 2.4, 3200], e_cage2: [466, 3, 3000], e_gallows: [44182, 3.9, 3000], e_corpse: [14466, 2, 624, { w: 1 }], e_pens: [15156, 2, 1770], e_rack: [28361, 2.2, 2600, { w: 1 }], e_stocks: [12777, 1.8, 2600], e_pillory: [17999, 2, 700],
   // kemik
   e_demon: [34569, 1.4, 3000], e_beast: [52011, .8, 1800], e_dragon: [15783, 2.6, 3200], e_skel: [49030, 1.8, 2400, { w: 1, x: -90 }], e_skull: [8483, .34, 700],
+  // eşya (v25: plastik varil, beyaz vazo ve modern raf yerine)
+  e_jug1: [50122, .62, 650], e_jug2: [40798, .7, 500], e_jug3: [16078, .66, 600], e_amph: [32636, .85, 600], e_barrel: [52528, 1.05, 700], e_shelf: [27895, 1.9, 700],
 };

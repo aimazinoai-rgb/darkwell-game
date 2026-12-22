@@ -42,8 +42,9 @@ Objaverse (Sketchfab) kaynaklı; sadeleştirildi, ölçüsü ve dokusu yeniden d
 | e_dragon.glb | Dragon Skull | dgeraci | CC BY 4.0 | https://sketchfab.com/3d-models/239e53da30624980990c43a1f2415255 |
 | e_skel.glb | Skeleton | thunderpwn | CC BY 4.0 | https://sketchfab.com/3d-models/bbe2722578d74bddbbfa9b531ab0db21 |
 | e_skull.glb | Freebie - Game Art:: Petrified Skull | filip.alecsandru | CC BY 4.0 | https://sketchfab.com/3d-models/c854b3d7a57348cb83e7a7c59bd159d2 |
-| art.glb (at) | Horse statuette | norgeotloic | CC BY 4.0 | https://sketchfab.com/3d-models/609840130f004e94be201cfce0e6cbd9 |
-| art.glb (kafatası) | Freebie - Game Art:: Petrified Skull | filip.alecsandru | CC BY 4.0 | https://sketchfab.com/3d-models/c854b3d7a57348cb83e7a7c59bd159d2 |
-| art.glb (iblis kafası) | Demon Skull | AuxiarMolkhun | CC BY 4.0 | https://sketchfab.com/3d-models/0cb0efd8bd8a405f89ce5f757ecf6e8d |
-| art.glb (iskelet kolu) | Skeleton Arm | CohiTrippy | CC BY 4.0 | https://sketchfab.com/3d-models/d106d3a0a91a4e11a4db07f72441e27d |
-| art.glb (kazan) | Cauldron : The Witch's House | ReinoFeanor | CC BY 4.0 | https://sketchfab.com/3d-models/4604543653494c789f6ab7a981bf8996 |
+| e_jug1.glb | Decretive Medieval Pitcher (Free) | wolfgar74 | CC BY 4.0 | https://sketchfab.com/3d-models/38a4e3002f2841ccbc02d71d9ea30862 |
+| e_jug2.glb | Medieval Jug Lowpoly OBJ | GetDeadEntertainment | CC BY 4.0 | https://sketchfab.com/3d-models/ba11f0bcd7c44f4cadafa4a91f964214 |
+| e_jug3.glb | Worn Medieval Jug | LewisBaker | CC BY 4.0 | https://sketchfab.com/3d-models/c3879a360dfb4b7ab3885aa780617cff |
+| e_amph.glb | Middle Age Byzantine Amphora | manoontu | CC BY 4.0 | https://sketchfab.com/3d-models/3eea6c64f2bd4376b5737bb09a3ac852 |
+| e_barrel.glb | Old Barrel (Free Download) | neversleep | CC BY 4.0 | https://sketchfab.com/3d-models/5dab1dc5474b4bfc8a6f284fe25ab40b |
+| e_shelf.glb | Tall Wooden Medieval Shelf | OliverTriplett | CC BY 4.0 | https://sketchfab.com/3d-models/b6a608be31e943f6a7c06b4134573a91 |

@@ -18,6 +18,6 @@ export const DUN_SC = [
   [['rune', 'kurban'], ['e_totem', 'e_beast', 'e_pens', 'e_obel']],
   [['ejder'], ['e_demon', 'e_cage2', 'e_beast', 'e_garg4', 'e_skel']],
 ];
-export const ENV25 = ['graves', 'coffin', 'crypt', 'coffin2', 'slab', 'cross', 'sarc', 'spire', 'stone', 'mega', 'cols', 'win', 'garg', 'garg2', 'garg3', 'garg4', 'totem', 'altar', 'win2', 'obel', 'runes', 'temple', 'arch', 'guil', 'guil2', 'cage', 'cage2', 'gallows', 'corpse', 'pens', 'rack', 'stocks', 'pillory', 'demon', 'beast', 'dragon', 'skel', 'skull'].map(k => 'e_' + k);
+export const ENV25 = ['graves', 'coffin', 'crypt', 'coffin2', 'slab', 'cross', 'sarc', 'spire', 'stone', 'mega', 'cols', 'win', 'garg', 'garg2', 'garg3', 'garg4', 'totem', 'altar', 'win2', 'obel', 'runes', 'temple', 'arch', 'guil', 'guil2', 'cage', 'cage2', 'gallows', 'corpse', 'pens', 'rack', 'stocks', 'pillory', 'demon', 'beast', 'dragon', 'skel', 'skull', 'jug1', 'jug2', 'jug3', 'amph', 'barrel', 'shelf'].map(k => 'e_' + k);
 /** parçayı dünya konumuna döndür: [model, x, y, r, ölçek, engel] (metre; TILE=2 birim, 1 birim = 1 m) */
 export const placeScene = (k, x, y, a) => SCENES[k].p.map(([m, dx, dy, r, s, b]) => [m, x + Math.cos(a) * dx - Math.sin(a) * dy, y + Math.sin(a) * dx + Math.cos(a) * dy, r * Math.PI / 180 - a, s, b]);
