@@ -504,6 +504,7 @@ export class UI {
     if (it.opt) h += `<div class="af" style="color:#7fd4ff">Ek seçenek: +${it.opt * 4} ${it.slot === 'weapon' ? 'Hasar' : it.slot === 'wings' ? '(Can)' : 'Zırh'}</div>`;
     if (it.exc) h += it.exc.map(k => `<div class="af" style="color:${D.EXC_COLOR}">${D.EXC_INFO[k].n}</div>`).join('');
     if (it.leg) h += `<div class="lg">✦ ${D.LEGENDS[it.leg].d}</div>`;
+    if (it.slot === 'weapon' && it.rarity >= 3) { const a = D.awakeLv(it), k = it.k || 0, n = D.AWAKE[a + 1]; h += `<div class="aw"><b>${D.AWAKE_N[a]}</b> <small>${n ? `${k} / ${n} can` : `${k} can`}</small><div class="awb">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= a ? 'on' : ''}" style="--p:${i === a + 1 ? Math.round((k - D.AWAKE[a]) / (n - D.AWAKE[a]) * 100) : 0}%"></i>`).join('')}</div>${a ? `<div class="ok">${D.AWAKE_D[a]}</div>` : ''}${n ? `<div>Sıradaki: ${D.AWAKE_D[a + 1]}</div>` : ''}</div>`; }
     if (it.comp && D.COMPS[it.comp]) h += `<div style="color:${D.COMPS[it.comp].c}">🧩 ${D.COMPS[it.comp].n}: ${D.bonusText(D.COMPS[it.comp].b)}</div>`;
     if (it.set && D.SETS[it.set]) { const S = D.SETS[it.set], n = D.setCounts(this.inv?.eq)[it.set] || 0; h += `<div style="color:${D.SET_COLOR};margin-top:4px">◆ ${S.n} (${n}/5 kuşanılı)</div>` + [2, 3, 5].map(k => `<div style="color:${n >= k ? D.SET_COLOR : '#667'};font-size:12px">(${k}) ${D.setBonusText(S.b[k])}</div>`).join(''); }
     h += `<div class="v">Değer: ${D.itemValue(it)} 💰</div>`;

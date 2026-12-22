@@ -1,6 +1,7 @@
 // Demirci: her eşya tabanı için kademe (eşya seviyesi) ve stil (eşya kimliği) ile değişen, PBR malzemeli, prosedürel silah/miğfer/takı modelleri.
 // Model +Y boyunca uzanır, kabza (tutma noktası) orijindedir. İkon, yerdeki ganimet ve karakterin elindeki silah aynı modeli kullanır.
 import * as THREE from 'three';
+import { charShade } from './assets.js';
 
 const RCOL = [0xc8c8c8, 0x6a9cff, 0xffd84a, 0xff8a1e, 0xc07a3a];
 const cache = new Map();
@@ -170,18 +171,28 @@ export function forgeHelm(base, v = 0, rar = 0) {
   return g;
 }
 /** Yüzük/kolye ikonu: tabana ve stile göre farklı biçim, taş rengi ve işleme */
+/** v25 takılar: burgulu dövme bant, gerçek zincir halkaları, pençeli yuva, kesme taş, kemik ve diken süsleri; metal eskimiş ve çizikli */
 export function forgeJewel(slot, base, v = 0, rar = 0) {
-  const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st);
-  if (slot === 'ring') { const band = new THREE.Mesh(new THREE.TorusGeometry(.5, base === 'Halka' ? .14 : .09, 16, 48), M.trim); band.rotation.x = 1.15; g.add(band);
-    if (base === 'Mühür') { g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.24, .26, .1, 6 + st), M.trim), 0, .55, .12, 1.15)); g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .11, 6 + st), M.gem), 0, .58, .14, 1.15)); }
-    else if (base === 'Halka') { for (let i = 0; i < 6 + t; i++) { const a = i / (6 + t) * 6.28, s = new THREE.Mesh(new THREE.OctahedronGeometry(.06, 0), M.gem); s.position.set(Math.cos(a) * .5, Math.sin(a) * .5 * Math.cos(1.15), Math.sin(a) * .5 * Math.sin(1.15)); g.add(s); } }
-    else { const s = new THREE.Mesh(new THREE.OctahedronGeometry(.2 + t * .02, 1), M.gem); s.position.set(0, .58, .18); g.add(s); for (let i = 0; i < 4; i++) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.025, .14, 5), M.trim), Math.cos(i * 1.57) * .14, .58 + Math.sin(i * 1.57) * .14, .12)); } }
-  else { g.add(at(new THREE.Mesh(new THREE.TorusGeometry(.6, .025, 8, 60), M.trim), 0, .1, 0));
-    const p = new THREE.Group(); p.position.y = -.62;
-    if (base === 'Muska') { p.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .06, 28), M.trim), 0, 0, 0, Math.PI / 2)); p.add(at(new THREE.Mesh(new THREE.TorusGeometry(.24, .025, 6, 28), M.dark), 0, 0, .04)); p.add(at(new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), M.gem), 0, 0, .05)); }
-    else if (base === 'Tılsım') { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28 + Math.PI / 2, r = i % 2 ? .14 : .32; s.lineTo(Math.cos(a) * r, Math.sin(a) * r); } p.add(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .04, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 }), M.trim)); p.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.1, 1), M.gem), 0, 0, .08)); }
-    else { const s = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), M.gem); s.scale.y = 1.6; p.add(s); for (const sx of [-1, 1]) p.add(at(new THREE.Mesh(new THREE.TorusGeometry(.1, .018, 6, 16, Math.PI), M.trim), sx * .14, .18, 0, 0, 0, sx * .6)); }
-    if (t >= 3) for (let i = 0; i < 3; i++) p.add(at(new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), M.gem), (i - 1) * .16, .34, 0));
-    g.add(p); }
+  const t = Math.min(4, (v >> 3) & 7), st = v & 7, g = new THREE.Group(), M = mats(t, Math.max(0, rar), st), H = (g1, m, x, y, z, rx, ry, rz) => at(new THREE.Mesh(g1, m), x, y, z, rx, ry, rz);
+  const metal = charShade(M.trim.clone(), { scale: 14, bump: 1.1, rim: 1.1 }), dark = charShade(M.dark.clone(), { scale: 14, bump: 1.2, rim: .8 }), gem = M.gem.clone(); gem.flatShading = true; gem.roughness = .06; gem.metalness = .15; gem.color.multiplyScalar(.3); gem.metalness = .5; if (gem.emissive) { gem.emissive.multiplyScalar(.5); gem.emissiveIntensity = .16 + rar * .04; } gem.userData.gem = 1;
+  const bone = charShade(new THREE.MeshStandardMaterial({ color: 0x4f4433, roughness: .8, metalness: 0 }), { scale: 12, bump: 1, rim: .7 });
+  const stone = (r, h = .7) => { const q = new THREE.Group(), n = 8; const top = new THREE.CylinderGeometry(r * .55, r, r * .35 * h, n), bot = new THREE.CylinderGeometry(r, r * .15, r * .8 * h, n); q.add(H(top, gem, 0, r * .17 * h, 0)); q.add(H(bot, gem, 0, -r * .4 * h, 0)); return q; };
+  const claws = (q, r, n, m, len = .16) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .3, c = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(r * .7, -len, 0), new THREE.Vector3(r * 1.35, -len * .1, 0), new THREE.Vector3(r * .72, len * .55, 0)), 8, .022, 6), m); c.rotation.y = a; q.add(c); q.add(H(new THREE.SphereGeometry(.03, 8, 6), m, Math.cos(a) * r * .72, len * .55, -Math.sin(a) * r * .72)); } };
+  const skull = (s, m) => { const q = new THREE.Group(); q.add(H(new THREE.SphereGeometry(.5, 16, 12), m, 0, .12, 0)); q.add(H(new THREE.BoxGeometry(.5, .34, .5), m, 0, -.3, .12)); for (const x of [-.19, .19]) q.add(H(new THREE.SphereGeometry(.14, 10, 8), rar >= 3 ? gem : dark, x, .04, .4)); q.add(H(new THREE.ConeGeometry(.07, .16, 4), dark, 0, -.13, .46)); for (let i = -2; i <= 2; i++) q.add(H(new THREE.BoxGeometry(.06, .13, .06), m, i * .085, -.48, .34)); q.scale.setScalar(s); return q; };
+  class Tw extends THREE.Curve { constructor(R, r, n, ph) { super(); Object.assign(this, { R, r, n, ph }); } getPoint(u, o = new THREE.Vector3()) { const a = u * 6.28318, b = a * this.n + this.ph; return o.set(Math.cos(a) * (this.R + Math.cos(b) * this.r), Math.sin(a) * (this.R + Math.cos(b) * this.r), Math.sin(b) * this.r); } }
+  if (slot === 'ring') {
+    const b = new THREE.Group(); b.rotation.x = -.55; b.rotation.y = .35; g.add(b); const thick = base === 'Halka' ? .075 : .055;
+    for (let i = 0; i < 3; i++) b.add(new THREE.Mesh(new THREE.TubeGeometry(new Tw(.5, thick * .8, 7 + st, i * 2.094), 160, thick, 8, true), i ? metal : dark));
+    const head = new THREE.Group(); head.position.y = .66; head.scale.setScalar(1.75); b.add(head); b.rotation.x = .5;
+    if (base === 'Mühür') { head.add(H(new THREE.CylinderGeometry(.3, .2, .14, 8), metal, 0, 0, 0)); head.add(H(new THREE.TorusGeometry(.27, .035, 8, 8), dark, 0, .07, 0, Math.PI / 2)); const k = skull(.32, bone); k.position.set(0, .16, 0); k.rotation.x = -.9; head.add(k); }
+    else if (base === 'Halka') { for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; b.add(H(new THREE.ConeGeometry(.045, .2, 5), i % 2 ? metal : dark, Math.cos(a) * .63, Math.sin(a) * .63, 0, 0, 0, a - 1.571)); } const s = stone(.15); s.position.y = -.02; head.add(s); }
+    else { const s = stone(.24 + t * .015, 1); s.position.y = .06; head.add(s); head.add(H(new THREE.CylinderGeometry(.2, .1, .12, 8), dark, 0, -.1, 0)); claws(head, .25, 5, metal, .2); for (const x of [-1, 1]) { const k = skull(.17, metal); k.position.set(x * .27, -.09, .05); k.rotation.z = -x * .5; head.add(k); } }
+  } else {
+    const n = 40, W = .62; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, x = Math.sin(u * 1.75) * W * (1 - Math.max(0, Math.abs(u) - .75) * 1.2), y = -.42 + Math.pow(Math.abs(u), 1.35) * .95; const l = H(new THREE.TorusGeometry(.036, .012, 6, 12), i % 2 ? metal : dark, x, y, 0, 0, i % 2 ? 1.2 : .2, u * 1.2); l.scale.x = 1.35; g.add(l); }
+    const p = new THREE.Group(); p.position.y = -.92; p.scale.setScalar(1.75); g.add(p); p.add(H(new THREE.TorusGeometry(.055, .018, 8, 16), metal, 0, .3, 0));
+    if (base === 'Muska') { p.add(H(new THREE.CylinderGeometry(.31, .31, .06, 40), dark, 0, 0, 0, Math.PI / 2)); p.add(H(new THREE.TorusGeometry(.3, .035, 10, 48), metal, 0, 0, .02)); p.add(H(new THREE.TorusGeometry(.17, .016, 8, 32), metal, 0, 0, .04)); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; p.add(H(new THREE.BoxGeometry(.018, .07, .02), rar >= 3 ? gem : metal, Math.cos(a) * .235, Math.sin(a) * .235, .04, 0, 0, a + (i % 3) * .7)); } const k = skull(.24, bone); k.position.z = .1; p.add(k); }
+    else if (base === 'Tılsım') { for (let i = 0; i < 5; i++) { const a = -1.571 + (i - 2) * .62, L = .36 - Math.abs(i - 2) * .06, f = H(new THREE.ConeGeometry(.05, L, 8), bone, Math.cos(a) * .27, Math.sin(a) * .27 + .08, 0, 0, 0, a - 1.571); p.add(f); } p.add(H(new THREE.TorusGeometry(.19, .04, 10, 32), metal, 0, .06, 0)); const s = stone(.15); s.position.set(0, .06, .04); s.rotation.x = Math.PI / 2; p.add(s); }
+    else { const s = stone(.2, 1); s.scale.set(.8, 1, 1.5); s.rotation.x = Math.PI / 2; p.add(s); const c = new THREE.Group(); c.rotation.x = Math.PI / 2; claws(c, .24, 6, metal, .14); c.scale.z = 1.35; p.add(c); for (const x of [-1, 1]) for (let i = 0; i < 3; i++) p.add(H(new THREE.ConeGeometry(.03, .26 - i * .05, 5), dark, x * (.27 + i * .02), .16 - i * .15, -.02, 0, 0, -x * (.9 + i * .5))); }
+  }
   return g;
 }

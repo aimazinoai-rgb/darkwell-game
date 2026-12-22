@@ -619,6 +619,8 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god) return;
   if (src && src.def && src.def.boss) d = Math.min(d, s.maxHp * Math.min(.8, .5 + Math.min(z.tier || 0, 10) * .03)); // v20.1: boss tam candan tek vuruşta öldüremez (DI: uyarılı büyük vuruş can götürür, öldürmez)
   if (s.refl && src && src.alive && src.hp != null && !src.def?.boss) { src.hp -= dmg * s.refl / 100; if (src.hp <= 0) killMon(z, src, p); }
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
+  if (s.legs.bu_watch && p.wtT > .5) d *= .75;
+  if (s.legs.bu_gate && simT - (p.gateT ?? -9) > 6) { p.gateT = simT; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0x9fd4ff, s: 'frostnova' }); for (const q of z.mons.values()) if (q.alive && !q.pvp && dist(q, p) < 5) { hitMon(z, p, q, 2, { color: 0x9fd4ff, el: 'cold' }, { noProc: 1 }); if (!q.def.boss) q.stunT = Math.max(q.stunT || 0, 2); } }
   const L = s.lg || {}; if (L.berserk) d *= 1.05; if (L.respite) d *= 1 - (2 + L.respite * 2) / 100 * (1 - p.hp / s.maxHp); if (p.lgShield > 0) d *= .35;
   d = Math.max(1, Math.round(d)); p.hp -= d; if (src && src.mind) src.mind.hurt(d / s.maxHp); if (p.cls === 'barb' || p.cls === 'crusader') p.res = Math.min(p.stats.maxRes, p.res + d / p.stats.maxHp * (p.cls === 'barb' ? 60 : 30)); /* v18.1 öfke/inanç darbe aldıkça dolar */ if (p.hp < 1 && buffSum(p, 'undying') > 0) p.hp = 1; // v13 Ölümsüz Öfke
   if (p.dev && p.dev.bear && !(p.lgT.bear_d > 0) && R() < .15) { p.lgT.bear_d = 10; p.lgShield = Math.max(p.lgShield || 0, 3); fx(z, { k: 'buff', id: p.id, c: 0xa07040 }); }
@@ -669,7 +671,7 @@ function rollDmg(p, mul, target) {
   let d = D.rnd(s.dmg[0], s.dmg[1]) * mul * (1 + (s.dmgPct + buffSum(p, 'dmgPct')) / 100);
   if (s.legs.berserker && p.hp < s.maxHp * .4) d *= 1.5;
   if (target && target.elite) { d *= 1 + s.eliteDmg / 100; if (s.legs.giantslayer) d *= 1.45; }
-  const crit = R() * 100 < s.crit; if (crit) d *= 1 + s.critDmg / 100; else if (s.excRate && R() * 100 < s.excRate) d *= 1.35;
+  const crit = R() * 100 < s.crit + buffSum(p, 'crit'); if (crit) d *= 1 + s.critDmg / 100; else if (s.excRate && R() * 100 < s.excRate) d *= 1.35;
   return [d, crit];
 }
 function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkills; return D.skillRankBonus(rank); }
@@ -695,6 +697,9 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
     if (s.legs.flametrail && R() < .15) explode(z, p, m.x, m.y, 2.2, 1.2, 0xff5500);
     if (s.legs.stormcall && p.hitN % 8 === 0) { const t = nearestMon(z, m, 10); if (t) { fx(z, { k: 'bolt', x: t.x, y: t.y }); hitMon(z, p, t, 3.5, { color: 0xaaccff }, { noProc: 1, key: opts.key }); } }
     if (s.legs.frostheart) { m.slowT = 2; m.slowP = Math.max(m.slowP, 30); }
+    const aw = s.awake || 0; if (aw >= 3 && p.hitN % (aw >= 5 ? 12 : 25) === 0) explode(z, p, m.x, m.y, 2.6, 2.2, 0xd8481c); // v25 uyanan silah
+    if (s.legs.bu_hook && R() < .12) { fx(z, { k: 'nova', x: m.x, y: m.y, r: 5, c: 0x8a1c10, s: 'pull' }); for (const q of z.mons.values()) if (q.alive && q !== m && !q.def.boss && !q.pvp) { const dd = Math.hypot(q.x - m.x, q.y - m.y); if (dd < 7 && dd > 1.2) { const k = Math.min(3.5, dd - 1) / dd, nx = q.x + (m.x - q.x) * k, ny = q.y + (m.y - q.y) * k; if (canStand(z, nx, ny)) { q.x = nx; q.y = ny; } q.stunT = Math.max(q.stunT || 0, .4); hitMon(z, p, q, 1.5, { color: 0xb02010 }, { noProc: 1, key: opts.key }); } } }
+    if (s.legs.bu_wyrm && crit && R() < .2) z.areas.push({ kind: 'cloud', x: m.x, y: m.y, r: 2.2, t: 3, tick: .5, acc: 0, owner: p, sk: { dmg: .45, color: 0xff5a14, el: 'fire' }, key: opts.key }), fx(z, { k: 'cloud', x: m.x, y: m.y, r: 2.2, d: 3, c: 0xff5a14 });
   }
   if (sk.slow) { m.slowT = sk.slow.dur; m.slowP = sk.slow.pct; }
   if (sk.el === 'earth' && !m.pvp) m.crackU = simT + 3; // v20.1 toprak: Çatlak — 3 sn +%10 alınan hasar
@@ -789,6 +794,12 @@ function killMon(z, m, killer) {
   if (killer && killer.stats && !m.def.boss) { if (simT - (killer.msT ?? -9) > D.MASSACRE.gap) massacreEnd(killer); killer.ms = (killer.ms || 0) + 1; killer.msT = simT; killer.msXp = (killer.msXp || 0) + xp; } // v19.1 Katliam serisi
   if (killer && killer.stats) {
     const s = killer.stats;
+    { const w = killer.eq && killer.eq.weapon; if (w && w.rarity >= 3 && !m.pvp) { const a = D.awakeLv(w); w.k = (w.k || 0) + (m.def.boss ? 30 : m.elite ? 6 : 1); const b = D.awakeLv(w); if (b > a) { recalc(killer); sendInv(killer); fx(z, { k: 'flowb', id: killer.id, c: 0xff5a20 }); send(killer, { t: 'msg', text: `${w.name} — ${D.AWAKE_N[b]}: ${D.AWAKE_D[b]}`, c: '#ff9a50', big: 1 }); send(killer, { t: 'sfx', n: 'legend' }); } } }
+    if (s.awake >= 5 && R() < .08) explode(z, killer, m.x, m.y, 3.2, 4, 0xe0b090);
+    if (s.legs.bu_rot && R() < .25) z.areas.push({ kind: 'cloud', x: m.x, y: m.y, r: 2.4, t: 4, tick: .5, acc: 0, owner: killer, sk: { dmg: .5, color: 0x6f9a20, el: 'poison' }, key: m.lastK }), fx(z, { k: 'cloud', x: m.x, y: m.y, r: 2.4, d: 4, c: 0x6f9a20 });
+    if (s.legs.bu_lull) { killer.lullN = (killer.lullN || 0) + 1; if (killer.lullN % 9 === 0) for (const q of [...z.mons.values()].filter(q => q.alive && !q.pvp && dist(q, m) < 11).sort((a, b) => dist(a, m) - dist(b, m)).slice(0, 3)) { fx(z, { k: 'bolt', x: q.x, y: q.y, c: 0xcfc8b0 }); hitMon(z, killer, q, 3, { color: 0xcfc8b0 }, { noProc: 1, key: m.lastK }); } }
+    if (s.legs.bu_order) { const o = (killer.buffs || []).find(b => b.id === 'order'), n = Math.min(12, (o ? o.n : 0) + 1); addBuff(killer, { id: 'order', n, dur: 5, dmgPct: 3 * n * (killer.hp < s.maxHp * .35 ? 2 : 1) }); }
+    if (s.legs.bu_well && m.elite) { healP(killer, s.maxHp * .3); addBuff(killer, { id: 'well', dur: 6, lifeSteal: 8 }); }
     if (s.legs.bloodlust) healP(killer, s.maxHp * .06);
     if (s.lifeKill) healP(killer, s.maxHp * s.lifeKill / 100); if (s.resKill) killer.res = Math.min(s.maxRes, killer.res + s.resKill);
     if (s.legs.speeddemon) addBuff(killer, { id: 'speeddemon', dur: 4, atkSpd: 30, moveSpeed: 20 });
@@ -838,7 +849,7 @@ function dropLoot(z, p, m) {
     if (r === 0 && (m.lvl >= 10 || R() < .6)) continue; /* Loot 2.0: Sv10 üstü özelliksiz eşya düşmez */
     addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + (boss ? 2 : 0), r, undefined, boss || r >= 2 || R() < .75 ? p.cls : null, boss ? .5 : el === 2 ? .25 : 0), ...at() }); }
   // v15 boss garantisi (Diablo IV): her boss en az bir efsanevi (%20 eşsiz), %25 Kadim (+%25 özellik), seviyesinin 2 üstü
-  if (boss) { const it = D.genItem(m.lvl + 2, R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls, .6); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); it.name = 'Kadim ' + it.name; } addDrop(z, p, { kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
+  if (boss) { const own = D.BOSS_UNIQ[m.type] && R() < .16 + Math.min(z.tier, 10) * .02, it = D.genItem(m.lvl + 2, own || R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls, .6, own ? m.type : null); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); it.name = 'Kadim ' + it.name; } addDrop(z, p, { kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
   if (el === 2 && R() < .25) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 1, Math.max(2, D.rollRarity(s.magicFind, z.tier, true)), undefined, p.cls), ...at() });
   // MU: mücevherler ve mükemmel eşyalar
   const jm = (boss ? 25 : el === 2 ? 6 : el === 1 ? 3 : 1) * (m.golden ? 8 : 1) * (1 + z.tier * .15) * (1 + Math.min(1, m.lvl / 40));
@@ -1067,6 +1078,8 @@ function zoneTick(z, dt) {
     // v18.1 sınıfa özgü kaynak: okçu odağı dururken, fırtına akıntısı koşarken hızlı dolar; druid her canlı çağrısı için ek doğa kazanır
     const rk = p.cls === 'hunter' ? (mv ? .5 : 2) : p.cls === 'tempest' ? (mv ? 2 : .5) : 1, rx = p.cls === 'druid' && z.allies ? z.allies.filter(a => a.owner === p).length * 1.5 : 0;
     p.res = Math.max(0, Math.min(s.maxRes, p.res + (rr < 0 ? (p.combatT > 0 ? 0 : rr) : (rr + s.resRegen) * rk + rx) * dt + (rr < 0 ? s.resRegen * dt * .5 : 0)));
+    if (p.wtX === p.x && p.wtY === p.y) p.wtT = (p.wtT || 0) + dt; else { p.wtX = p.x; p.wtY = p.y; p.wtT = 0; }
+    if (s.legs.bu_sins && p.combatT > 0 && simT - (p.sinT ?? -9) > 5) { p.sinT = simT; p.sinI = ((p.sinI ?? -1) + 1) % 6; addBuff(p, { id: 'sin', dur: 5, ...[{ dmgPct: 30 }, { crit: 20 }, { atkSpd: 25 }, { lifeSteal: 8 }, { armorPct: 50 }, { dmgPct: 12, moveSpeed: 15 }][p.sinI] }); if (p.sinI === 5) p.res = Math.min(s.maxRes, p.res + s.maxRes * .4); }
     p.combatT -= dt; p.achT = (p.achT || 0) - dt; if (p.achT <= 0) { p.achT = 5; achCheck(p); }
     // otomatik toplama
     for (const d of [...z.drops.values()]) {
@@ -1652,7 +1665,7 @@ function onMessage(p, m) {
     case 'dbg_rift': if (env.debug && z && z.rift) { z.rift.prog = z.rift.need - 1; const mm = [...z.mons.values()].find(x => !x.riftG); if (mm) killMon(z, mm, p); if (m.win) { const g = z.mons.get(z.rift.guard); if (g) killMon(z, g, p); } } break;
     case 'dbg_kill': if (env.debug && z) { let n = m.n || 99; for (const mm of [...z.mons.values()].sort((a, b) => dist(a, p) - dist(b, p))) { if (n-- <= 0) break; killMon(z, mm, p); } } break;
     case 'dbg_tp': if (env.debug && z) { p.x = +m.x; p.y = +m.y; } break;
-    case 'dbg_item': if (env.debug) { const it = D.genItem(m.lvl || p.lvl, m.r ?? 3, m.slot, p.cls, .5); if (m.base) it.base = m.base; if (m.eq) { const k = it.slot === 'ring' ? 'ring1' : it.slot; p.eq[k] = it; } else p.inv.push(it); recalc(p); sendInv(p); } break;
+    case 'dbg_item': if (env.debug) { const it = D.genItem(m.lvl || p.lvl, m.r ?? 3, m.slot, p.cls, .5, m.bu); if (m.k) it.k = m.k; if (m.base) it.base = m.base; if (m.eq) { const k = it.slot === 'ring' ? 'ring1' : it.slot; p.eq[k] = it; } else p.inv.push(it); recalc(p); sendInv(p); } break;
     case 'dbg_god': if (env.debug) p.god = !p.god; break;
     case 'dbg_lvl': if (env.debug) { p.lvl = Math.max(1, Math.min(D.MAX_LVL, m.lvl | 0)); recalc(p); sendInv(p); } break;
     case 'dbg_cast': if (env.debug && z && Object.hasOwn(SKILLS, m.k) && CLASSES[p.cls].tree.includes(m.k)) { p.skills[m.k] = Math.max(5, p.skills[m.k] || 0); p.bar = [...D.barOf(p, p.cls)]; p.bar[1] = m.k; p.cds = {}; p.chg = {}; p.lockT = 0; p.res = p.stats.maxRes; castSkill(p, 1, +m.x, +m.y); } break; // v20 görsel inceleme: herhangi bir beceriyi dene

@@ -7,6 +7,8 @@ export * from './lore20.js';
 export * from './tree25.js';
 import { sceneBonus, BOSS_P15 } from './story25.js';
 export * from './story25.js';
+import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
+export * from './items25.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -74,11 +76,11 @@ export function itemVar(it) {
 }
 export function lookStr(eq, look) {
   const L = look || LOOK_DEF, r = it => it ? it.rarity : -1, u = it => it ? it.up || 0 : 0, x = it => it && it.exc ? 1 : 0;
-  return [eq.weapon ? eq.weapon.base : '', r(eq.weapon), eq.weapon ? eq.weapon.up || 0 : 0, eq.helm ? eq.helm.base : '', r(eq.helm), r(eq.chest), r(eq.gloves), r(eq.boots), L.s, L.c, L.k, L.h, L.w, eq.chest ? eq.chest.base : '', eq.gloves ? eq.gloves.base : '', eq.boots ? eq.boots.base : '', L.g || 0, L.y || 0, L.hc || 0, u(eq.helm), u(eq.chest), u(eq.gloves), u(eq.boots), eq.wings ? eq.wings.base : '', u(eq.wings), eq.pet ? eq.pet.base : '', x(eq.weapon), x(eq.chest), itemVar(eq.weapon)].join('~');
+  return [eq.weapon ? eq.weapon.base : '', r(eq.weapon), eq.weapon ? eq.weapon.up || 0 : 0, eq.helm ? eq.helm.base : '', r(eq.helm), r(eq.chest), r(eq.gloves), r(eq.boots), L.s, L.c, L.k, L.h, L.w, eq.chest ? eq.chest.base : '', eq.gloves ? eq.gloves.base : '', eq.boots ? eq.boots.base : '', L.g || 0, L.y || 0, L.hc || 0, u(eq.helm), u(eq.chest), u(eq.gloves), u(eq.boots), eq.wings ? eq.wings.base : '', u(eq.wings), eq.pet ? eq.pet.base : '', x(eq.weapon), x(eq.chest), itemVar(eq.weapon), awakeLv(eq.weapon)].join('~');
 }
 export function parseLook(str) {
   const a = String(str || '').split('~'), n = i => (a[i] === undefined || a[i] === '' ? -1 : +a[i]);
-  return { wb: a[0] || '', wr: n(1), wu: Math.max(0, n(2)), hb: a[3] || '', hr: n(4), cr: n(5), gr: n(6), br: n(7), s: Math.max(0, n(8)), c: Math.max(0, n(9)), k: Math.max(0, n(10)), h: n(11) < 0 ? 2 : n(11), w: n(12) < 0 ? 2 : n(12), cb: a[13] || '', gb: a[14] || '', bb: a[15] || '', g: Math.max(0, n(16)), y: Math.max(0, n(17)), hc: Math.max(0, n(18)), hu: Math.max(0, n(19)), cu: Math.max(0, n(20)), gu: Math.max(0, n(21)), bu: Math.max(0, n(22)), wing: a[23] || '', wingU: Math.max(0, n(24)), pet: a[25] || '', wx: Math.max(0, n(26)), cx: Math.max(0, n(27)), wv: Math.max(0, n(28)) };
+  return { wb: a[0] || '', wr: n(1), wu: Math.max(0, n(2)), hb: a[3] || '', hr: n(4), cr: n(5), gr: n(6), br: n(7), s: Math.max(0, n(8)), c: Math.max(0, n(9)), k: Math.max(0, n(10)), h: n(11) < 0 ? 2 : n(11), w: n(12) < 0 ? 2 : n(12), cb: a[13] || '', gb: a[14] || '', bb: a[15] || '', g: Math.max(0, n(16)), y: Math.max(0, n(17)), hc: Math.max(0, n(18)), hu: Math.max(0, n(19)), cu: Math.max(0, n(20)), gu: Math.max(0, n(21)), bu: Math.max(0, n(22)), wing: a[23] || '', wingU: Math.max(0, n(24)), pet: a[25] || '', wx: Math.max(0, n(26)), cx: Math.max(0, n(27)), wv: Math.max(0, n(28)), wa: Math.max(0, n(29)) };
 }
 
 export const RACES = {
@@ -492,6 +494,7 @@ export const LEGENDS = {
   corpsechain:  { cls: 'plague', sk: 'corpse', rep: { n: 2, delay: .4, mul: .7, spread: 2.5 }, n: 'Zincirleme Çürüme', d: 'Ceset Patlaması iki kez daha zincirlenir.' },
   pestwave:     { cls: 'plague', sk: 'pestilence', rep: { n: 1, delay: 1, mul: .7 }, n: 'İkinci Dalga', d: 'Salgın 1 sn sonra %70 güçle yeniden yayılır.' },
 };
+Object.assign(LEGENDS, BU_LEGENDS);
 
 export const UNIQUES = [
   { name: 'Kül Kralının Tacı', slot: 'helm', aff: { allSkills: 2, hp: 1, crit: 1 }, leg: 'endless' },
@@ -699,19 +702,19 @@ const GOOD_AFF = ['dmgPct', 'crit', 'critDmg', 'atkSpd', 'hp', 'armor', 'allSkil
 const CLS_WB = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz', sword: 'Kılıç', dagger: 'Hançer', scythe: 'Tırpan' };
 function smartBase(slot, cls) { const C = CLASSES[cls]; if (!C || Math.random() >= .75) return null; if (slot === 'weapon') return CLS_WB[C.weapon] || null;
   const R = { str: REQ_STR, agi: REQ_AGI, ene: REQ_ENE }[C.prim] || [], ok = (BASES[slot] || []).filter(b => R.includes(b) || !(REQ_STR.includes(b) || REQ_AGI.includes(b) || REQ_ENE.includes(b))); return ok.length ? pick(ok) : null; }
-export function genItem(ilvl, rarity, slot, cls, q = 0) {
+export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null) {
   slot = slot || pick(['weapon', 'weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring']);
   const it = { id: itemId(), slot, ilvl, rarity, up: 0, aff: [] };
   if (rarity === 4) {
-    const u = pick(UNIQUES.filter(u => u.slot === slot).length ? UNIQUES.filter(u => u.slot === slot) : UNIQUES);
-    it.slot = u.slot; it.name = u.name; it.base = u.base || pick(BASES[u.slot]); it.leg = u.leg;
+    const u = bu && BOSS_UNIQ[bu] ? BOSS_UNIQ[bu] : pick(UNIQUES.filter(u => u.slot === slot).length ? UNIQUES.filter(u => u.slot === slot) : UNIQUES);
+    it.slot = u.slot; it.name = u.name; it.base = u.base || (bu && u.slot === 'weapon' && cls && CLASSES[cls] && CLS_WB[CLASSES[cls].weapon]) || pick(BASES[u.slot]); it.leg = u.leg;
     for (const k in u.aff) it.aff.push({ k, v: rollAffix(k, ilvl, 1.3, q) });
   } else {
     it.base = (cls && smartBase(slot, cls)) || pick(BASES[slot]);
     const n = [0, 1 + (Math.random() < .5 ? 1 : 0), 3 + (Math.random() < .4 ? 1 : 0), 4][rarity];
     let pool = affixPoolFor(slot).sort(() => Math.random() - .5); if (cls && rarity >= 2) { const good = pool.filter(k => GOOD_AFF.includes(k)), rest = pool.filter(k => !GOOD_AFF.includes(k)); pool = [...good.slice(0, q ? 3 : 2), ...[...good.slice(q ? 3 : 2), ...rest].sort(() => Math.random() - .5)]; } // v20.1: en az 2 (boss: 3) iyi özellik
     for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1, q) });
-    if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && k !== 'goldpurse'); const r = Math.random(); it.leg = own.length && r < .8 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
+    if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && !LEGENDS[k].bu && k !== 'goldpurse'); const r = Math.random(); it.leg = own.length && r < .8 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
     else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);
@@ -760,6 +763,7 @@ export function computeStats(ch) {
   const pv = st[prim] - C.st[prim]; s.statDmg = pv * .32; s.dmgPct += pv * .12; if (prim !== 'str') s.dmgPct += (st.str - C.st.str) * .03;
   for (const sl of SLOTS) {
     const it = ch.eq && ch.eq[sl]; if (!it) continue; const um = upMul(it);
+    if (sl === 'weapon') { const a = s.awake = awakeLv(it); if (a) { s.dmgPct += (AWAKE_DMG[a] - 1) * 100; if (a >= 2) s.critDmg += 10; if (a >= 4) asPct += 4; } }
     if (it.dmg) s.dmg = [it.dmg[0] * um + ch.lvl * .4 + (it.opt || 0) * 4, it.dmg[1] * um + ch.lvl * .6 + (it.opt || 0) * 4];
     if (it.armor) s.armor += it.armor * um + (it.opt || 0) * 4;
     if (it.slot === 'wings') { const W = WING_STAT[it.tier || 1]; s.dmgPct += W.dmg + (it.up || 0) * 2; s.absorb += W.abs + (it.up || 0); s.maxHp += W.hp + (it.opt || 0) * 25; }

@@ -32,12 +32,12 @@ function snap(obj, target, rar, yaw = .6, pitch = .25, pad = 1.15) {
   const px = new Uint8Array(target.width * target.height * 4); R.readRenderTargetPixels(target, 0, 0, target.width, target.height, px);
   R.setRenderTarget(prevT); R.setClearColor(prevC, prevA); R.shadowMap.enabled = prevS; scene.remove(obj);
   const cv = document.createElement('canvas'); cv.width = target.width; cv.height = target.height; const g = cv.getContext('2d');
-  if (rar !== null) { const col = '#' + new THREE.Color(rar === 'exc' ? 0x3cff6a : RAR_COL[rar] || 0x888888).getHexString(); const gr = g.createRadialGradient(cv.width / 2, cv.height / 2, 4, cv.width / 2, cv.height / 2, cv.width * .7); gr.addColorStop(0, col + '66'); gr.addColorStop(.6, '#1a0e08'); gr.addColorStop(1, '#080402'); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); }
+  if (rar !== null) { const col = '#' + new THREE.Color(rar === 'exc' ? 0x3cff6a : RAR_COL[rar] || 0x888888).getHexString(); const gr = g.createRadialGradient(cv.width / 2, cv.height / 2, 4, cv.width / 2, cv.height / 2, cv.width * .7); gr.addColorStop(0, '#' + new THREE.Color(col).lerp(new THREE.Color(0x0c0908), .9).getHexString()); gr.addColorStop(.55, '#120d0b'); gr.addColorStop(1, '#060403'); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); }
   const im = g.createImageData(cv.width, cv.height); for (let y = 0; y < cv.height; y++) im.data.set(px.subarray((cv.height - 1 - y) * cv.width * 4, (cv.height - y) * cv.width * 4), y * cv.width * 4);
   const tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height; tmp.getContext('2d').putImageData(im, 0, 0); g.drawImage(tmp, 0, 0);
   return cv.toDataURL('image/png');
 }
-function glow(obj, rar) { obj.traverse(o => { if (!o.isMesh) return; o.material = o.material.clone(); if (rar >= 1) { o.material.emissive = canEm(o.material) && new THREE.Color(RAR_COL[rar]); o.material.emissiveIntensity = rar >= 3 ? .35 : .12; } }); }
+function glow(obj, rar) { obj.traverse(o => { if (!o.isMesh) return; o.material = o.material.clone(); if (rar >= 1 && !o.material.userData.gem) { o.material.emissive = canEm(o.material) && new THREE.Color(RAR_COL[rar]); o.material.emissiveIntensity = rar >= 3 ? .12 : .05; } }); }
 function jewel(slot, rar) {
   const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xd8a838, metalness: 1, roughness: .25 }), gem = new THREE.MeshStandardMaterial({ color: RAR_COL[Math.max(0, rar)], emissive: RAR_COL[Math.max(0, rar)], emissiveIntensity: .5, metalness: .2, roughness: .1 });
   if (slot === 'ring') { const t = new THREE.Mesh(new THREE.TorusGeometry(.5, .11, 16, 40), gold); t.rotation.x = 1.1; g.add(t); const s = new THREE.Mesh(new THREE.OctahedronGeometry(.2), gem); s.position.set(0, .5, .15); g.add(s); }
