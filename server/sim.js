@@ -118,6 +118,7 @@ function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   return m;
 }
 function spawnPack(z, x, y, lvl, forceElite) {
+  if (z.vil && vilAt(z, x, y, 18) >= 0) return;
   const rg = z.def.type === 'wilds' ? regionOf(z, x, y) : -1, pool = rg >= 0 && R() < .75 ? D.REGIONS[rg].pool : z.def.pool, r = R(), n = lvl < 8 ? 3 + ((R() * 3) | 0) : 4 + ((R() * 5) | 0); // v11.1 ilk seviyelerde küçük sürü
   const elite = forceElite ?? (r < .08 ? 2 : r < .24 ? 1 : 0), lead = D.pick(pool);
   // v15: elit özellikleri önce canavar ailesinin havuzundan (ölümsüz buzlu/vampirik, iblis ateşli/dev…)
@@ -766,7 +767,7 @@ function killMon(z, m, killer) {
   if (z.def.type === 'wilds') tideKill(z, m, killer);
   if (m.maiden) for (const p of z.players) if (!p.dead && dist(p, m) < 50) { const at = () => ({ x: m.x + D.rnd(-2, 2), y: m.y + D.rnd(-2, 2) }); const it = D.genItem(p.lvl + 3, 3, null, p.cls); addDrop(z, p, { kind: 'item', item: it, ...at() }); addDrop(z, p, { kind: 'jewel', j: 'sigil', ...at() }); addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); }
   if (m.nemesis) { z.nemesis = null; msgZone(z, '☠ Nemesis Varuun düştü! Tarikat bir süre sessiz kalacak.', '#ffb040'); for (const p of z.players) if (!p.dead && dist(p, m) < 45) { addRep(p, { tarikat: 800, muhafiz: 300 }); addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), x: m.x, y: m.y }); } }
-  if (z.def.type === 'wilds' && killer && killer.stats) { const rg = regionOf(z, m.x, m.y); if (D.CULT_TYPES.includes(m.type)) addRep(killer, { tarikat: -4, muhafiz: 2 }); if (rg >= 0) for (const p of z.players) if (!p.dead && dist(p, m) < 45) sideProg(p, 'kill', rg); }
+  if (z.def.type === 'wilds' && killer && killer.stats) { const rg = regionOf(z, m.x, m.y); if (D.CULT_TYPES.includes(m.type)) addRep(killer, { tarikat: -4, muhafiz: 2 }); if (rg >= 0) for (const p of z.players) if (!p.dead && dist(p, m) < 45) { sideProg(p, 'kill', rg); if (R() < .4) sideProg(p, 'col', rg); if (m.hunt) sideProg(p, 'hunt', D.SIDEQ.find(q => q.id === m.hunt).r, m.hunt); } }
   if (killer && killer.stats && !(killer.ultT > 0)) killer.ug = Math.min(100, (killer.ug || 0) + (m.def.boss ? 30 : m.elite ? 10 : 3));
   if (killer && killer.stats && ((killer.lgs && killer.lgs.length) || (killer.dev && killer.dev.reaper))) lgOnKill(z, killer, m);
   // MU tarzı yeniden doğma: canavar kendi yerinde tekrar doğar → sabit noktada kasılabilir
@@ -1196,15 +1197,49 @@ function carveRegion(z, r) { // bölge kayalarla kapalı kalmışsa merkezden ge
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) open(cx + Math.cos(a) * L * .65 + dx, cy + Math.sin(a) * L * .65 + dy);
   z.carved = 1;
 }
+// ---------- v25 yerleşimler ----------
+/** köy alanını aç, merkeze yol bağla, evlerin yerini kapat; z.vil[r] = {x,y} */
+function setupVillage(z, r) {
+  const N = D.REGIONS.length, a = (r + .5) * 6.2832 / N, cx = z.w / 2, cy = z.h / 2, L = Math.min(z.w, z.h) / 2 * .46, tx = Math.round(cx + Math.cos(a) * L), ty = Math.round(cy + Math.sin(a) * L), S = (x, y, v) => { if (x > 1 && y > 1 && x < z.w - 2 && y < z.h - 2) z.tiles[y * z.w + x] = v; };
+  for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) if (dx * dx + dy * dy <= 46) S(tx + dx, ty + dy, 1);
+  for (let t = 0; t <= 1; t += .5 / L) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) S(Math.round(cx + (tx - cx) * t) + dx, Math.round(cy + (ty - cy) * t) + dy, 1);
+  const V = z.vil[r] = { x: (tx + .5) * TILE, y: (ty + .5) * TILE, burn: 0, rt: 90 + R() * 200 }, h = [];
+  [-118, -66, 0, 66, 118].forEach((g, i) => { const b = a + g * Math.PI / 180, hx = Math.round(tx + Math.cos(b) * 4.6), hy = Math.round(ty + Math.sin(b) * 4.6); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (Math.abs(dx) + Math.abs(dy) < 2) S(hx + dx, hy + dy, 6); h.push([(hx - tx) * TILE, (hy - ty) * TILE, +Math.atan2(tx - hx, ty - hy).toFixed(2), i]); });
+  S(tx, ty, 6); return h; }
+function vilProps(z, r, h) { const V = z.vil[r], B = D.VILLAGES[r]; addProp(z, 'vil', V.x, V.y, { r: 0, v: r, h, name: B.n });
+  const a = (r + .5) * 1.0472 + 3.14, at = (g, d) => [V.x + Math.cos(a + g) * d, V.y + Math.sin(a + g) * d];
+  D.SIDEQ.filter(q => q.r === r).forEach((q, i) => { const [x, y] = at([.9, -.9, 3.0][i % 3], 4.2); addProp(z, q.who, x, y, { sq: D.SIDEQ.indexOf(q), name: q.wn + ' (Yan görev)', v: r }); });
+  const [x, y] = at(2.1, 4.4); addProp(z, 'npc_vendor', x, y, { name: B.n + ' Tüccarı', v: r }); const [wx, wy] = at(0, 5.2); addProp(z, 'waypoint', wx, wy, { rg: r });
+  D.SIDEQ.forEach((q, qi) => { if (q.r === r && q.obj.k === 'use') for (let i = 0; i < q.obj.n + 1; i++) { const p = sectorSpot(z, r, .55, .92); if (p) addProp(z, 'qobj', p.x, p.y, { pk: q.obj.pk, qi, name: q.obj.it }); } }); }
+const vilAt = (z, x, y, d) => { if (z.vil) for (let r = 0; r < z.vil.length; r++) if (Math.hypot(z.vil[r].x - x, z.vil[r].y - y) < d) return r; return -1; };
+/** ticaret serbest mi: kamp ya da toparlanan köy */
+const trade = p => p.zone && (p.zone.def.safe || (p.zone.vil && (r => r >= 0 && D.vilStage(p.wx, r, D.SIDEQ) >= 2 && !(p.zone.vil[r].burn > 0))(vilAt(p.zone, p.x, p.y, 12))));
+function vilTick(z, dt) {
+  if (!z.vil) return;
+  for (const p of z.players) { if (p.dead) continue; const w = wxOf(p), v = vilAt(z, p.x, p.y, 11);
+    if (v !== p.vilIn) { p.vilIn = v; if (v >= 0) { const s = D.vilStage(w, v, D.SIDEQ); send(p, { t: 'vil', v, s, burn: z.vil[v].burn > 0 }); } }
+    if (v >= 0 && !z.vraid && D.vilStage(w, v, D.SIDEQ) >= 1 && p.combatT <= 0) { p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * .08 * dt); if (p.pot < p.mpot && (p.vpT = (p.vpT || 0) + dt) > 4) { p.vpT = 0; p.pot++; } }
+    for (const id in w.side) { const st = w.side[id]; if (st.s !== 1) continue; const q = D.SIDEQ.find(x => x.id === id); if (!q) continue;
+      if (q.obj.k === 'talk' && v === q.obj.to) { const n = z.props.find(o => o.sq === D.SIDEQ.findIndex(x => x.r === q.obj.to)); if (n && dist(p, n) < 5) sideProg(p, 'talk', q.r); }
+      if (q.obj.k === 'hunt') { const m = z.hunt && z.mons.get(z.hunt[id]); if (m && m.alive) { if (st.x !== Math.round(m.x)) { st.x = Math.round(m.x); st.y = Math.round(m.y); } } else if (regionOf(z, p.x, p.y) === q.r || v === q.r) { const s = sectorSpot(z, q.r, .62, .9); if (s) { const b = spawnMon(z, q.obj.type, s.x, s.y, Math.max(p.lvl, 3) + 2, 2, Object.keys(D.ELITE_AFFIX).sort(() => R() - .5).slice(0, 2), { noRespawn: 1, golden: true, nm: q.obj.nm, hunt: id }); b.hp = b.mhp = b.mhp * 1.8; (z.hunt ||= {})[id] = b.id; st.x = Math.round(s.x); st.y = Math.round(s.y); sendInv(p); } } }
+      if (q.obj.k === 'defend' && v === q.r && !z.vraid && (st.w = (st.w || 0) + dt) > 4) { st.w = 0; vilRaid(z, v); } } }
+  if ((z.guardT = (z.guardT || 0) - dt) <= 0) { z.guardT = .7; const hit = new Set(); for (const m of z.mons.values()) { if (!m.alive || m.vr || m.def.boss || m.pvp) continue; const v = vilAt(z, m.x, m.y, 12.5); if (v < 0 || z.vil[v].burn > 0 || hit.has(v)) continue; if (![...z.players].some(p => dist(p, m) < 40)) { m.alive = false; z.mons.delete(m.id); continue; } hit.add(v); const V = z.vil[v], a = Math.atan2(m.y - V.y, m.x - V.x), sx = V.x + Math.cos(a) * 2, sy = V.y + Math.sin(a) * 2, d = Math.max(.2, dist(m, { x: sx, y: sy }) / 24); fx(z, { k: 'proj', id: EID++, x: sx, y: sy, vx: Math.cos(a) * 24, vy: Math.sin(a) * 24, c: 0xd8b070, s: .25, l: d }); later(d, () => { if (!m.alive) return; m.hp -= m.mhp * .34; fx(z, { k: 'hit', x: m.x, y: m.y, c: 0xd8b070 }); if (m.hp <= 0) killMon(z, m, null); }); } }
+  for (let v = 0; v < z.vil.length; v++) { const V = z.vil[v]; if (V.burn > 0 && (V.burn -= dt) <= 0) fx(z, { k: 'vil', v, b: 0 }); if (!z.vraid && !z.event && !(V.burn > 0) && (V.rt -= [...z.players].some(p => !p.dead && dist(p, V) < 42) ? dt : 0) <= 0) { V.rt = 420 + R() * 240; vilRaid(z, v); } }
+  const Q = z.vraid; if (!Q) return; const V = z.vil[Q.v], near = [...z.players].filter(p => dist(p, V) < 45), up = near.filter(p => !p.dead); Q.t -= dt;
+  if (Q.w < 3 && (Q.next -= dt) <= 0) { Q.w++; Q.next = 13; const RG = D.REGIONS[Q.v], lv = up.length ? Math.max(1, Math.min(...up.map(p => p.lvl))) + 1 : wildsLevel(z, V.x, V.y), n = 8 + Q.w * 2 + near.length * 2, a0 = R() * 6.28; msgZone(z, Q.w === 3 ? `${RG.cn}: “Köyü yakın!”` : `${D.VILLAGES[Q.v].n}: ${Q.w}. dalga`, '#ff9060'); fx(z, { k: 'snd', n: 'roar', x: V.x, y: V.y });
+    for (let i = 0; i <= n; i++) { const cap = i === n && Q.w === 3; if (i === n && !cap) break; for (let k = 0; k < 8; k++) { const a = a0 + (i % 3) * 2.1 + (R() - .5) * .9 + k * .3, d = 14.5 + R() * 3, x = V.x + Math.cos(a) * d, y = V.y + Math.sin(a) * d; if (!canStand(z, x, y)) continue; const m = spawnMon(z, cap ? RG.chief : D.pick(RG.pool), x, y, lv + (cap ? 2 : 0), cap ? 2 : 0, cap ? Object.keys(D.ELITE_AFFIX).sort(() => R() - .5).slice(0, 2) : [], { noRespawn: 1, vr: 1 }); m.aggro = 45; m.target = up.length ? D.pick(up) : null; if (cap) m.nm = 'Baskıncı Başı'; else { m.hp = m.mhp = Math.round(m.mhp * .7); } Q.ids.push(m.id); break; } } }
+  const left = Q.ids.filter(id => { const m = z.mons.get(id); return m && m.alive; }).length;
+  if (Q.w >= 3 && !left) { z.vraid = null; V.rt = 420 + R() * 240; msgZone(z, `${D.VILLAGES[Q.v].n} ayakta kaldı! Köylüler sandığı meydana çıkardı.`, '#a0e080'); evReward(z, { x: V.x + 2.5, y: V.y + 2.5 }, up, 300); for (const p of up) { addRep(p, { muhafiz: 90 }); sideProg(p, 'defend', Q.v); qProg(p, { k: 'event' }); } fx(z, { k: 'vil', v: Q.v, b: 0 }); }
+  else if (Q.t <= 0 || (!up.length && Q.w)) { z.vraid = null; V.burn = 180; V.rt = 420; for (const id of Q.ids) { const m = z.mons.get(id); if (m) m.vr = 0; } msgZone(z, `${D.VILLAGES[Q.v].n} yanıyor. Üç dakika boyunca hizmet yok.`, '#ff5030'); fx(z, { k: 'vil', v: Q.v, b: 1 }); }
+}
+function vilRaid(z, v) { if (z.vraid) return; z.vraid = { v, t: 150, w: 0, next: 5, ids: [] }; const V = z.vil[v]; msgZone(z, `${D.VILLAGES[v].n} baskın altında! Köyü savun.`, '#ff6040'); fx(z, { k: 'snd', n: 'horn', x: V.x, y: V.y }); fx(z, { k: 'vil', v, b: 2 }); }
 function setupWilds(z) {
-  z.camps = []; let note = 0;
-  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .5, .72)) carveRegion(z, r); });
+  z.camps = []; z.vil = []; let note = 0; const vh = D.REGIONS.map((_, r) => setupVillage(z, r)); z.carved = 1; D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
+  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) carveRegion(z, r); });
   if (z.carved) { let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs); }
   D.REGIONS.forEach((RG, r) => {
-    const c = sectorSpot(z, r, .5, .72); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }
+    const c = sectorSpot(z, r, .66, .85); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }
       z.camps[r] = { x: c.x, y: c.y, ids: new Set(), done: false, rt: 0 }; spawnCamp(z, r); }
-    const g = sectorSpot(z, r, .3, .45); if (g) addProp(z, 'waypoint', g.x, g.y, { rg: r });
-    const n = sectorSpot(z, r, .38, .5); if (n) { const q = D.SIDEQ.find(q => q.r === r); addProp(z, q?.who || 'npc_side0', n.x, n.y, { sq: D.SIDEQ.indexOf(q), name: q ? q.wn + ' (Yan görev)' : 'Gezgin' }); }
     for (let i = 0; i < 2; i++) { const p = sectorSpot(z, r, .3, .9); if (p) addProp(z, 'note', p.x, p.y, { n: note }); note++; }
   });
 }
@@ -1223,10 +1258,10 @@ function campKill(z, m) {
   for (const p of z.players) if (!p.dead && dist(p, c) < 45) { const w = wxOf(p); if (!w.camps[m.camp]) { w.camps[m.camp] = 1; giveXp(p, D.xpFor(p.lvl) * .08); } addRep(p, RG.fac === 'tarikat' ? { muhafiz: 120, tarikat: -120 } : { muhafiz: 120 });
     sideProg(p, 'camp', m.camp); }
 }
-function sideProg(p, k, r) { const w = wxOf(p); for (const [id, st] of Object.entries(w.side)) { const q = D.SIDEQ.find(x => x.id === id); if (!q || st.s !== 1 || q.r !== r || q.obj.k !== k) continue;
-  st.p = (st.p || 0) + 1; if (k === 'camp' || st.p >= q.obj.n) { st.s = 2; send(p, { t: 'msg', text: `📜 ${q.t}: tamamlandı — ${q.wn} ile konuş`, c: '#8f8', big: 1 }); } else if (st.p % 5 === 0) send(p, { t: 'msg', text: `📜 ${q.t}: ${st.p}/${q.obj.n}`, c: '#cdb' }); sendInv(p); } }
+function sideProg(p, k, r, id2) { const w = wxOf(p); for (const [id, st] of Object.entries(w.side)) { const q = D.SIDEQ.find(x => x.id === id); if (!q || st.s !== 1 || q.r !== r || q.obj.k !== k) continue;
+  if (id2 && id2 !== id) continue; st.p = (st.p || 0) + 1; if (!q.obj.n || st.p >= q.obj.n) { st.s = 2; send(p, { t: 'msg', text: `📜 ${q.t}: tamamlandı — ${q.wn} ile konuş`, c: '#8f8', big: 1 }); } else if (k === 'col' || st.p % 5 === 0) send(p, { t: 'msg', text: `📜 ${q.t}: ${st.p}/${q.obj.n}`, c: '#cdb' }); sendInv(p); } }
 function wildsWorld(z, dt) {
-  tideTick(z, dt);
+  tideTick(z, dt); vilTick(z, dt);
   for (const p of z.players) { if (p.dead) continue; const r = regionOf(z, p.x, p.y), w = wxOf(p); if (r >= 0 && !w.disc[r]) { w.disc[r] = 1; giveXp(p, D.xpFor(p.lvl) * .04); addRep(p, { muhafiz: 25 });
       send(p, { t: 'msg', text: `🗺 Yeni bölge keşfedildi: ${D.REGIONS[r].n} (bölge kapısı açıldı)`, c: '#ffd080', big: 1 }); send(p, { t: 'lore', k: 'r:' + r }); sendInv(p); }
     // Nemesis (Grim Dawn): tarikat nefreti eşiği aşınca seni avlamaya gelir
@@ -1460,7 +1495,7 @@ function onMessage(p, m) {
       p.inv.splice(m.i, 1); if (p.eq[sl]) p.inv.push(p.eq[sl]); p.eq[sl] = it; afterGear(p); break;
     }
     case 'unequip': { if (!okSlot(m.s)) return; const it = p.eq[m.s]; if (!it || p.inv.length >= D.BAG) return; delete p.eq[m.s]; p.inv.push(it); afterGear(p); break; }
-    case 'sell': { if (!z || !z.def.safe) return; const it = at(p.inv, m.i); if (!it) return; p.inv.splice(m.i, 1); p.gold += D.itemValue(it); send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break; }
+    case 'sell': { if (!z || !trade(p)) return; const it = at(p.inv, m.i); if (!it) return; p.inv.splice(m.i, 1); p.gold += D.itemValue(it); send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break; }
     case 'qclaim': { if (!z || !z.def.safe) return send(p, { t: 'msg', text: `Ödül için kampta ${D.QUEST_GIVER}'a git`, c: '#f88' });
       if (m.b == null) { const q = D.QUESTS[p.q.i]; if (!q || !p.q.ready) return; giveReward(p, D.questReward(q, p.lvl), 'Görev ödülü'); env.log(`GÖREV ÖDÜL ${p.name}: ${q.t}`); const en = D.STORY[q.t]; if (en) send(p, { t: 'story', who: en.who, text: en.en, act: en.act, q: D.SCENES[q.t] ? q.t : undefined }); p.q = { i: p.q.i + 1, p: 0, ready: 0, t: D.QUESTS[p.q.i + 1] ? D.QUESTS[p.q.i + 1].t : null }; qStatic(p); }
       else { const b = p.qb.list[m.b | 0]; if (!b || !b.done || b.got) return; b.got = 1; giveReward(p, D.bountyReward(b, p.lvl), 'Av ödülü'); }
@@ -1471,7 +1506,7 @@ function onMessage(p, m) {
     case 'sortinv': { const key = it => (it.set ? 20 : 0) + (it.exc ? 10 : 0) + it.rarity; p.inv.sort((a, b) => key(b) - key(a) || D.SLOTS.indexOf(a.slot) - D.SLOTS.indexOf(b.slot) || (b.up || 0) - (a.up || 0) || b.ilvl - a.ilvl); sendInv(p); break; }
     case 'sellall': { if (!z || !z.def.safe) return; let g = 0; p.inv = p.inv.filter(it => { if (m.r === 9 ? it.slot !== 'pet' && it.slot !== 'wings' : it.rarity <= (m.r ?? 1) && !it.exc && !it.set) { g += D.itemValue(it); return false; } return true; }); p.gold += g; if (g) send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break; }
     case 'buy': {
-      if (!z || !z.def.safe || !p.vendor) return; const it = at(p.vendor, m.i); if (!it) return; const cost = D.itemValue(it) * 4;
+      if (!z || !trade(p) || !p.vendor) return; const it = at(p.vendor, m.i); if (!it) return; const cost = D.itemValue(it) * 4;
       if (p.gold < cost || p.inv.length >= D.BAG) return; p.gold -= cost; p.vendor.splice(m.i, 1); p.inv.push(it); send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break;
     }
     case 'gamble': {
@@ -1596,7 +1631,7 @@ function onMessage(p, m) {
       if (sl > 0 && sk.basic && !sk.cd && !sk.cost) { send(p, { t: 'msg', text: 'Temel saldırılar sol tığa atanır', c: '#f88' }); return; }
       p.bar = [...D.barOf(p, p.cls)]; const old = p.bar.indexOf(key); if (old >= 0) p.bar[old] = p.bar[sl]; p.bar[sl] = key; sendInv(p); break;
     }
-    case 'vendor': if (z && z.def.safe) { if (!p.vendor) p.vendor = Array.from({ length: 8 }, () => D.genItem(p.lvl, R() < .25 ? 2 : 1, null, p.cls)); sendInv(p); } break;
+    case 'vendor': if (z && trade(p)) { if (!p.vendor) p.vendor = Array.from({ length: 8 }, () => D.genItem(p.lvl, R() < .25 ? 2 : 1, null, p.cls)); sendInv(p); } break;
     case 'portal': {
       if (m.zone === 'raid') { if (p.lvl < ZONES.raid.req) { send(p, { t: 'msg', text: `Kanlı Kuyu için en az ${ZONES.raid.req}. seviye gerekli`, c: '#f88' }); return; } enterZone(p, dungeonKey(p, 'raid', 0)); p.ret = null; break; }
       const def = Object.hasOwn(ZONES, m.zone) && ZONES[m.zone]; if (!def || def.hidden || def.safe && m.zone !== 'town') return;
@@ -1609,6 +1644,7 @@ function onMessage(p, m) {
     case 'use': {
       const pr = z && at(z.props, m.i); if (!pr || Math.hypot(pr.x - p.x, pr.y - p.y) > 4) return;
       if (pr.k === 'urn') { openUrn(z, p, pr); return; }
+      if (pr.k === 'qobj') { const q = D.SIDEQ[pr.qi], st = q && wxOf(p).side[q.id]; if (!st || st.s !== 1) { send(p, { t: 'msg', text: pr.name, c: '#a89880' }); return; } (st.u ||= []); if (st.u.includes(pr.i)) return; st.u.push(pr.i); fx(z, { k: 'dig', x: pr.x, y: pr.y }); send(p, { t: 'msg', text: `${pr.name}: ${Math.min(q.obj.n, (st.p || 0) + 1)}/${q.obj.n}`, c: '#cdb' }); sideProg(p, 'use', q.r, q.id); return; }
       if ((pr.tc || pr.s === 'maiden') && z.def.type === 'wilds' && !z.opened.has(pr.i) && tideUse(z, p, pr)) return;
       if (pr.k === 'chest' && !z.opened.has(pr.i)) {
         z.opened.add(pr.i); fx(z, { k: 'chest', i: pr.i, x: pr.x, y: pr.y });
@@ -1632,7 +1668,7 @@ function onMessage(p, m) {
     case 'rgate': { const r = m.r | 0, w = wxOf(p); if (!z || z.def.type !== 'wilds' || !w.disc[r]) return; const g = z.props.find(o => o.k === 'waypoint' && o.rg === r); if (!g) return;
       p.x = g.x; p.y = g.y + 2; send(p, { t: 'tele', x: p.x, y: p.y }); send(p, { t: 'msg', text: '🌀 ' + D.REGIONS[r].n, c: '#9cf' }); break; }
     case 'sacc': case 'schoose': { const q = D.SIDEQ[m.q | 0]; if (!q || !z) return; const npc = z.props.find(o => o.sq === (m.q | 0)); if (!npc || dist(p, npc) > 7) return; const w = wxOf(p), st = w.side[q.id];
-      if (m.t === 'sacc') { if (st) return; w.side[q.id] = { s: 1, p: 0 }; send(p, { t: 'msg', text: `📜 Yan görev: ${q.t}`, c: '#ffd080', big: 1 }); sendInv(p); break; }
+      if (m.t === 'sacc') { if (st) return; if (q.after && !(w.side[q.after] && w.side[q.after].s === 3)) return; w.side[q.id] = { s: 1, p: 0 }; send(p, { t: 'msg', text: `📜 Yan görev: ${q.t}`, c: '#ffd080', big: 1 }); sendInv(p); break; }
       if (!st || st.s !== 2 || (m.c !== 'a' && m.c !== 'b')) return; const C = q[m.c]; st.s = 3; st.c = m.c; addRep(p, C.rep);
       const lv = p.lvl, at = { x: p.x + D.rnd(-1, 1), y: p.y + 1.5 };
       if (C.rw === 'gold') { const v = Math.round((300 + lv * 120) * (1 + p.stats.goldFind / 100)); p.gold += v; send(p, { t: 'gold', v }); }

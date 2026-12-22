@@ -42,7 +42,7 @@ h3{color:#e0b060;font-weight:normal;letter-spacing:3px;margin:10px 0}
 .pm{font-size:12px;margin:3px 0;width:150px}.pm .b{height:5px;background:#300;border:1px solid #000}.pm .b i{display:block;height:100%;background:#c02020}
 #tr{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));text-align:right}
 #mini{width:170px;height:170px;border:2px solid #6a4a2a;border-radius:50%;background:#000;box-shadow:0 0 12px #000}
-#fps{font:bold 13px BMSimge,Alegreya,Georgia,serif;color:#7f7;text-shadow:0 1px 2px #000;margin-top:3px}
+#fps{font:bold 13px BMSimge,Alegreya,Georgia,serif;color:#9c8f78;text-shadow:0 1px 2px #000;margin-top:3px}
 #boss{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,55vw);text-align:center}
 #boss .bn{color:#ff9a60;font-size:18px;text-shadow:0 0 8px #f00,0 2px 2px #000;letter-spacing:2px}
 #boss .bb{height:16px;background:#200;border:2px solid #6a3a1a;margin-top:3px}#boss .bf{height:100%;background:linear-gradient(#ff3a20,#7a0a00);transition:width .15s}
@@ -229,7 +229,7 @@ button.big{background:linear-gradient(#54150f,#260605);border-color:#97743e}
 .skd{position:sticky;top:0}.skd .skc{margin:0 0 8px}.ms{background:#120e0bcc;border:1px solid #33271b;padding:8px 10px;margin-bottom:8px;font-size:13px;color:#8d7f6c}.ms b{color:#d9b878}.ms .ok{color:#e2c98e}.ms .mb{height:6px;background:#050403;border:1px solid #3c2e1e;margin:5px 0}.ms .mb i{display:block;height:100%;background:linear-gradient(#e0a040,#7a4412)}
 .lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lk button{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;font-size:13px}.lk .ski{width:26px;height:26px}
 @media(max-width:760px){.skw{grid-template-columns:1fr}.skd{position:static}}
-#flow{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none;transition:opacity .4s}#flow i{width:15px;height:15px;transform:rotate(45deg);background:#0d0a08;border:1px solid #5b4428;transition:.15s}#flow i.on{background:radial-gradient(#ffd890,#b4621a);border-color:#ffcf80;box-shadow:0 0 8px #ff8a20}#flow.full i{animation:flw .5s infinite alternate}@keyframes flw{to{box-shadow:0 0 16px #ffb040;background:#fff0c0}}
+#flow{position:absolute;left:50%;bottom:158px;transform:translateX(-50%);display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .4s}#flow i{width:15px;height:15px;transform:rotate(45deg);background:#0d0a08;border:1px solid #5b4428;transition:.15s}#flow i.on{background:radial-gradient(#ffd890,#b4621a);border-color:#ffcf80;box-shadow:0 0 8px #ff8a20}#flow.full i{animation:flw .5s infinite alternate}@keyframes flw{to{box-shadow:0 0 16px #ffb040;background:#fff0c0}}
 
 body{font-variant-numeric:lining-nums}.skh button{margin-left:auto}
 
@@ -239,3 +239,6 @@ body{font-variant-numeric:lining-nums}.skh button{margin-left:auto}
 #scene .sn{display:flex;justify-content:flex-end;gap:16px;align-items:center;font-size:14px;color:#8d7d66}#scene .sc{display:block;width:100%;text-align:left;margin-top:8px;padding:11px 16px;font-size:18px;min-height:48px}#scene .sc small{display:block;color:#a08a64;font-size:14px}body.inscene #hud{opacity:.15;transition:opacity .4s}
 
 .aw{margin-top:6px;padding-top:6px;border-top:1px solid #3a2c1e;font-size:13px;color:#8d7f6c}.aw b{color:#ff9a50}.aw .ok{color:#e8b070}.awb{display:flex;gap:3px;margin:4px 0}.awb i{flex:1;height:5px;background:linear-gradient(90deg,#b4501a var(--p),#1a120c 0);border:1px solid #3c2a1a}.awb i.on{background:linear-gradient(#ffb060,#c0481a);box-shadow:0 0 5px #ff6a20}
+
+#place{position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:40;text-align:center;pointer-events:none;animation:plc 5.2s both;text-shadow:0 2px 10px #000,0 0 2px #000}#place b{display:block;font:600 34px Cinzel,BMSimge,Georgia;color:#e6c88c;letter-spacing:3px}#place span{display:block;color:#c0703a;font-size:17px}#place small{display:block;color:#c9bda6;font-size:15px;max-width:520px;margin:4px auto 0}@keyframes plc{0%{opacity:0}12%,75%{opacity:1}to{opacity:0}}
+.vr{background:#120e0bcc;border:1px solid #33271b;padding:8px 10px;margin-bottom:6px}.vr b{color:#e0c080}.vr span{float:right;color:#c98a4a}.vr small{color:#978873}

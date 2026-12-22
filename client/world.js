@@ -3,7 +3,8 @@ import { wallSet, aoTex, stainTex, sigilTex, gateMat, gateFrame } from './arch.j
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { npcModel, animate } from './models.js';
-import { TILE } from '../shared/data.js';
+import { TILE, VILLAGES } from '../shared/data.js';
+import { buildVillage } from './village.js';
 import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
@@ -23,10 +24,10 @@ function addCut(mat, rock) {
       vCutW = (modelMatrix * cw).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW; uniform vec3 uCut;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       { float dz = vCutW.z - uCut.z, dx = abs(vCutW.x - uCut.x);
-        float a = ${rock ? 'smoothstep(.4, 1.2, dz) * (1. - smoothstep(5., 6.5, dz)) * (1. - smoothstep(1.1 + dz * .22, 1.8 + dz * .22, dx)) * smoothstep(.9, 1.6, vCutW.y)' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx)) * smoothstep(.25, .7, vCutW.y)'} * .8; // v17.4: kayalarda yalnız oyuncunun tam önü ve üst kısım (doku sürekli kaybolmasın, yol kenarı görünsün)
-        float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-        if (n < a) discard; }`); };
-  mat.customProgramCacheKey = () => pk() + '|cut' + (rock ? 'r' : 'w'); mat.needsUpdate = true;
+        float a = ${rock === 'h' ? 'smoothstep(.3, 1.1, dz) * (1. - smoothstep(13., 15., dz)) * (1. - smoothstep(1.9 + dz * .2, 2.8 + dz * .2, dx)) * smoothstep(.5, 1.1, vCutW.y)' : rock ? 'smoothstep(.4, 1.2, dz) * (1. - smoothstep(5., 6.5, dz)) * (1. - smoothstep(1.1 + dz * .22, 1.8 + dz * .22, dx)) * smoothstep(.9, 1.6, vCutW.y)' : 'smoothstep(.2, .9, dz) * (1. - smoothstep(6., 7.5, dz)) * (1. - smoothstep(1.5 + dz * .28, 2.4 + dz * .28, dx)) * smoothstep(.25, .7, vCutW.y)'} ; // v17.4: kayalarda yalnız oyuncunun tam önü ve üst kısım (doku sürekli kaybolmasın, yol kenarı görünsün)
+        vec3 cb = floor(vCutW * vec3(1.7, 2.6, 1.7)); float br = fract(sin(mod(dot(cb, vec3(12.99, 78.2, 37.7)), 6.2831)) * 437.58), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+        if (smoothstep(.47, .55, a + (br - .5) * .34) > n * .98 + .01) discard; }`); };
+  mat.customProgramCacheKey = () => pk() + '|cut' + (rock === 'h' ? 'h' : rock ? 'r' : 'w'); mat.needsUpdate = true;
 }
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
 function splat(mat, t2, sat = .8, tint = [1, 1, 1]) {
@@ -163,7 +164,7 @@ const THEMES = {
 
 export class World {
   static triFail = false;
-  constructor(scene) { this.scene = scene; this.root = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
+  constructor(scene) { this.scene = scene; this.root = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
   applyCut() { for (const W of this.walls || []) for (const im of W.ims) if (!im.userData.shadowProxy) [].concat(im.material).forEach(m => addCut(m, W.rock)); }
   build(z, q, renderer) {
     this.texP = [];
@@ -273,6 +274,11 @@ export class World {
     const wood = M(0x4a3020), stone = M(0x6a6560), dark = M(0x2a2420);
     if (A.ok && this.kitProp(p, g)) { this.root.add(g); this.props[p.i] = { g, p }; return; }
     switch (p.k) {
+      case 'vil': { g.rotation.y = 0; const v = buildVillage(p, VILLAGES[p.v], addCut); g.add(v); (this.vils ||= []).push(v.userData.vil); break; }
+      case 'qobj': { if (p.pk === 'sack') for (let i = 0; i < 3; i++) { const o = add(new THREE.SphereGeometry(.34, 12, 9), M(0x6d5c42), (i - 1) * .42, .26 + (i === 1 ? .1 : 0), (i % 2) * .3); o.scale.set(1, .85 + (i % 2) * .2, .8); add(new THREE.CylinderGeometry(.05, .12, .16, 7), M(0x4a3d2a), (i - 1) * .42, .6, (i % 2) * .3); }
+        else if (p.pk === 'lamp') { add(new THREE.CylinderGeometry(.03, .05, 1.3, 6), wood, 0, .5, 0).rotation.z = .3; add(new THREE.BoxGeometry(.24, .34, .24), M(0x14211c, { r: .4 }), -.2, 1.05, 0).material.emissive?.set(0x2f8f6a); }
+        else { const s = add(new THREE.CylinderGeometry(.28, .5, 1.9, 5), stone, 0, .9, 0); s.rotation.z = .08; const r = add(new THREE.TorusGeometry(.2, .035, 6, 20), M(0x2a0a06), 0, 1.15, .4); r.material.emissive?.set(0xa02a10); }
+        break; }
       case 'campfire': for (let i = 0; i < 6; i++) { const l = add(new THREE.CylinderGeometry(.1, .12, 1.2, 5), wood, 0, .15, 0); l.rotation.z = Math.PI / 2; l.rotation.y = i; } for (let i = 0; i < 10; i++) add(new THREE.DodecahedronGeometry(.18), stone, Math.cos(i / 10 * 6.28) * .8, .1, Math.sin(i / 10 * 6.28) * .8); this.fires.push({ x: p.x, z: p.y, s: 1.4, c: 0xff7722, y: .3 }); break;
       case 'torch': add(new THREE.CylinderGeometry(.06, .08, 2.2, 5), wood, 0, 1.1, 0); add(new THREE.CylinderGeometry(.14, .08, .3, 6), dark, 0, 2.25, 0); this.fires.push({ x: p.x, z: p.y, s: .5, c: 0xff8833, y: 2.45 }); break;
       case 'brazier': add(new THREE.CylinderGeometry(.08, .12, 1, 6), M(0x3a3a3a, { m: .8, r: .4 }), 0, .5, 0); add(new THREE.CylinderGeometry(.45, .25, .35, 10), M(0x3a3a3a, { m: .8, r: .4 }), 0, 1.15, 0); this.fires.push({ x: p.x, z: p.y, s: .8, c: this.z.theme === 1 ? 0x55aaff : this.z.theme === 0 && this.z.type === 'dungeon' ? 0xff8a3a : 0xff7722, y: 1.35 }); break;
@@ -305,7 +311,7 @@ export class World {
       case 'evportal': { this.gate(g, 0xc01808, 1.25); this.fires.push({ x: p.x, z: p.y, s: .6, c: 0xff2010, y: 1.5, magic: 1 }); break; }
       case 'portal': case 'exitportal': { const c = p.k === 'portal' ? 0x2a5ac0 : 0xa8380e; this.gate(g, c); this.fires.push({ x: p.x, z: p.y, s: .4, c: p.k === 'portal' ? 0x4a88ff : 0xff6a28, y: 1.3, magic: 1 }); break; }
       default:
-        if (p.k.startsWith('npc_')) { const m = (A.ok && gltfNpc(p.k)) || npcModel(p.k); if (m.userData.gltf) m.rotation.y = Math.PI; g.add(m); this.npcs.push({ m, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, x: p.x, z: p.y, k: p.k, name: p.name, base: m.rotation.y, gT: 0 }); this.labels.push({ x: p.x, z: p.y, y: 2.6, text: p.name, color: '#ffd27a', npc: p.k, i: p.i }); }
+        if (p.k.startsWith('npc_')) { const m = (A.ok && gltfNpc(p.k)) || npcModel(p.k); if (m.userData.gltf) m.rotation.y = Math.PI; g.add(m); this.npcs.push({ m, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, x: p.x, z: p.y, k: p.k, name: p.name, v: p.v, base: m.rotation.y, gT: 0 }); this.labels.push({ x: p.x, z: p.y, y: 2.6, text: p.name, color: '#ffd27a', npc: p.k, i: p.i }); }
     }
     this.root.add(g); this.props[p.i] = { g, p };
   }
@@ -383,7 +389,7 @@ export class World {
   }
   /** v18: açık dünya zeminini 6 bölge + merkez olarak gruplara böler; her bölge kendi Poly Haven doku çiftini (ana + yama) kullanır */
   regionGround(g, gm, W, H, me) {
-    const RG = [['burned_ground_01', 'mud_cracked_dry_03'], ['dry_mud_field_001', 'mud_cracked_dry_03'], ['brown_mud_02', 'mud_forest'], ['forest_leaves_02', 'leaves_forest_ground'], ['mossy_cobblestone', 'grassy_cobblestone'], ['cracked_red_ground', 'dark_rock']];
+    const RG = [['burned_ground_01', 'brown_mud_02'], ['dry_mud_field_001', 'mud_forest'], ['brown_mud_02', 'mud_forest'], ['forest_leaves_02', 'leaves_forest_ground'], ['mossy_cobblestone', 'grassy_cobblestone'], ['cracked_red_ground', 'dark_rock']];
     const cx = W / 2, cy = H / 2, N = RG.length, src = g.index.array, buckets = Array.from({ length: N + 1 }, () => []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, nz = Math.sin(x * .13 + y * .05) * .5 + Math.sin(y * .17 - x * .07) * .35 + Math.sin((x + y) * .41) * .15, r = Math.hypot(dx, dy) < 14 + nz * 4 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + nz * .3 + 6.2832) % 6.2832) / (6.2832 / N)) % N, /* v19.1: bölge sınırı düz çizgi/merdiven değil, kıvrımlı */ o = (y * W + x) * 6; for (let k = 0; k < 6; k++) buckets[r].push(src[o + k]); }
     const idx = new Uint32Array(src.length); let off = 0; g.clearGroups();
@@ -409,10 +415,11 @@ export class World {
   /** Poly Haven modellerini tohuma göre seçilmiş türlerle örnekli (instanced) dağıtır. kinds: bu bölgede kullanılacak tür sayısı */
   // çimen öbekleri (Grim Dawn yer detayı): çapraz iki yarı saydam düzlem, tek çizim çağrısı
   grass(tiles, W, H, seed, cols, every) {
-    const tex = canvasTex(128, (g, s) => { g.clearRect(0, 0, s, s); for (let i = 0; i < 46; i++) { const x = 8 + Math.random() * (s - 16), h = s * (.35 + Math.random() * .6), b = (Math.random() - .5) * 26; g.strokeStyle = cols[(Math.random() * cols.length) | 0]; g.lineWidth = 1.5 + Math.random() * 2; g.beginPath(); g.moveTo(x, s); g.quadraticCurveTo(x + b * .3, s - h * .6, x + b, s - h); g.stroke(); } });
-    tex.repeat.set(1, 1); tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    const q1 = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0), q2 = q1.clone().rotateY(Math.PI / 2), geo = mergeGeometries([q1, q2]);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .45, side: THREE.DoubleSide, roughness: 1, color: 0xd8d0c0 });
+    // v25: doku kartı yerine gerçek ot sapları (sivrilen, kıvrık, kökü karanlık ucu kuru)
+    const P = [], C = [], N = [], c0 = new THREE.Color(0x17140d), cc = cols.map(c => new THREE.Color(c).multiplyScalar(.8)); for (let i = 0; i < 13; i++) { const a = Math.random() * 6.28, r = Math.random() * .22, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .3 + Math.random() * .5, b = .08 + Math.random() * .3, dx = Math.cos(a) * b, dz = Math.sin(a) * b, w = .016 + Math.random() * .014, px = -Math.sin(a) * w, pz = Math.cos(a) * w, tip = cc[i % cc.length], mid = c0.clone().lerp(tip, .55), V = (f, t) => [x + dx * t * t + px * f, h * t * (1 - .12 * t), z + dz * t * t + pz * f];
+      const q = [[V(-1, 0), c0], [V(1, 0), c0], [V(-.75, .55), mid], [V(.75, .55), mid], [V(0, 1), tip]]; for (const j of [0, 1, 2, 1, 3, 2, 2, 3, 4]) { P.push(...q[j][0]); C.push(q[j][1].r, q[j][1].g, q[j][1].b); N.push(Math.cos(a) * .35, .93, Math.sin(a) * .35); } }
+    const geo = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['color', C], ['normal', N]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, 3));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 });
     const pts = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y * W + x] === 1 && ((x * 2654435761 ^ y * 40503 ^ seed) >>> 0) % every === 0) for (let k = 0; k < 3; k++) pts.push([x * TILE + Math.random() * TILE - TILE / 2, y * TILE + Math.random() * TILE - TILE / 2]);
     if (!pts.length) return; const n = Math.min(pts.length, 6000), im = new THREE.InstancedMesh(geo, mat, n), d = new THREE.Object3D();
     for (let i = 0; i < n; i++) { const [x, z] = pts[i]; d.position.set(x, 0, z); d.rotation.y = Math.random() * 3.14; const sc = .5 + Math.random() * .55; d.scale.set(sc * 1.3, sc, sc * 1.3); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
@@ -491,6 +498,6 @@ export class World {
   dispose() {
     if (!this.root) return; this.scene.remove(this.root);
     this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
-    this.root = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.npcs = []; this.lava = null;
+    this.root = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.lava = null;
   }
 }

@@ -9,6 +9,8 @@ import { sceneBonus, BOSS_P15 } from './story25.js';
 export * from './story25.js';
 import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
 export * from './items25.js';
+import { SIDEQ25, vilBonus } from './village25.js';
+export * from './village25.js';
 // KÜL DİYARI — ortak oyun verisi (sunucu + istemci)
 export const TILE = 2;          // 1 karo = 2 birim
 export const TICK = 20;         // sunucu simülasyon hızı (Hz)
@@ -783,6 +785,7 @@ export function computeStats(ch) {
   const addB = b => { for (const [a, v] of Object.entries(b)) { if (a === 'hpPct') hpMul += v / 100; else if (a === 'asPct') asPct += v; else if (a === 'msPct') msPct += v; else if (a === 'armorPct') armorPas += v; else if (a === 'hp') s.maxHp += v; else s[a] += v; } };
   for (const sl of SLOTS) { const it = ch.eq && ch.eq[sl]; if (it && it.comp && COMPS[it.comp]) addB(COMPS[it.comp].b); }
   for (const k in (ch.dev || {})) if (DEVOTION[k]) addB(DEVOTION[k].b);
+  if (ch.wx) addB(vilBonus(ch.wx, SIDEQ)); // v25 müttefik köyler
   if (ch.sc) addB(sceneBonus(ch.sc)); // v25 sahne seçimleri
   if (ch.pb && ch.pb.length) addB(paragonBonus(ch)); // v18 D4 Paragon tahtası + glifler
   for (const f of ['muhafiz', 'surgun']) { const n = Math.max(0, repRank(ch.wx && ch.wx.rep && ch.wx.rep[f]) - 3); if (n) addB(Object.fromEntries(Object.entries(FACTIONS[f].b).map(([a, v]) => [a, v * n]))); } // v14 fraksiyon itibarı
@@ -911,6 +914,7 @@ export const SIDEQ = [
     a: { t: 'Oren\'i Muhafızlara teslim et', en: 'Oren mahkemede tarikatın bütün sırlarını anlattı. Tarikat senin adını lanetle anıyor.', rep: { muhafiz: 400, tarikat: -600 }, rw: 'lgem' },
     b: { t: 'Oren\'i Sürgünlerle kaçır', en: 'Oren karanlıkta kayboldu. Bir hafta sonra Sürgün kampından sana bir hediye geldi.', rep: { surgun: 450, tarikat: -200 }, rw: 'comp' } },
 ];
+SIDEQ.push(...SIDEQ25);
 export const ACTS = ['', 'Küllerin Gölgesi', 'Çürüyen Topraklar', 'Ölülerin Kraliçesi', 'Buzun Sessizliği', 'Kapının Ötesi', 'Ejderin Mirası', 'Kül Kralı'];
 export const OLD_QUESTS = ["Kervanı Koru", "Mahzendeki Koku", "Kasabın Sonu", "Bataklık Vebası", "Mantar Kral", "Kemik Avcısı", "Kemik Kraliçe", "Şeytan Meydanı", "Buzun Kalbi", "Buz Kralı", "Kırık Diyar", "Cehennem Kapısı", "Dehşet Lordu", "Usta Demirci", "Ejder Kuluçkası", "Kül Ejderi", "Antik Miras", "Kabus Avcısı", "Diyar Yürüyüşçüsü", "Efsanelerin Efsanesi"]; // v10.6 öncesi sıra (kayıt göçü)
 export const QUEST_GIVER = 'Komutan Darius';
