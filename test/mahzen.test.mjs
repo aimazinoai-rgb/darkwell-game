@@ -1,5 +1,5 @@
 // v27 Çürük Mahzen + Gorvan: her hamlenin karşılığı gerçekten işe yaramalı
-import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
 const R0 = Math.random; test.afterEach(() => { Math.random = R0; });
 function hall(cls = 'sorc', lvl = 12) { let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = []; let T = 0;
   const sim = createSim({ debug: true, send(c, m) { const o = JSON.parse(m); if (o.fx) for (const e of o.fx) fx.push({ T, ...e }); }, close() {}, save() {}, load: () => null, list: () => [], log() {} }); sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Mah', pass: '1234', cls, race: 'human' })); const p = [...sim._dbg.players.values()][0];

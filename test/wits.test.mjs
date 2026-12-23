@@ -1,5 +1,5 @@
 // v27 çevreyi kullanan canavarlar: her hamle çalışmalı ve karşılığı gerçekten işe yaramalı
-import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js';
 const R0 = Math.random; test.afterEach(() => { Math.random = R0; });
 function room() { let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = []; const sim = createSim({ debug: true, send(c, m) { const o = JSON.parse(m); if (o.fx) fx.push(...o.fx); }, close() {}, save() {}, load: () => null, list: () => [], log() {} }); sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Wit', pass: '1234', cls: 'sorc', race: 'human' }));
   const p = [...sim._dbg.players.values()][0]; sim.message(1, JSON.stringify({ t: 'dbg_zone', key: 'd1:0:2' })); sim.tick(.05); const z = p.zone; z.mons.clear(); p.x = 45; p.y = 26; const dmg = { n: 0 };

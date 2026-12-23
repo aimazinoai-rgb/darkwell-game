@@ -1,5 +1,5 @@
 // v28 açılış: dirilme güvenliği, öldüren ok, Oto Av kaynak kuralı, sınıf açılış tablosu
-import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
 const mk = cls => { const out = [], sim = createSim({ debug: true, send(c, m) { out.push(m); }, close() { }, save() { }, load: () => null, list: () => [], log() { } }), say = m => sim.message(1, JSON.stringify(m)); sim.open(1); say({ t: 'join', name: 'A' + cls, pass: '1234', cls, race: 'human' }); const p = [...sim._dbg.players.values()][0]; sim._dbg.enterZone(p, 'wilds'); const z = p.zone; z.mons.clear(); z.spawnT = z.eventT = 1e9; return { sim, say, p, z, out, run: s => { for (let i = 0; i < s * 20; i++) { z.spawnT = z.eventT = 1e9; sim.tick(.05); } } }; };
 test('dirilen oyuncu kalabalığın içinde kalmaz', () => {
   const { sim, p, z, out, run } = mk('hunter'); for (let i = 0; i < 16; i++) sim._dbg.spawnMon(z, 'orc', z.spawn.x + Math.cos(i) * 4, z.spawn.y + Math.sin(i) * 4, 5); const M = [...z.mons.values()];

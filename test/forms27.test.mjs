@@ -1,5 +1,5 @@
 // v27 dönüşümler + mühür: aynı beceri gerçekten farklı oynanmalı
-import test from 'node:test'; import assert from 'node:assert/strict';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
 import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js'; import { shot } from './forms.mjs';
 const R0 = Math.random; test.afterEach(() => { Math.random = R0; });
 function hero(bar, o = {}) { let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = [], inv = [];

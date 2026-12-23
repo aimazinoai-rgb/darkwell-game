@@ -1,5 +1,5 @@
 // v27 ikinci basışlı/zamanlamalı beceriler: her mekanik oyuncunun yaptığına göre farklı sonuç vermeli
-import test from 'node:test'; import assert from 'node:assert/strict';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
 import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js'; import { SK27, TREE27, MODS27, ACT27 } from '../shared/skills27.js';
 function arena(cls, bar, mons = 4, seed = 5) {
   let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = [];

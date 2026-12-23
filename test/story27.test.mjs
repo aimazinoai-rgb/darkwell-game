@@ -1,5 +1,5 @@
 // v27 mahzen hikâyesi oynanışın içinde: defter sayfaları, Elif ve yoldaşlar gerçekten bir işe yaramalı
-import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
 const R0 = Math.random; test.afterEach(() => { Math.random = R0; });
 function go(key) { let s = 5; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = [], ms = []; const sim = createSim({ debug: true, send(c, m) { const o = JSON.parse(m); ms.push(o); if (o.fx) fx.push(...o.fx); }, close() {}, save() {}, load: () => null, list: () => [], log() {} }); sim.open(1); const send = o => sim.message(1, JSON.stringify(o)); send({ t: 'join', name: 'Hik', pass: '1234', cls: 'sorc', race: 'human' });
   const p = [...sim._dbg.players.values()][0]; const enter = k => { send({ t: 'dbg_zone', key: k }); sim.tick(.05); }; enter(key); const run = (t, f) => { for (let i = 0; i < t / .05; i++) { p.hp = p.stats.maxHp; sim.tick(.05); f && f(); } }; return { sim, p, send, enter, run, fx, ms, get z() { return p.zone; } }; }

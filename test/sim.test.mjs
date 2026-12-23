@@ -1,5 +1,5 @@
 // Oyun motorunun riskli kurallarını sınar: şifre, kayıt, kötü girdi, deneme sınırı.
-import { test } from 'node:test';
+import './seed.mjs'; import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../server/sim.js';
 import { passHash } from '../shared/sha256.js';

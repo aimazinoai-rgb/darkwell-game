@@ -1,5 +1,5 @@
 // v28: 10 sınıfın takımı — her beceri iz bırakmalı, takım arkadaşı o izi kullanmalı
-import test from 'node:test'; import assert from 'node:assert/strict';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
 import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
 const R0 = Math.random; test.afterEach(() => { Math.random = R0; });
 function arena(cls, at = [[3, 0], [4.2, .5], [5.4, 0]], o = {}) { let s = 5; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = [];

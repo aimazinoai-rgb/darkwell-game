@@ -1,5 +1,5 @@
 // v25 yerleşimler: köyler ulaşılabilir, baskın kazanılır/kaybedilir, her yan görev türü biter
-import test from 'node:test'; import assert from 'node:assert/strict';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
 import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js'; import { genDungeon } from '../server/mapgen.js';
 const mk = () => { const out = [], sim = createSim({ debug: true, send: (c, s) => out.push(JSON.parse(s)), close() { }, save() { }, load: () => null, log() { }, list: () => [] }); sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Vil', pass: '1234', cls: 'barb', race: 'human' }));
   const p = [...sim._dbg.players.values()][0]; sim._dbg.enterZone(p, 'wilds'); p.lvl = 40; sim._dbg.recalc(p); const z = p.zone; return { out, sim, p, z, run(s, x, y) { for (let i = 0; i < s / .05; i++) { p.dead = false; p.hp = p.stats.maxHp; if (x != null) { p.x = x; p.y = y; } sim.tick(.05); } } }; };

@@ -61,3 +61,10 @@ Açık işler: dört ayaklılar (kurt, tazı, ayı), dragonling, unv_* (dretch, 
 
 ## Düz turuncu alevler
 v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor → opak top, dili yok, altı kesik). Simülasyon yeniden kuruldu (`gaz29.py`: 8 ince ayrık kaynak, güçlü yükselme, dar ızgara), kamera yaklaştırıldı, dip zemine yumuşatıldı. 28.0.0 ile yan yana bakıldı: dil dil, koyu kızıl uçlu. Hâlâ bakılmadı: buz/lav bölgelerinde ve düşük kalitede.
+
+## Silahlar (yol haritası 2)
+- Bulgu: silahlar oyun mesafesinde seçilmiyordu. Neden: okunurluk işlemi yalnız zırha uygulanıyordu; ölçü gerçek boydaydı. Şimdi zırhla aynı gölgelendirici (`EDEG`, değerler `EV`/`WV`), boy ×1.04–1.34, en ×1.32 (`W_BOY`, `W_EN`).
+- İlk deneme (taban .30) çeliği krem plastiğe çevirdi → .10, doygunluk .72.
+- `tools/gt/silah_sayfa.mjs`: bütün silah/zırh modelleri tek tabloda. Tona uymayan 6 model çıkarıldı: 30272 (yeşil disk), 739 (çivili beyzbol sopası), 45112 (dokusu siyah), 49855 (pembe plaka zırh), 51706 (porselen eldiven), 44851 (sarı haçlı miğfer). Turuncu tırpan 11116 koyu bronza, bembeyaz ağızlı 2633 çeliğe çekildi (`forge.js` `tn`).
+- Test düzeneği: `bosslar28` ve `skills27` ara sıra düşüyordu; oyun hatası değil, sabit tohum sunucuya işlemiyordu (`R = Math.random` içe aktarımda yakalanıyor). `test/seed.mjs` artık bütün testlerde ilk sırada.
+- Yan yana bakılan: Barbar (7 tür × 2 kademe), Haçlı (3 tür), Nekromant dövüşte. Bakılmadı: diğer 8 sınıf, düşük kalite.

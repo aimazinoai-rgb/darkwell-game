@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert'; import { BossMind, Habit, packOrders, ctxOf } from '../server/ai.js';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert'; import { BossMind, Habit, packOrders, ctxOf } from '../server/ai.js';
 test('boss işe yarayan hamleyi öğrenir, art arda tekrarlamaz, hatırlar', () => {
   let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647, keys = ['a', 'b', 'c', 'd', 'e'], good = 'd', B = new BossMind(null, R), n = {}; let last = null;
   for (let i = 0; i < 120; i++) { const k = B.order(keys, 'kyt', last)[0]; assert.notStrictEqual(k, last); B.begin(k, 'kyt'); B.hurt(k === good ? .5 : .04); last = k; if (i >= 40) n[k] = (n[k] || 0) + 1; } B.settle();

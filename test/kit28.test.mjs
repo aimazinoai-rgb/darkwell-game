@@ -1,5 +1,5 @@
 // v28 başlangıç takımı: izler düşmanda kalmalı ve birbirini kullanmalı
-import test from 'node:test'; import assert from 'node:assert/strict';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
 import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
 const R0 = Math.random; test.afterEach(() => { Math.random = R0; });
 function arena(n = 3, o = {}) { let s = 5; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = [], saved = {};

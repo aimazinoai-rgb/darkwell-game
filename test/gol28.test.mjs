@@ -1,5 +1,5 @@
 // v28 yaşayan zemin: göletler yolu kapatmaz, doğru elemente doğru tepkiyi verir, kendi hâline döner
-import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
+import './seed.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { createSim } from '../server/sim.js'; import * as D from '../shared/data.js';
 const R0 = Math.random; test.afterEach(() => { Math.random = R0; });
 function start(key, seed = 7) { let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; const fx = [], sim = createSim({ debug: true, send(c, m) { const q = JSON.parse(m); if (q.fx) fx.push(...q.fx); }, close() {}, save() {}, load: () => null, list: () => [], log(...a) { if (/hata/i.test(a.join(' '))) throw new Error(a.join(' ')); } });
   sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'Golcu', pass: '1234', cls: 'sorc', race: 'human' })); const p = [...sim._dbg.players.values()][0]; p.lvl = 60; sim._dbg.recalc(p); sim._dbg.enterZone(p, key); return { sim, p, z: p.zone, fx, run: t => { for (let i = 0; i < t * 20; i++) sim.tick(.05); } }; }

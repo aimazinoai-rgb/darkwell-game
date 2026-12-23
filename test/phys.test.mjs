@@ -1,4 +1,4 @@
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { Phys, limbKick, limbPre, limbPost } from '../client/phys.js';
+import './seed.mjs'; import { test } from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { Phys, limbKick, limbPre, limbPost } from '../client/phys.js';
 test('katı cisimler yere oturur, uyur, duvardan geçmez, sonunda silinir', () => {
   const P = new Phys(new THREE.Scene()), wall = (x) => x > 3; for (const k of ['rock', 'bone', 'wood', 'flesh', 'ice', 'clay', 'metal']) P.burst(k, 0, 0, 30, { sp: 9, up: 7 });
   let t0 = performance.now(), max = 0; for (let i = 0; i < 60 * 5; i++) { const t = performance.now(); P.update(1 / 60, wall); max = Math.max(max, performance.now() - t); } const ms = (performance.now() - t0) / 300;
