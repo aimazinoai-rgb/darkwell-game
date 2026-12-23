@@ -44,3 +44,10 @@ test('simyacı: üst üste binen alevlerden en çok ikisi yakar', () => {
   const burn = n => { const a = arena('alch', [[3, 0]]); a.press(0, 3, 0); a.run(.7); a.press(1, 3, 0); a.run(.4); const o = a.ob('alev')[0]; assert.ok(o, 'yağ tutuştu'); for (let i = 1; i < n; i++) a.p.o28.push({ ...o, id: -i, j: 1 }); const h = a.M[0].hp; a.run(1.6); return h - a.M[0].hp; };
   const d2 = burn(2), d7 = burn(7); assert.ok(d7 < d2 * 1.5, `${d7} ${d2}`);
 });
+
+test('istemcinin çaldığı her sabit ses adı ya dosya ya da üretilen sestir (yoksa sessiz kalır)', async () => {
+  const fs = await import('node:fs'), rd = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), have = new Set([...rd('client/audio.js').matchAll(/case '(\w+)'/g)].map(m => m[1])), bad = [];
+  for (const d of fs.readdirSync(new URL('../public/assets', import.meta.url)).filter(d => d.startsWith('snd'))) for (const f of fs.readdirSync(new URL('../public/assets/' + d, import.meta.url), { recursive: true })) have.add(String(f).split('/').pop().replace(/(_\d+)?\.ogg$/, ''));
+  for (const f of fs.readdirSync(new URL('../client', import.meta.url)).filter(f => f.endsWith('.js'))) for (const m of rd('client/' + f).matchAll(/(?:sound\??|\bS|\bA)\.play\(\s*'(\w+)'\s*[,)]/g)) if (!have.has(m[1])) bad.push(f + ':' + m[1]);
+  assert.deepEqual(bad, []);
+});
