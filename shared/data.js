@@ -14,7 +14,7 @@ import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
 export * from './items25.js';
 import { SIDEQ25, vilBonus } from './village25.js';
 import { chain25, sideAt as sideAt0 } from './quests25.js';
-import { legends25 } from './legends25.js'; import { usta28 } from './legs28.js';
+import { legends25 } from './legends25.js'; import { usta28 } from './legs28.js'; export { ustaBoss, ustaOf } from './legs28.js';
 import { MON25, FAM25, BARK25, POOL25, REG25 } from './mon25.js';
 export * from './village25.js';
 import { FATE_B, fateOf } from './fate.js';

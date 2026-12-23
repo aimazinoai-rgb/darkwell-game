@@ -333,3 +333,11 @@ body.touch #boss{width:34vw}body.touch #boss .bn{font-size:12.5px}
 .k28r b{color:#f0c878;font-size:16px}.k28r small{color:#a08c68;margin-left:6px}.k28r span{display:block}
 .k28f{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}.k28f button{min-height:44px;padding:0 18px}.k28f .ok{background:#7a4a14;color:#fff0d0;border-color:#d09a40}
 @media(max-height:480px){.k28b{padding:8px 14px;font-size:12.5px}.k28r{padding:3px 0}.k28r img{width:40px;height:40px}.k28b h2{font-size:17px}.k28b>p{margin:0 0 4px}.k28f{margin-top:6px}}
+
+/* v28 usta eşyası */
+.lg.us{display:grid;grid-template-columns:46px 1fr;column-gap:10px;align-items:start}
+.lg.us .ski{grid-row:1/4;width:46px;height:46px;border-radius:5px;border:1px solid #a8642a}
+.lg.us b{color:#ffd9a0}.lg.us small{color:#a8855c}
+.ug{border-left:2px solid #5a4630;padding-left:10px}.ug.on{border-left-color:#ff9a3a}
+.ug b{color:#ffb060}.ug p{margin:2px 0 4px;color:#cbbd9f}.ug>small{color:#8d7f6c}
+#skillbar .sk.usta::after,#mbtns .mb.usta:not(.v27)::after{content:'';position:absolute;right:-1px;top:-1px;width:13px;height:13px;z-index:2;background:linear-gradient(225deg,#ffd27a 48%,#6a3208 50%,transparent 54%);pointer-events:none}

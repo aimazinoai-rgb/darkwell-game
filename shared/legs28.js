@@ -57,4 +57,9 @@ export const USTA = {
   k_a_keg: ['Gebe Fıçı', 'Patlayan fıçıdan üç küçük fıçı dört bir yana yuvarlanır.'],
   k_a_gold: ['Midas Lekesi', 'Altın heykel kırılınca yanındaki düşman da altına döner.'],
 };
+/** kime gidilir: takımın i. becerisinin eşyasını hangi bosslar taşır (hedefli av) */
+const TASIR = [['butcher', 'ashdragon'], ['bonequeen', 'ashking'], ['azgarath', 'warlord'], ['frostking', 'raidboss'], ['mushking', 'ashking']];
+export const ustaBoss = (KIT, cls, key) => TASIR[KIT[cls].indexOf(key)] || [];
+/** bu boss bu sınıfa hangi usta eşyalarını verebilir */
+export const ustaOf = (KIT, cls, boss) => (KIT[cls] || []).filter((k, i) => TASIR[i].includes(boss));
 export const usta28 = KIT => { const o = {}; for (const cls in KIT) for (const k of KIT[cls]) if (USTA[k]) o['u_' + k] = { cls, sk: k, pw: 'usta', usta: 1, n: USTA[k][0], d: USTA[k][1] }; return o; };

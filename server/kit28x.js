@@ -69,7 +69,7 @@ const TICK = {
 // ---------- süre dolunca / kırılınca ----------
 const END = {
   balta(o) { back(o); }, cig(o) { const C = o.C; for (const m of near(C.z, o.x, o.y, 3.2)) { H(C, m, .4 + o.n * .1); throwOff(m, ang(o, m), 10, .26, C.p); } for (let i = 0; i < 2; i++) (C.z.corpses ||= []).push({ x: o.x + Math.cos(i * 3) * .9, y: o.y + Math.sin(i * 3) * .9, t: 25 });
-    if (C.U && !o.geri) later(C, .35, () => { const a = o.a + Math.PI; obj(C, 'cig', o.x, o.y, 5, { a, ca: -o.ca, sa: -o.sa, n: o.n, geri: 1, ev: { d: r2(a), n: o.n } }); }); },
+    if (C.U && !o.geri) later(C, .35, () => { const a = o.a + Math.PI; obj({ ...C, mul: C.mul * .55 }, 'cig', o.x, o.y, 5, { a, ca: -o.ca, sa: -o.sa, n: o.n, geri: 1, ev: { d: r2(a), n: o.n } }); }); },
   kese(o) { boom(o, 1); if (o.C.U && ok(o.C)) obj(via(o.C, 'k_h_spikes', .7), 'civi', o.x, o.y, 5, { r: 2.3 }, 2); },
   fici(o) { if (!(o.roll || o.hot)) return; boom(o, o.mini ? .5 : 1); if (o.C.U && !o.mini && ok(o.C)) { const a0 = Math.random() * TAU; for (let i = 0; i < 3; i++) { const C = o.C, a = a0 + i * TAU / 3, q = obj(C, 'fici', o.x + Math.cos(a) * .9, o.y + Math.sin(a) * .9, .9 + i * .15, { r: o.r * .7, mini: 1, roll: { ca: Math.cos(a), sa: Math.sin(a), v: 7, d: 0 }, ev: { mini: 1 } }, 8); say(C.A, C.z, 'yuvar', { oid: q.id, id: C.p.id, d: r2(a), x: r2(q.x), y: r2(q.y), s: C.key }); } } },
   hortum(o) { const C = o.C; for (const m of o.seen) if (m.alive) { H(C, m, .9); throwOff(m, ang(o, m), 13, .3, C.p); } },

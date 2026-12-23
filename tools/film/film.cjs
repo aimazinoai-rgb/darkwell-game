@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   const { createSim } = await import(R + '/server/sim.js'), D = await import(R + '/shared/data.js'); let buf = [], live = 1, saved = {};
   const sim = createSim({ debug: true, send(c, m) { buf.push(m); }, close() {}, save(k, v) { saved[k] = v; }, load: k => saved[k] || null, list: () => [], log() {} }); sim.open(1);
   const b = await chromium.launch(), pg = await (await b.newContext({ viewport: { width: +(process.env.W || 1000), height: +(process.env.H || 560) }, deviceScaleFactor: +(process.env.S || 1) })).newPage();
-  pg.on('pageerror', e => console.log('HATA', String(e).slice(0, 260)));
+  pg.on('pageerror', e => console.log('HATA', (e.stack || String(e)).slice(0, 420)));
   pg.on('console', m => /error|THREE/i.test(m.text()) && console.log('KONSOL', m.text().replace(/\s+/g, ' ').slice(0, 700)));
   await pg.exposeFunction('__tx', m => { try { sim.message(1, m); } catch (e) { console.log('sunucu', e.message); } });
   await pg.addInitScript(q => { if (!localStorage.getItem('kul_set')) localStorage.setItem('kul_set', JSON.stringify({ q }));

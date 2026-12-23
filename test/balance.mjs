@@ -13,6 +13,7 @@ function bench(cls, bar, pack, seed = 1, opt = {}) { // opt: gear eşya tohumu, 
   // sınıfa uygun silah tabanı
   const WB = { barb: 'Savaş Baltası', sorc: 'Asa', hunter: 'Yay', plague: 'Topuz', necro: 'Tırpan', crusader: 'Kılıç', monk: 'Hançer', bloodknight: 'Kılıç', tempest: 'Kılıç', druid: 'Asa' }[cls]; if (p.eq.weapon) p.eq.weapon.base = WB;
   p.skills = {}; for (const key of C.tree) p.skills[key] = D.SKILLS[key].key ? 0 : key.startsWith('p_') ? 10 : 15; if (opt.key) p.skills[opt.key] = 1; if (opt.fate) p.fate = { ...opt.fate }; p.skills['-'] = 1; p.bar = p.inv.bar = Array.from({ length: D.BAR_N }, (_, i) => bar[i] || '-'); /* '-' = gerçekten boş yuva; yoksa barOf boşluğa başka beceri koyar ve ölçüm yanılır */
+  if (opt.leg !== undefined) { for (const e in p.eq) delete p.eq[e].leg; if (opt.leg) p.eq.helm.leg = opt.leg; } /* usta efsanesi ölçümü: test/usta.mjs */
   recalc(p); p.hp = p.stats.maxHp; p.res = p.stats.maxRes;
   enterZone(p, 'wilds'); const z = p.zone; for (const m of z.mons.values()) z.mons.delete(m.id); z.guardT = 1e9; /* köy muhafızı canavarın canının %34'ünü alır: ölçümü bozuyordu */
   p.x = z.spawn.x; p.y = z.spawn.y; p.invuln = 1e9; const TL = z.w ? (z.spawn.x / (z.spawn.tx ?? z.spawn.x)) : 1;
