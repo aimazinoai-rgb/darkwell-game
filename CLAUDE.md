@@ -87,5 +87,7 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 6. Emre Bey'in YouTube videoları — burada internet serbest, altyazılarını çekip analiz et (`youtube-transcript-api`):
    aoa29OmTl4s (Diablo Immortal sınıflar 2025), BqsNGbfCEe0 (Grim Dawn başlangıç), OPenJYya9h8 (D4 tüm bosslar), zKkBwYa6Xao (Grim Dawn tüm bosslar).
 
+**v27.0.0 (2026-12-23) TEK BÖLÜM — Büyücü + Çürük Mahzen + Kasap Gorvan:** server/mahzen.js (elle kurulu 3 kat, sahneler, defter sayfaları → LORE.tip, Elif), server/gorvan.js (satır/kanca/hücum/yeme/köz/çark, evreler), server/wits.js + client/wits.js (trol kaldır-fırlat, leş yiyici, iskelet toplanması, panik), server/companion.js (yaşayan yoldaş, bondLv), server/cast27.js + shared/skills27.js (44 beceri, 10 mekanik), shared/forms27.js (büyücüye 74 dönüşüm; FBAL yalnız YENİ anahtar için üret, `YAZ=1 node test/forms.mjs` hepsini gürültüyle yeniden yazar → eskileri git'ten geri al), client/hall.js (salon), client/boss.js gorvanKit, fx.js `sweep` (şok dalgası/nefes) ve `lance` (ışın) havuzlu gölgelendirici, ses: tools/gt/{amb27,gvsfx27,vo27,tts27,tts27_run,vopost27}, shared/vo.js voKey → assets/vo/index.json'da kayıt varsa ekrandaki söz konuşulur. Halka mermisi aynı hedefe en çok 3 kez değer. Kıyas: docs/KIYAS_V27.md. Öteki 10 sınıf ve bölgeler ONAYDAN SONRA.
+
 ## İmza anahtarı
 `android/kul.jks` depo herkese açık olduğu için yüklenmedi. APK üretmeden önce Emre Bey'den bu dosyayı iste (yoksa yeni anahtarla imzalanan APK telefondaki eski sürümün üstüne kurulamaz).
