@@ -20,7 +20,7 @@ import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
 import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
-import { MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
+import { atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -380,7 +380,7 @@ class Game {
       case 'lvl': if (E) { fx.pillar(E.mesh.position.x, E.mesh.position.z, 1, 5.5, 0x7a4014, 1.2); for (let i = 0; i < 3; i++) setTimeout(() => this.fx.emit(E.mesh.position.x, .2, E.mesh.position.z, { n: 30, f: 5, c: 0xffc070, c2: 0x8a3008, sp: 1.2, up: 7, life: 1.2, s: .16, drag: .8, spread: 1 }), i * 150); fx.ring(E.mesh.position.x, E.mesh.position.z, 3, 0x9a5420, .8); fx.light(E.mesh.position.x, E.mesh.position.z, 0xffdd66, 8, 12, 1); if (f.id !== this.myId) S.play('levelup', E.x, E.y, .5); } break;
       case 'spawnfx': fx.emit(f.x, .3, f.y, { n: 10, f: 2, blend: 'alpha', c: 0x2a1a20, c2: 0x0a0505, sp: 1.2, up: 2, life: 1, s: .7, a: .6 }); fx.ring(f.x, f.y, 1.4, 0xaa2020, .5); break;
       case 'say': this.say(E ? E : null, f.s, f.b); break;
-      case 'atk': if (E) { E.s.atkNew = true; E.s.anim = null; E.s.animDur = E.info.def?.boss ? .8 : .55; E.s.atk = 0; E.s.atkDur = .45; E.s.kind = E.info.def?.proj ? 'cast' : 'melee'; if (E.info.type === 'butcher') S.play('gv_chop', E.x, E.y, 1); else if (Math.random() < .35) { if (E.info.def?.model === 'skeleton') S.play('rattle', E.x, E.y, .6); else this.voice(E, 'atk', .6, 'mgrowl'); } } break;
+      case 'atk': if (E) { E.s.atkNew = true; E.s.anim = null; E.s.animDur = atkDurOf(E.info.type) || (E.info.def?.boss ? .8 : .55); E.s.atk = 0; E.s.atkDur = .45; E.s.kind = E.info.def?.proj ? 'cast' : 'melee'; if (E.info.type === 'butcher') S.play('gv_chop', E.x, E.y, 1); else if (Math.random() < .35) { if (E.info.def?.model === 'skeleton') S.play('rattle', E.x, E.y, .6); else this.voice(E, 'atk', .6, 'mgrowl'); } } break;
       case 'buff': if (E) { fx.emit(E.x, .2, E.y, { n: 50, c: f.c, sp: 1.5, up: 4, life: .9, s: .35, spread: 1.2 }); fx.ring(E.x, E.y, 2.5, f.c, .6); } break;
       case 'bolt': fx.bolt(f.x, f.y); S.play('bolt', f.x, f.y); break;
       case 'chain': fx.chain(f.pts, f.c, f.el); { const q = f.pts[f.pts.length - 1]; S.play(S.samples && S.samples['i_' + this.sndEl(f.el)] ? 'i_' + this.sndEl(f.el) : 'bolt', q[0], q[1], .6); } break;

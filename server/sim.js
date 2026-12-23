@@ -1374,7 +1374,7 @@ function placeCaves(z) { const big = z.props.filter(p => p.k === 'vil' || p.k ==
   if (!bad(c.x, c.y)) continue; for (let i = 0; i < 1500; i++) { const t = randomFloor(z, [z.spawn], 26); if (t && !bad(t.x, t.y)) { z.tiles[(c.y / TILE | 0) * z.w + (c.x / TILE | 0)] = 1; c.x = t.x; c.y = t.y; break; } } for (let i = -1; i <= 1; i++) z.tiles[((c.y / TILE | 0) - 1) * z.w + (c.x / TILE | 0) + i] = z.tiles[(c.y / TILE | 0) * z.w + (c.x / TILE | 0) + i] = 6; } }
 function setupWilds(z) {
   z.camps = []; z.vil = []; let note = 0; const vh = D.REGIONS.map((_, r) => setupVillage(z, r)); z.carved = 1; reachMap(z);
-  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) { carveRegion(z, r); reachMap(z); } }); ruins(z); reachMap(z); wildScenes(z); reachMap(z); placeCaves(z); D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
+  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) { carveRegion(z, r); reachMap(z); } }); ruins(z); reachMap(z); wildScenes(z); reachMap(z); placeCaves(z); reachMap(z); /* mağara ağzı kaya oldu: görev nesnesi içine düşmesin */ D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
   if (z.carved) { let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs); }
   D.REGIONS.forEach((RG, r) => {
     const c = sectorSpot(z, r, .66, .85); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }

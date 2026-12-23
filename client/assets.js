@@ -152,6 +152,8 @@ export const MON_DEF = {
 const UM_AN = { obv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, oga: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, unv: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: ['Hit', 'Hit'], atk: 'Attack', stun: 'Hit', sk: null }, zad: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null }, pbr: { idle: 'Idle', walk: 'Walk', run: 'Run', death: 'Death', hit: [], atk: 'Attack', stun: 'Idle', sk: null } };
 export const hasGltfMonster = type => { const d = MON_DEF[type]; return A.ok && (d ? !!A.um[d.um] : !!MON_HERO[type] && A.hero); }; // v25: kutu adam yedeği yalnız varlıklar hiç yüklenemezse
 /** v27 kül postu: sarı/kahve tüy → soğuk kül grisi, sırtı is karası, tüy uçlarında sönük köz */
+/** v28: sunucu hasarı hamleden .38 sn sonra işler; klip, pençenin değdiği kare o ana düşecek hızda oynar */
+export const atkDurOf = type => { const f = ADIM[MON_DEF[type]?.um + ' @']; return f ? Math.max(.5, Math.min(1.25, .37 / f)) : 0; };
 function ashen(m) { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   { float L = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(vec3(L) * vec3(.93, .97, 1.04), diffuseColor.rgb, .12) * (.45 + 7. * L); }`); }; m.customProgramCacheKey = () => 'ash'; }
 function umBuild(def, height) {
