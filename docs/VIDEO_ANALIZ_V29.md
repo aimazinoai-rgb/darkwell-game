@@ -31,3 +31,10 @@ Kaynak: 7 telefon kaydı (bizim oyun) + 3 örnek kayıt (iki rakip ARPG'nin sın
 v29'un ilk hâli 28.0.0 ile aynı karede kıyaslanmadan ilerledi. Kötüleştiren üç şey: ince toz tabakası (taş deseni siliniyor), ışık halesi + yer sisi, 1,9'a çıkan pozlama. **Kural: görüntü değişikliği 28.0.0 ile yan yana (eski/yeni, telefon görünümü) bakılmadan kaydedilmez.**
 **Canavar heykelleri (tools/gt/b29, paket.mjs oranı):** minotor .28 · golem/golem_ates/golem_buz .36 · trol .3 · kemik .36 · iblis/iblis_ayaz .38 · iblis_cin .32 · olu/olu_les .5 (hepsi 1024 doku). Yeni model eklenince sıra: uc.sh (HIZ= tam) → paket.mjs → client/assets.js MON_DEF → build.sh (dist'e kopyalar, atlanırsa model 404 ve görünmez) → `AD=tip,…` ile adim28.mjs.
 Açık işler: dört ayaklılar (kurt, tazı, ayı), dragonling, unv_* (dretch, mantis, marauder, tyrant), rahipler ve iskelet; boss'lardan Gorvan, Ysolde, Hrimvald, Vorthax, Malgor; kahraman zırhları; kasaba/açık dünya/d5–d7 görüntü kontrolü; telefonda FPS.
+
+## Heykel hattı — iskelet ailesi (v29)
+- `tools/gt/b29/iskelet.py` (kılıçlı / okçu / rahip aynı kafes) → paket oranı .45 / .45 / .42 (5,4–7,3 bin üçgen).
+- Rahip modeli ayrıca Lich, Kafatası Hortlağı, Mor Hayalet, Balçık Büyücü; kılıçlı model Hortlak. Hayalet ışıması: kemik dokusu × soğuk renk (`umBuild` wraith).
+- Boy: `h` silahı da sayar; eski modelle aynı olsun diye kemik tepesi (galeri29 "boy") eşitlendi.
+- Aynı anda tam pişirme + 2 tarayıcı = bellek dolar; sırayla.
+- Sıradaki: kurt (696 üçgen, en zayıf model), kutup ayısı, ejder yavrusu, unv_* dörtlüsü, tribal (oga_skinny), whirl; sonra Gorvan, Ysolde, Hrimvald, Vorthax, Malgor.
