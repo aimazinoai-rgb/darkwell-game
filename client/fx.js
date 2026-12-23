@@ -144,7 +144,8 @@ export class FX {
   // yere yatay doku (yanık, çatlak, kan, rün) — kalıcı izler yavaşça kaybolur
   decal(x, z, r, tile, { dur = 6, color = 0xffffff, add = false, opacity = 1, spin = 0, grow = 0, y = .03 } = {}) {
     if (tile === T.rune && add) { const q = new THREE.Color(color), h = q.getHSL({}); color = q.setHSL(h.s < .12 ? .6 : h.h, Math.max(.72, h.s), Math.min(.3, h.l)); opacity *= .6; } // mühür: beyaz damga değil, elementin koyu közü
-    const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(tile), color, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const bl = tile === T.blood && !add; if (bl) { color = new THREE.Color(color).multiply(new THREE.Color(.34, .2, .16)); opacity *= .86; } // v27: ışıksız kırmızı pembe boya gibi duruyordu → kurumuş koyu kan
+    const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(tile), color, fog: !bl, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6.28; m.position.set(x, y + this.decals.length * .0005, z); m.scale.setScalar(r); m.renderOrder = 1; this.scene.add(m);
     const o = { m, t: 0, d: dur, upd: (o, k, dt) => { m.material.opacity = opacity * (k < .7 ? 1 : 1 - (k - .7) / .3); if (spin) m.rotation.z += spin * dt; if (grow) m.scale.setScalar(r * (1 + grow * k)); } };
     this.objs.push(o); if (!add) { this.decals.push(o); if (this.decals.length > [12, 18, 30, 40][this.q ?? 2]) { const old = this.decals.shift(); old.t = Math.max(old.t, old.d * .9); } } return m;
