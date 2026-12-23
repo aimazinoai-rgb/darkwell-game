@@ -361,6 +361,7 @@ export const MONSTERS = {
   azgarath:   { name: 'Dehşet Lordu Azgarath', boss: true, hp: 2600, dmg: 30, speed: 3.4, range: 3.2, cd: 1.4, xp: 1400, model: 'lord', color: 0x8a1408, size: 3.2, abil: ['meteor', 'firenova', 'summon', 'charge'] },
   frostking:  { name: 'Buz Kralı Hrimvald', boss: true, hp: 2000, dmg: 24, speed: 3.0, range: 3.0, cd: 1.5, xp: 1000, model: 'brute', color: 0xbfe0ff, size: 2.8, abil: ['nova', 'slam', 'summon', 'charge'] },
   cocuk:      { name: 'Ysolde\'nin çocuğu', plant: 1, soul: 1, hp: 99, dmg: 0, speed: 2.4, range: .1, cd: 9, xp: 0, model: 'ghost', color: 0xb8d0e0, size: .62 },
+  heykel:     { name: 'Vorthax\'ın Heykeli', plant: 1, hp: 150, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x6a645c, size: 1 },
   mantar:     { name: 'Çürük Mantar', plant: 1, hp: 46, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x5c2620, size: 1 },
   mushking:   { name: 'Çürük Mantar Kral', boss: true, hp: 1700, dmg: 20, speed: 2.6, range: 3.0, cd: 1.4, xp: 850, model: 'brute', color: 0x9a4a6a, size: 2.6, proj: { speed: 11, color: 0x88ff44, size: .55, aoe: 2 }, abil: ['volley', 'summon', 'slam'] },
   ashdragon:  { name: 'Kül Behemotu Vorthax', boss: true, hp: 3400, dmg: 32, speed: 3.6, range: 3.4, cd: 1.4, xp: 1900, model: 'lord', color: 0x5a1a10, size: 3.4, proj: { speed: 16, color: 0xff5511, size: .7, aoe: 2.2 }, abil: ['meteor', 'firenova', 'charge', 'volley', 'summon'] },

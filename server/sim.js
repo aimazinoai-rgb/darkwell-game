@@ -1,6 +1,6 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
-import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { azgarath } from './azgarath.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
+import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { azgarath } from './azgarath.js'; import { vorthax } from './vorthax.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
 import { wits, witsDie, witsHit } from './wits.js';
 import { companion, compTick, bond, petOf } from './companion.js';
 import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
@@ -459,7 +459,7 @@ function aim(z, m, p, t) { const k = m.mind ? m.mind.zeal() : .5, [dx, dy] = p.h
 function feint(z, m, k) { for (const p of z.players) { if (p.dead || !p.hab || dist(p, m) > 16) continue; const d = p.hab.dodgeTo(p.x - m.x, p.y - m.y, 3.4); if (!d || R() > .6 * mindOf(m).zeal()) continue; const x = p.x + d[0], y = p.y + d[1]; if (!canStand(z, x, y)) continue;
   if (simT - (p.hab.said || -99) > 25) { p.hab.said = simT; say(z, m, [`Yine mi geri çekileceksin, ${p.name}?`, `Hep aynı yana kaçıyorsun, ${p.name}.`, `Adımlarını ezberledim, ${p.name}.`, `Üstüme gelmeni bekliyordum, ${p.name}.`][d[2]]); }
   later(.35, () => { if (m.alive) warn(z, x, y, 2.3, 1.05, () => { hurtPlayersIn(z, x, y, 2.3, m.dmg * 1.1 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 2.3, c: m.def.proj ? m.def.proj.color : 0xff5500 }); }, 0xff5020); }); return; } }
-const KING28 = { frostking: hrimvald, mushking: mantar, bonequeen: ysolde, azgarath }; // v28 kendi dövüşü olan bosslar
+const KING28 = { frostking: hrimvald, mushking: mantar, bonequeen: ysolde, azgarath, ashdragon: vorthax }; // v28 kendi dövüşü olan bosslar
 function bossBrain(z, m, tgt, td, dt) {
   if (z.feast && z.feast.b === m) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return gorvan(MZ, z, m, tgt, td, dt); } // v27 elle kurulmuş dövüş
   if (KING28[m.type] && z.def.boss === m.type && z.bossRoom) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return KING28[m.type](MZ, z, m, tgt, td, dt); } // v28 buz sütunları / mantarlar
@@ -812,7 +812,7 @@ function damageMon(z, m, d, crit, p, o = {}) { if (m.def.soul) return 0;
 }
 
 function killMon(z, m, killer) {
-  if (m.pvp) return; if (m.def.plant) { m.alive = false; m.hp = 0; z.mons.delete(m.id); mkCut(MZ, z, m); return; }
+  if (m.pvp) return; if (m.def.plant) { m.alive = false; m.hp = 0; z.mons.delete(m.id); (z.king && z.king.cut || mkCut)(MZ, z, m); return; }
   if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
   if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
   if (m.ice || m.fire || m.k28) K28.kill(A27, z, m); if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
