@@ -1,4 +1,5 @@
 // Gerçek 3D model kütüphanesi (KayKit CC0 paketleri): animasyonlu karakterler + zindan/mezarlık objeleri
+import { tightenRun } from './kosu28.js';
 import * as THREE from 'three';
 import { loadArt } from './skillfx.js';
 import { ENV25 } from '../shared/scenes25.js';
@@ -97,7 +98,7 @@ export async function loadAssets(onProg, R, hd, lean) {
       else { if (/^ph(vl|lo)_/.test(key)) fixUV(g.scene); g.scene.updateMatrixWorld(true); A.props[key] = g.scene; const bb = new THREE.Box3().setFromObject(g.scene); A.propBox[key] = bb; }
     } catch (e) { console.warn('model yüklenemedi', url, e); }
     done++; onProg && onProg(done / jobs.length);
-  })).then(() => clipsP).then(() => { aliasProps(); A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = A.hero; return A.ok; });
+  })).then(() => clipsP).then(() => { if (HERO.m && HCLIPS.Jog_Fwd_Loop) HCLIPS.Jog_Fwd_Loop = tightenRun(HCLIPS.Jog_Fwd_Loop, HERO.m.scene); aliasProps(); A.hero = !!(HERO.m && HCLIPS.Idle_Loop); A.ok = A.hero; return A.ok; });
   return A.loading;
 }
 // v19 tembel model yükleme: yeni Poly Haven modelleri açılışta değil, yalnız gerektiği bölgeye girerken yüklenir; o bölgede gerekmeyenler bellekten atılır
