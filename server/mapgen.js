@@ -233,6 +233,12 @@ function dressDungeon(def, m, order) {
 export function genArena(def) {
   const m = mk(def.w, def.h, 0); for (let y = 2; y < m.h - 2; y++) for (let x = 2; x < m.w - 2; x++) set(m, x, y, R() < .3 ? 2 : 1);
   const c = m.w >> 1; for (const [dx, dy] of [[-6, -6], [6, -6], [-6, 6], [6, 6], [-10, 0], [10, 0], [0, -10], [0, 10]]) prop(m, 'pillar', c + dx, c + dy, true);
-  for (const [dx, dy] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) prop(m, 'brazier', c + dx, c + dy, true);
-  m.spawn = { x: W(c), y: W(c) }; m.rooms = [{ x: 2, y: 2, w: m.w - 4, h: m.h - 4, cx: W(c), cy: W(c) }]; m.bossRoom = null; return m;
+  for (const [dx, dy] of def.pvp ? [[-12, -12], [12, -12], [-12, 12], [12, 12]] : [[-12, -12], [12, -12], [-12, 12], [12, 12], [-4, -7], [4, -7], [-7, 5], [7, 5]]) prop(m, 'brazier', c + dx, c + dy, true);
+  m.spawn = { x: W(c), y: W(c) }; m.rooms = [{ x: 2, y: 2, w: m.w - 4, h: m.h - 4, cx: W(c), cy: W(c) }]; m.bossRoom = null; if (!def.pvp) arenaDress(def, m); return m;
 }
+/** v28: meydanların hikâyesi köşelerde (yakından geçilir, ortayı kapatmaz); göletler dövüşün aracı: m.gol → sim GL.fixed */
+const ARENA = { raid: { sc: ['kurban', 'infaz', 'mezarlik', 'kurban'], gol: [] }, ds: { sc: ['rune', 'kurban', 'infaz', 'ejder'], gol: [['kor', -5.4, 1, 3], ['kor', 5.4, 1, 3], ['kor', 0, -6.4, 3.2]] }, bc: { sc: ['mezarlik', 'infaz', 'tapinak', 'mezarlik'], gol: [['zift', -5.4, -1.5, 3.2], ['zift', 5.4, -1.5, 3.2], ['zift', 0, 6, 3.2]] } };
+function arenaDress(def, m) { const A = def.raid ? ARENA.raid : def.theme === 1 ? ARENA.bc : ARENA.ds, c = m.w >> 1, q = c - 6.5, put = (k, x, y, s, r, b) => { const tx = x / 2 | 0, ty = y / 2 | 0; if (!WALK(get(m, tx, ty)) || m.props.some(p => p.k !== 'deco' && Math.hypot(p.x - x, p.y - y) < 1.6 + b)) return; m.props.push({ i: m.props.length, k: 'deco', x, y, m: k, s, r }); if (b > 0) { const n = b > 1.2 ? 1 : 0; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (WALK(get(m, tx + i, ty + j))) set(m, tx + i, ty + j, 6); } };
+  A.sc.forEach((k, i) => { const a = i * 1.5708 + .7854, x = W(c) + Math.sign(Math.cos(a)) * q * 2, y = W(c) + Math.sign(Math.sin(a)) * q * 2; for (const [mm, X, Y, rr, s, b] of placeScene(k, x, y, a - 1.5708)) put(mm, X, Y, s, rr, b); });
+  const S = DUN_SC[def.theme][1]; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + .26, t = (c - 3.4) * 2; if (i % 3 !== 1) put(S[i % S.length], W(c) + Math.max(-1, Math.min(1, Math.cos(a) * 1.35)) * t, W(c) + Math.max(-1, Math.min(1, Math.sin(a) * 1.35)) * t, 1, -a - 1.5708, .8); }
+  m.gol = A.gol.map(([k, dx, dy, rr]) => [k, W(c) + dx * 2, W(c) + dy * 2, rr]); unblock(m); }

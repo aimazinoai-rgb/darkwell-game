@@ -1,5 +1,5 @@
 // Bölge (harita) inşası: zemin, duvarlar, objeler, ışık ve atmosfer
-import { cliffGeo, sink } from './cliff.js'; import { gol } from './gol28.js';
+import { cliffGeo, sink } from './cliff.js'; import { gol } from './gol28.js'; import { hideTent, caveMouth } from './dekor28.js';
 import { edgeMap, raise, setWalk } from './ground.js';
 import { noiseTex } from './fx.js';
 import { wallSet, aoTex, stainTex, sigilTex, gateMat, gateFrame } from './arch.js';
@@ -8,13 +8,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { npcModel, animate } from './models.js';
 import { TILE, VILLAGES } from '../shared/data.js';
 import { buildHall, HALL_TH } from './hall.js';
-import { buildVillage } from './village.js';
+import { buildVillage, setCut } from './village.js'; setTimeout(() => setCut(CUT.value));
 import { fuse } from './forge.js';
 import { pillar } from './king28.js'; import { grave as kidGrave } from './ysolde28.js'; import { stake } from './azgarath28.js'; import { buildAtmo, updateAtmo, zoneEnv, skyEnv } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone', 'cobblestone_01', 'cobblestone_color', 'cobblestone_floor_04', 'grass_path_2', 'weathered_planks'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05', 'forrest_ground_01', 'rocky_terrain_02', 'aerial_grass_rock', 'rocks_ground_02', 'gravelly_sand', 'forest_leaves_04'],
-  d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'stone_floor', 'slab_tiles', 'large_floor_tiles_02'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06', 'granite_tile'], d2: ['volcanic_rock_tiles', 'dark_rock_02'], d3: ['snow_02', 'snow_01'], d4: ['brown_mud_03', 'brown_mud_02', 'mud_forest'], d5: ['rock_tile_floor', 'dark_rock_02', 'gray_rocks'] };
+  d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'stone_floor', 'slab_tiles', 'large_floor_tiles_02'], d1: ['stone_tiles_02', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06'], d2: ['volcanic_rock_tiles', 'dark_rock_02'], d3: ['snow_02', 'snow_01'], d4: ['brown_mud_03', 'brown_mud_02', 'mud_forest'], d5: ['rock_tile_floor', 'dark_rock_02', 'gray_rocks'] };
 const PBR_WALL = { d0: ['granite_wall', 'rock_wall_10', 'rough_block_wall', 'castle_wall_slates', 'medieval_blocks_03'], d1: ['castle_wall_slates', 'granite_wall', 'rock_wall_13', 'medieval_blocks_03', 'defense_wall'], d2: ['rock_wall_13', 'rock_wall_08', 'granite_wall', 'quarry_wall'], d3: ['rock_boulder_dry', 'coral_fort_wall_03', 'rocks_ground_05', 'rock_wall_08'], d4: ['rock_face_03', 'mossy_stone_wall', 'mossy_rock', 'rock_wall_08'], d5: ['rock_wall_08', 'rock_face_03', 'dark_rock_02', 'rabdentse_ruins_wall'] };
 /** v10 kesit (Diablo IV / Grim Dawn tarzı): duvarlar hiç hareket etmez; oyuncuyla kamera arasındaki kısım piksel düzeyinde noktalı şeffaflaşır */
 const CUT = { value: new THREE.Vector3(0, -999, 0) };
@@ -148,11 +148,11 @@ function wallTex() { if (TEX.wall) return TEX.wall; return TEX.wall = canvasTex(
 const LAVA_T = { value: 0 };
 // v22.1: lav gürültüsü önceden hesaplanmış tekrarlı doku (telefon GPU'sunda gölgelendirici içi fbm farklı sonuç verip büyük krem yamalar üretiyordu)
 let LAVA_N = null; function lavaNoise() { if (LAVA_N) return LAVA_N; const S = 256, G = 32, d = new Uint8Array(S * S * 4), rnd = [];
-  for (let c = 0; c < 2; c++) { const g = []; for (let i = 0; i < G * G; i++) g.push(Math.random()); rnd.push(g); }
+  for (let c = 0; c < 3; c++) { const g = []; for (let i = 0; i < G * G; i++) g.push(Math.random()); rnd.push(g); }
   const vn = (g, x, y, per) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), at = (a, b) => g[(((yi + b) % per + per) % per) * G + (((xi + a) % per + per) % per)];
     return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v; };
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (let c = 0; c < 2; c++) { let s = 0, a = .5, per = 4; for (let o = 0; o < 4; o++) { s += a * vn(rnd[c], x / S * per, y / S * per, per); a *= .5; per *= 2; } d[(y * S + x) * 4 + c] = Math.min(255, s * 270); }
-  for (let c = 0; c < 2; c++) { let lo = 255, hi = 0; for (let i = c; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } for (let i = c; i < d.length; i += 4) d[i] = (d[i] - lo) * 255 / Math.max(1, hi - lo); } // tam aralık (kontrast)
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (let c = 0; c < 3; c++) { let s = 0, a = .5, per = 4; for (let o = 0; o < 4; o++) { s += a * vn(rnd[c], x / S * per, y / S * per, per); a *= .5; per *= 2; } d[(y * S + x) * 4 + c] = Math.min(255, s * 270); }
+  for (let c = 0; c < 3; c++) { let lo = 255, hi = 0; for (let i = c; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } for (let i = c; i < d.length; i += 4) d[i] = (d[i] - lo) * 255 / Math.max(1, hi - lo); } // tam aralık (kontrast)
   LAVA_N = new THREE.DataTexture(d, S, S); LAVA_N.wrapS = LAVA_N.wrapT = THREE.RepeatWrapping; LAVA_N.magFilter = THREE.LinearFilter; LAVA_N.minFilter = THREE.LinearMipmapLinearFilter; LAVA_N.generateMipmaps = true; LAVA_N.needsUpdate = true; return LAVA_N; }
 function lavaMat(mask, W, H) {
   const m = new THREE.MeshStandardMaterial({ color: 0x120604, roughness: .85, metalness: 0 });
@@ -166,17 +166,20 @@ function lavaMat(mask, W, H) {
       vLW = (modelMatrix * lw).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vLW; varying vec2 vLP; uniform float uT; uniform sampler2D uLN; uniform sampler2D uLM; uniform vec2 uLS;
-      float lf(vec2 p){return texture2D(uLN,p*.125).r;} float lg(vec2 p){return texture2D(uLN,p*.125+vec2(.37,.61)).g;}`)
+      float lf(vec2 p){return texture2D(uLN,p*.125).r;} float lg(vec2 p){return texture2D(uLN,p*.125+vec2(.37,.61)).g;} vec4 lv(vec2 q, float f){return texture2D(uLN,q*f*.25);}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { vec2 p = vLW.xz * .22; vec2 w = vec2(lf(p + vec2(uT * .04, 0.)), lg(p + vec2(5.2, 1.3) - vec2(0., uT * .03)));
         float mk = texture2D(uLM, vLW.xz / uLS + (vec2(lf(p * 2.3), lg(p * 2.3)) - .5) * (2.6 / uLS)).r; if (mk < .5) discard; float rim = smoothstep(.5, .78, mk); /* v22.1: tek yüzey + maske: yuvarlak düzensiz göl kenarı, ızgara yok */
-        float n = lf(p * 1.6 + w * 1.8 + vec2(uT * .02)), crust = max(smoothstep(.22, .38, n), 1. - rim), molten = 1. - crust;
-        float vein = 1. - smoothstep(0., .05, abs(n - .48)); float pulse = .85 + .15 * sin(uT * 1.7 + n * 12.);
-        diffuseColor.rgb = mix(vec3(.3, .06, .01), vec3(.045, .028, .022), crust);
-        vec3 hot = mix(vec3(.75, .12, .01), vec3(1., .46, .08), pow(clamp(molten, 0., 1.), 2.));
-        totalEmissiveRadiance = max(hot * (molten * .45 + vein * .5 * rim) * pulse, vec3(0.)); }`);
+        /* v28: soğumuş kabuk plakaları + aralarında ince, keskin kor damarları; geniş krem/gri leke yok */
+        vec2 q = vLW.xz + (w - .5) * 2.2, dr = vec2(uT * .05, -uT * .035); float a = lv(q, .42).x - .5, b = lv(q + 7.3, 1.05).y - .5, c = lv(q + dr * .4, 2.7).z - .5;
+        float ck = min(abs(a) * 1.15 + abs(c) * .08, abs(b) * 1.9 + .035 + abs(c) * .1), low = lv(q + dr, .2).y, nehir = smoothstep(.6, .72, low + c * .16) * rim;
+        vec2 r1 = vec2(q.x * .8 - q.y * .6, q.x * .6 + q.y * .8) + vec2(b, c) * 1.3, r2 = vec2(q.x * .5 + q.y * .866, -q.x * .866 + q.y * .5) + a; float fine = lv(r1, 1.9).x * .55 + lv(r2, 3.7).z * .45, fx = lv(r1 + vec2(.12, .05), 1.9).x * .55 + lv(r2 + vec2(.08, .05), 3.7).z * .45, kab = clamp(.6 + (fine - fx) * 1.9, .2, 1.2);
+        float isi = exp(-ck * 34.) + .22 * exp(-ck * 9.), pulse = .8 + .2 * sin(uT * 1.3 + low * 14.); vec2 ak = q * vec2(1., 1.25) + dr * 6. + vec2(c, a) * .9; float deri = abs(lv(ak, .9).z - .5) * 2.;
+        isi = mix(isi, .16 + pow(1. - deri, 5.) * .95 + (fine - .5) * .22, nehir) * rim; isi = clamp(isi, 0., 1.) * pulse;
+        diffuseColor.rgb = mix(vec3(.03, .025, .023), vec3(.095, .072, .06), fine) * kab * mix(.55, 1., rim);
+        totalEmissiveRadiance = mix(vec3(.16, .012, .002), vec3(.95, .2, .018), smoothstep(.05, .5, isi)) * smoothstep(.015, .3, isi) + vec3(.35, .28, .1) * smoothstep(.62, 1., isi); }`);
   };
-  m.customProgramCacheKey = () => 'lava5'; return m;
+  m.customProgramCacheKey = () => 'lava6'; return m;
 }
 
 const THEMES = {
@@ -229,7 +232,7 @@ export class World {
       const i = y * (W + 1) + x; let v = .75 + Math.random() * .3;
       if (nearT(x, y, t => t === 0)) v *= .22; if (nearT(x, y, t => t === 2)) v *= .85; // v17.4: yürünemeyen alan belirgin koyu → yol seçilsin
       let r = v * th.tint[0], gg = v * th.tint[1], b = v * th.tint[2];
-      if (nearT(x, y, t => t === 3)) { r = 1.4; gg = .5; b = .2; }
+      if (nearT(x, y, t => t === 3)) { r = v * 1.05; gg = v * .5; b = v * .34; } /* v28: kıyı yanmış topraktır; turuncu kare leke yok (ışığı lav verir) */
       col[i * 3] = r; col[i * 3 + 1] = gg; col[i * 3 + 2] = b;
       uv.setXY(i, x * TILE / 8, y * TILE / 8);
     }
@@ -357,9 +360,9 @@ export class World {
         for (let i = 0; i < 5; i++) { const a = i * 1.257, l = add(new THREE.CylinderGeometry(.08, .1, 1, 6), wood, Math.cos(a) * .3, .1, Math.sin(a) * .3); l.rotation.set(Math.PI / 2, 0, -a, 'YXZ'); } this.fires.push({ x: p.x, z: p.y, s: .5, c: 0xff6a1e, y: .25 }); break; }
       case 'urn': { if (p.keg) { const o = A.ok && propClone('ph_wine_barrel_01', 1); if (o) { o.scale.setScalar(propFit('ph_wine_barrel_01', 1)); g.add(o); } else add(new THREE.CylinderGeometry(.32, .32, .9, 12), wood, 0, .45, 0); { const f = add(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a28 }), .12, .98, 0); f.userData.fuse = 1; } break; } const k = ['ph_e_jug2', 'ph_e_jug3', 'ph_e_amph', 'ph_wooden_bucket_01', 'ph_e_jug1'][(p.i * 7) % 5], o = A.ok && propClone(k, 1);
         if (o) { o.scale.setScalar(propFit(k, .7)); grime(o, .5); g.add(o); } else { add(new THREE.CylinderGeometry(.22, .3, .7, 10), M(0x8a5a3a), 0, .35, 0); add(new THREE.SphereGeometry(.28, 10, 8), M(0x8a5a3a), 0, .55, 0); } break; }
-      case 'tent': { const t = add(new THREE.ConeGeometry(1.7, 2.4, 4), M(0x7a6448), 0, 1.2, 0); t.rotation.y = Math.PI / 4; add(new THREE.CylinderGeometry(.05, .05, 2.8, 4), wood, 0, 1.4, 0); break; }
+      case 'tent': { g.add(hideTent(p.i || 0)); break; }
       case 'wagon': add(new THREE.BoxGeometry(2.6, .7, 1.4), wood, 0, .9, 0); for (const [x, z] of [[-.9, .75], [.9, .75], [-.9, -.75], [.9, -.75]]) { const w = add(new THREE.CylinderGeometry(.45, .45, .1, 12), dark, x, .45, z); w.rotation.x = Math.PI / 2; } { const c = add(new THREE.CylinderGeometry(.75, .75, 2.4, 10, 1, true, 0, Math.PI), M(0xb0a080), 0, 1.25, 0); c.rotation.z = Math.PI / 2; c.material.side = THREE.DoubleSide; } break;
-      case 'cave': { const r1 = add(new THREE.DodecahedronGeometry(1.6, 0), stone, 0, .6, 0); r1.scale.set(1.6, .8, 1.2); add(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), M(0x020101), 0, .05, .9); for (let i = 0; i < 4; i++) { const r = add(new THREE.DodecahedronGeometry(.5 + Math.random() * .4, 0), stone, Math.cos(i * 1.6) * 1.8, .3, Math.sin(i * 1.6) * 1.4 + .6); r.rotation.set(Math.random(), Math.random(), 0); } this.fires.push({ x: p.x, z: p.y + 1, s: .4, c: 0xffa040 }); break; }
+      case 'cave': { g.rotation.y = 0; g.add(caveMouth()); this.fires.push({ x: p.x, z: p.y + 1, s: .4, c: 0xffa040 }); break; }
       case 'stairs': { add(new THREE.CylinderGeometry(1.7, 1.9, .2, 20), stone, 0, .1, 0); add(new THREE.CylinderGeometry(1.35, 1.35, .22, 20), M(0x050302), 0, .12, 0); for (let i = 0; i < 5; i++) { const st = add(new THREE.BoxGeometry(1.3 - i * .18, .1, .32), stone, 0, .05 - i * .12, -.55 + i * .3); st.castShadow = false; } add(new THREE.TorusGeometry(1.5, .05, 6, 40), M(0xffaa40, { e: 0xff8020, ei: 2 }), 0, .25, 0).rotation.x = Math.PI / 2; this.fires.push({ x: p.x, z: p.y, s: .6, c: 0xff8a30 }); break; }
       case 'shrine': { const c = { fury: 0xc03018, swift: 0x3888a8, iron: 0x8c8478, blood: 0x90102c, maiden: 0xa81020 }[p.s] || 0x988c78; const pr = A.ok && propClone('hb_pillar', 1); add(new THREE.CylinderGeometry(1.05, 1.3, .3, 8), stone, 0, .15, 0); add(new THREE.CylinderGeometry(.8, .95, .22, 8), stone, 0, .4, 0); if (pr) { pr.scale.setScalar(propFit('hb_pillar', 1.5)); pr.position.y = .5; g.add(pr); } else add(new THREE.CylinderGeometry(.22, .3, 1.5, 6), stone, 0, 1.2, 0);
         const sg = add(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: sigilTex(), color: c, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .04, 0); sg.rotation.x = -Math.PI / 2; const q = add(new THREE.OctahedronGeometry(.24, 0).scale(.75, 1.7, .75), M(new THREE.Color(c).multiplyScalar(.5), { e: c, ei: .9, r: .15, m: .3 }), 0, 2.45, 0); g.userData.orb = q; this.fires.push({ x: p.x, z: p.y, s: .45, c, y: 2.3, magic: 1 }); break; }

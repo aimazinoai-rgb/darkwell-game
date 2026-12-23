@@ -35,6 +35,7 @@ function getZone(key, creator) {
     spawnT: 0, emptyT: 0, event: null, eventT: 70 + R() * 40, eventN: 0, opened: new Set(), bossDead: false };
   let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs);
   zones.set(key, z); if (m.scenes) z.scenes = m.scenes;
+  if (m.gol) GL.fixed(z, addProp, m.gol);
   if (m.hand) populateMahzen(MZ, z, creator); else if (def.rift) populateRift(z, creator); else if (def.type === 'dungeon' && !def.arena) populateDungeon(z, creator);
   if (def.raid) { const lv = Math.max(def.minLvl, creator ? creator.lvl : def.minLvl) + 2, b = spawnMon(z, def.boss, z.spawn.x, z.spawn.y - 14, lv); b.noRespawn = 1; z.raidLv = lv; z.bossRoom = z.rooms[0]; } // v15 haftalık boss
   if (def.type === 'wilds') { setupWilds(z); for (let i = 0; i < 90; i++) { const pt = randomFloor(z, [z.spawn], 14); if (pt) spawnPack(z, pt.x, pt.y, wildsLevel(z, pt.x, pt.y)); } }
@@ -1368,9 +1369,12 @@ function wildScenes(z) { const L = []; WILD_SC.forEach((S, r) => { for (const k 
       let ok = 0, n = 0; for (let j = -R0; j <= R0; j += 2) for (let i = -R0; i <= R0; i += 2) { n++; if (WALK(z.tiles[((p.y + j) / TILE | 0) * z.w + ((p.x + i) / TILE | 0)])) ok++; } if (ok < n * .62 || z.props.some(q => q.k !== 'deco' && Math.hypot(q.x - p.x, q.y - p.y) < R0)) continue;
       for (let j = -R0; j <= R0; j++) for (let i = -R0; i <= R0; i++) { const q = ((p.y + j) / TILE | 0) * z.w + ((p.x + i) / TILE | 0); if (Math.hypot(i, j) < R0 && (z.tiles[q] === 4 || z.tiles[q] === 5)) z.tiles[q] = 1; } // sahnenin içindeki taş ve ağaç temizlenir (yol yalnız genişler)
       L.push(p); for (const [m, x, y, a, s, b] of placeScene(k, p.x, p.y, R() * 6.28)) { const tx = x / TILE | 0, ty = y / TILE | 0; if (!WALK(z.tiles[ty * z.w + tx])) continue; addProp(z, 'deco', x, y, { m, s, r: a }); if (b > 0) { const w = b > 1.2 ? 1 : 0; for (let j = -w; j <= w; j++) for (let i = -w; i <= w; i++) if (WALK(z.tiles[(ty + j) * z.w + tx + i])) z.tiles[(ty + j) * z.w + tx + i] = 6; } } break; } } }); }
+/** v28: mağara ağzı köyün çitine ya da başka sahneye gömülmesin; önü açık, ulaşılır bir yere taşınır */
+function placeCaves(z) { const big = z.props.filter(p => p.k === 'vil' || p.k === 'deco' || p.k === 'ruins' || p.k === 'scene' || p.k === 'cave').concat((z.vil || []).filter(Boolean).map(v => ({ k: 'vil', x: v.x, y: v.y }))); /* köy nesnesi daha konmadı, yeri belli */ for (const c of z.props) { if (c.k !== 'cave') continue; const bad = (x, y) => { for (let j = -1; j <= 2; j++) for (let i = -1; i <= 1; i++) if (!WALK(z.tiles[((y / TILE | 0) + j) * z.w + (x / TILE | 0) + i])) return true; return big.some(q => q !== c && Math.hypot(q.x - x, q.y - y) < (q.k === 'vil' ? 17.5 : q.k === 'cave' ? 26 : 3.5)); };
+  if (!bad(c.x, c.y)) continue; for (let i = 0; i < 1500; i++) { const t = randomFloor(z, [z.spawn], 26); if (t && !bad(t.x, t.y)) { z.tiles[(c.y / TILE | 0) * z.w + (c.x / TILE | 0)] = 1; c.x = t.x; c.y = t.y; break; } } for (let i = -1; i <= 1; i++) z.tiles[((c.y / TILE | 0) - 1) * z.w + (c.x / TILE | 0) + i] = z.tiles[(c.y / TILE | 0) * z.w + (c.x / TILE | 0) + i] = 6; } }
 function setupWilds(z) {
   z.camps = []; z.vil = []; let note = 0; const vh = D.REGIONS.map((_, r) => setupVillage(z, r)); z.carved = 1; reachMap(z);
-  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) { carveRegion(z, r); reachMap(z); } }); ruins(z); reachMap(z); wildScenes(z); reachMap(z); D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
+  D.REGIONS.forEach((RG, r) => { if (!sectorSpot(z, r, .66, .85)) { carveRegion(z, r); reachMap(z); } }); ruins(z); reachMap(z); wildScenes(z); reachMap(z); placeCaves(z); D.REGIONS.forEach((_, r) => vilProps(z, r, vh[r]));
   if (z.carved) { let bs = ''; for (let i = 0; i < z.tiles.length; i++) bs += String.fromCharCode(z.tiles[i]); z.tilesStr = btoa(bs); }
   D.REGIONS.forEach((RG, r) => {
     const c = sectorSpot(z, r, .66, .85); if (c) { addProp(z, 'campfire', c.x, c.y); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .4, k = ['tent', 'tent', 'wagon', 'brazier'][i]; addProp(z, k, c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, { r: a + 1.57 }); }

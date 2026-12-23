@@ -20,6 +20,8 @@ export function place(z, add) {
     const g = add(z, 'gol', x, y, { m: kind, rr: +rr.toFixed(2), st: 0, r: 0 }); g.t = 0; g.own = null; z.gol.push(g); }
   let s = ''; for (const t of z.tiles) s += String.fromCharCode(t); z.tilesStr = btoa(s);
 }
+/** meydanlar: yeri haritada yazılı göletler */
+export function fixed(z, add, L) { z.gol = []; z.glT = 0; for (const [m, x, y, rr] of L) { const g = add(z, 'gol', x, y, { m, rr, st: 0, r: 0 }); g.t = 0; g.own = null; z.gol.push(g); } }
 /** beceri vuruşu ya da yere atış gölete değdi */
 export function touch(A, z, p, x, y, el, mul = 1) {
   for (const g of z.gol) { if (hyp(x - g.x, y - g.y) > g.rr + .5 || z.glT - (g.at ?? -9) < .7) continue; g.own = p; const M = mons(z, g), hit = (k, el, c, f) => { for (const m of M) { A.hitMon(z, p, m, k * Math.min(1.6, Math.max(.6, mul)), { el, color: c, type: 'area', k28: 1 }, { noProc: 1, gl: 1 }); if (m.alive && f) f(m); } }, stun = (m, t) => { m.stunT = Math.max(m.stunT, big(m) ? t * .35 : t); };
