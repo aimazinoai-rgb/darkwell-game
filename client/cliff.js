@@ -1,0 +1,19 @@
+// v28 mağara yamacı: yürünen alanın çevresi karo karo kesilmez; yerden dik bir kaya yükselir, köşeleri yuvarlanır, içeri doğru karanlığa gömülür. Tek çizim.
+import * as THREE from 'three'; const TILE = 2, sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const hs = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }, ns = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = sm(0, 1, x - a), v = sm(0, 1, y - b); return (hs(a, b) * (1 - u) + hs(a + 1, b) * u) * (1 - v) + (hs(a, b + 1) * (1 - u) + hs(a + 1, b + 1) * u) * v; };
+const N = 3, P = 4, FAR = 7; // karo başına bölme, dış pay (karo), kararma uzaklığı (birim)
+export function cliffGeo(T, W, H) {
+  const wk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && T[y * W + x] !== 0, V = [], C = [], I = [], id = new Map(), K = 4;
+  /* en yakın yürünen karoya gerçek uzaklık (birim) ve yönü */ const near = (X, Y) => { const tx = Math.floor(X / TILE), ty = Math.floor(Y / TILE); let b = 1e9, by = 0; for (let y = ty - K; y <= ty + K; y++) for (let x = tx - K; x <= tx + K; x++) if (wk(x, y)) { const dx = Math.max(x * TILE - X, 0, X - (x + 1) * TILE), dy = Y < y * TILE ? y * TILE - Y : Y > (y + 1) * TILE ? (y + 1) * TILE - Y : 0, q = dx * dx + dy * dy; if (q < b) { b = q; by = dy; } } const d = Math.sqrt(b); return [d, d > .01 ? by / d : 0]; };
+  const vert = (gx, gy) => { const k = (gy + 512) * 4096 + gx + 512; let i = id.get(k); if (i !== undefined) return i; let X = gx * TILE / N, Y = gy * TILE / N; const [d, up] = near(X, Y), e = Math.min(1, d / .8); X += (hs(gx, gy) - .5) * .4 * e; Y += (hs(gy, gx) - .5) * .4 * e;
+    const n = ns(X * .45, Y * .45), f = ns(X * 1.5 + 9, Y * 1.5), u = d + (n - .5) * 1.3 * e, front = sm(.35, .8, -up) * (1 - sm(2.5, 6, d)) /* kameranın önündeki yamaç alçak: oda görünür */;
+    const h = d < .02 ? -.06 : (sm(0, .95, u) * 1.25 + sm(.7, 2.1, u) * .95 + sm(2, 5, u) * .9) * (.72 + n * .5) * (1 - front * .55) + (f - .5) * .5 * e;
+    const c = Math.max(0, 1 - Math.max(0, d - .4) / (FAR - .4)), q = (.03 + .97 * c * c * c) * (.6 + f * .55) * (.55 + .45 * sm(0, .7, d)); V.push(X, h, Y); C.push(q, q, q); id.set(k, i = V.length / 3 - 1); return i; };
+  for (let y = -P; y < H + P; y++) for (let x = -P; x < W + P; x++) { if (wk(x, y) || near(x * TILE + 1, y * TILE + 1)[0] > FAR) continue; for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const X = x * N + a, Y = y * N + b, p = vert(X, Y), q = vert(X + 1, Y), r = vert(X, Y + 1), t = vert(X + 1, Y + 1); (X + Y) % 2 ? I.push(p, r, q, q, r, t) : I.push(p, r, t, p, t, q); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+/** oyuncunun ya da bossun önünü kapatan yamaç delinmez, alçalır (delik karanlık boşluğu gösteriyordu) */
+export function sink(mat, CUT, CUTB) { const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => ''; mat.userData.cut = 1;
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r); sh.uniforms.uCut = CUT; sh.uniforms.uCutB = CUTB;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uCut, uCutB; float alcal(vec2 q){ return smoothstep(.1, 1.1, q.y) * (1. - smoothstep(3.2, 5.6, q.y)) * (1. - smoothstep(1.6 + q.y * .3, 3.6 + q.y * .3, q.x)); }').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float a = alcal(vec2(abs(transformed.x - uCut.x), transformed.z - uCut.z)); if (uCutB.y > .5) a = max(a, alcal(vec2(max(0., abs(transformed.x - uCutB.x) - uCutB.y), transformed.z - uCutB.z))); transformed.y = mix(transformed.y, min(transformed.y, .1 + transformed.y * .12), a); }'); };
+  mat.customProgramCacheKey = () => pk() + '|alcal'; return mat; }
