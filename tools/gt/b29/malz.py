@@ -143,6 +143,22 @@ def skullm(cs,s):
     b=bone(0xa8987a,0x1c130c,3)
     def g(P,N): o=b(P,N); d=np.min([np.linalg.norm(P-c,axis=1) for c in cs],0)/s; o['c']=o['c']*(.12+.88*ss(.62,.86,d))[:,None]; o['cav']=o['cav']*(.2+.8*ss(.62,.86,d)); return o
     return g
+def kafatasi(c,s,yaw=0.,pitch=0.,roll=0.,n=34,m=26,ag=.0):
+    """yakından bakılan kafatası: kaş kemeri, derin göz ve burun çukuru, elmacık, ayrı alt çene → (V,F,çukurlar). Malzemesi: kafam(çukurlar)"""
+    import anim; v,f=sphere((0,0,0),1.,n,m); x,y,z=v.T; j=ss(-.05,-.7,y); fr=ss(.1,.6,z); v=np.stack([x*(.80-.30*j),y*.98-.10*j*fr,z*(1.-.22*j)+.20*j*fr],1); C=[]
+    def it(q,r,d,k=(1,1,.5)): # d>0 şişir, d<0 oy
+        l=np.linalg.norm((v-np.array(q))*np.array(k),axis=1); w=ss(r,r*.45,l)*(v[:,2]>.15); v[:,2]+=d*w; v[:,0]+=np.sign(q[0])*.25*max(d,0)*w
+    for e in(1,-1): it((e*.3,.12,.88),.26,.13); it((e*.52,-.38,.62),.24,.16)
+    for e in(1,-1): it((e*.31,-.12,.95),.27,-.55); C.append((e*.31,-.12,.74,.27))
+    it((0,-.40,.98),.17,-.36,(1.25,.85,.5)); C.append((0,-.40,.86,.15)); v[:,2]-=.05*ss(.02,0,np.abs(v[:,1]+.64))*(v[:,2]>.4)
+    t=np.linspace(-1.15,1.15,15); cj,sj=np.cos(ag),np.sin(ag); J=np.stack([np.sin(t)*.47,-.80-.10*np.cos(t)-.0*t,np.cos(t)*.62+.12],1); J[:,1]+=.42*ss(.75,1.15,np.abs(t)); J=(J-[0,-.4,.1])@np.array([[1,0,0],[0,cj,sj],[0,-sj,cj]])+[0,-.4,.1]; T=[tube(J,[.09]+[.12]*13+[.09],10,flat=1.)]
+    for q in range(-4,5): a=q*.17; T+=[horn(np.array([[np.sin(a)*.40,-.66,np.cos(a)*.40+.42],[np.sin(a)*.40,-.79,np.cos(a)*.41+.42]]),.052,4,5,.35,.5),horn(np.array([[np.sin(a)*.42,-.84,np.cos(a)*.55+.16],[np.sin(a)*.42,-.73,np.cos(a)*.56+.16]]),.045,4,5,.35,.5)]
+    v,f=join([(v,f)]+T); Q=(anim.rv([0,1,0],yaw)@anim.rv([1,0,0],pitch)@anim.rv([0,0,1],roll)).T; return (v*s)@Q+np.asarray(c),f,[(np.array(q[:3])*s@Q+np.asarray(c),q[3]*s) for q in C]
+def kafam(C,k=1,col=0x8d7f63):
+    b=bone(col,0x20160e,k)
+    def g(P,N):
+        o=b(P,N); w=np.max([ss(1.25,.7,np.linalg.norm(P-c,axis=1)/r) for c,r in C],0); o['c']=o['c']*(1-.94*w)[:,None]; o['cav']=o['cav']*(1-.85*w); return o
+    return g
 def eyeglow(ey,x,col=(.95,.2,.015),dim=(.05,.003,0),r=.0085):
     return lambda P,N: dict(c=(.02,.01,.005),r=.3,e=mix(col,dim,ss(.0,r,np.hypot(P[:,1]-ey,(np.abs(P[:,0])-x)*.9))))
 

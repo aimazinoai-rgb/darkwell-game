@@ -60,10 +60,10 @@ def make(tur):
             B.add('MezarTasi',v,f,'spine_03',mt,lv=3,uvk=.9)
         return B
     return build
-def clips(B):
+def clips(B,fist=1.,lean=12,egil=0,hiz=1.):
     """silahsız: ağır adım, tek yumruk savuruş, iki yumruk yere"""
     import anim as a; r=a.Rig(B.names,B.W,B.rig); S=np.sin; f=dict(foot_l=(.13,0,.08),foot_r=(-.13,0,-.06))
-    ST=dict(hip=(0,-.05,0),spine=(20,-6,0),neck=(-16,6,0),ua_r=(-.62,-.75,.2),la_r=(-.05,-.85,.5),ua_l=(.62,-.77,.16),la_l=(.08,-.88,.45),fist=1.,**f); C=a.takim(r,ST,3.4,1.5,1.,12,1.7,.75,1.3,.05)
+    ST=dict(hip=(0,-.05-egil*.006,0),spine=(20+egil,-6,0),neck=(-16-egil*.8,6,0),ua_r=(-.62,-.75,.2),la_r=(-.05,-.85,.5),ua_l=(.62,-.77,.16),la_l=(.08,-.88,.45),fist=fist,**f); C=a.takim(r,ST,3.4/hiz,1.5/hiz,1./hiz,lean,1.7/hiz,.75,1.3,.05+egil*.004)
     A1=dict(ST,hip=(-.06,-.1,-.12),spine=(2,-50,-6),neck=(-6,42,0),ua_r=(-.88,.3,-.35),la_r=(-.35,.75,-.3),ua_l=(.35,-.5,.8),la_l=(-.3,.2,.9)); A2=a.add(A1,dict(spine=(-3,-8,-2))); A3=dict(ST,hip=(.07,-.17,.2),spine=(34,42,8),neck=(-26,-30,0),ua_r=(.1,-.45,.9),la_r=(.35,-.6,.72),ua_l=(.85,-.4,-.35),la_l=(.6,-.6,-.3)); A4=a.add(A3,dict(spine=(5,12,2)))
     C.append(a.clip(r,'Attack',1.2,'Idle_Loop',lambda t:a.keyed([(0,ST),(.38,A1,'out'),(.5,A2,'lin'),(.6,A3,'in'),(.76,A4,'out'),(1,ST)],t),fps=30))
     U=dict(ST,hip=(0,.02,-.07),spine=(-24,0,0),neck=(4,0,0),ua_r=(-.38,.92,-.05),la_r=(.1,.95,-.25),ua_l=(.38,.92,-.05),la_l=(-.1,.95,-.25),cl_l=14,cl_r=14); D=dict(ST,hip=(0,-.27,.12),spine=(66,0,0),neck=(-48,0,0),ua_r=(-.2,-.65,.75),la_r=(.05,-.85,.5),ua_l=(.2,-.65,.75),la_l=(-.05,-.85,.5))
