@@ -1,5 +1,5 @@
 // Bölge (harita) inşası: zemin, duvarlar, objeler, ışık ve atmosfer
-import { cliffGeo, sink } from './cliff.js'; import { gol } from './gol28.js'; import { hideTent, caveMouth } from './dekor28.js';
+import { cliffGeo, sink } from './cliff.js'; import { gol } from './gol28.js'; import { bloodWell } from './kuyu28.js'; import { hideTent, caveMouth } from './dekor28.js';
 import { stairwell, shrine, waystone, talePage, chaosPot } from './nesne28.js';
 import { edgeMap, raise, setWalk } from './ground.js';
 import { noiseTex } from './fx.js';
@@ -214,7 +214,7 @@ export class World {
     this.texP = [];
     this.dispose(); texEvict(); this.q = q; this.z = z;
     const root = this.root = new THREE.Group(); this.scene.add(root);
-    const th = this.th = z.type === 'dungeon' ? z.hall ? { ...THEMES['d' + z.theme], ...HALL_TH } : THEMES['d' + z.theme] : THEMES[z.type]; this.hall = null;
+    const th = this.th = z.type === 'dungeon' ? z.hall || z.zid === 'bc' ? { ...THEMES['d' + z.theme], ...HALL_TH, ...(z.hall ? {} : { ambI: 1.1, sunI: .75 }) } : THEMES['d' + z.theme] : THEMES[z.type]; this.hall = null;
     const tkey = z.type === 'dungeon' ? 'd' + z.theme : z.type; let seed = 7; for (const ch of String(z.name) + z.w + z.h) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
     const pick = (arr, k = 0) => arr ? arr[(seed >>> k) % arr.length] : null; this.seed = seed; this.pbr = A.ok; /* görünüm her kalitede aynı: düşük kalitede yalnız 1K doku */
     const tiles = this.tiles = Uint8Array.from(atob(z.tiles), c => c.charCodeAt(0)); const W = z.w, H = z.h; this.w = W; this.h = H;
@@ -296,6 +296,8 @@ export class World {
     const op = new Set(z.op || []); this.urns = []; for (const p of z.props) { if ((p.k === 'urn' || p.br || p.k === 'kazan') && op.has(p.i)) continue; this.addProp(p); if (p.k === 'urn') this.urns.push(p); }
     this.fuseProps(z, root);
     if (z.hall && A.ok) this.hall = buildHall(this, z);
+    this.well = null; if (z.zid === 'raid') { this.well = bloodWell(W * TILE / 2 + 1, H * TILE / 2 + 1, W * TILE / 2 - 13); root.add(this.well); }
+    if (z.zid === 'bc') { const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sigilTex(), color: 0x2a0503, transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(W * TILE / 2 + 1, .02, H * TILE / 2 + 1); root.add(m); } /* v28 Kan Kalesi: meydanın ortasında kanla çizilmiş mühür */
     // kül parçacıkları
     if (z.type === 'town' && A.ok) { const c = z.w / 2; for (let i = 0; i < 7; i++) { const kind = 'npc_villager' + (i % 4), m = gltfNpc(kind); if (!m) continue; const a = Math.random() * 6.28, r = 7 + Math.random() * 6, x = c + Math.cos(a) * r, zz = c + Math.sin(a) * r; m.position.set(x, 0, zz); root.add(m); this.npcs.push({ m, s: { mv: 0, atk: -1, t: Math.random() * 6, flash: 0 }, x, z: zz, k: 'villager', walk: { c, tx: x, tz: zz, wait: Math.random() * 4 }, base: 0, gT: 99 }); } }
     // v13 yer sisi: dünya koordinatlı, ağır akan iki katman gürültü (her kalitede aynı)
@@ -535,7 +537,7 @@ export class World {
       case 'statue': return !!put('hb_shrine_candles', .6);
       case 'grave': return !!put(rnd(['hb_grave_A', 'hb_grave_B', 'hb_gravestone']), .65);
       case 'brazier': if (!put(t === 'dungeon' ? 'column' : 'hb_lantern_standing', t === 'dungeon' ? .9 : 1.6)) return false; if (t === 'dungeon') { const o = new THREE.Mesh(wallSet().iron[1], this.ironM ||= ironMat()); o.position.y = 1.5; o.castShadow = true; g.add(o); }
-        this.fires.push({ lan: t !== 'dungeon', x: p.x, z: p.y, s: .7, c: (this.z.theme === 1 || this.z.theme === 3) && t === 'dungeon' ? 0x55aaff : (this.z.theme === 0 || this.z.theme === 4) && t === 'dungeon' ? 0xff8a3a : 0xff7722, y: t === 'dungeon' ? 1.95 : 1.25 }); return true;
+        this.fires.push({ lan: t !== 'dungeon', x: p.x, z: p.y, s: .7, c: (this.z.theme === 1 || this.z.theme === 3) && t === 'dungeon' && this.z.zid !== 'bc' ? 0x55aaff : (this.z.theme === 0 || this.z.theme === 4) && t === 'dungeon' ? 0xff8a3a : 0xff7722, y: t === 'dungeon' ? 1.95 : 1.25 }); return true;
       case 'torch': if (!put('hb_post_lantern', .9)) return false; this.fires.push({ lan: 1, x: p.x, z: p.y, s: .45, c: 0xff8833, y: 1.9 }); return true;
       case 'crate': { if (this.pbr && Math.random() < .55) { const k = rnd(t === 'dungeon' ? ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_e_jug2', 'ph_e_jug3', 'ph_e_amph', 'ph_brass_pot_01', 'ph_planter_pot_clay'] : ['ph_wooden_crate_01', 'ph_wooden_crate_02', 'ph_wooden_bucket_01', 'ph_wicker_basket_01', 'ph_e_jug1']); const o = propClone(k, 1); if (o) { o.scale.setScalar(propFit(k, /crate/.test(k) ? .75 : .6)); o.rotation.y = Math.random() * 6.28; g.add(o); return true; } }
         return !!put(rnd(['crates_stacked', 'box_stacked', 'barrel_large', 'keg', 'barrel_small']), .5); }
@@ -552,7 +554,7 @@ export class World {
     CUT.value.set(px, 0, pz); if (this.hall) this.hall.tick(dt);
     { const st = 52 / (this.sun.shadow.mapSize.x || 2048) * 2, sx = Math.round(px / st) * st, sz = Math.round(pz / st) * st; this.sun.position.set(sx - 18, 40, sz + 22); this.sun.target.position.set(sx, 0, sz); } // v18.7: gölge kamerası doku pikseline hizalı → hareket ederken gölge kenarı titremez
     this.torch.position.set(px, 3.2, pz); this.torch.intensity = (this.th?.tor ? this.th.tor[1] : this.ztype === 'wilds' ? 15 : 20) + Math.sin(t * 9) * 1.6 + Math.sin(t * 23) * 1.2;
-    LAVA_T.value = t;
+    this.well?.userData.tick(t - (this._wt || t)); this._wt = t; LAVA_T.value = t;
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.filter(f => !f.nl).map(f => [f, ((f.x - px) ** 2 + (f.z - pz) ** 2) / (f.big ? 5 : 1)]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
     if (this._fT === t && this.root) { const F = this.flm ||= flameMesh(); if (F.parent !== this.root) this.root.add(F); const P = F.geometry.attributes.iP, C = F.geometry.attributes.iC, L = this.fires.filter(f => !f.magic && (!f.cnd || f.tb !== undefined) && (f.x - px) ** 2 + (f.z - pz) ** 2 < 1200).slice(0, FLN), c = new THREE.Color(); L.forEach((f, i) => { P.setXYZW(i, f.x, (f.y || .6) - (f.lan ? .1 : .16), f.z, f.lan ? f.s * .45 : f.s * 1.15); c.setHex(f.c).toArray(C.array, i * 3); }); P.needsUpdate = C.needsUpdate = true; F.geometry.instanceCount = L.length; }

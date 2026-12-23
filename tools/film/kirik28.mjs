@@ -1,0 +1,4 @@
+// kırılan nesneler: beş kap + şarap fıçısı yan yana, kahraman önünde; hepsi aynı anda kırılır
+export default async ({ api: _, ...A }) => { const { sim, p, run } = A, B = 'd1:0:0'; await A.zone(B); const z = p.zone; z.guardT = 1e9; const [X, Y] = A.open(z); z.props = z.props.filter(q => Math.hypot(q.x - X, q.y - Y) > 9); const L = [];
+  for (let k = 0; k < 6; k++) L.push({ i: 9000 + ((k * 3) % 5 + (k === 5 ? 5 : 0)), k: 'urn', x: X - 3.4 + k * 1.35, y: Y - 1.6, r: k, ...(k === 5 ? { keg: 1 } : {}) }); z.props.push(...L); z.urns = undefined; p.x = X; p.y = Y; sim._dbg.enterZone(p, 'town'); await _.sleep(1500); sim._dbg.enterZone(p, B); await A.settle(); await _.sleep(9000); z.mons.clear(); A.msg({ t: 'dbg_tp', x: X, y: Y + 1 });
+  await A.js(`document.querySelectorAll('#lore,#lorecard').forEach(e=>e.remove())`); await run(.3, [.25]); for (const q of L) z.fx.push({ k: 'break', i: q.i, x: q.x, y: q.y, keg: q.keg }); await run(1.6, [.1, .25, .5, .9, 1.5]); };
