@@ -596,6 +596,8 @@ function barOf0(inv, cls) { const b = inv && inv.bar; return b && b.length === B
 export function barOf(inv, cls) { const b = barOf0(inv, cls), S = inv && inv.skills; if (!S) return b; const used = new Set(b);
   return b.map((k, i) => { if (!i || (S[k] || 0) > 0) return k; const alt = CLASSES[cls].tree.find(q => !used.has(q) && (S[q] || 0) > 0 && SKILLS[q].type !== 'passive' && !(SKILLS[q].basic && !SKILLS[q].cd && !SKILLS[q].cost)); if (alt) { used.add(alt); return alt; } return k; }); }
 
+/** görevin geçtiği bölge (yol taşı ve yön oku için) */
+export const questZone = q => !q ? null : ZONES[q.zone] ? q.zone : q.k === 'boss' ? Object.keys(ZONES).find(z => ZONES[z].type === 'dungeon' && !ZONES[z].hidden && ZONES[z].boss === q.mon) || null : q.k === 'event' ? 'wilds' : null;
 let _iid = 1;
 export function itemId() { return (Date.now() % 1e9) * 100 + (_iid++ % 100); }
 

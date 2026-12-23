@@ -383,6 +383,7 @@ export class UI {
   htmlWaypoint() {
     const inv = this.inv, here = this.g.zone?.zid;
     let h = '';
+    { const Q = D.QUESTS[inv.q?.i], z = D.questZone(Q); if (z && z !== here && !inv.q.ready) h += `<div class="zl" style="border-color:#c08a3a;background:linear-gradient(90deg,#33210c,#140e08)"><div><b style="color:#ffcf80">${esc(Q.t)}</b><br><small>${esc(Q.d)}</small></div><button data-wp="${z}">${esc(D.ZONES[z].name)}</button></div>`; } /* v28: görevin yeri en üstte */
     if (here === 'wilds') { const w = inv.wx || {}; h += `<h3>🌀 Bölge kapıları</h3>` + D.REGIONS.map((R, i) => `<div class="zl"><div><b>${(w.disc || [])[i] ? esc(R.n) : '???'}</b><br><small>${(w.disc || [])[i] ? (w.camps || [])[i] ? 'Kamp dağıtıldı ⚑' : 'Kamp: ' + esc(R.cn) : 'Keşfedince açılır'}</small></div><button data-rg="${i}" ${(w.disc || [])[i] ? '' : 'disabled'}>Git</button></div>`).join(''); }
     if (here !== 'town') h += `<div class="zl"><div><b>Son Kervan</b><br><small>Güvenli kamp</small></div><button data-wp="town">Git</button></div>`;
     if (here !== 'wilds') h += `<div class="zl"><div><b>Küllü Ovalar</b><br><small>Açık dünya • Canavarlar seviyene göre • Lanet Olayları</small></div><button data-wp="wilds">Git</button></div>`;

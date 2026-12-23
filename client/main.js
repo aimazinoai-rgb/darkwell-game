@@ -20,6 +20,7 @@ import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
 import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
+import { phOf } from './nesne28.js';
 import { propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
@@ -242,7 +243,7 @@ class Game {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
     witsClear(this); for (const e of this.ents.values()) { dropForm(this, e); drop28(e); this.freeEnt(e.mesh); } this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
-    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set([...(town ? W : mt), ...(KMON[this.cls] || [])])], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
+    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set([...(town ? W : mt), ...(KMON[this.cls] || [])])], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...phOf(z.props), ...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
@@ -440,7 +441,7 @@ class Game {
   /** MU tarzı Oto Av: bulunduğun noktayı merkez alır, yakındaki canavarlara saldırır, beceri/iksir kullanır, ganimet toplar */
   toggleAuto(force) {
     this.auto = force ?? !this.auto; $('#autobtn').classList.toggle('on', this.auto); let t = $('#autotag'); if (!t) { t = document.createElement('div'); t.id = 'autotag'; document.body.appendChild(t); }
-    t.textContent = this.auto ? '🤖 OTO AV AÇIK' : ''; if (this.auto) { this.anchor = { x: this.pos.x, y: this.pos.y }; this.ui.msg('Oto Av açık: bu noktada kasılıyor', '#9f6'); } else { this.target = null; this.moveTarget = null; }
+    t.textContent = this.auto ? 'Oto av açık' : ''; if (this.auto) { this.anchor = { x: this.pos.x, y: this.pos.y }; this.ui.msg('Oto Av açık: bu noktada kasılıyor', '#c9a86a'); } else { this.target = null; this.moveTarget = null; }
   }
   autoHunt(dt) {
     if (!this.auto || !this.me || this.me.dead || this.zone?.type === 'town') return;
@@ -837,6 +838,12 @@ class Game {
     else animate(e.mesh, e.s, dt);
   }
   // ---------- 2D katman ----------
+  /** yazı köşe panellerinin (görev, küçük harita) altına düşüyor mu */
+  underHud(x, y, hw) { const n = performance.now(); if (n > (this._hrT || 0)) { this._hrT = n + 700; this._hr = ['#zname', '#qbox', '#mini', '#mbtn'].map(q => $(q)?.getBoundingClientRect()).filter(r => r && r.width); } return this._hr.some(r => x + hw > r.left && x - hw < r.right && y > r.top - 2 && y - 14 < r.bottom); }
+  /** v28: kasabada görevin yol taşı, zindanda (ortalık 6 sn sakinse) kat inişi */
+  goal28() { const T = this.zone?.type, P = Object.values(this.world.props || {}); if (T === 'town' && this.inv.q?.ready) { const n = P.find(o => o.p.k === 'npc_quest'); return n ? { x: n.p.x, y: n.p.y, t: 'Komutan Darius: ödülün hazır' } : null; } if (T === 'town') { const z = D.questZone(D.QUESTS[this.inv.q?.i]), w = z && P.find(o => o.p.k === 'waypoint'); return w ? { x: w.p.x, y: w.p.y, t: 'Yol Taşı: ' + D.ZONES[z].name } : null; }
+    if (T !== 'dungeon') return null; const n = performance.now(); if (n - (this._sknT || 0) > 500) { this._sknT = n; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 13) { this._svs = n; break; } } if (n - (this._svs || 0) < 6000) return null;
+    const s = P.find(o => o.p.k === 'stairs'); return s ? { x: s.p.x, y: s.p.y, t: 'Aşağı iniş' } : null; }
   goal() { // aktif yan görev hedefi > hazır görev NPC'si > en yakın keşfedilmemiş bölge
     const w = this.inv.wx, P = Object.values(this.world.props || {}).map(o => o.p), cx = this.world.w * D.TILE / 2, cy = this.world.h * D.TILE / 2;
     const reg = (x, y) => Math.hypot(x - cx, y - cy) < 14 * D.TILE ? -1 : Math.floor(((Math.atan2(y - cy, x - cx) + 6.2832) % 6.2832) / (6.2832 / D.REGIONS.length));
@@ -845,6 +852,7 @@ class Game {
       if (st.s === 2 && npc) return { x: npc.x, y: npc.y, t: '❗ ' + q.wn }; if (q.obj.k === 'camp') { const cf = P.find(p => p.k === 'campfire' && reg(p.x, p.y) === q.r); if (cf) return { x: cf.x, y: cf.y, t: '⚑ ' + q.t }; }
       const vl = v => P.find(p => p.k === 'vil' && p.v === v); if (q.obj.k === 'hunt' && st.x != null) return { x: st.x, y: st.y, t: '☠ ' + q.obj.nm }; if (q.obj.k === 'defend' || q.obj.k === 'talk') { const v = vl(q.obj.k === 'talk' ? q.obj.to : q.r); if (v) return { x: v.x, y: v.y, t: q.t }; }
       if (q.obj.k === 'use') { let b = null, d = 1e9; for (const p of P) if (p.k === 'qobj' && p.qi === D.SIDEQ.indexOf(q) && !(st.u || []).includes(p.i)) { const e = Math.hypot(p.x - this.pos.x, p.y - this.pos.y); if (e < d) { d = e; b = p; } } if (b) return { x: b.x, y: b.y, t: q.obj.it }; } }
+    if (this.inv.q?.ready) { let b = null, d = 1e9; for (const p of P) if (p.k === 'waypoint') { const e = Math.hypot(p.x - this.pos.x, p.y - this.pos.y); if (e < d) { d = e; b = p; } } if (b) return { x: b.x, y: b.y, t: 'Kervana dön: Darius bekliyor' }; }
     let best = null, bd = 1e9; for (const p of P) { if (p.k !== 'waypoint' || p.rg == null || (w.disc || [])[p.rg]) continue; const d = Math.hypot(p.x - this.pos.x, p.y - this.pos.y); if (d < bd) { bd = d; best = { x: p.x, y: p.y, t: '🗺 ' + D.REGIONS[p.rg].n }; } }
     return best;
   }
@@ -869,7 +877,7 @@ class Game {
     }
     // NPC etiketleri
     c.font = '13px BMSimge,Alegreya,Georgia';
-    for (const l of this.world.labels) { const p = this.proj(l.x, l.y, l.z); if (!p.ok || Math.hypot(l.x - this.pos.x, l.z - this.pos.y) > 22) continue; c.strokeStyle = '#000'; c.lineWidth = 3; c.fillStyle = l.color; c.strokeText(l.text, p.x, p.y); c.fillText(l.text, p.x, p.y); }
+    for (const l of this.world.labels) { const p = this.proj(l.x, l.y, l.z); if (!p.ok || Math.hypot(l.x - this.pos.x, l.z - this.pos.y) > 22 || this.underHud(p.x, p.y, c.measureText(l.text).width / 2)) continue; c.strokeStyle = '#000'; c.lineWidth = 3; c.fillStyle = l.color; c.strokeText(l.text, p.x, p.y); c.fillText(l.text, p.x, p.y); }
     // eşya etiketleri
     this.labelRects = []; c.font = '12px BMSimge,Alegreya,Georgia';
     const placed = [], rk = o => o.d.kind === 'item' ? (o.d.item.set || o.d.item.exc ? 5 : o.d.item.rarity || 0) : 3, lf = this.settings.lf || 0; // v14.1 ganimet filtresi (Last Epoch)
@@ -900,7 +908,7 @@ class Game {
       const hw = Math.max(...b.ln.map(t => c.measureText(t).width)) / 2 + 8, bx = Math.max(hw, Math.min(innerWidth - hw - (p.y < 150 ? 155 : 0), p.x)), by = Math.max(Math.min(p.y - 10 - (hp.ok && !b.boss && r.k === 'm' && Math.abs(p.x - hp.x) < hw + 26 && p.y > hp.y - 6 && p.y < hp.y + hh + 14 ? p.y - hp.y + 16 : 0), innerHeight - 96), ($('#boss')?.classList.contains('hidden') === false ? 88 : 30) + (b.ln.length - 1) * 21); /* söz ekrandan taşmasın, can çubuğuna binmesin */ b.ln.forEach((t, j) => { const y = by - (b.ln.length - 1 - j) * (b.boss ? 21 : 17); c.strokeText(t, bx, y); c.fillText(t, bx, y); }); c.globalAlpha = 1;
     }
     // v14.1 hedef oku (Diablo IV: özgürlük + "nereye gideyim" yönlendirmesi): aktif yan görev / keşfedilmemiş bölge
-    if (this.zone?.type === 'wilds' && this.inv?.wx) { const G = this.goal(); if (G) { const p = this.proj(G.x, 1.5, G.y), W = innerWidth, H = innerHeight, m = 46, on = p.ok && p.x > m && p.x < W - m && p.y > m && p.y < H - 150, d = Math.round(Math.hypot(G.x - this.pos.x, G.y - this.pos.y));
+    if (this.inv) { const G = this.zone?.type === 'wilds' ? this.inv.wx && this.goal() : this.goal28(); if (G) { const p = this.proj(G.x, 1.5, G.y), W = innerWidth, H = innerHeight, m = 46, on = p.ok && p.x > m && p.x < W - m && p.y > m && p.y < H - 150, d = Math.round(Math.hypot(G.x - this.pos.x, G.y - this.pos.y));
       if (d > 6) { c.save(); let x = p.x, y = p.y, a; if (!on) { const cx = W / 2, cy = H / 2; let dx = p.ok ? p.x - cx : cx - p.x, dy = p.ok ? p.y - cy : cy - p.y; a = Math.atan2(dy, dx); const k = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-3), (H / 2 - m - 60) / Math.abs(Math.sin(a) || 1e-3)); x = cx + Math.cos(a) * k; y = cy + Math.sin(a) * k; }
         c.globalAlpha = .9; c.fillStyle = '#ffd060'; c.strokeStyle = '#000'; c.lineWidth = 3; c.translate(x, y); if (!on) { c.rotate(a); c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.stroke(); c.fill(); c.rotate(-a); } else { c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -14); c.lineTo(9, -14); c.closePath(); c.stroke(); c.fill(); }
         c.font = 'bold 12px BMSimge,Alegreya,Georgia'; c.textAlign = 'center'; c.strokeText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.fillText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.restore(); } } }

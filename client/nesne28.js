@@ -10,7 +10,7 @@ const stone = () => { const m = C.st ||= new THREE.MeshStandardMaterial({ color:
 const iron = () => C.ir ||= new THREE.MeshStandardMaterial({ color: 0x24201d, roughness: .62, metalness: .75 });
 const mesh = (g, geo, mat, sh = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = sh; m.receiveShadow = true; g.add(m); return m; };
 /** tarama model: yüklenince yerine oturur */
-function put(g, n, h, x, y, z, ry = 0, rx = 0, fn) { ensurePH([n]).then(() => { const c = propClone('ph_' + n, propFit('ph_' + n, h)); if (!c) return; const w = new THREE.Group(); w.position.set(x, y, z); w.rotation.set(rx, ry, 0); w.add(c); g.add(w); fn?.(w); }); }
+function put(g, n, h, x, y, z, ry = 0, rx = 0, fn) { ensurePH([n], true).then(() => { const c = propClone('ph_' + n, propFit('ph_' + n, h)); if (!c) return; const w = new THREE.Group(); w.position.set(x, y, z); w.rotation.set(rx, ry, 0); w.add(c); g.add(w); fn?.(w); }); }
 const glow = (g, c, s, x, y, z, o = .8) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })); q.scale.setScalar(s); q.position.set(x, y, z); g.add(q); return q; };
 /** yuvarlak kırık döşeme: dilim dilim, her biri ayrı yükseklikte */
 function dais(r, n, h, s) { const L = []; for (let ring = 0; ring < 2; ring++) { const r0 = ring ? r * .56 : 0, r1 = ring ? r : r * .54, m = ring ? n : 1; for (let i = 0; i < m; i++) { if (ring && hs(i, s) < .09) continue; const a0 = i / m * 6.283 + .012, a1 = (i + 1) / m * 6.283 - .012, y = h * (ring ? .55 + hs(i, s + 1) * .3 : 1), out = r1 * (ring ? .93 + hs(i, s + 2) * .12 : 1), sh = new THREE.Shape(); if (ring) { sh.absarc(0, 0, out, a0, a1, false); sh.absarc(0, 0, r0, a1, a0, true); } else sh.absarc(0, 0, out, 0, 6.283, false);
@@ -40,6 +40,8 @@ export function stairwell(fires, p) { const g = new THREE.Group();
   for (const s of [-1, 1]) { const b = mesh(g, C.bowl, iron()); b.position.set(s * (HX + .24), .58, HZ + .2); fires.push({ x: p.x + s * (HX + .24), z: p.y + HZ + .2, s: .26, c: 0xff8a30, y: .78 }); }
   return g; }
 
+/** bölge girişinde yüklenecek modeller (yoksa giriş temizliği bunları da atar) */
+export const phOf = P => { const S = new Set(); for (const p of P || []) { if (p.k === 'stairs') S.add('e_garg'); else if (p.k === 'waypoint') S.add('e_obel'); else if (p.k === 'chaosmachine') S.add('e_demon'); else if (p.k === 'shrine') S.add((IDOL[p.s] || IDOL.blood)[0]); } return [...S]; };
 /** lütuf türbesi: her türün kendi putu; alınınca gözleri ve mührü söner */
 const IDOL = { fury: ['e_demon', .95, 0], swift: ['e_beast', .9, 0], iron: ['e_garg2', 1.15, 0], blood: ['e_skull', .72, 0], maiden: ['e_garg', 1.15, 0] };
 export function shrine(p, c, sigil) { const g = new THREE.Group(), [n, h, ry] = IDOL[p.s] || IDOL.blood;
