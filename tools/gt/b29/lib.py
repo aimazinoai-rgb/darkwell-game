@@ -118,15 +118,15 @@ class Boss:
             for q,v in b.items(): w[:,s.names.index(q)]=v
         return w
     def head(s,b): return s.W[b][:3,3]
-    def add(s,name,V,F,ws,sculpt,lv=2,dec=1.,smooth=True,simple=False,base=0,uvk=1.):
+    def add(s,name,V,F,ws,sculpt,lv=2,dec=1.,smooth=True,simple=False,base=0,uvk=1.,grp=None):
         """lv: yüksek model bölme; base: düşük modelin bölmesi; dec: düşük model sadeleştirme; uvk: doku payı"""
         if isinstance(ws,(str,dict)): ws=s.w(len(V),ws)
-        s.P.append(dict(name=name,V=np.asarray(V,float),F=F,ws=ws,sc=sculpt,lv=lv,dec=dec,simple=simple,base=base,uvk=uvk))
+        s.P.append(dict(name=name,V=np.asarray(V,float),F=F,ws=ws,sc=sculpt,lv=lv,dec=dec,simple=simple,base=base,uvk=uvk,grp=grp))
     def apose(s,deg=48):
         """parçalar T duruşunda kurulur, kollar inik pişirilir: koltuk altı ve göğüs katlanmaz"""
         import anim; r=anim.Rig(s.names,s.W,s.rig); L={n:r.Q[n].copy() for n in s.names}; pp=r.L['pelvis'].copy()
         for q,k in(('l',-1),('r',1)): r.rot(L,pp,'clavicle_'+q,anim.rv([0,0,1],k*deg*.12)); r.rot(L,pp,'upperarm_'+q,anim.rv([0,0,1],k*deg*.88))
-        for p in s.P: p['V']=anim.skin(r,p['V'],p['ws']/np.maximum(p['ws'].sum(1,keepdims=True),1e-9),L,pp)
+        for p in s.P: p['V0']=p['V']; p['V']=anim.skin(r,p['V'],p['ws']/np.maximum(p['ws'].sum(1,keepdims=True),1e-9),L,pp)
         R,T=r.fk(L,pp); W={}
         for n in s.names: m=np.eye(4); m[:3,:3]=R[n]; m[:3,3]=T[n]; W[n]=m
         s.W0=s.W; s.W=W
@@ -138,8 +138,10 @@ class Boss:
             t=cKDTree(p['V'])
             if p['base']: mod(ob,'SUBSURF',levels=p['base'],render_levels=p['base'],subdivision_type=st)
             mod(hi,'SUBSURF',levels=p['lv'],render_levels=p['lv'],subdivision_type=st)
+            zz=[]  # aynı bölmenin T duruşundaki yeri: desen koordinatı gövdeyle birlikte bükülmesin
+            for b_ in((p['base'],p['lv'])): z=mesh(p['V0'],p['F'],'z'); b_ and mod(z,'SUBSURF',levels=b_,render_levels=b_,subdivision_type=st); zz.append(arr(z)); bpy.data.objects.remove(z)
             for o,h in((ob,0),(hi,1)):
-                V=arr(o); N=norms(o); r=p['sc'](V,N); mac=r['mac'] if 'mac' in r else 0; 
+                V=arr(o); N=norms(o); r=p['sc'](zz[h],N); mac=r['mac'] if 'mac' in r else 0; 
                 if not h and st=='CATMULL_CLARK' and not p['base']: # kafesi limit yüzeyine çek: yüksek modelle aynı yerde dursun
                     th=cKDTree(s_h:=arr(hi)); V=V+(s_h[th.query(V)[1]]-V)*.85
                 D=np.zeros(len(V))+mac+(r.get('mic',0) if h else 0); V=V+(r['mv'] if 'mv' in r else 0)+N*D[:,None]; setv(o,V); o.data.shade_smooth()
@@ -212,6 +214,13 @@ class Boss:
         for o in ls+[cam]: bpy.data.objects.remove(o)
         say('görüntü',f)
 
+def geo(B,objs):
+    P=[];N_=[];U=[];WW=[];I=[];k=0
+    for o in objs:
+        m=o.data; m.calc_loop_triangles(); w=B.weights(o); v=arr(o); nl=len(m.loops); vi=np.empty(nl,np.int32); m.loops.foreach_get('vertex_index',vi); cn=np.empty(nl*3,np.float32); m.corner_normals.foreach_get('vector',cn); uv=np.empty(nl*2,np.float32); m.uv_layers[0].data.foreach_get('uv',uv); cn=cn.reshape(-1,3); uv=uv.reshape(-1,2)
+        key=np.concatenate([vi[:,None],np.round(uv*8192),np.round(cn*200)],1).astype(np.int64); _,f,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); tr=np.empty(len(m.loop_triangles)*3,np.int32); m.loop_triangles.foreach_get('loops',tr)
+        P.append(v[vi[f]]);N_.append(cn[f]);U.append(np.stack([uv[f,0],1-uv[f,1]],1));WW.append(w[vi[f]]);I.append(inv[tr]+k); k+=len(f)
+    P,N_,U,WW,I=map(np.concatenate,(P,N_,U,WW,I)); t=I.reshape(-1,3).copy(); g=np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]); bad=(g*N_[t].sum(1)).sum(1)<0; t[bad]=t[bad][:,::-1]; I=t.ravel(); say('ters yüz düzeltildi',int(bad.sum())); tp=np.argsort(-WW,1)[:,:4]; w4=np.take_along_axis(WW,tp,1); w4/=w4.sum(1,keepdims=True); return P,N_,U,I,tp,w4
 def export(B,clips,out):
     """tek ağ, tek malzeme, kendi klipleri → ham glb (sonra paket.mjs)"""
     import anim; r=anim.Rig(B.names,B.W,B.rig); buf=bytearray();BV=[];AC=[]
@@ -220,25 +229,23 @@ def export(B,clips,out):
         BV.append({'buffer':0,'byteOffset':len(buf),'byteLength':a.nbytes,**({'target':tgt} if tgt else {})}); buf.extend(a.tobytes()); x={'bufferView':len(BV)-1,'componentType':ct,'count':len(a),'type':ty}
         if mm: x['min']=np.atleast_1d(a.min(0)).tolist();x['max']=np.atleast_1d(a.max(0)).tolist()
         AC.append(x); return len(AC)-1
-    P=[];N_=[];U=[];WW=[];I=[];k=0
-    for o in B.L:
-        m=o.data; m.calc_loop_triangles(); w=B.weights(o); v=arr(o); nl=len(m.loops); vi=np.empty(nl,np.int32); m.loops.foreach_get('vertex_index',vi); cn=np.empty(nl*3,np.float32); m.corner_normals.foreach_get('vector',cn); uv=np.empty(nl*2,np.float32); m.uv_layers[0].data.foreach_get('uv',uv); cn=cn.reshape(-1,3); uv=uv.reshape(-1,2)
-        key=np.concatenate([vi[:,None],np.round(uv*8192),np.round(cn*200)],1).astype(np.int64); _,f,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); tr=np.empty(len(m.loop_triangles)*3,np.int32); m.loop_triangles.foreach_get('loops',tr)
-        P.append(v[vi[f]]);N_.append(cn[f]);U.append(np.stack([uv[f,0],1-uv[f,1]],1));WW.append(w[vi[f]]);I.append(inv[tr]+k); k+=len(f)
-    P,N_,U,WW,I=map(np.concatenate,(P,N_,U,WW,I)); t=I.reshape(-1,3).copy(); g=np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]); bad=(g*N_[t].sum(1)).sum(1)<0; t[bad]=t[bad][:,::-1]; I=t.ravel(); say('ters yüz düzeltildi',int(bad.sum())); tp=np.argsort(-WW,1)[:,:4]; w4=np.take_along_axis(WW,tp,1); w4/=w4.sum(1,keepdims=True); ND=[];ix={}
+    ND=[];ix={}
     for n in r.order: ix[n]=len(ND); ND.append({'name':n,'translation':r.L[n].tolist(),'rotation':anim.mq(r.Q[n][None])[0].tolist()})
     for n in r.order:
         p=r.par.get(n)
         if p in ix: ND[ix[p]].setdefault('children',[]).append(ix[n])
     roots=[ix[n] for n in r.order if r.par.get(n) not in ix]; ib=np.stack([np.linalg.inv(B.W[n]).T.reshape(16) for n in B.names]).astype('<f4'); sk={'joints':[ix[n] for n in B.names],'inverseBindMatrices':add(ib,5126,'MAT4')}
-    pr={'attributes':{'POSITION':add(P.astype('<f4'),5126,'VEC3',34962,True),'NORMAL':add(N_.astype('<f4'),5126,'VEC3',34962),'TEXCOORD_0':add(U.astype('<f4'),5126,'VEC2',34962),'JOINTS_0':add(tp.astype('<u2'),5123,'VEC4',34962),'WEIGHTS_0':add(w4.astype('<f4'),5126,'VEC4',34962)},'indices':add(I.astype('<u4'),5125,'SCALAR',34963),'material':0}
-    ND.append({'name':B.key,'mesh':0,'skin':0}); AN=[]
+    MS=[]; nt=0
+    for g in dict.fromkeys(p['grp'] for p in B.P):
+        P,N_,U,I,tp,w4=geo(B,[o for o,p in zip(B.L,B.P) if p['grp']==g]); nt+=len(I)//3
+        MS.append({'name':g or B.key,'primitives':[{'attributes':{'POSITION':add(P.astype('<f4'),5126,'VEC3',34962,True),'NORMAL':add(N_.astype('<f4'),5126,'VEC3',34962),'TEXCOORD_0':add(U.astype('<f4'),5126,'VEC2',34962),'JOINTS_0':add(tp.astype('<u2'),5123,'VEC4',34962),'WEIGHTS_0':add(w4.astype('<f4'),5126,'VEC4',34962)},'indices':add(I.astype('<u4'),5125,'SCALAR',34963),'material':0}]}); ND.append({'name':g or B.key,'mesh':len(MS)-1,'skin':0})
+    AN=[]
     for c in clips.values():
         ch=[];sm=[]; t0=add(c['t'].astype('<f4'),5126,'SCALAR',None,True); t1=add(c['t'][:1].astype('<f4'),5126,'SCALAR',None,True)
         for n,q in c['q'].items(): sm.append({'input':t0 if len(q)>1 else t1,'output':add(q.astype('<f4'),5126,'VEC4'),'interpolation':'LINEAR'}); ch.append({'sampler':len(sm)-1,'target':{'node':ix[n],'path':'rotation'}})
         sm.append({'input':t0,'output':add(c['p'].astype('<f4'),5126,'VEC3'),'interpolation':'LINEAR'}); ch.append({'sampler':len(sm)-1,'target':{'node':ix['pelvis'],'path':'translation'}}); AN.append({'name':c['name'],'samplers':sm,'channels':ch})
-    J={'asset':{'version':'2.0','copyright':'Gövde: MakeHuman (CC0); heykel, doku, hareket: Baba Masalları'},'scene':0,'scenes':[{'nodes':roots+[len(ND)-1]}],'nodes':ND,'meshes':[{'name':B.key,'primitives':[pr]}],'skins':[sk],'animations':AN,'materials':[{'name':'b29_'+B.key,'doubleSided':True,'pbrMetallicRoughness':{}}],'accessors':AC,'bufferViews':BV,'buffers':[{'byteLength':len(buf)+(-len(buf)%4)}]}
-    js=json.dumps(J).encode(); js+=b' '*(-len(js)%4); buf.extend(b'\0'*(-len(buf)%4)); open(out,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(buf))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(buf),b'BIN\0')+bytes(buf)); say('glb',len(I)//3,'üçgen',len(P),'köşe',len(buf)//1024,'KB')
+    J={'asset':{'version':'2.0','copyright':'Gövde: MakeHuman (CC0); heykel, doku, hareket: Baba Masalları'},'scene':0,'scenes':[{'nodes':roots+[i for i,q in enumerate(ND) if 'mesh' in q]}],'nodes':ND,'meshes':MS,'skins':[sk],'animations':AN,'materials':[{'name':'b29_'+B.key,'doubleSided':True,'pbrMetallicRoughness':{}}],'accessors':AC,'bufferViews':BV,'buffers':[{'byteLength':len(buf)+(-len(buf)%4)}]}
+    js=json.dumps(J).encode(); js+=b' '*(-len(js)%4); buf.extend(b'\0'*(-len(buf)%4)); open(out,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(buf))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(buf),b'BIN\0')+bytes(buf)); say('glb',nt,'üçgen',len(MS),'ağ',len(buf)//1024,'KB')
 def run(key,build,clips,P):
     """ortak akış: python <boss>.py [hizli]"""
     import glob; o='/tmp/claude-0/x/b29/'+key; fast='hizli' in sys.argv; B=build(); 

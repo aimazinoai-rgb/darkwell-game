@@ -59,8 +59,9 @@ export class UI {
   }
   msg(text, c = '#e8d8b0', big) {
     if (big) { const b = $('#bigmsg'); b.textContent = text; b.style.opacity = 1; clearTimeout(this._bt); this._bt = setTimeout(() => b.style.opacity = 0, 2200); return; }
-    const d = document.createElement('div'); d.textContent = text; d.style.color = c; $('#msgs').appendChild(d); setTimeout(() => d.remove(), 4000);
-    while ($('#msgs').children.length > 5) $('#msgs').firstChild.remove();
+    const B = $('#msgs'), L = B.lastElementChild; if (L && L._t === text) { L._n++; L.textContent = `${text} ×${L._n}`; L.animate([{ scale: 1.12 }, { scale: 1 }], { duration: 160 }); return; } /* v29: aynı satır alt alta yığılmaz */
+    const d = document.createElement('div'); d._t = text; d._n = 1; d.textContent = text; d.style.color = c; B.appendChild(d); setTimeout(() => d.remove(), 4000);
+    while (B.children.length > (document.body.classList.contains('touch') ? 3 : 5)) $('#msgs').firstChild.remove();
   }
   // v20 Masal Kitabı: k = 'p' giriş | 'z:<bölge>' | 'r:<ova bölgesi>' | 'b:<boss>'. İlk görülüşte kart, sonra 📖 sekmesinde.
   loreSeen() { try { return JSON.parse(localStorage.getItem('kul_lore_' + this.g.name) || '{}'); } catch { return {}; } }
@@ -78,7 +79,7 @@ export class UI {
     if (!e) { e = this._ks = document.createElement('div'); e.id = 'streak'; e.innerHTML = '<b></b><span></span><i><u></u></i><small></small>'; $('#hud').appendChild(e); }
     const [n, f, best] = k; let l = 0; while (l < D.STREAK.length && n >= D.STREAK[l][0]) l++;
     e.lastElementChild.previousElementSibling.firstElementChild.style.transform = `scaleX(${f})`;
-    if (n === this._kn) return; this._kn = n; e.firstElementChild.textContent = n; e.lastElementChild.textContent = best > 20 && n > best ? 'Yeni rekorun!' : D.STREAK[l] ? `${D.STREAK[l][0] - n} sonra ${D.STREAK[l][1]}` : '';
+    if (n === this._kn) return; if (!this._kn && document.body.classList.contains('touch')) e.style.top = Math.round($('#tl').getBoundingClientRect().bottom + 6) + 'px'; /* v29: sayaç görev kutusunun altından başlar */ this._kn = n; e.firstElementChild.textContent = n; e.lastElementChild.textContent = best > 20 && n > best ? 'Yeni rekorun!' : D.STREAK[l] ? `${D.STREAK[l][0] - n} sonra ${D.STREAK[l][1]}` : '';
     e.className = 'on'; e.style.setProperty('--c', l ? D.STREAK[l - 1][2] : '#c9b08a'); e.style.setProperty('--s', 1 + Math.min(l, 5) * .14); e.children[1].textContent = l ? D.STREAK[l - 1][1] : 'SERİ';
     if (l > (this._kl || 0)) { e.animate([{ scale: 1.7, filter: 'brightness(2.2)' }, { scale: 1, filter: 'none' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }); this.g.sound.play(l >= 3 ? 'legend' : 'rare'); } else e.firstElementChild.animate([{ scale: 1.22 }, { scale: 1 }], { duration: 130 });
     this._kl = l;

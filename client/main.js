@@ -1,11 +1,6 @@
 // KÜL DİYARI — istemci ana dosyası
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { LuminosityHighPassShader } from 'three/examples/jsm/shaders/LuminosityHighPassShader.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import * as D from '../shared/data.js';
 import { World, CUTB } from './world.js';
 import { setWingDefs } from './assets.js';
@@ -19,21 +14,14 @@ import { Phys, limbKick } from './phys.js'; import { shatter, tickShards, blastS
 import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
-import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
+import { Boru, kur } from './goruntu29.js'; import { sakla, isit, liste, kaydet } from './golge29.js'; import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
 import { siluet } from './siluet28.js';
 import { phOf } from './nesne28.js';
 import { propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 // Grim Dawn tarzı renk: hafif soluk, sıcak orta tonlar, soğuk-yeşilimsi gölgeler, film eğrisi, ince gren, belirgin vinyet
-const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: .5 }, lf: { value: new THREE.Vector3(.03, .035, .038) }, t: { value: 0 }, shd: { value: new THREE.Vector3(.8, .92, 1.1) }, px: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, shp: { value: .1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  // v25 renk derecelendirme (tek geçiş): gölge soğuk-mavi, orta ton toprak sarısı/yeşili soluk, ateş ve kan doygun kalır; film eğrisi + koyu köşe
-  fragmentShader: 'uniform sampler2D tDiffuse; uniform float vig; uniform float t; uniform vec3 shd; uniform vec3 lf; uniform vec2 px; uniform float shp; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; { vec3 n=texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb, s=texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb, e=texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb, w=texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb; vec3 mn=min(c.rgb,min(min(n,s),min(e,w))), mx=max(c.rgb,max(max(n,s),max(e,w))); col=clamp(c.rgb+(c.rgb*4.-n-s-e-w)*shp,mn,mx+.02); } float l=dot(col,vec3(.299,.587,.114)); float mx=max(col.r,max(col.g,col.b)), mn=min(col.r,min(col.g,col.b)), sat=(mx-mn)/max(mx,.001); float yel=smoothstep(.0,.35,min(col.r,col.g)-col.b)*(1.-smoothstep(.62,.9,mx))*(1.-smoothstep(.75,1.,sat)); col=mix(col,vec3(l)*vec3(1.03,1.,.94),.16+yel*.5); col*=mix(shd,vec3(1.07,1.,.90),smoothstep(.03,.55,l)); { float q=dot(col,vec3(.299,.587,.114)); col/=1.+max(0.,q-.3)*.55; } /* v27: siyah ezilmez, hava rengine oturur; parlaklar patlamaz */ float d=distance(vUv,vec2(.5,.47)); col*=1.-smoothstep(.3,.82,d)*vig; col=lf*(1.-smoothstep(.25,.95,d)*.45)+col*(1.-lf); float g=fract(sin(dot(vUv*1000.+t,vec2(12.9898,78.233)))*43758.5453)-.5; col+=g*.02; gl_FragColor=vec4(clamp(col,0.,1.),c.a); }' };
-
 const $ = s => document.querySelector(s);
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1; // v18 iOS: bellek baskısı (WebKit 300782) → piksel oranı tavanı daha düşük
@@ -57,7 +45,7 @@ const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: seal
 class Game {
   constructor() {
     this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .16 : .35, cap: 1 }, lsGet('kul_set', {})); if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .16; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
-    const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' });
+    const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' }); sakla(R); kur(R.getContext());
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
     $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.log('GRAFİK', 'WebGL bağlamı kayboldu → yeniden yükleme'); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.sound?.ctx) this.sound.ctx.resume(); }); // iOS PWA: geri dönünce ses
@@ -92,19 +80,8 @@ class Game {
     this.applyRes();
     this.fx.setQuality(q); if (this.world.root) this.world.setQuality(q, this.renderer); else this.renderer.shadowMap.enabled = q > 0;
     if (this.composerQ !== q) {
-      if (this.composer) { for (const p of this.composer.passes) p.dispose?.(); this.composer.dispose(); this.composer = null; } this.composerQ = q; this.bloom = null;
-      { // her kalitede aynı renk düzeni (renk/kenar kararması); düşükte yalnız ağır geçişler kapalı
-        // MSAA (mobil karo tabanlı GPU'larda neredeyse bedava) + HDR ara görüntü; FXAA yalnız MSAA yoksa
-        const F11 = { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type }, hdr = TOUCH && this.renderer.getContext().getExtension('EXT_color_buffer_float') ? F11 : { type: THREE.HalfFloatType }; // v25: telefonda 32 bit HDR (64 yerine) → bellek bant genişliği yarı, görüntü aynı
-        const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { ...hdr, samples: q >= 2 ? 4 : 0 });
-        const C = this.composer = new EffectComposer(this.renderer, rt); C.addPass(new RenderPass(this.scene, this.camera));
-        if (q >= 2 && !TOUCH) { const ao = new GTAOPass(this.scene, this.camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.4, thickness: 1.2, scale: 1.2 }); ao.blendIntensity = .85; C.addPass(ao);
-          // GTAO yalnız katı nesnelerden gölge hesaplasın: kamera yönlü efekt kareleri (parçacık, iz, çıkartma, ışın) AO'ya girince yerde siyah dikdörtgenler çıkıyordu
-          ao._overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { if (!o.visible) return; const m = o.material, tr = m && (Array.isArray(m) ? m.some(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)); if (o.isPoints || o.isLine || o.isLine2 || o.isSprite || tr) { o.visible = false; cache.push(o); } }); }; }
-        if (q >= 1) { const bs = q >= 2 && !TOUCH ? 1 : .5; /* v18 ısınma: telefonda parıltı yarım çözünürlükte (bulanık efekt → görünür fark yok) */ LuminosityHighPassShader.fragmentShader = LuminosityHighPassShader.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv ); if (!(texel.r + texel.g + texel.b < 1e4)) texel = vec4(0., 0., 0., 1.);'); /* tek bozuk piksel bütün ekranı karartamaz */ this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * bs, innerHeight * bs), q >= 3 ? .55 : .35, .5, .82); for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) if (hdr === F11) Object.assign(t.texture, F11); C.addPass(this.bloom); } /* parıltı her kalitede (düşükte yarım çözünürlük) */
-        C.addPass(new OutputPass()); this.fxaa = null; if (q < 2) { this.fxaa = new ShaderPass(FXAAShader); C.addPass(this.fxaa); }
-        C.addPass(this.grade = new ShaderPass(GradeShader)); this.resize(); // son geçiş tam çözünürlükte: iç görüntüyü keskinleştirerek büyütür (v25 uyarlanır iç çözünürlük)
-      }
+      if (this.composer) { this.composer.dispose(); this.composer = null; } this.composerQ = q;
+      this.composer = new Boru(this.renderer, this.scene, this.camera, q, TOUCH); this.grade = this.composer; this.resize(); // v29: client/goruntu29.js — son geçiş tam çözünürlükte, iç görüntüyü keskinleştirerek büyütür (v25 uyarlanır iç çözünürlük)
     }
     $('#fps').classList.toggle('hidden', !s.fps);
     this.sound.setVol('master', s.master); this.sound.setVol('music', s.music); this.sound.setVol('sfx', s.sfx); this.sound.setVol('vo', s.vo ?? 1);
@@ -112,7 +89,7 @@ class Game {
   resize() {
     const w = innerWidth, h = innerHeight; { const cv = this.renderer.domElement, p = this.renderer.getPixelRatio(); if (cv.width !== Math.floor(w * p) || cv.height !== Math.floor(h * p)) this.renderer.setSize(w, h, false); } this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     const d = Math.min(devicePixelRatio, TOUCH ? 1.5 : 2); this.ov.width = w * d; this.ov.height = h * d; this.ctx.setTransform(d, 0, 0, d, 0, 0);
-    if (this.composer) { const pr = this.renderer.getPixelRatio() * (this.iq || 1); this.composer._pixelRatio = 1; this.composer.setSize(Math.round(w * pr), Math.round(h * pr)); if (this.fxaa) { this.fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr)); } }
+    if (this.composer) { const pr = this.renderer.getPixelRatio() * (this.iq || 1); this.composer._pixelRatio = 1; this.composer.setSize(Math.round(w * pr), Math.round(h * pr)); }
     this.fx?.mat && (this.fx.mat.uniforms.uScale.value = h * .6 * this.renderer.getPixelRatio() * (this.iq || 1));
   }
   // ---------- ağ ----------
@@ -427,6 +404,7 @@ class Game {
       // efekt malzemeleri (parçacık, iz, sütun, buz, yıldırım)
       const F = this.fx, x = this.pos.x, y = this.pos.y; F.slash(x, y, 0, 2, 2, 0xffffff, { dur: .01 }); F.pillar(x, y, .5, 1, 0xffffff, .01); F.iceSpikes(x, y, 1, 2); F.ring(x, y, 1, 0xffffff, .01); F.decal(x, y, .5, 10, { dur: .01 }); F.emit(x, 1, y, { n: 2, f: 2, blend: 'alpha', life: .01 }); F.emit(x, 1, y, { n: 2, life: .01 });
       if (!this.warmed.has('art')) { this.warmed.add('art'); warmArt(warm); warm27(warm); warm28(warm); }
+      await liste(); isit(warm, ['*', this.cls, z.zid], this.scene);
       this.scene.add(warm); this.camera.updateMatrixWorld();
       // gölgelendiriciler ekrana değil efekt zincirinin ara hedefine çizilecek: aynı varyantı derle (yoksa her obje görüş alanına girince yeniden derleniyordu)
       const rt = this.composer ? this.composer.readBuffer : null, prevRT = R.getRenderTarget(); R.setRenderTarget(rt);
@@ -751,7 +729,9 @@ class Game {
         const sh = o.visible && Math.hypot(S.center.x - this.pos.x, S.center.z - this.pos.y) < 13; if (n._sh !== sh) { n._sh = sh; o.traverse(q => { if (q.isMesh) q.castShadow = sh; }); } } } // uzak NPC gölge çizmez (gölge geçişi = ikinci çizim)
     if (TOUCH && this.renderer.shadowMap.enabled) { const R = this.renderer; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = ((this._shF = (this._shF || 0) + 1) & 1) === 0; } // v18 ısınma: telefonda gölge haritası 30 Hz (fark edilmez)
     else if (this.renderer.shadowMap.enabled) { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; } // v25: ortam gölgesi geçişi gölge haritasını aynı karede ikinci kez çiziyordu
-    /* v25: yükleme perdesi (siyah) açıkken çizim atlanır; yarım sahneyi çizmek yüklemeyi uzatıyor ve gölgelendiricileri eşzamanlı derletiyordu */ const c1 = performance.now(); if (this._shown !== 0) this.renderer.info.reset(); if (this.grade) { const cv = this.renderer.domElement, iq = this.iq || 1; this.grade.uniforms.px.value.set(1 / (cv.width * iq), 1 / (cv.height * iq)); this.grade.uniforms.shp.value = .1 + (1 - iq) * .3; this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; this.grade.uniforms.shd.value.fromArray(this.world.th && this.world.th.shd || [.8, .92, 1.1]); this.grade.uniforms.lf.value.fromArray(this.world.th && this.world.th.lf || [.026, .028, .032]); } if (this._shown !== 0) try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
+    /* v25: yükleme perdesi (siyah) açıkken çizim atlanır; yarım sahneyi çizmek yüklemeyi uzatıyor ve gölgelendiricileri eşzamanlı derletiyordu */ const c1 = performance.now(); if (this._shown !== 0) this.renderer.info.reset(); if (this.grade) { const cv = this.renderer.domElement, iq = this.iq || 1; this.grade.uniforms.px.value.set(1 / (cv.width * iq), 1 / (cv.height * iq)); this.grade.uniforms.shp.value = .1 + (1 - iq) * .3; this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; this.grade.uniforms.shd.value.fromArray(this.world.th && this.world.th.shd || [.8, .92, 1.1]); this.grade.uniforms.lf.value.fromArray(this.world.th && this.world.th.lf || [.026, .028, .032]); } if (this.composer) { const B = this.composer, L = B._L ||= []; L.length = 0; B.sun = this.world.sun; B.mMX.uniforms.mist.value = this.world.th?.mist ?? .2; if (B._z !== this.zone) { B.rs = 1; B._z = this.zone; } /* hareket eden varlıkların hızı: kenar yumuşatma ve hareket bulanıklığı için */
+      for (const e of this.ents.values()) { const m = e.mesh; if (!m || !m.visible) continue; const q = m.position, o = e._pp; if (o) { const dx = q.x - o.x, dz = q.z - o.z, d = dx * dx + dz * dz; if (d > 1e-5 && d < 4) { const s = e.info?.size || 1; L.push([q.x, q.z, dx, dz, .75 * s, 2.5 * s, e.id === this.myId ? 9 : d]); } o.x = q.x; o.z = q.z; } else e._pp = { x: q.x, z: q.z }; } if (L.length > 12) L.sort((a, b) => b[6] - a[6]); B.hareket(L); }
+    if (this._shown !== 0) try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
     const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); this._cpuE = (this._cpuE || 8) * .96 + (c3 - c0) * .04; const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
     if (t - (this._mmT || 0) > 120) { this._mmT = t; this.drawMini(); }
   }
@@ -939,4 +919,4 @@ class Game {
   }
 }
 window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
-window.KA = A; A.test = { MON_DEF, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit };
+window.KA = A; A.kaydet = kaydet; A.test = { MON_DEF, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit };

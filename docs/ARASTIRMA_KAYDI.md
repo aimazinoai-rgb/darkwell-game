@@ -258,3 +258,12 @@
 - Kopyalanan kod yok; yalnız yöntem alındı.
 | x.com/mirku21/2135480609807958517 (oembed, t.co ile bağlantılar) | "12 açık kaynak depo": blender-mcp, manifold (Apache-2.0), CadQuery, nokta bulutu sahne; 5–12 yalnız videoda, web aramasında liste yok | manifold fikri: nesne kendi parçalarına kesilir (bpy'de aynı çözücü var). Nokta bulutu telefon bütçesine ve ışığımıza uymaz; blender-mcp gereksiz (başsız bpy var) |
 - **Uygulandı (28.0.0):** mirku21 listesindeki manifold fikri (nesne kendi parçalarına kırılır) kütüphanesiz yapıldı → `client/kirik28.js`; üçgen → en yakın çekirdek yeterli, boolean gerekmedi.
+
+## 2026-12-23 — v29 kaynakları
+| Kaynak | Ne | Karar |
+|---|---|---|
+| x.com/yapayaracIar/2135645635671998487 (oembed + t.co) | "Oyun geliştirirken 20 site"; metin 3. maddede kesik, kalan 17'si açık web'de bulunamadı | aşağıdaki 3 satır |
+| game-icons.net (CC BY 3.0) | 4 bin+ simge | zaten kullanılıyor (v18); v26'da boyalı simgelere geçildi |
+| redblobgames.com | yol bulma, ızgara, harita üretimi anlatımı | düşman sürüsü yol bulma ve harita üretimi için başvuru |
+| gameuidatabase.com | oyun arayüzü ekran arşivi | dövüş ekranı sadeleştirmede (v29) düzen başvurusu; ekran kopyalanmaz |
+- **Mantaflow çözümü:** pip bpy'de bozuk, Ubuntu `blender` 4.0.2 + `tools/gt/manta_shim.c` (LD_PRELOAD) ile çalışıyor. Simülasyon `gaz29.py`, çizim bpy 5.3 ile `gaz29_ciz.py`, şerit `gaz29_serit.py`.
