@@ -998,10 +998,10 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
       }
       break;
     case 'proj': {
-      const n = (sk.count || 1) + (s.legs.splitshot ? 2 : 0), sp = sk.spread || (n > 1 ? .4 : 0);
+      const n = (sk.count || 1) + (s.legs.splitshot ? 2 : 0), sp = sk.spread || (n > 1 ? .4 : 0), rg = sk.ring ? new Map() : null; // v27: halkanın en çok 3 mermisi aynı hedefe değer (hedefin içinde durup hepsini yedirmek yok)
       for (let i = 0; i < n; i++) {
         const aa = sk.ring ? a + i / n * 6.283 : a + (n > 1 ? (i / (n - 1) - .5) * sp * (n > (sk.count || 1) ? 1.3 : 1) : 0);
-        const pr = { id: EID++, x: p.x + ca * .6, y: p.y + sa * .6, vx: Math.cos(aa) * sk.speed, vy: Math.sin(aa) * sk.speed, life: sk.life || 1.1, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.ret ? 99 : sk.pierce || 0, hit: new Set(), c: sk.color, ret: sk.ret };
+        const pr = { id: EID++, x: p.x + ca * .6, y: p.y + sa * .6, vx: Math.cos(aa) * sk.speed, vy: Math.sin(aa) * sk.speed, life: sk.life || 1.1, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.ret ? 99 : sk.pierce || 0, hit: new Set(), c: sk.color, ret: sk.ret, rg };
         z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el });
       }
       break;
@@ -1198,9 +1198,9 @@ function zoneTick(z, dt) {
     let dead = pr.life <= 0 || (!pr.ret && projBlocked(z, pr.x, pr.y));
     if (!dead && pr.from === 'p') {
       for (const m of z.mons.values()) {
-        if (!m.alive || pr.hit.has(m.id) || m.pvp && (m.pvp === pr.owner || pr.owner && pr.owner.owner === m.pvp)) continue; // v19: kendi gölge hedefine çarpmaz
+        if (!m.alive || pr.hit.has(m.id) || pr.rg && pr.rg.get(m.id) >= 3 || m.pvp && (m.pvp === pr.owner || pr.owner && pr.owner.owner === m.pvp)) continue; // v19: kendi gölge hedefine çarpmaz
         if (segDist(m.x, m.y, ox, oy, pr.x, pr.y) < pr.size + m.size * .45) {
-          pr.hit.add(m.id); pr.owner.combatT = 3;
+          pr.hit.add(m.id); if (pr.rg) pr.rg.set(m.id, (pr.rg.get(m.id) || 0) + 1); pr.owner.combatT = 3;
           if (pr.sk.radius) { dead = true; break; }
           hitMon(z, pr.owner, m, pr.mul, pr.sk, { key: pr.key });
           if (pr.pierce-- <= 0) { dead = true; break; }

@@ -176,7 +176,7 @@ export const SK18 = {
   // ---------------- Fırtına Savaşçısı ----------------
   t_whip: { basic: 1, name: 'Su Kırbacı', type: 'melee', range: 4.5, arc: 1, dmg: 1.3, gen: 8, el: 'cold', slow: { pct: 25, dur: 1 }, unlock: 1, color: 0x60b0ff, snd: 'swing', desc: 'Uzun menzilli su kırbacı.', gi: 'whip' },
   t_spray: { basic: 1, name: 'Su Fışkırtma', type: 'cone', range: 4.5, arc: 1.3, dmg: 1.2, gen: 8, el: 'cold', unlock: 1, color: 0x80c0ff, snd: 'frost', desc: 'Basınçlı su konisi.', gi: 'water-splash' },
-  t_tidering: { name: 'Gelgit Halkası', type: 'proj', ring: 1, count: 10, speed: 16, life: .8, size: .4, dmg: 2.2, el: 'cold', cost: 22, cd: 2, unlock: 3, color: 0x60b0ff, snd: 'frost', desc: 'Her yöne 10 su mermisi.', gi: 'water-bolt' },
+  t_tidering: { name: 'Gelgit Halkası', type: 'proj', ring: 1, pierce: 2, count: 10, speed: 16, life: .8, size: .4, dmg: 2.2, el: 'cold', cost: 22, cd: 2, unlock: 3, color: 0x60b0ff, snd: 'frost', desc: 'Her yöne 10 su mermisi; kalabalığı deler.', gi: 'water-bolt' },
   t_maelstrom: { name: 'Anafor', type: 'orbit', radius: 2.5, count: 5, dur: 5, tick: .4, dmg: .45, el: 'cold', cost: 22, cd: 8, unlock: 3, color: 0x4090e0, snd: 'whirl', desc: 'Çevrende dönen su anaforu.', gi: 'whirlpool-shuriken' },
   t_shock: { name: 'Elektrikli Su', type: 'chain', range: 12, jumps: 5, dmg: 2.3, el: 'lightning', cost: 18, unlock: 3, color: 0x9ad0ff, snd: 'bolt', desc: '5 düşmana sıçrayan şok.', gi: 'electrical-crescent' },
   t_tidewall: { name: 'Dalga Duvarı', type: 'wall', range: 10, count: 5, radius: 1.4, dur: 4, tick: .5, dmg: .5, el: 'cold', slow: { pct: 50, dur: 1 }, cost: 22, cd: 6, unlock: 3, color: 0x60b0ff, snd: 'frost', desc: 'Yükselen su duvarı.', gi: 'big-wave' },
