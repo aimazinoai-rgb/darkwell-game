@@ -341,3 +341,6 @@ body.touch #boss{width:34vw}body.touch #boss .bn{font-size:12.5px}
 .ug{border-left:2px solid #5a4630;padding-left:10px}.ug.on{border-left-color:#ff9a3a}
 .ug b{color:#ffb060}.ug p{margin:2px 0 4px;color:#cbbd9f}.ug>small{color:#8d7f6c}
 #skillbar .sk.usta::after,#mbtns .mb.usta:not(.v27)::after{content:'';position:absolute;right:-1px;top:-1px;width:13px;height:13px;z-index:2;background:linear-gradient(225deg,#ffd27a 48%,#6a3208 50%,transparent 54%);pointer-events:none}
+
+/* v28 telefon: büyük yazı ve yük işaretleri dövüşün üstünü örtmesin */
+@media(max-height:500px){#bigmsg{top:15%;font-size:19px;letter-spacing:2px}#flow{bottom:32px;gap:5px}#flow i{width:9px;height:9px}}

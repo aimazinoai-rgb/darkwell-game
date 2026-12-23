@@ -49,7 +49,7 @@ export class UI {
   }
   /** v28: usta eşyası takılı becerinin yuvasında altın köşe; yeni takılınca ne değiştiğini söyler */
   ustaMark(els) { const mb = document.querySelectorAll('#mbtns .mb'); if (this._us === this.inv && this._ue === els[0] && this._um === mb[0]) return; this._us = this.inv; this._ue = els[0]; this._um = mb[0]; const L = this.inv?.stats?.legs || {}, on = Object.keys(L).filter(k => D.LEGENDS[k]?.usta); D.barOf(this.inv, this.g.cls).forEach((k, i) => { for (const e of [els[i], mb[i]]) e?.classList.toggle('usta', !!L['u_' + k]); });
-    if (this._usL) for (const k of on) if (!this._usL.includes(k)) this.msg(`${D.SKILLS[D.LEGENDS[k].sk].name} değişti: ${D.LEGENDS[k].d}`, '#ffb060', 1); this._usL = on; }
+    if (this._usL) for (const k of on) if (!this._usL.includes(k)) this.msg(`${D.SKILLS[D.LEGENDS[k].sk].name} değişti: ${D.LEGENDS[k].d}`, '#ffb060'); this._usL = on; }
   /** v27: ikinci basış bekleyen yuva parlar; doldurma çubuğu kahramanın altında (altın bölge = KUSURSUZ) */
   hud27(me, els) {
     const V = me.v || [], bar = D.barOf(this.inv, this.g.cls), mb = document.querySelectorAll('#mbtns .mb'), H = V.find(q => q[1] === 'hold');

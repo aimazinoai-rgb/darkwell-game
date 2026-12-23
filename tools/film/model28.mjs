@@ -1,0 +1,4 @@
+// ortam modelleri galerisi. ADLAR=e_altar,e_runes,…
+export default async ({ api: _, ...A }) => { const { p, run } = A; await A.zone('d1:0:0'); const [X, Y] = A.open(p.zone); p.zone.mons.clear(); A.msg({ t: 'dbg_tp', x: X, y: Y + 1 }); await A.settle(); const L = process.env.ADLAR.split(',');
+  await _.js(`document.querySelectorAll('#lore').forEach(e=>e.remove())`);
+  for (let i = 0; i < L.length; i += 4) { console.log(await _.js(`(async()=>{const L=${JSON.stringify(L.slice(i, i + 4))};window.__g?.forEach(o=>o.removeFromParent());window.__g=[];await KA.test.ensurePH(L);const R=[];L.forEach((n,j)=>{const c=KA.test.propClone('ph_'+n,KA.test.propFit('ph_'+n,1.8));if(!c)return R.push(n+' yok');c.position.set(${X}+(j-1.5)*2.6,0,${Y}-1.5);game.scene.add(c);__g.push(c);let t=0;c.traverse(o=>{if(o.isMesh)t+=(o.geometry.index||o.geometry.attributes.position).count/3});R.push(n+' '+t)});return R.join(' | ')})()`)); await _.sleep(1500); await run(.3, [.25]); } };

@@ -1537,7 +1537,7 @@ function loginClaim(p) { const L = p.lr; if (!L || L.got || L.d !== today()) ret
 function achVal(p, k) { return k === 'playSec' ? Math.round(p.playSec || 0) : p[k] || 0; }
 function achCheck(p) { p.ach ||= {}; let got = 0;
   for (const a of D.ACH) { if (p.ach[a.id] || achVal(p, a.k) < a.n) continue; p.ach[a.id] = Date.now(); got = 1; const r = D.achReward(a); for (const [j, n] of Object.entries(r)) if (n) p.jw[j] = (p.jw[j] || 0) + n;
-    send(p, { t: 'msg', text: `🏆 Başarım: ${a.name} — unvan açıldı: «${a.title}»`, c: '#ffcc33', big: 1 }); send(p, { t: 'sfx', n: 'legend' }); env.log(`BAŞARIM ${p.name}: ${a.name}`); }
+    send(p, { t: 'msg', text: `🏆 Başarım: ${a.name} — unvan açıldı: «${a.title}»`, c: '#ffcc33' }); send(p, { t: 'sfx', n: 'legend' }); env.log(`BAŞARIM ${p.name}: ${a.name}`); }
   if (got) sendInv(p); }
 function rankList() { const rows = new Map();
   for (const raw of env.list ? env.list() : []) { try { const o = JSON.parse(raw); if (o && o.name) rows.set(o.name.toLowerCase(), o); } catch { } }

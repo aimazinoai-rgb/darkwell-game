@@ -1,0 +1,3 @@
+// telefon düğmeleri: her .mb'nin yeri, görünürlüğü. DOKUN=1 HUD=1 W=915 H=412
+export default async ({ api: _, ...A }) => { const { p, D, run } = A, K = D.KIT28[p.cls]; const bak = async n => console.log(n, await _.js(`JSON.stringify([...document.querySelectorAll('#mbtns .mb')].map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [e.dataset.i,e.className,r.x|0,r.y|0,r.width|0,c.display,c.opacity,c.visibility]}))+' bar '+JSON.stringify(game.ui.inv.bar)+' sk '+JSON.stringify(game.ui.inv.skills)`));
+  await bak('giris'); p.lvl = 6; p.pts = 5; A.msg({ t: 'skillup', k: K[2] }); await run(1); await bak('ogrenince'); await A.zone('d1:0:0'); await A.settle(); await run(1, [.9]); await bak('zindan'); };
