@@ -310,3 +310,10 @@
 | miguelsolorio/hallowmere | lisans dosyası yok | kod alınamaz |
 | Cinderwake, Chain Slainer, living-superweapon | bulunamadı/doğrulanmadı | kaynak alınmadı |
 | OpenGameArt 3B (monster, demon, creature, armor, zombie, skeleton, beast, knight; en yeni önce) | karışık | yalnız başlıklar tarandı; kayıttakilerin üstünde belirgin gerçekçi yeni model görülmedi |
+
+## 2026-12-23 — X gönderilerindeki depo listeleri (ikinci tur)
+| Kaynak | Lisans | Sonuç |
+|---|---|---|
+| cdn.syndication.twimg.com (4 gönderi) | — | 403; X videoyu dışarı vermiyor, zorlanmadı. Videonun içindeki listeler okunamadı |
+| t.co zincirleri: x.com/i/article/2135143098682601472, 2135310546949865472, 2131342090516766720 | — | X makaleleri giriş istiyor, okunmadı |
+| github.com/adamroszyk/awesome-3d-studio (web araması) | liste | 20 depo; X listeleriyle aynı konular (aynı liste olduğu doğrulanmadı). Bize yarayan aday: TRELLIS ailesi (resimden model), lygia (gölgelendirici parçaları; lisansı özel, kod alınmadı). Kalanlar CAD/tarama/nokta bulutu |

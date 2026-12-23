@@ -69,11 +69,11 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0
         #define ST(t) SG(t, vMapUv)` : `float kI = n4.g * 7.; vec2 oA = sin(vec2(3., 7.) * floor(kI)), oB = sin(vec2(3., 7.) * (floor(kI) + 1.)); float kF = smoothstep(.25, .75, fract(kI));
         #define ST(t) mix(SG(t, vMapUv + oA), SG(t, vMapUv + oB), kF)`}
         vec3 eD = vec3(0.); ${ed ? 'vec2 wb = n1.rg - .5; eD = texture2D(uEd, (vSW + wb * 2.4 + (n3.rg - .5) * .7) / uEs).rgb;' : ''}
-        sF = n2.r * .6 + n4.r * .28 + n3.b * .12; sF = smoothstep(.40, .62, sF + ${tile === 2 ? '(n1.b - .5) * .22 + eD.r * .5 - .23' : 'eD.r * .16'});
+        sF = n2.r * .6 + n4.r * .28 + n3.b * .12; sF = smoothstep(${tile === 2 ? '.42, 1.05' : '.40, .62'}, sF${tile === 2 ? ' * .55 + (n1.b - .5) * .3 + (n3.r - .5) * .16 + eD.r * .95 - .06' : ' + eD.r * .16'});
         ${wet ? `gW = smoothstep(.0, .09, n4.a * .55 + n2.b * .45 - ${(1 - wet).toFixed(2)} - eD.r * .1 + (n1.g - .5) * .06);` : ''}
         vec3 gc; 
         #ifdef USE_ROUGHNESSMAP
-        gO = sF > .99 ? ST(rmap2).rgb : ST(roughnessMap).rgb; if (sF > .01 && sF < .99) { vec3 oB = ST(rmap2).rgb; float hA = gO.b * .7 + (1. - sF) * 1.15, hB = oB.b * .45 + sF * 1.35; sF = smoothstep(-.09, .09, hB - hA); gO = mix(gO, oB, sF); } /* v29 gerçek yükseklik: toprak önce derzlere dolar, taşın sırtı en son örtülür */
+        gO = sF > .99 ? ST(rmap2).rgb : ST(roughnessMap).rgb; if (sF > .01 && sF < .99) { vec3 oB = ST(rmap2).rgb; float hA = gO.b * .7 + (1. - sF) * 1.15, hB = oB.b * .45 + sF * 1.35; sF = smoothstep(-.1, .13, hB - hA + (n3.b - .5) * .16); /* toprak yalnız derzde ve duvar dibinde: v29'un ince toz tabakası taşı bulanıklaştırıyordu, kaldırıldı */ gO = mix(gO, oB, sF); } /* v29 gerçek yükseklik: toprak önce derzlere dolar, taşın sırtı en son örtülür */
         #else
         gO = vec3(1., .9, .5);
         #endif
@@ -197,8 +197,8 @@ const THEMES = {
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x565e70, ambI: .8, sun: 0x9098b0, sunI: .5, floor: 'flag', tint: [.86, .9, .98], bg: 0x05060a, shd: [.84, .94, 1.1] },
   d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
   d4:     { fog: 0x0e140a, fogD: .024, amb: 0x626a50, ambI: .95, sun: 0xb4c090, sunI: .55, floor: 'flag', tint: [.8, .82, .66], bg: 0x070a05, shd: [.92, 1.02, .9] },
-  d5:     { fog: 0x160a08, fogD: .02, amb: 0x74605a, ambI: 1.15, sun: 0xc08a68, sunI: .6, floor: 'flag', tint: [1.1, .85, .7], bg: 0x0c0403, ash: 1, shd: [1.08, .92, .84] },
-  d2:     { fog: 0x1a0806, fogD: .02, amb: 0x70564c, ambI: 1.1, sun: 0xb87058, sunI: .5, floor: 'flag', tint: [.98, .82, .74], bg: 0x0d0302, ash: 1, shd: [1.08, .9, .82] },
+  d5:     { fog: 0x100b0b, fogD: .018, amb: 0x666c78, ambI: 1.4, sun: 0xa89a90, sunI: .6, floor: 'flag', tint: [.95, .86, .8], bg: 0x080404, ash: 1, shd: [1, .96, .96], mist: .1 },
+  d2:     { fog: 0x120a0a, fogD: .018, amb: 0x687082, ambI: 1.45, sun: 0xa09088, sunI: .55, floor: 'flag', tint: [.9, .84, .82], bg: 0x090303, ash: 1, shd: [1, .95, .97], mist: .1 },
 };
 
 /** v25 alevler: bölgedeki en yakın 40 ateş tek çizimde; gürültüyle yalpalayan, tabanı parlak ucu kopuk alev dili */
@@ -567,7 +567,7 @@ export class World {
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.filter(f => !f.nl).map(f => [f, ((f.x - px) ** 2 + (f.z - pz) ** 2) / (f.big ? 5 : 1)]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
     if (this._fT === t && this.root) { const F = this.flm ||= flameMesh(); if (F.parent !== this.root) this.root.add(F); const P = F.geometry.attributes.iP, C = F.geometry.attributes.iC, L = this.fires.filter(f => !f.magic && (!f.cnd || f.tb !== undefined) && (f.x - px) ** 2 + (f.z - pz) ** 2 < 1200).slice(0, FLN), c = new THREE.Color(); L.forEach((f, i) => { P.setXYZW(i, f.x, (f.y || .6) - (f.lan ? .1 : .16), f.z, f.lan ? f.s * .45 : f.s * 1.15); c.setHex(f.c).toArray(C.array, i * 3); }); P.needsUpdate = C.needsUpdate = true; F.geometry.instanceCount = L.length; }
-    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * (this.th?.fr || .8) * (this.ztype === 'dungeon' ? 1.45 : 1) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
+    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.userData.hy = -.5; l.intensity = (f.magic ? 12 : 18) * (this.th?.fr || .8) * (this.ztype === 'dungeon' ? 1.45 : 1) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
     for (let i = (this.near ? this.near.length : 0); i < this.fireLights.length; i++) this.fireLights[i].intensity = 0;
     // alevler
     for (const f of this.fires) {
