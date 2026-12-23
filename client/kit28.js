@@ -1,6 +1,6 @@
 // v28 başlangıç takımının görünüşü (sunucu: server/kit28.js 'k28' olayları). İlke: iz düşmanın ÜSTÜNDE ya da yerde durur; ekrana bakan ne olduğunu yazı okumadan anlar.
 import { ghostHand } from './el28.js';
-import { play28x, drop28x, warm28x } from './kit28x.js';
+import { play28x, drop28x, warm28x, spirit } from './kit28x.js';
 import * as THREE from 'three';
 import { FX_T as T } from './fx.js';
 import { heroCopy, animateGltf, pbrSet } from './assets.js';
@@ -31,7 +31,12 @@ export const add = (g, m, d, upd, dispose) => { m.frustumCulled = false; g.fx.sc
 export const kill = q => { if (q) q.t = 1e9; };
 export const R = (a = 1, b = 0) => b + Math.random() * a, out = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
 const O = new THREE.Object3D();
-export const warm28 = P => { warmGaz(P); for (const m of [iceM(), ashM(), rockM()]) P.add(new THREE.Mesh(m === ROCK ? rockG() : crystal(), m)); const q = new THREE.InstancedMesh(crystal(), iceM(), 1); q.setMatrixAt(0, O.matrix); P.add(q); warm28x(P); };
+export const warm28 = P => { warmGaz(P); for (const m of [iceM(), ashM(), rockM(), embM()]) P.add(new THREE.Mesh(m === ROCK ? rockG() : crystal(), m)); const q = new THREE.InstancedMesh(crystal(), iceM(), 1); q.setMatrixAt(0, O.matrix); P.add(q); warm28x(P);
+  /* v29: dövüşte ilk kullanıldığı an derlenenler (tools/film/acilis29.mjs ile sayıldı): donan / küle dönen kemikli gövde, taş ganimet, buz dikeni, ok, kan izi, hayalet kurt */
+  let K = null; P.traverse(o => { if (!K && o.isSkinnedMesh) K = o; }); if (K) for (const m of [iceM(), ashM(), spirit(), new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })]) { const s = new THREE.SkinnedMesh(K.geometry, m); s.bind(K.skeleton, K.bindMatrix); P.add(s); }
+  const S = o => new THREE.MeshStandardMaterial(o), g = new THREE.OctahedronGeometry(.01, 0), pg = new THREE.PlaneGeometry(.01, .01), cg = pg.clone(); cg.deleteAttribute('normal'); cg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).fill(1), 3));
+  const t = new THREE.InstancedMesh(g, S({ flatShading: true, transparent: true }), 1); t.setMatrixAt(0, O.matrix); P.add(t, new THREE.Mesh(g, S({ flatShading: true })), new THREE.Mesh(g, S({ transparent: true })), new THREE.Mesh(g, S({})), new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: new THREE.DataTexture(new Uint8Array(4), 1, 1), fog: false, transparent: true, depthWrite: false })));
+  return pbrSet('rock_boulder_dry', 1).then(p => { if (!p || !p.map) return; ROCK.map = p.map; ROCK.normalMap = p.normalMap || null; ROCK.needsUpdate = true; }).catch(() => { }); };
 
 /** yerden fışkıran kristal öbeği. L: [x, z, boy, en, yön, eğim, gecikme] */
 export function grow(g, L, life, get, mat) { const n = L.length, M = new THREE.InstancedMesh(crystal(), mat || iceM(), n); M.castShadow = true;

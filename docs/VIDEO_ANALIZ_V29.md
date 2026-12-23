@@ -51,3 +51,10 @@ Açık işler: dört ayaklılar (kurt, tazı, ayı), dragonling, unv_* (dretch, 
 - `kit28x.js` zincir/ip efekti: hedef ilk kareden önce öldüyse her karede hata verip oyun döngüsünü kesiyordu (28.0.0'da da var). Uç yoksa efekt biter; `fx.js` bozuk efekti siler ve günlüğe yazar.
 - `barOf0`: çubukta tanınmayan beceri `setInv`'i yarıda kesiyor, kahramanın görünüşü güncellenmiyordu. Artık ayıklanır (test: dovus29).
 - Küçük parçada ışıma (göz) `uvk` ≥ .9 ister; .15 dokuda birkaç piksel kalıyor.
+
+## Dövüş açılışındaki takılma (telefon videosu, Kırık Diyar 20)
+Ölçü: `tools/film/acilis29.mjs` (sınıf başına; dövüş sırasında derlenen gölgelendirici sayısı ve nedeni). Süre değil iş sayar; telefonda FPS ölçülmedi.
+- **Neden 1:** Kırık Diyar 6 türü rastgele seçiyor ama istemciye bildirmiyordu; 16'dan uzun havuzda ön yükleme atlanıyordu → modeller dövüşün ortasında iniyordu. Sunucu artık `zone` mesajında `pool` yolluyor.
+- **Neden 2:** ilk kullanımda derlenen malzemeler (kan izi, ok, donan / küle dönen gövde, dokulu kaya, eşya zırhı, hayalet kurt, gölge geçişi) → yükleme ekranına alındı (`warm28`, `warmGear`). 11 sınıfta toplam 41 derleme; düzeltme sonrası tekrar ölçülen alch, druid, hunter, necro, sorc, tempest'te toplam 2; barb, bloodknight, crusader, monk, plague ara ölçümlerde 0.
+- **Neden 3:** kahraman zırhının değer ayrımı malzeme başına ayrı kod üretiyordu (bu sürümde ben ekledim) → tek kod, değerler parametre (`DEG` + `DV`).
+- Kalan: Nekromant'ın iskelet yoldaşı ve Fırtına Savaşçısı'nın bir efekti (birer derleme).
