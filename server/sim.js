@@ -286,7 +286,7 @@ function monsterTick(z, m, dt) {
     if (d.t <= 0) m.dots.splice(i, 1);
   }
   if (m.slowT > 0) m.slowT -= dt; if (m.vulnT > 0) m.vulnT -= dt; if (m.shieldT > 0) m.shieldT -= dt; if (m.frontGuardT > 0) m.frontGuardT -= dt;
-  if ((m.ice || m.emb || m.fire || m.lure) && K28.mon(A27, z, m, dt)) return; if (!m.alive) return;
+  if ((m.ice || m.emb || m.fire || m.lure || m.k28) && K28.mon(A27, z, m, dt)) return; if (!m.alive) return;
   if (m.stunT > 0) { m.stunT -= dt; if (m.charge && m.charge.soft) { m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6); if (m.charge.t <= 0) m.charge = null; } return; } // v13: sersemlemiş düşman da çekilir/savrulur
   const def = m.def;
   // hedef seç
@@ -730,7 +730,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   if (opts.key) m.lastK = opts.key; const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
   if (m.bnd || m.tet) V27.hit(A27, z, p, m, d, simT);
-  if (!m.alive) return; if (m.ice || sk.ember) { K28.hit(A27, z, p, m, sk, opts, mul); if (!m.alive) return; }
+  if (!m.alive) return; if (m.ice || sk.ember || sk.mk || m.k28) { K28.hit(A27, z, p, m, sk, opts, mul); if (!m.alive) return; }
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (sk.pull && !m.def.boss && sk.type === 'proj') { const a = Math.atan2(p.y - m.y, p.x - m.x), dd = Math.max(0, dist(p, m) - 2); m.charge = { vx: Math.cos(a) * dd / .18, vy: Math.sin(a) * dd / .18, t: .18, hit: new Set(), soft: 1 }; } // v13 zincirli mızrak: yanına çek
   else if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1, by: p }; }
@@ -811,7 +811,7 @@ function killMon(z, m, killer) {
   if (m.pvp) return;
   if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
   if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
-  if (m.ice || m.fire) K28.kill(A27, z, m); if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
+  if (m.ice || m.fire || m.k28) K28.kill(A27, z, m); if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id); witsDie(WT, z, m, killer, m.kcr);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
@@ -938,6 +938,8 @@ const LPS = { fx: (...a) => fx(...a), hitMon: (...a) => hitMon(...a), explode: (
 const A27 = { ...LPS, blocked: (z, x, y) => projBlocked(z, x, y), castKey: (p, k, x, y, e) => castSkill(p, k, x, y, e), damageMon: (...a) => damageMon(...a), landSpot: (...a) => landSpot(...a), recalcMove: p => recalcMove(p), segDist: (...a) => segDist(...a), moveEnt: (...a) => moveEnt(...a), dist: (a, b) => dist(a, b), // v27 mekanik araçları
   shoot(z, p, a, sk, key, mul) { const pr = { id: EID++, x: p.x + Math.cos(a) * .6, y: p.y + Math.sin(a) * .6, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed, life: sk.life, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.pierce || 0, hit: new Set(), c: sk.color }; z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el }); },
   cloud(z, p, x, y, sk, key) { const C = sk.cloud; z.areas.push({ kind: 'cloud', x, y, r: C.radius, t: C.dur, tick: C.tick, acc: 0, owner: p, sk: { dmg: C.dmg, color: sk.color, el: sk.el }, key }); fx(z, { k: 'cloud', x, y, r: C.radius, t: C.dur, c: sk.color, s: key }); },
+  corpses: (z, p, x, y, r, n) => takeCorpses(z, p, x, y, r, n), gold: (z, p, m, g) => { p.gold += g; },
+  ally(z, p, x, y, type, nm, key, mul, t, max, o = {}) { z.allies = z.allies || []; const M = z.allies.filter(a => a.owner === p && a.skKey === key); if (M.length >= max) M[0].t = 0; const ok = canStand(z, x, y); z.allies.push({ id: EID++, owner: p, type, nm, sz: 1, skKey: key, x: ok ? x : p.x, y: ok ? y : p.y, face: p.face, t, atkT: .3, mul, sk: SKILLS[key], ...o }); },
   raise(z, p, x, y, key, mul) { z.allies = z.allies || []; if (z.allies.filter(a => a.owner === p && a.skKey === key).length >= 4) return; z.allies.push({ id: EID++, owner: p, type: 'skeleton', nm: 'Fermanlı', sz: 1, skKey: key, x, y, face: p.face, t: 12, atkT: .4, mul, sk: SKILLS[key] }); } };
 function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yankı (bedava, bekleme yok, hasar çarpanı)
   const z = p.zone; if (!z || p.dead || z.def.safe) return;
@@ -1137,8 +1139,8 @@ function allyTick(z, dt) {
       for (let j = 0; j < (S.shots || 1); j++) { const a2 = aa + (j - ((S.shots || 1) - 1) / 2) * .25, ps = { ...S, type: 'proj', radius: S.boom || 0 }, pr = { id: EID++, x: al.x, y: al.y, vx: Math.cos(a2) * (S.speed || 18), vy: Math.sin(a2) * (S.speed || 18), life: 1, size: S.size || .35, from: 'p', owner: o, sk: ps, key: al.skKey, mul: al.mul, pierce: 0, hit: new Set(), c: S.color };
         z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: al.skKey, el: S.el }); }
       continue; }
-    let tg = null, bd = 10; for (const m of z.mons.values()) { if (!m.alive) continue; const d = dist(m, al); if (d < bd && dist(m, o) < 16) { bd = d; tg = m; } }
-    const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
+    let tg = null, bd = 10; for (const m of z.mons.values()) { if (!m.alive) continue; const d = dist(m, al); if (d - (al.hunt && m.k28 && m.k28.mk && m.k28.mk[al.hunt] ? 9 : 0) < bd && dist(m, o) < 16) { bd = d - (al.hunt && m.k28 && m.k28.mk && m.k28.mk[al.hunt] ? 9 : 0); tg = m; } }
+    if (tg) bd = dist(tg, al); const sp = (al.v || 5.6) * dt, hk = al.hunt && tg && tg.k28 && tg.k28.mk && tg.k28.mk[al.hunt] ? 2 : 1; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul * hk, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
     else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
 }
 const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0'), prop: (z, k, x, y, e) => { const pr = addProp(z, k, x, y, e); fx(z, { k: 'prop', p: pr }); return pr; }, unprop: (z, pr) => { pr.k = 'yok'; fx(z, { k: 'delprop', i: pr.i }); fx(z, { k: 'dust', x: pr.x, y: pr.y }); }, open: (z, m, t, say) => gorvanOpen(MZ, z, m, t, say),
