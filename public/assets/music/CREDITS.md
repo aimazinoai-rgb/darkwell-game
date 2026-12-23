@@ -40,3 +40,4 @@ Değişiklik: ses düzeyi eşitlendi (loudnorm -18 LUFS), OGG Vorbis olarak yeni
 - hell_10 "Shrine to the Smoldering Volcano" — Mega Pixel Music Lab (CC-BY 3.0) — https://opengameart.org/content/shrine-to-the-smoldering-volcano
 - boss_12 "Dark souls type boss theme" — ProjectHelmet (CC-BY 4.0) — https://opengameart.org/content/dark-souls-type-boss-theme
 - boss_13 "Dark Descent - Extended Cut" — Matthew Pablo, matthewpablo.com (CC-BY 3.0) — https://opengameart.org/content/dark-descent-extended-cut
+- amb_cellar1, amb_cellar2, amb_hall — kendi üretimimiz (tools/gt/amb27.py; satır ve et vuruşu oyundaki CC0 örneklerden)

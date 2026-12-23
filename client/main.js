@@ -245,7 +245,7 @@ class Game {
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
-    this.sound.weather(false); this.sound.ambKey = z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
+    this.sound.weather(false); this.sound.ambKey = z.hall ? 'amb_hall' : /^d1:\d+:[01]/.test(z.key) ? 'amb_cellar' + (+z.key.split(':')[2] + 1) : z.type === 'dungeon' ? AMB_THEME[z.theme] : null; this.sound.startMusic(z.music); this.sound.setReverb(z.type === 'dungeon' ? .18 : z.type === 'town' ? .05 : .08);
     this.sound.play('portal');
     this.ui.close(); this.ui.hideTip(); this.snapCam = true;
     prog(35); await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 25000))]);
@@ -347,12 +347,12 @@ class Game {
       case 'pounce': if (E) { E.x = f.x; E.y = f.y; E.s.atkNew = true; E.s.anim = null; E.s.atk = 0; E.s.atkDur = .4; E.s.kind = 'melee'; } fx.slash(f.x, f.y, 0, 1.6, 4, 0xc03018, { y: .8, dur: .18 }); fx.dust(f.x, f.y, .9, 6); S.play('v_beast_atk', f.x, f.y, .9); break;
       case 'guard': fx.shockwave(f.x, f.y, f.r, 0xffd890, { dur: .5 }); fx.pillar(f.x, f.y, 1.2, 7, 0xffd890, .9); fx.light(f.x, f.y, 0xffd890, 14, 12, .8); S.play('levelup', f.x, f.y, .5); break;
       case 'swipe': if (f.fire) { fx.coneFx ? fx.coneFx(f.x, f.y, f.a, f.r, f.h * 2, 0xff6a20, 'fire') : fx.slash(f.x, f.y, f.a, f.r, f.h * 2, 0xff6a20, { y: .8, dur: .3 }); S.play('c_fire', f.x, f.y, .8); break; } fx.slash(f.x, f.y, f.a, f.r, f.h * 2, 0xffb890, { y: 1.3, dur: .2 }); fx.dust(f.x + Math.cos(f.a) * f.r * .7, f.y + Math.sin(f.a) * f.r * .7, 1.4, 10); fx.debris(f.x + Math.cos(f.a) * f.r * .75, f.y + Math.sin(f.a) * f.r * .75, 5, 1.4); if (this.settings.shake) fx.shake = Math.max(fx.shake, .22); S.play('slam', f.x, f.y, .7); break;
-      case 'hook': fx.hook(f.x, f.y, f.a, f.l); S.play('metal', f.x, f.y, .9); break;
-      case 'wheel': fx.wheel(f.x, f.y, f.a, f.v, f.l, f.w, f.t, f.r); S.play('boom', f.x, f.y, .8); break;
+      case 'hook': fx.hook(f.x, f.y, f.a, f.l); S.play('gv_hook', f.x, f.y, 1); break;
+      case 'wheel': fx.wheel(f.x, f.y, f.a, f.v, f.l, f.w, f.t, f.r); S.play('boom', f.x, f.y, .8); S.play('gv_wheel', f.x, f.y, .9); break;
       case 'stuck': fx.stuck(f.x, f.y); S.play('metal', f.x, f.y, 1); if (this.settings.shake) fx.shake = Math.max(fx.shake, .4); break;
       case 'dust': fx.dust(f.x, f.y, 1.3, 7); if (this.settings.shake && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) fx.shake = Math.max(fx.shake, .16); break;
       case 'open': if (E) { E.openT = performance.now() + f.t * 1000; E.openD = f.t * 1000; fx.openMark(() => this.ents.get(f.id), f.t); } break;
-      case 'eat': if (E) { E.eatT = performance.now() + f.t * 1000; E.eatD = f.t * 1000; } fx.gore(f.x, f.y); S.play('flesh', f.x, f.y, 1); break;
+      case 'eat': if (E) { E.eatT = performance.now() + f.t * 1000; E.eatD = f.t * 1000; } fx.gore(f.x, f.y); S.play('gv_eat', f.x, f.y, 1); setTimeout(() => performance.now() < (E?.eatT || 0) && S.play('gv_eat', f.x, f.y, .9), 1900); break;
       case 'eatx': if (E) E.eatT = 0; break;
       case 'phase': this.ui.bossPhase(f.n); if (E) { const x = E.mesh.position.x, y = E.mesh.position.z; fx.shockwave(x, y, 9, 0xc05030, .7, 2); if (this.settings.shake) fx.shake = Math.max(fx.shake, .7); this.hitStop(.1); } break;
       case 'shp': fx.shape(f.q, f.t, f.c, f.st); break; // v25 boss hamle şekilleri
@@ -378,7 +378,7 @@ class Game {
       case 'lvl': if (E) { fx.pillar(E.mesh.position.x, E.mesh.position.z, 1, 5.5, 0x7a4014, 1.2); for (let i = 0; i < 3; i++) setTimeout(() => this.fx.emit(E.mesh.position.x, .2, E.mesh.position.z, { n: 30, f: 5, c: 0xffc070, c2: 0x8a3008, sp: 1.2, up: 7, life: 1.2, s: .16, drag: .8, spread: 1 }), i * 150); fx.ring(E.mesh.position.x, E.mesh.position.z, 3, 0x9a5420, .8); fx.light(E.mesh.position.x, E.mesh.position.z, 0xffdd66, 8, 12, 1); if (f.id !== this.myId) S.play('levelup', E.x, E.y, .5); } break;
       case 'spawnfx': fx.emit(f.x, .3, f.y, { n: 10, f: 2, blend: 'alpha', c: 0x2a1a20, c2: 0x0a0505, sp: 1.2, up: 2, life: 1, s: .7, a: .6 }); fx.ring(f.x, f.y, 1.4, 0xaa2020, .5); break;
       case 'say': this.say(E ? E : null, f.s, f.b); break;
-      case 'atk': if (E) { E.s.atkNew = true; E.s.anim = null; E.s.animDur = E.info.def?.boss ? .8 : .55; E.s.atk = 0; E.s.atkDur = .45; E.s.kind = E.info.def?.proj ? 'cast' : 'melee'; if (Math.random() < .35) { if (E.info.def?.model === 'skeleton') S.play('rattle', E.x, E.y, .6); else this.voice(E, 'atk', .6, 'mgrowl'); } } break;
+      case 'atk': if (E) { E.s.atkNew = true; E.s.anim = null; E.s.animDur = E.info.def?.boss ? .8 : .55; E.s.atk = 0; E.s.atkDur = .45; E.s.kind = E.info.def?.proj ? 'cast' : 'melee'; if (E.info.type === 'butcher') S.play('gv_chop', E.x, E.y, 1); else if (Math.random() < .35) { if (E.info.def?.model === 'skeleton') S.play('rattle', E.x, E.y, .6); else this.voice(E, 'atk', .6, 'mgrowl'); } } break;
       case 'buff': if (E) { fx.emit(E.x, .2, E.y, { n: 50, c: f.c, sp: 1.5, up: 4, life: .9, s: .35, spread: 1.2 }); fx.ring(E.x, E.y, 2.5, f.c, .6); } break;
       case 'bolt': fx.bolt(f.x, f.y); S.play('bolt', f.x, f.y); break;
       case 'chain': fx.chain(f.pts, f.c, f.el); { const q = f.pts[f.pts.length - 1]; S.play(S.samples && S.samples['i_' + this.sndEl(f.el)] ? 'i_' + this.sndEl(f.el) : 'bolt', q[0], q[1], .6); } break;
@@ -816,7 +816,7 @@ class Game {
       const mv = Math.hypot(x - e.x, y - e.y) / Math.max(dt, .001);
       e.s.mv += (Math.min(1, mv / 4) - e.s.mv) * Math.min(1, dt * 10); e.s.vel = (e.s.vel || 0) + (Math.min(mv, 14) - (e.s.vel || 0)) * Math.min(1, dt * 8);
       e.x = x; e.y = y; if (e.s.atk < 0) e.f = f;
-      e.mesh.position.x = x; e.mesh.position.z = y; if (e.lift) e.mesh.position.y = liftY(e, dt); if (e.kb && e.kb.t > 0) { e.kb.t -= dt; const k = Math.max(0, e.kb.t / .14); e.mesh.position.x += e.kb.x * k; e.mesh.position.z += e.kb.z * k; } if (e.pop != null && !e.dying) { e.pop -= dt; const k = Math.max(0, e.pop / .13), sz = e.info.size || 1; e.mesh.scale.set(sz * (1 + .1 * k), sz * (1 - .16 * k), sz * (1 + .1 * k)); if (e.pop <= 0) e.pop = null; } /* v19.1 isabette ezilip açılma */ e.mesh.rotation.y = Math.PI / 2 - e.f;
+      if (e.info.type === 'butcher') { e.wk = (e.wk || 0) + Math.min(.5, Math.hypot(x - (e.wx ?? x), y - (e.wy ?? y))); e.wx = x; e.wy = y; if (e.wk > 2) { e.wk = 0; this.sound.play('gv_step', x, y, .7); this.fx.dust(x, y, .7, 3); const q = Math.hypot(x - this.pos.x, y - this.pos.y); if (this.settings.shake && q < 12) this.fx.shake = Math.max(this.fx.shake, .1 * (1 - q / 14)); } } e.mesh.position.x = x; e.mesh.position.z = y; if (e.lift) e.mesh.position.y = liftY(e, dt); if (e.kb && e.kb.t > 0) { e.kb.t -= dt; const k = Math.max(0, e.kb.t / .14); e.mesh.position.x += e.kb.x * k; e.mesh.position.z += e.kb.z * k; } if (e.pop != null && !e.dying) { e.pop -= dt; const k = Math.max(0, e.pop / .13), sz = e.info.size || 1; e.mesh.scale.set(sz * (1 + .1 * k), sz * (1 - .16 * k), sz * (1 + .1 * k)); if (e.pop <= 0) e.pop = null; } /* v19.1 isabette ezilip açılma */ e.mesh.rotation.y = Math.PI / 2 - e.f;
       e.s.stun = !!(e.flags & 2);
       if (e.flags & 16 && Math.random() < .15) this.fx.emit(x, 1, y, { n: 1, c: 0x66ff22, sp: .3, up: 1, life: .6, s: .25 });
       if (e.flags & 4 && Math.random() < .1) this.fx.emit(x, 1, y, { n: 1, c: 0x88ccff, sp: .3, up: .5, life: .6, s: .2 });
