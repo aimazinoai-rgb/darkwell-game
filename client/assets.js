@@ -109,7 +109,9 @@ let LZF, LZL = null, LZD = ''; const LZ = {};
 let SIMP = false; MeshoptSimplifier.ready.then(() => { SIMP = MeshoptSimplifier.supported; }).catch(() => { });
 /** v25: canavar modelleri bölge bölge yüklenir (açılışta hepsi değil): türler → gereken dosyalar; keep verilirse listede olmayanlar bellekten atılır */
 const UMP = {};
-function loadUM(key) { const url = `assets/mon/${key}.glb`; return LZL.loadAsync(url).then(g => { const clips = {}; for (const c of g.animations) { c.name = c.name.replace(/^.*\|/, ''); clips[c.name] = c; }
+/* v29: kaynağında sonu donuk T-poz olan klipler (tools/film/klip29.mjs ölçer): yalnız hareketli bölüm kalır. zombi koşusunun %78'i heykeldi */
+const KES = { oga_cityzombie: { Run: .222, Attack: .6, Hit: .5 }, obv_brainspider: { Attack: .5 } };
+function loadUM(key) { const url = `assets/mon/${key}.glb`; return LZL.loadAsync(url).then(g => { const clips = {}; for (const c of g.animations) { c.name = c.name.replace(/^.*\|/, ''); clips[c.name] = c; const k = KES[key]?.[c.name]; if (k) { c.duration *= k; c.trim(); } }
     g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) { if (m.map) m.map.anisotropy = 4; for (const k in m) m[k] && m[k].isTexture && freeMips(m[k]); } });
     let box = new THREE.Box3(); g.scene.updateMatrixWorld(true); if (/^o(ga|bv)_/.test(key)) box.setFromObject(g.scene, true); /* kesin (kemik dönüşümlü) ölçüm: Mixamo/Blender iskelet ölçeği */ else g.scene.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else if (o.isMesh) box.union(new THREE.Box3().setFromObject(o)); });
     A.um[key] = { scene: g.scene, clips, h: Math.max(1e-3, box.max.y - box.min.y) /* küçük birimle dışa aktarılmış iskelet de doğru boya gelsin */, minY: box.min.y }; }).catch(e => { console.warn('canavar yüklenemedi', key, e); delete UMP[key]; }); }

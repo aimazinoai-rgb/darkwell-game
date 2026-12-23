@@ -2,7 +2,7 @@
 import { cliffGeo, sink } from './cliff.js'; import { gol } from './gol28.js'; import { bloodWell } from './kuyu28.js'; import { hideTent, caveMouth } from './dekor28.js';
 import { stairwell, shrine, waystone, talePage, chaosPot } from './nesne28.js';
 import { edgeMap, raise, setWalk } from './ground.js';
-import { noiseTex } from './fx.js';
+import { noiseTex } from './fx.js'; import { mounds, moundH } from './toprak29.js';
 import { wallSet, aoTex, stainTex, sigilTex, gateMat, gateFrame } from './arch.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -47,13 +47,13 @@ let VN = null; function vnTex() {
   VN = new THREE.DataTexture(d, S, S); VN.wrapS = VN.wrapT = THREE.RepeatWrapping; VN.magFilter = THREE.LinearFilter; VN.minFilter = THREE.LinearMipmapLinearFilter; VN.generateMipmaps = true; VN.needsUpdate = true; return VN;
 }
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
-function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0) { // tile: 0 kaydırmalı (kasaba), 1 altıgen (doğal zemin: tekrar yok), 2 düz (desenli zindan karosu)
+function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0) { // tile: 0 kaydırmalı (kasaba), 1 altıgen (doğal zemin: tekrar yok), 2 düz (desenli zindan karosu)
   for (const k of ['map', 'normalMap']) if (t2[k]) t2[k].repeat.set(2, 2);
   const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, uEd: { value: ed && ed.tex }, uVN: { value: vnTex() }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) } };
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
     const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} uniform sampler2D uVN; \n#define VN4(p) texture2D(uVN, (p) * .03125)\n';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; float gP = 0.; ' + nz)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; float gP = 0.; float gW = 0.; ' + nz)
       // v25: rastgele kaydırmalı doku (karo tekrarı görünmez); her noktada yalnız gereken katman okunur → ortalama okuma sayısı eskisinden az
       .replace('#include <map_fragment>', `
 #ifdef USE_MAP
@@ -69,14 +69,15 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0) { // ti
         #define ST(t) SG(t, vMapUv)` : `float kI = n4.g * 7.; vec2 oA = sin(vec2(3., 7.) * floor(kI)), oB = sin(vec2(3., 7.) * (floor(kI) + 1.)); float kF = smoothstep(.25, .75, fract(kI));
         #define ST(t) mix(SG(t, vMapUv + oA), SG(t, vMapUv + oB), kF)`}
         vec3 eD = vec3(0.); ${ed ? 'vec2 wb = n1.rg - .5; eD = texture2D(uEd, (vSW + wb * 2.4 + (n3.rg - .5) * .7) / uEs).rgb;' : ''}
-        sF = n2.r * .6 + n4.r * .28 + n3.b * .12; sF = smoothstep(.40, .62, sF + ${tile === 2 ? 'eD.r * .3 - .3' : 'eD.r * .16'});
+        sF = n2.r * .6 + n4.r * .28 + n3.b * .12; sF = smoothstep(.40, .62, sF + ${tile === 2 ? '(n1.b - .5) * .22 + eD.r * .5 - .23' : 'eD.r * .16'});
+        ${wet ? `gW = smoothstep(.0, .09, n4.a * .55 + n2.b * .45 - ${(1 - wet).toFixed(2)} - eD.r * .1 + (n1.g - .5) * .06);` : ''}
         vec3 gc; if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else { vec3 cA = ST(map).rgb, cB = ST(map2).rgb; sF = smoothstep(.34, .66, sF + (dot(cB, vec3(.33)) - dot(cA, vec3(.33))) * ${tile === 2 ? '.4' : '.8'}); gc = mix(cA, cB, sF); } // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
         float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (n3.a - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * texture2D(uVN, vSW * .14).b), gP * .88); // çiğnenmiş patika
-        gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; diffuseColor.rgb *= gc;
+        gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; gc *= 1. - gW * .5; diffuseColor.rgb *= gc;
 #endif`)
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (sF < .5 ? ST(normalMap).xyz : ST(nmap2).xyz) * 2.0 - 1.0; mapN.xy *= 1. - gP * .45;'))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= mix(ST(roughnessMap).g, .72, gP * .5);\n#endif'); };
-  mat.customProgramCacheKey = () => 'splat' + sat + tint + !!ed + tile; mat.needsUpdate = true;
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (sF < .5 ? ST(normalMap).xyz : ST(nmap2).xyz) * 2.0 - 1.0; mapN.xy *= (1. - gP * .45) * (1. - gW * .9);'))
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= mix(ST(roughnessMap).g, .72, gP * .5);\n#endif\n roughnessFactor = mix(roughnessFactor, .07, gW);'); };
+  mat.customProgramCacheKey = () => 'splat' + sat + tint + !!ed + tile + wet; mat.needsUpdate = true;
 }
 /** Dünya koordinatından üç yönlü (triplanar) doku: UV'si olmayan/atlas UV'li kit duvarlarına gerçek taş dokusu giydirir */
 export function triplanar(mat, set, scale = .35) {
@@ -186,7 +187,7 @@ function lavaMat(mask, W, H) {
 const THEMES = {
   town:   { fog: 0x2a2620, fogD: .016, amb: 0x7a7266, ambI: .85, sun: 0xd8c0a0, sunI: 1.15, floor: 'dirt', tint: [.95, .92, .86], bg: 0x1c1915 },
   wilds:  { fog: 0x191b1e, fogD: .023, amb: 0x545a64, ambI: .8, sun: 0xcfc4b8, sunI: 1.15, floor: 'ash', tint: [.95, .9, .88], bg: 0x140c08, ash: 1 },
-  d0:     { fog: 0x121816, fogD: .03, amb: 0x74807a, ambI: .95, sun: 0xaab6b0, sunI: .6, floor: 'flag', tint: [.8, .86, .84], bg: 0x0a0e0d, shd: [.88, 1, 1], lf: [.034, .042, .039], tor: [0xe6c096, 15], fr: 1.15 },
+  d0:     { fog: 0x121816, fogD: .03, amb: 0x5f7f86, ambI: .95, sun: 0xaab6b0, sunI: .6, floor: 'flag', tint: [.8, .86, .84], bg: 0x0a0e0d, shd: [.88, 1, 1], lf: [.034, .042, .039], tor: [0xe6c096, 15], fr: 1.15 },
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x565e70, ambI: .8, sun: 0x9098b0, sunI: .5, floor: 'flag', tint: [.86, .9, .98], bg: 0x05060a, shd: [.84, .94, 1.1] },
   d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
   d4:     { fog: 0x0e140a, fogD: .024, amb: 0x626a50, ambI: .95, sun: 0xb4c090, sunI: .55, floor: 'flag', tint: [.8, .82, .66], bg: 0x070a05, shd: [.92, 1.02, .9] },
@@ -220,8 +221,8 @@ export class World {
     const tiles = this.tiles = Uint8Array.from(atob(z.tiles), c => c.charCodeAt(0)); const W = z.w, H = z.h; this.w = W; this.h = H;
     this.scene.fog = new THREE.FogExp2(th.fog, th.fogD); this.scene.background = new THREE.Color(th.bg);
     // ışıklar
-    this.hemi = new THREE.HemisphereLight(th.amb, 0x0a0806, th.ambI * (z.type === 'dungeon' ? 1.25 : 1.6)); root.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(th.sun, th.sunI * (z.type === 'dungeon' ? 3.4 : 3.1)); this.sun.shadow.camera.layers.enable(1); this.sun.position.set(-20, 40, 20); root.add(this.sun); root.add(this.sun.target);
+    this.hemi = new THREE.HemisphereLight(th.amb, 0x0a0806, th.ambI * (z.type === 'dungeon' ? .78 : 1.6)); root.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(th.sun, th.sunI * (z.type === 'dungeon' ? 4.6 : 3.1)); this.sun.shadow.camera.layers.enable(1); this.sun.position.set(-20, 40, 20); root.add(this.sun); root.add(this.sun.target);
     this.th = th; this.torch = new THREE.PointLight(th.tor ? th.tor[0] : 0xffb070, 32, 22, 1.5); this.torch.position.y = 3; root.add(this.torch);
     for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xff8833, 0, 14, 1.6); root.add(l); this.fireLights.push(l); }
     // zemin (vertex renkli ızgara)
@@ -244,8 +245,8 @@ export class World {
       for (const k of ['map', 'normalMap', 'roughnessMap']) { const tx = t[k]; if (tx) tx.repeat.set(2, 2); } }));
       // açık dünya/kasaba: ikinci doku, dünya koordinatlı gürültüyle harmanlanır (tek düze zemin yerine toprak+çimen+taş yamaları)
       if (z.type === 'wilds') this.regionGround(g, gm, W, H, me); // v18: her bölgenin kendi zemini (Grim Dawn/D4 bölge kimliği)
-      const B2 = z.type === 'dungeon' ? [['brown_mud_02', 'dry_mud_field_001'], ['gravel_floor', 'brown_mud_dry'], ['burned_ground_01', 'cracked_red_ground'], ['rocks_ground_05', 'rock_boulder_dry'], ['brown_mud_leaves_01', 'mud_forest'], ['burned_ground_01', 'gravel_floor']][z.theme] : { wilds: ['forest_ground_04', 'withered_grass', 'rocks_ground_05', 'aerial_rocks_02'], town: ['forest_ground_04', 'brown_mud_02'] }[z.type];
-      if (B2) (this.texP ||= []).push(pbrSet(B2[(seed >>> 2) % B2.length]).then(t2 => { if (!t2 || this.root !== me || !t2.map) return; splat(gm, t2, z.type === 'wilds' ? .5 : z.type === 'dungeon' ? .72 : .8, z.type === 'wilds' ? [.86, .92, 1.02] : [1, 1, 1], this.ed, z.type === 'wilds' ? 1 : z.type === 'dungeon' ? 2 : 0); })); }
+      const B2 = z.type === 'dungeon' ? [['brown_mud_rocks_01', 'dry_ground_rocks'], ['gravel_floor', 'dry_ground_rocks'], ['burned_ground_01', 'cracked_red_ground'], ['rocks_ground_05', 'rock_boulder_dry'], ['brown_mud_leaves_01', 'mud_forest'], ['burned_ground_01', 'gravel_floor']][z.theme] : { wilds: ['forest_ground_04', 'withered_grass', 'rocks_ground_05', 'aerial_rocks_02'], town: ['forest_ground_04', 'brown_mud_02'] }[z.type];
+      if (B2) (this.texP ||= []).push(pbrSet(B2[(seed >>> 2) % B2.length]).then(t2 => { if (!t2 || this.root !== me || !t2.map) return; splat(gm, t2, z.type === 'wilds' ? .5 : z.type === 'dungeon' ? .72 : .8, z.type === 'wilds' ? [.86, .92, 1.02] : [1, 1, 1], this.ed, z.type === 'wilds' ? 1 : z.type === 'dungeon' ? 2 : 0, z.type === 'dungeon' ? [.46, .42, 0, .44, .5, 0][z.theme] || 0 : 0); if (z.type === 'dungeon') this.toprak(t2, me); })); }
     // duvarlar / kayalar / ağaçlar / lav
     const wallPos = [], rockPos = [], treePos = [], lavaPos = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -461,19 +462,21 @@ export class World {
     for (let k = 0; k < 2; k++) { for (let y = 0; y <= h2; y++) for (let x = 0; x <= w2; x++) { const i = at(x, y); if (x) D[i] = Math.min(D[i], D[i - 1] + 1); if (y) D[i] = Math.min(D[i], D[i - w2 - 1] + 1); if (x && y) D[i] = Math.min(D[i], D[i - w2 - 2] + 1.4); } for (let y = h2; y >= 0; y--) for (let x = w2; x >= 0; x--) { const i = at(x, y); if (x < w2) D[i] = Math.min(D[i], D[i + 1] + 1); if (y < h2) D[i] = Math.min(D[i], D[i + w2 + 1] + 1); if (x < w2 && y < h2) D[i] = Math.min(D[i], D[i + w2 + 2] + 1.4); } }
     const N = 2, V = [], C = [], I = [], top = rock ? 1.5 : 2.71, hs = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }, ns = (x, y) => { const a = Math.floor(x), b = Math.floor(y), f = x - a, g = y - b, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hs(a, b) * (1 - u) + hs(a + 1, b) * u) * (1 - v) + (hs(a, b + 1) * (1 - u) + hs(a + 1, b + 1) * u) * v; };
     const vid = new Map(), vert = (gx, gy) => { const k = gy * 4096 + gx; let i = vid.get(k); if (i !== undefined) return i; const fx = gx / N, fy = gy / N, x0 = Math.min(w2 - 1, fx | 0), y0 = Math.min(h2 - 1, fy | 0), u = fx - x0, v = fy - y0, d = (D[at(x0, y0)] * (1 - u) + D[at(x0 + 1, y0)] * u) * (1 - v) + (D[at(x0, y0 + 1)] * (1 - u) + D[at(x0 + 1, y0 + 1)] * u) * v;
-      const X = (fx - P) * TILE, Y = (fy - P) * TILE, n = ns(X * .55, Y * .55) * .6 + ns(X * 1.7, Y * 1.7) * .4, e = Math.min(1, d), jx = (hs(gx, gy) - .5) * .5 * e, jy = (hs(gy, gx) - .5) * .5 * e; V.push(X + jx, top + e * ((n - .35) * 1.5 + Math.min(1.2, d * .16)), Y + jy); const c = Math.max(0, 1 - d / 5.2); const q = (.18 + .82 * c * c) * (.62 + n * .6) * (d > 5.4 ? 0 : 1); C.push(q, q, q); vid.set(k, i = V.length / 3 - 1); return i; };
+      const X = (fx - P) * TILE, Y = (fy - P) * TILE, n = ns(X * .55, Y * .55) * .6 + ns(X * 1.7, Y * 1.7) * .4, e = Math.min(1, d), jx = (hs(gx, gy) - .5) * .5 * e, jy = (hs(gy, gx) - .5) * .5 * e; V.push(X + jx, top + e * ((n - .35) * 1.5 + Math.min(1.2, d * .16)), Y + jy); const c = Math.max(0, 1 - d / 4.2); const q = (.1 + .72 * c * c) * (.62 + n * .6) * (d > 5.4 ? 0 : 1); C.push(q, q, q); vid.set(k, i = V.length / 3 - 1); return i; };
     for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) { if (wk(x - P, y - P) || Math.min(D[at(x, y)], D[at(x + 1, y)], D[at(x, y + 1)], D[at(x + 1, y + 1)]) > 5) continue; for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const X = x * N + a, Y = y * N + b, p = vert(X, Y), q = vert(X + 1, Y), r = vert(X, Y + 1), t = vert(X + 1, Y + 1); (X + Y) % 2 ? I.push(p, r, q, q, r, t) : I.push(p, r, t, p, t, q); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
     const mk = () => new THREE.MeshStandardMaterial({ color: new THREE.Color(...this.th.tint).lerp(new THREE.Color(.62, .58, .52), .55).multiplyScalar(.8), roughness: 1, vertexColors: true, envMapIntensity: .3 }), m = new THREE.Mesh(g, mk()); m.receiveShadow = true; m.name = 'mass'; this.root.add(m); sink(m.material, CUT, CUTB); /* delinmez, alçalır: altından boşluk görünmez */
     (this.texP ||= []).push(pbrSet(rock ? 'rock_face_03' : 'rock_wall_08').then(t => { if (!t || this.root !== me || World.triFail) return; const q = mk(); q.userData.vc = 1; /* yoksa kararma kayboluyordu */ triplanar(q, t, .34); q.userData.tri = 1; sink(q, CUT, CUTB); const o = m.material; m.material = q; (this.massRevert = () => { m.material = o; }); }));
   }
+  /** v29: duvar dibi toprak kabartması (zemine harmanlanan toprağın aynı dokusu) */
+  toprak(t2, me) { if (World.triFail) return; const mk = new THREE.MeshStandardMaterial({ color: new THREE.Color(...this.th.tint).lerp(new THREE.Color(.8, .72, .62), .6).multiplyScalar(.62), roughness: 1, envMapIntensity: .25 }); mk.userData.vc = 1; triplanar(mk, t2, .3); mk.userData.tri = 1; for (const m of mounds(this.solid, this.w, this.h, mk)) me.add(m); }
   /** v25 zindan döşemesi: duvar dibi gölgesi, moloz, kemik/kafatası yığınları, kan-is-çatlak lekeleri */
   dressing(z, segPos, floors) {
     const root = this.root, d = new THREE.Object3D(), rn = Math.random, fl = floors.flat(), v = new THREE.Vector3(), inst = (geo, mat, n, fn, sh) => { if (n < 1) return null; const im = new THREE.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); fn(i); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.receiveShadow = true; im.castShadow = !!sh; root.add(im); return im; };
-    const tiles = this.tiles, W = this.w, open = (x, y) => WALK(tiles[y * W + x]) || tiles[y * W + x] === 6, edge = []; for (let y = 1; y < this.h - 1; y++) for (let x = 1; x < W - 1; x++) if (open(x, y)) for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (tiles[(y + dy) * W + x + dx] === 0) edge.push([x * TILE + 1 + dx, y * TILE + 1 + dy, Math.atan2(-dx, -dy)]);
+    const tiles = this.tiles, W = this.w, solid = this.solid = (x, y) => x < 0 || y < 0 || x >= W || y >= this.h || tiles[y * W + x] === 0, open = (x, y) => WALK(tiles[y * W + x]) || tiles[y * W + x] === 6, edge = []; for (let y = 1; y < this.h - 1; y++) for (let x = 1; x < W - 1; x++) if (open(x, y)) for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (tiles[(y + dy) * W + x + dx] === 0) edge.push([x * TILE + 1 + dx, y * TILE + 1 + dy, Math.atan2(-dx, -dy)]);
     const ao = new THREE.PlaneGeometry(2, 1.5).rotateX(-Math.PI / 2).translate(0, .02, .75), flat = (map, o = 1, c = 0xffffff) => new THREE.MeshBasicMaterial({ map, fog: false, transparent: true, depthWrite: false, opacity: o, color: c, polygonOffset: true, polygonOffsetFactor: -2 }); const am = inst(ao, flat(aoTex(), .8), edge.length, i => { d.position.set(edge[i][0], 0, edge[i][1]); d.rotation.y = edge[i][2]; }); if (am) am.renderOrder = 1;
     if (!fl.length || !edge.length) return; const K = wallSet(), rubMat = new THREE.MeshStandardMaterial({ color: 0x7a736a, roughness: .95, vertexColors: true }); rubMat.userData.vc = 1; this.rubM = [];
-    const nR = Math.min(900, edge.length * 1.6 | 0); K.rubble.forEach(g => { const im = inst(g, rubMat, nR / 3 | 0, () => { const e = edge[rn() * edge.length | 0], a = (rn() - .5) * 1.8, b = .15 + rn() ** 2 * 1.1, c = Math.cos(e[2]), s = Math.sin(e[2]), k = .35 + rn() ** 2 * 1.5; d.position.set(e[0] + a * c + b * s, .02, e[1] - a * s + b * c); d.rotation.set(0, rn() * 6.28, 0); d.scale.setScalar(k); }, true); if (im) this.rubM.push(im); });
+    const nR = Math.min(1800, edge.length * 3.2 | 0); K.rubble.forEach(g => { const im = inst(g, rubMat, nR / 3 | 0, () => { const e = edge[rn() * edge.length | 0], a = (rn() - .5) * 1.8, b = .15 + rn() ** 2 * 1.1, c = Math.cos(e[2]), s = Math.sin(e[2]), k = .35 + rn() ** 2 * 1.5; const X = e[0] + a * c + b * s, Z = e[1] - a * s + b * c; d.position.set(X, Math.max(.02, moundH(solid, X, Z)), Z); d.rotation.set(0, rn() * 6.28, 0); d.scale.setScalar(k); }, true); if (im) this.rubM.push(im); });
     if (z.theme < 3) { const heap = []; for (let i = 0; i < Math.min(46, edge.length / 7); i++) { const e = edge[rn() * edge.length | 0], c = Math.cos(e[2]), s = Math.sin(e[2]); heap.push([e[0] + s * .7, e[1] + c * .7]); } const put = (nm, per, h) => { const ms = []; for (const p of heap) for (let i = 0; i < per; i++) { const a = rn() * 6.28, r = rn() * .7; if (!A.props[nm]) return; const f = propFit(nm, h) * (.8 + rn() * .5); ms.push(new THREE.Matrix4().compose(v.set(p[0] + Math.cos(a) * r, 0, p[1] + Math.sin(a) * r).clone(), new THREE.Quaternion().setFromEuler(new THREE.Euler((rn() - .5) * .5, rn() * 6.28, (rn() - .5) * .5)), new THREE.Vector3(f, f, f))); } const g = propInstances(nm, ms, { tint: 0x6a5e4c, rough: 1 }); if (g) root.add(g); }; put('hb_skull', 2, .15); put('hb_bone_A', 3, .1); put('hb_ribcage', z.theme === 2 ? 1 : .4, .42); }
     const st = (k, n, s0, s1, o) => { const im = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), flat(stainTex(k), o), n, () => { v.setFromMatrixPosition(fl[rn() * fl.length | 0]); d.position.set(v.x + rn() * 2 - 1, .012 + k * .004, v.z + rn() * 2 - 1); d.rotation.y = rn() * 6.28; d.scale.setScalar(s0 + rn() * (s1 - s0)); }); if (im) im.renderOrder = 1; }; const n = Math.min(90, fl.length / 9 | 0); st(1, n * .45 | 0, 3.5, 8, .34); st(2, n * .35 | 0, 1.6, 3, .55); if (z.theme < 3) st(0, n * .4 | 0, 1.2, 3, .85);
   }
@@ -558,7 +561,7 @@ export class World {
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.filter(f => !f.nl).map(f => [f, ((f.x - px) ** 2 + (f.z - pz) ** 2) / (f.big ? 5 : 1)]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
     if (this._fT === t && this.root) { const F = this.flm ||= flameMesh(); if (F.parent !== this.root) this.root.add(F); const P = F.geometry.attributes.iP, C = F.geometry.attributes.iC, L = this.fires.filter(f => !f.magic && (!f.cnd || f.tb !== undefined) && (f.x - px) ** 2 + (f.z - pz) ** 2 < 1200).slice(0, FLN), c = new THREE.Color(); L.forEach((f, i) => { P.setXYZW(i, f.x, (f.y || .6) - (f.lan ? .1 : .16), f.z, f.lan ? f.s * .45 : f.s * 1.15); c.setHex(f.c).toArray(C.array, i * 3); }); P.needsUpdate = C.needsUpdate = true; F.geometry.instanceCount = L.length; }
-    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * (this.th?.fr || .8) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
+    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.intensity = (f.magic ? 12 : 18) * (this.th?.fr || .8) * (this.ztype === 'dungeon' ? 1.45 : 1) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
     for (let i = (this.near ? this.near.length : 0); i < this.fireLights.length; i++) this.fireLights[i].intensity = 0;
     // alevler
     for (const f of this.fires) {
