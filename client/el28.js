@@ -1,0 +1,38 @@
+// v28 Görünmez El: kahraman gövdesinin gerçek eli (parmak kemikleri kıvrılıp bir kez pişirilir) → düşmanı kavrayan dev hayalet el.
+import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { heroSrc } from './assets.js';
+import { gaz } from './gaz.js';
+let GEO = null, MAT = null; const V = () => new THREE.Vector3(), F = ['index', 'middle', 'ring', 'pinky'];
+/** Eksenler: Y bilek→parmak, X serçe→işaret (kavranan bedenin boyu), başlangıç noktası avucun içi. posB = kapalı yumruk */
+function geo() {
+  if (GEO) return GEO; const S = heroSrc(), P = S && S.parts.Skin_Hands; if (!P) return null;
+  const root = S.scene.clone(true), B = {}; root.traverse(n => { if (n.isBone) B[n.name] = n; }); root.updateMatrixWorld(true); const at = n => V().setFromMatrixPosition(B[n].matrixWorld), rest = {}; for (const k in B) rest[k] = B[k].getWorldQuaternion(new THREE.Quaternion());
+  const w = at('hand_r'), y = at('middle_01_r').sub(w), len = at('middle_04_leaf_r').distanceTo(w); const x = at('index_01_r').sub(at('pinky_01_r')); y.normalize(); x.addScaledVector(y, -x.dot(y)).normalize(); const z = V().crossVectors(x, y);
+  const d1 = at('middle_02_r').sub(at('middle_01_r')), d3 = at('middle_04_leaf_r').sub(at('middle_03_r')), sg = Math.sign(V().crossVectors(d1, d3).dot(x)) || 1; /* parmaklar dinlenirken de avuca doğru hafif kıvrıktır */
+  const pose = (a, th) => { const q = new THREE.Quaternion(), ax = x.clone().multiplyScalar(sg), set = (n, R) => { const pq = B[n].parent.getWorldQuaternion(new THREE.Quaternion()).invert(); B[n].quaternion.copy(pq.multiply(R).multiply(rest[n])); B[n].updateMatrixWorld(true); };
+    F.forEach((f, i) => { let s = 0; for (let j = 1; j < 4; j++) { s += a[j - 1] * (1 + i * .04); set(`${f}_0${j}_r`, new THREE.Quaternion().setFromAxisAngle(ax, s)); } });
+    for (let j = 1, s = 0; j < 4; j++) { s += th[j - 1]; set(`thumb_0${j}_r`, q.clone().setFromAxisAngle(y, -s * sg * .8).multiply(new THREE.Quaternion().setFromAxisAngle(ax, s * .55))); } };
+  const inv = S.inv, bi = S.names.map(n => B[n]), right = S.names.map(n => /_r$/.test(n)), M = new THREE.Matrix4(), v = V(), o = V();
+  const bake = () => { const mats = bi.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, inv[i])), out = []; for (const p of P) { const N = new Float32Array(p.n * 3); for (let i = 0; i < p.n; i++) { o.set(0, 0, 0); for (let j = 0; j < 4; j++) { const s = p.sw[i * 4 + j] / 255; if (s) o.addScaledVector(v.fromArray(p.pos, i * 3).applyMatrix4(mats[p.si[i * 4 + j]]), s); } N.set([o.x, o.y, o.z], i * 3); } out.push(N); } return out; };
+  const loc = (n, c) => { v.copy(n).sub(c); return [v.dot(x) / len, v.dot(y) / len, v.dot(z) / len]; };
+  pose([-.25, -.05, 0], [-.35, 0, 0]); const A = bake(); pose([.62, .78, .5], [.1, .35, .35]); const C = bake(), c = V(); for (const f of F) { c.add(at(`${f}_01_r`)).add(at(`${f}_04_leaf_r`)).add(at(`${f}_02_r`)); } c.multiplyScalar(1 / 12);
+  const a = [], b = []; P.forEach((p, q) => { for (let i = 0; i < p.idx.length; i += 3) { const T = [p.idx[i], p.idx[i + 1], p.idx[i + 2]]; if (!T.every(t => right[p.si[t * 4]])) continue; for (const t of T) { a.push(...loc(o.fromArray(A[q], t * 3).clone(), c)); b.push(...loc(o.fromArray(C[q], t * 3).clone(), c)); } } });
+  let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.setAttribute('posB', new THREE.Float32BufferAttribute(b, 3)); g = mergeVertices(g, 1e-4); g.computeVertexNormals(); const h = new THREE.BufferGeometry(); h.setAttribute('position', g.attributes.posB); h.setIndex(g.index); h.computeVertexNormals(); g.setAttribute('norB', h.attributes.normal); g.userData.palm = Math.sign(at('middle_04_leaf_r').sub(at('middle_01_r')).dot(z)) || 1; return GEO = g;
+}
+const mat = () => MAT ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { k: { value: 0 }, o: { value: 1 }, tm: { value: 0 }, c: { value: new THREE.Color(0x6f55b8) } },
+  vertexShader: 'attribute vec3 posB, norB; uniform float k, tm; varying vec3 n, e, p; void main(){ vec3 q = mix(position, posB, k); p = q; n = normalize(normalMatrix * mix(normal, norB, k)); q += mix(normal, norB, k) * .012 * sin(tm * 5. + q.y * 22. + q.x * 9.); vec4 m = modelViewMatrix * vec4(q, 1.); e = -m.xyz; gl_Position = projectionMatrix * m; }',
+  fragmentShader: `varying vec3 n, e, p; uniform float o, tm; uniform vec3 c; float h(vec3 q){ return fract(sin(dot(q, vec3(12.7, 78.2, 37.7))) * 43758.5); } float N(vec3 q){ vec3 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  void main(){ vec3 N1 = normalize(n), E1 = normalize(e); if (dot(N1, E1) < 0.) N1 = -N1; float r = pow(1. - dot(N1, E1), 2.2), a1 = N(p * vec3(11., 4., 11.) + vec3(0., tm * 1.6, 0.)), a2 = N(p * vec3(30., 12., 30.) + vec3(3., tm * 2.6, 0.)), s = a1 * .62 + a2 * .38;
+  float w = smoothstep(-.6, .05, p.y + (s - .5) * .7), a = w * o; if (a < .04) discard; /* bilek dumana karışır */
+  float df = max(0., dot(N1, normalize(vec3(-.35, .8, .5)))), vein = pow(max(0., 1. - abs(a1 - .5) * 11.), 2.) * smoothstep(.35, .75, a2);
+  vec3 L = vec3(.030, .024, .046) + vec3(.13, .115, .17) * df * df * (.45 + s) + c * r * 1.0 + vec3(.70, .66, .86) * pow(r, 3.) * .8 + c * vein * 1.7; gl_FragColor = vec4(L * a, a * mix(.86, .95, r) * (.72 + .28 * s)); }` });
+/** E'yi kavrayan el. o: { from:[x,z], big }. Döner: { toss(tx,tz,t), off() } */
+export function ghostHand(g, add, E, size, o) {
+  const G = geo(); if (!G) return null; const M = mat().clone(), U = M.uniforms, m = new THREE.Mesh(G, M), R = 3.1 * Math.max(.8, size), up = new THREE.Matrix4(), X = V(), Y = V(), Z = V(), to = V(), st = { m, rel: 0, dir: null }; m.frustumCulled = false; m.renderOrder = 2; let last = [E.x, 1, E.y], rt = 0; const cd = new THREE.Vector3(0, 0, 1).transformDirection(g.camera.matrixWorld), side = () => Math.sign(cd.z) || 1;
+  add(g, m, 6, (q, _, dt) => { U.tm.value = q.t; const live = E.mesh && E.mesh.parent, cy = 1.02 * size; if (live) last = [E.x, E.mesh.position.y + cy, E.y]; const u = Math.min(1, q.t / .15), f = u * u * (3 - 2 * u); to.set(...last); if (u < 1) { m.position.set(o.from[0], 1.3, o.from[1]).lerp(to, f); } else m.position.copy(to);
+    if (!st.rel && (q.t > .15 && (o.big ? q.t > .75 : !E.lift) || !live)) st.rel = 1; if (st.rel) rt += dt; const cl = Math.min(1, Math.max(0, (q.t - .12) / .1)); U.k.value = st.rel ? Math.max(0, cl - rt / .12) : cl; U.o.value = Math.min(1, q.t / .08) * Math.max(0, 1 - rt / .38); m.scale.setScalar(R * (st.rel ? 1 + rt * .5 : 1 + .12 * Math.exp(-Math.max(0, q.t - .22) * 14) * (q.t > .22 ? 1 : 0)));
+    if (st.dir) Y.lerp(st.dir, Math.min(1, dt * 9)).normalize(); else Y.set(last[0] - o.from[0], 0, last[2] - o.from[1]).normalize(); X.set(0, (Y.x * side() >= 0 ? -1 : 1) * G.userData.palm, 0); Z.crossVectors(X, Y); /* avuç hep kameraya bakar: parmakların kavradığı görülür */ m.quaternion.setFromRotationMatrix(up.makeBasis(X, Y, Z)); if (rt > .4) q.t = 1e9; }, () => M.dispose());
+  const W = V(); for (const [q, sz] of [[-.34, 1.3]]) gaz(g.fx, 'duman', E.x, 1, E.y, { s: sz * size, d: 3, o: .45, c: 0x5a4c7c, sp: 34, r: .5, an: .3, at: () => rt > .15 || !m.parent ? null : W.set(0, q, 0).applyMatrix4(m.matrixWorld).toArray() });
+  st.toss = (x, z) => { st.dir = V().set(x - E.x, 0, z - E.y).normalize(); }; return st;
+}

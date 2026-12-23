@@ -1,4 +1,5 @@
 // v28 başlangıç takımının görünüşü (sunucu: server/kit28.js 'k28' olayları). İlke: iz düşmanın ÜSTÜNDE ya da yerde durur; ekrana bakan ne olduğunu yazı okumadan anlar.
+import { ghostHand } from './el28.js';
 import * as THREE from 'three';
 import { FX_T as T } from './fx.js';
 import { heroCopy, animateGltf, pbrSet } from './assets.js';
@@ -45,6 +46,8 @@ export function ember28(g, id) {
   gaz(fx, 'alev', M.position.x, 1.2, M.position.z, { s: 3.4, w: 1.5, d: 4, an: .16, g: 1.35, r, at: on }); let ac = 0;
   add(g, new THREE.Group(), 4, (o, k, dt) => { if (!on()) { o.t = 1e9; return; } m.rotation.x += dt * 9; m.rotation.y += dt * 6; ac += dt; while (ac > .025) { ac -= .025; fx.emit(M.position.x, M.position.y, M.position.z, { n: 1, f: T.ember, c: 0xff9a40, c2: 0xff3000, sp: 1, up: .6, life: .6, s: .12, grav: -3 }); } });
 }
+/** Görünmez El: fx27'nin grab/toss olaylarından çağrılır */
+export const grip28 = (g, f, E, M) => { M.gh = ghostHand(g, add, M, size(M), { from: [E.x, E.y], big: f.b }); };
 export function play28(g, f) {
   const fx = g.fx, S = g.sound, E = g.ents.get(f.id), x = f.x ?? E?.x, z = f.y ?? E?.y; if (x == null) return; const mine = f.id === g.myId, vol = 1, K = g._k28 ||= {};
   const pose = n => { if (E) { E.s.atkNew = true; E.s.sk = n; E.s.anim = null; E.s.animDur = .5; E.s.atk = 0; E.s.atkDur = .4; } }, shake = k => { const d = Math.hypot(x - g.pos.x, z - g.pos.y); fx.shake = Math.max(fx.shake, k * Math.max(0, 1 - d / 16)); };

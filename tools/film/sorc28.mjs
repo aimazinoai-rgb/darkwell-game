@@ -4,7 +4,7 @@ export default async ({ api: _, ...A }) => { const { sim, p, D, run, cast, js } 
   const only = (process.env.SAHNE || 'ember,wave,grip,ash,rock').split(','); set(6); await A.settle(); await A.freeze();
   const S = { ember: async () => { const M = set(3, { t: 'zombie' }); M[1].y += 2.2; M[2].x += 1.5; await run(.4); for (let i = 0; i < 3; i++) { cast(0, M[0].x - p.x, M[0].y - p.y); await run(i < 2 ? 1.05 : .4, [.1, .3]); } await run(1.4, [.15, .6, 1.3]); },
     wave: async () => { set(6); await run(.3); cast(1, 6, 0); await run(1.1, [.15, .35, .55, 1]); { const m = [...p.zone.mons.values()].find(q => q.ice) || { x: p.x + 5, y: p.y }; cast(0, m.x - p.x, m.y - p.y); } await run(1, [.2, .28, .36, .5, .8]); },
-    grip: async () => { const M = set(6); await run(.3); cast(1, 6, 0); await run(.9); cast(2, M[0].x - p.x, M[0].y - p.y); await run(.6, [.3, .55]); cast(2, 9, 2); await run(.8, [.15, .3, .35, .5]); },
+    grip: async () => { const M = set(6); await run(.3); cast(1, 6, 0); await run(.9); cast(2, M[0].x - p.x, M[0].y - p.y); await run(.7, [.1, .2, .3, .6]); cast(2, 9, 2); await run(.8, [.1, .2, .3, .45]); },
     ash: async () => { set(6); await run(.8); cast(3, -8, 0); await run(3.1, [.1, .5, 1.3, 2.3, 2.65, 2.8]); },
     rock: async () => { const M = set(6); await run(.2); cast(4, 3.4, -.4); await run(1.6, [.55, .75, .85, 1.5]); cast(4, 12, 0); await run(1.4, [.25, .4, .55, .9]); } };
   for (const k of only) { console.log('sahne', k); await S[k](); if (process.env.FILM) await run(.5); else await run(1.5); } };

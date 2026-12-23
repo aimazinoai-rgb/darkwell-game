@@ -163,6 +163,7 @@ function umBuild(def, height) {
 }
 
 export function gltfPlayer(cls, race, R, lookStr) { const L = parseLook(lookStr), w = heroBuild(L.g ? 'f' : 'm', { cls, scale: R.scale, race }); if (w) applyLook(w, L); return w; }
+export const heroSrc = () => HERO.m;
 /** kahramanın aynısı (gölge, kül suret): sınıf/ırk bilgisi ağ kaydında yok, gövdeden okunur */
 export const heroCopy = E => { const u = E.mesh.userData, r = RACES[u.race] ? u.race : 'human'; return u.hero ? gltfPlayer(u.cls, r, RACES[r], E.wr || '') : null; };
 // ---------- giyilen eşyaya göre görünüm ----------
