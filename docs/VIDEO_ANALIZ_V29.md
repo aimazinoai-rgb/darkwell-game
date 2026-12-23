@@ -58,3 +58,6 @@ Açık işler: dört ayaklılar (kurt, tazı, ayı), dragonling, unv_* (dretch, 
 - **Neden 2:** ilk kullanımda derlenen malzemeler (kan izi, ok, donan / küle dönen gövde, dokulu kaya, eşya zırhı, hayalet kurt, gölge geçişi) → yükleme ekranına alındı (`warm28`, `warmGear`). 11 sınıfta toplam 41 derleme; düzeltme sonrası tekrar ölçülen alch, druid, hunter, necro, sorc, tempest'te toplam 2; barb, bloodknight, crusader, monk, plague ara ölçümlerde 0.
 - **Neden 3:** kahraman zırhının değer ayrımı malzeme başına ayrı kod üretiyordu (bu sürümde ben ekledim) → tek kod, değerler parametre (`DEG` + `DV`).
 - Kalan: Nekromant'ın iskelet yoldaşı ve Fırtına Savaşçısı'nın bir efekti (birer derleme).
+
+## Düz turuncu alevler
+v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor → opak top, dili yok, altı kesik). Simülasyon yeniden kuruldu (`gaz29.py`: 8 ince ayrık kaynak, güçlü yükselme, dar ızgara), kamera yaklaştırıldı, dip zemine yumuşatıldı. 28.0.0 ile yan yana bakıldı: dil dil, koyu kızıl uçlu. Hâlâ bakılmadı: buz/lav bölgelerinde ve düşük kalitede.
