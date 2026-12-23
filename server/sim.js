@@ -352,9 +352,13 @@ function monsterTick(z, m, dt) {
   if (m.aff.length) eliteAffix(z, m, tgt, dt);
   if (def.abil && !def.boss && heavyAbility(z, m, tgt, td, dt)) return;
   // saldırı penceresi
+  if (m.recT > 0) { m.recT -= dt; m.face = m.lk ?? a; return; } // v29 boşa savurdu: toparlanana kadar açık
   if (m.wind > 0) {
-    m.wind -= dt;
+    m.wind -= dt; const ml = !def.proj && !def.boss;
+    if (ml) { if (m.wind > m.wind0 * .45) m.lk = a; else { m.face = m.lk; if (td > def.range * .55) moveEnt(z, m, Math.cos(m.lk) * m.ln * dt, Math.sin(m.lk) * m.ln * dt); } // v29 hazırlığın sonunda yön kilitlenir, gövdesiyle yüklenir: yana adım atan kurtulur
+      if (m.wind > 0 && td > def.range * 2 + 1.2) { m.wind = 0; m.atkT = .3; return; } }
     if (m.wind <= 0) {
+      if (ml && td > .9 && Math.abs(Math.atan2(Math.sin(a - m.lk), Math.cos(a - m.lk))) > 1.15) { m.recT = .45; m.atkT = m.cd * (m.enrage ? .7 : 1); return; }
       const fl = def.boss ? D.BOSS_FLAT : 1; /* v28: bossun uyarısız düz vuruşu hafif, kaçılabilir hamlesi ağır */ if (def.proj) monProj(z, m, tgt, fl);
       else if (dist(m, tgt) <= def.range * (m.size > 1.5 ? 1.3 : 1) + .8) { hurtPlayer(z, tgt, m.dmg * fl, m.lvl, m); }
       m.atkT = m.cd * (m.enrage ? .7 : 1);
@@ -371,7 +375,7 @@ function monsterTick(z, m, dt) {
     }
     if (m.atkT <= 0 && !def.proj && !m.elite && !def.boss) { // v25 saldırı sırası: bir oyuncuya aynı anda en çok 5 yakın dövüşçü vurur, kalanı çevresinde döner (kalabalık okunur, sürü yığılmaz)
       const T = tgt.atkQ ||= []; while (T.length && T[0] < simT) T.shift(); if (T.length >= 5 + (z.tier / 4 | 0)) { m.atkT = .2 + R() * .25; const sa = a + (m.id & 1 ? 1.57 : -1.57); moveEnt(z, m, Math.cos(sa) * spd * .5 * dt, Math.sin(sa) * spd * .5 * dt); return; } T.push(simT + .7); }
-    if (m.atkT <= 0) { m.wind = (def.proj ? .3 : .38) / buf; fx(z, { k: 'atk', id: m.id }); if (m.hitrun) m.retreatT = .9; }
+    if (m.atkT <= 0) { const wt = def.proj || def.boss ? 1 : Math.max(.82, Math.min(1.6, .6 + .42 * (m.size || 1))); /* v29 iri olan ağır kaldırır */ m.wind = m.wind0 = (def.proj ? .3 : .38) * wt / buf; m.lk = a; m.ln = 1.1 / m.wind; fx(z, { k: 'atk', id: m.id, q: +(m.wind / .38).toFixed(2) }); if (m.hitrun) m.retreatT = .9; }
   } else {
     let dir = null;
     if (td < 9 && see && !def.proj && td > range + .3) { // YZ: yakın dövüşçüler hedefi çevreler, üst üste yığılmaz
@@ -810,10 +814,10 @@ function damageMon(z, m, d, crit, p, o = {}) { if (m.def.soul) return 0;
   d = Math.max(1, Math.round(d)); m.hp -= d;
   if (p && p.id) { (m.threat ||= new Map()).set(p.id, (m.threat.get(p.id) || 0) + d); if (!m.target) { m.target = p; alertPack(z, m, p); } }
   fx(z, { k: 'dmg', x: m.x, y: m.y, v: d, c: crit ? 1 : 0, o: p && p.id, d: o.dot ? 1 : 0 });
-  if (!o.dot) fx(z, { k: 'hit', id: m.id, c: o.c, el: o.el, o: p && p.id });
+  if (!o.dot) fx(z, { k: 'hit', id: m.id, c: o.c, el: o.el, o: p && p.id, cr: crit ? 1 : 0, w: Math.round(9 * Math.min(1, d / m.mhp) ** .6), a: p && p.x != null ? +Math.atan2(m.y - p.y, m.x - p.x).toFixed(2) : undefined }); // v29 w: darbenin ağırlığı (canına oranı, 0-9), a: vuranın yönü
   // Grim Dawn tarzı tepki: ağır darbede sendeleme + geri itilme; aşırı hasarla öldürmede parçalanma
   if (!o.dot && p && p.x != null && !m.def.boss && m.hp > 0 && (crit || d > m.mhp * .18)) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = Math.min(1.2, .35 + d / m.mhp); const nx = m.x + Math.cos(a) * k, ny = m.y + Math.sin(a) * k; if (canStand(z, nx, ny)) { m.x = nx; m.y = ny; } m.stunT = Math.max(m.stunT, crit ? .35 : .18); m.wind = 0; }
-  if (m.hp <= 0) { m.gib = !m.def.boss && (d > m.mhp * .55 || (crit && d > m.mhp * .3)); m.kcr = !!crit; m.kdir = p && p.x != null ? Math.atan2(m.y - p.y, m.x - p.x) : 0; killMon(z, m, p); }
+  if (m.hp <= 0) { m.gib = !m.def.boss && (d > m.mhp * .55 || (crit && d > m.mhp * .3)); m.kcr = !!crit; m.kok = Math.min(1, -m.hp / m.mhp); m.kdir = p && p.x != null ? Math.atan2(m.y - p.y, m.x - p.x) : 0; killMon(z, m, p); }
 }
 
 function killMon(z, m, killer) {
@@ -845,7 +849,9 @@ function killMon(z, m, killer) {
       send(p, { t: 'msg', text: '🩸 Haftalık Kanlı Kuyu ödülü! (efsanevi mücevher, antik set, mükemmel eşya)', c: '#ff6080', big: 1 }); env.log(`KANLI KUYU ${p.name} (Sv${p.lvl})`); } }
   else { let k = 0; for (const o of z.mons.values()) { if (k > 2 || o.def.boss || !o.target || Math.hypot(o.x - m.x, o.y - m.y) > 8) continue; k++;
     if (o.hp < o.mhp * .4 && !o.elite) { o.fleeT = 1.6; bark(z, o, 'fear', .6); } else if (R() < .3) { o.buffT = 3.5; bark(z, o, 'rage', .7); } } }
-  fx(z, { k: 'die', id: m.id, x: m.x, y: m.y, t: m.type, b: m.elite, g: m.gib ? 1 : 0, a: +(m.kdir || 0).toFixed(2), cr: m.kcr ? 1 : 0 });
+  fx(z, { k: 'die', id: m.id, x: m.x, y: m.y, t: m.type, b: m.elite, g: m.gib ? 1 : 0, a: +(m.kdir || 0).toFixed(2), cr: m.kcr ? 1 : 0, ok: +(m.kok || 0).toFixed(2) });
+  if (m.kok > .22 && !m.def.boss && !m.gib) { let n = 0; const c = Math.cos(m.kdir), q = Math.sin(m.kdir); // v29 savrulan ceset arkasındakine çarpar
+    for (const e of z.mons.values()) { if (n > 1 || !e.alive || e.def.boss || e.elite || e.size > m.size * 1.4) continue; const x = e.x - m.x, y = e.y - m.y, u = x * c + y * q; if (u < .2 || u > 2.6 || Math.abs(-x * q + y * c) > .8) continue; n++; e.stunT = Math.max(e.stunT || 0, .4); e.wind = 0; if (canStand(z, e.x + c * .6, e.y + q * .6)) { e.x += c * .6; e.y += q * .6; } fx(z, { k: 'hit', id: e.id, w: 5, a: +m.kdir.toFixed(2) }); } }
   // XP
   const near = [...z.players].filter(p => !p.dead && dist(p, m) < 45);
   let xp = m.def.xp * 1.4 * (1 + (m.lvl - 1) * .2) * (m.elite === 1 ? 3 : m.elite === 2 ? 5 : 1) * (1 + z.tier * .25) * (m.rw || 1);
@@ -2138,6 +2144,6 @@ function adminMsg(p, m) {
   if (m.t !== 'adm_list') adminMsg(p, { t: 'adm_list' });
 }
 function notifyUpdate(ver, notes) { env.log(`GÜNCELLEME ${ver} yayınlandı`); saveAll(); for (const q of players.values()) send(q, { t: 'update', ver, notes: notes || '' }); }
-return { _dbg: env.debug ? { golTouch: (...a) => GL.touch(GLA, ...a), players, recalc, spawnMon, enterZone, hurtPlayer, killMon, giveXp, zones, MZ } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
+return { _dbg: env.debug ? { golTouch: (...a) => GL.touch(GLA, ...a), players, recalc, spawnMon, enterZone, hurtPlayer, damageMon, killMon, giveXp, zones, MZ } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
 
 }

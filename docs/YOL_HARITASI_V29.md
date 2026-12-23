@@ -1,0 +1,37 @@
+# Oturum analizi ve yol haritası (2026-12-23)
+Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` sayımı, git geçmişi, `test/pace.mjs`. Hafızadan yazılan satır yok; ölçülmeyen "ölçülmedi" diye yazıldı.
+
+## Ne tekrar etti, neden bitmedi
+| Tekrar eden şikâyet | Kaç mesajda | Neden bitmedi | Kalıcı çözüm |
+|---|---|---|---|
+| Görseller zayıf, çizgi film gibi | 12 | v21–v25'te hazır model boyandı; temel aynı kaldı | kendi heykel hattımız (v29), sırası ekranda görünme süresine göre |
+| Beceri/skill: aynı, ne olduğu belirsiz | 16 | önce sayı ve efekt eklendi, işlev v27–v28'de geldi | iz bırakan beceri takımları (v28) + eşya ve ağaçla bağ (aşağıda 6–7) |
+| Eşya sıradan | 8 | 1207 efsane gücü var ama düz özellik yalnız 16 çeşit ve hepsi genel (can, hasar, kritik) | becerilerin izine bağlı özellikler (6) |
+| Boss ve canavar birbirine benziyor | 7 | işleyiş v28'de ayrıldı; 5 boss ve 20'den çok tür hâlâ eski modelde | 4–5 |
+| Takılma, kayma | 7 | masaüstünde ölçülüp telefonda ölçülmedi | 3: telefonun kendi kaydıyla ölçüm |
+
+**Süreç hataları:** adet artışını gelişme saymak; görünmeyen işe öncelik vermek; okunmayan kaynağa "baktım" demek; bir işi yarım bırakıp yenisine geçmek. Kural: aşağıdaki sıra bozulmaz, bir madde kapısından geçmeden sonraki başlamaz.
+
+## Altı ölçüt: bugünkü durum
+| Ölçüt | Bizde (kanıt) | Eksik |
+|---|---|---|
+| Fizik motoru | uzuv yayları, savrulma, kırılan nesne (`client/phys.js`, `kirik28.js`); darbe ağırlığı cana oranlı, ceset arkadakini devirir (`sim.js` damageMon/killMon, `test/dovus29.test.mjs`) | ceset klip oynatıyor; eklemleri yere ve duvara göre çökmüyor |
+| Görsel kalite | HDR görüntü hattı (`goruntu29.js`), 19 heykel model (`b29_*`) | kahraman, silahlar, 5 boss, 20'den çok tür eski |
+| Oynanış dinamikleri | iri canavar ağır kaldırır, yönü kilitlenir, yana adım kurtarır, boşa savuran açık kalır; roller, çevre kullanımı | avcı yavaşladı (6 dk: Sv 12 → 9), dengelenecek |
+| Eşya | 1207 efsane, 5 takım, 55 usta efsanesi | özellikler beceriye bağlı değil |
+| Beceri ağacı | sınıf başına 48–50 düğüm, 5'li takımlar, biçim ve rünler | tek beceriden puan geri alma ve kayıtlı dizilim yok |
+| Karakter gelişimi | Kader Yolu, 169 düğümlü Paragon, yoldaş bağı | dizilim olmadığı için ikinci oyun tarzı denemek pahalı |
+
+## Yol haritası (sıra = oyuncunun ekranda görme ve hissetme süresi)
+| # | İş | Bitti sayılması için |
+|---|---|---|
+| 1 | Dövüş ağırlığı (sürüyor) | dovus29 testi + 11 sınıf ilerleyişi eskisinden geri değil |
+| 2 | Kahraman: zırh ve silah heykelleri (her an ekranda) | 11 sınıf aynı açıdan önce/sonra; geri olan girmez |
+| 3 | Telefon: kalabalık dövüş açılışı, ekran sadeliği | masaüstünde kare süresi ölçümü; son söz telefon kaydında |
+| 4 | Sürü modelleri: Kül Tazısı ve Kül (sürüyor), Buz Ayısı, Kor Yiyen, sonra `unv_*`, `oga_*`, `obv_*` | önce/sonra + yürüyüş ölçümü |
+| 5 | Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
+| 6 | Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
+| 7 | Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |
+| 8 | Eklemli ceset: yere, duvara ve yamaca göre çöken gövde | aynı ölüm iki kez aynı görünmez; kare süresi artmaz |
+| 9 | Ses dengesi: önemli ses öne çıkar, ıslak vuruş katmanı | kalabalıkta boss uyarısı duyulur |
+| 10 | Bütün bölgeleri gezerek son denetim, qa, 29.0.0 paketi | HATA yok, altı ölçüt raporu |

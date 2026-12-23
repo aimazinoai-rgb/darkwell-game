@@ -199,7 +199,7 @@ class Boss:
         return w/np.maximum(w.sum(1,keepdims=True),1e-9)
     def poses(s,f,clips,P,**k):
         """P: [(klip, an, bakış)] → oyundaki duruşla görüntü"""
-        import anim; r=anim.Rig(s.names,s.W,s.rig); R=[(arr(o),s.weights(o)) for o in s.L]; k.setdefault('H',max(v[:,1].max() for v,_ in R))
+        import anim; r=s.rig if isinstance(s.rig,anim.Rig) else anim.Rig(s.names,s.W,s.rig); R=[(arr(o),s.weights(o)) for o in s.L]; k.setdefault('H',getattr(s,'camH',None) or max(v[:,1].max() for v,_ in R))
         for i,(c,t,v) in enumerate(P):
             L,pp=anim.at(clips[c],r,t)
             for o,(V,w) in zip(s.L,R): setv(o,anim.skin(r,V,w,L,pp))
@@ -223,7 +223,7 @@ def geo(B,objs):
     P,N_,U,WW,I=map(np.concatenate,(P,N_,U,WW,I)); t=I.reshape(-1,3).copy(); g=np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]); bad=(g*N_[t].sum(1)).sum(1)<0; t[bad]=t[bad][:,::-1]; I=t.ravel(); say('ters yüz düzeltildi',int(bad.sum())); tp=np.argsort(-WW,1)[:,:4]; w4=np.take_along_axis(WW,tp,1); w4/=w4.sum(1,keepdims=True); return P,N_,U,I,tp,w4
 def export(B,clips,out):
     """tek ağ, tek malzeme, kendi klipleri → ham glb (sonra paket.mjs)"""
-    import anim; r=anim.Rig(B.names,B.W,B.rig); buf=bytearray();BV=[];AC=[]
+    import anim; r=B.rig if isinstance(B.rig,anim.Rig) else anim.Rig(B.names,B.W,B.rig); buf=bytearray();BV=[];AC=[]
     def add(a,ct,ty,tgt=None,mm=False):
         while len(buf)%4: buf.extend(b'\0')
         BV.append({'buffer':0,'byteOffset':len(buf),'byteLength':a.nbytes,**({'target':tgt} if tgt else {})}); buf.extend(a.tobytes()); x={'bufferView':len(BV)-1,'componentType':ct,'count':len(a),'type':ty}

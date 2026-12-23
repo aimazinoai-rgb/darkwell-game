@@ -1,6 +1,9 @@
 # Baba Masalları — proje rehberi (Claude Code)
 
 ## Kullanıcı kuralları (istisnasız)
+- **ÖZGÜNLÜK (Emre Bey, 2026-12-23):** "Videolar, linkler, repolar referans için verildi, oyunu onlara evir diye değil. Oyunumuzun orijinalliği ve öznelliği bozulmadan Diablo ve Grim Dawn seviyesine yetişmeli." → Referanstan yalnız ustalık ölçüsü alınır (ağırlık, okunurluk, ritim, temizlik); ad, görünüş, beceri, canavar, hikâye bizim masal dünyamızdan çıkar. Her fikir önce şu soruyu geçer: bizim oyunun neresini güçlendiriyor?
+- **ALTI ÖLÇÜT (Emre Bey, 2026-12-23):** fizik motoru, görsel kalite, oynanış dinamikleri, eşya, beceri ağacı, karakter gelişimi Diablo 4'e yakın DÜZEYDE olmalı (kopya değil). Her sürüm raporunda bu altı başlık ayrı ayrı, koddan kanıtla değerlendirilir.
+- **DÜRÜST KAYIT:** okunmayan depoya "baktım", kodda olmayana "oyunda var" yazılmaz; kayda hangi dosyanın okunduğu ve bizdeki karşılığı (dosya:satır) yazılır.
 - **MOTTO: Çözüm yollarını bul ve yap — bu senin görevin.** Engelle karşılaşınca kullanıcıya iş bırakma; ücretsiz ve erişilebilir alternatifi kendin bul, uygula, doğrula. (Ayrıca: "Sınırlarını zorla".)
 - **EK NOT (Emre Bey, 2026-12-22): OYUN ZEVKİ EN ÖNEMLİ KISIMDIR.** Her kararda önce "oynaması daha zevkli mi?" sorulur; sayı, ölçüm ve optimizasyon bundan sonra gelir. Teslimden önce vuruş hissi, tempo, ödül sıklığı ve zorluk ayrıca denetlenir.
 - **10x NE DEMEK (Emre Bey, 2026-12-22): sayı çoğaltmak/azaltmak ya da zorluğu oynatmak DEĞİL. Optimizasyon, kalite, keyif, derinlik, hikâye, karakter/beceri ağacı, beceriler, eşyalar, çevre: her biri ayrı ayrı oyuncunun oynarken fark edeceği kadar iyileşecek. Denetim adetle değil, oyunun içinden bakılarak yapılır.**
