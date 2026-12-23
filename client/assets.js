@@ -1,4 +1,5 @@
 // Gerçek 3D model kütüphanesi (KayKit CC0 paketleri): animasyonlu karakterler + zindan/mezarlık objeleri
+import { ADIM } from './adim28.js';
 import { tightenRun } from './kosu28.js'; import { hood, flatBack } from './kukuleta28.js';
 import * as THREE from 'three';
 import { loadArt } from './skillfx.js';
@@ -133,7 +134,7 @@ const CLASS_DEF = {
   hunter: { model: 'Rogue_Hooded', show: ['Rogue_Cape'] },
   plague: { model: 'Knight', show: ['Knight_Cape'] },
 };
-const MON_DEF = {
+export const MON_DEF = {
   // v25: oyuncak/çizgi film modeli yok; her tür gerçekçi model (oga_/pbr_/unv_/zad_) ya da gerçekçi insan (MON_HERO)
   spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'obv_ratboss', h: 0.95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'obv_goblin', h: 2.1 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'obv_lavaman', h: 1.95 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'obv_cyclops', h: 1.9 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
   c_kurt: { um: 'zad_wolf', h: .98, tint: 0x6a6664, eyes: 0xff6a20, ei: .05, ash: 1 }, c_seytan: { um: 'oga_chained', h: 1.9, tint: 0x8a3020, eyes: 0xff4010 },
@@ -159,7 +160,7 @@ function umBuild(def, height) {
   root.traverse(o => { if (!o.isMesh) return; if (def.hide && def.hide.some(n => o.name.startsWith(n) || o.parent && o.parent.name.startsWith(n))) { o.visible = false; return; } o.frustumCulled = false; o.castShadow = true; o.material = o.material.clone(); if (tint) o.material.color.multiply(tint); if (def.eyes && canEm(o.material)) { o.material.emissive = new THREE.Color(def.eyes); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = def.ei || .22; } if (def.ash) ashen(o.material); /* v14 bozulma ışıltısı: dokunun açık yerleri kor gibi yanar */ if (def.wraith) { const m = o.material; m.transparent = true; m.opacity = .62; m.depthWrite = false; if (canEm(m)) m.emissive = new THREE.Color(def.wraith); m.emissiveIntensity = .9; } o.material.roughness = .85; o.material.roughness = Math.max(.55, o.material.roughness ?? .8); mats.push(o.material); });
   const wrap = new THREE.Group(), s = height / src.h; root.scale.setScalar(s); if (def.ry) root.rotation.y = def.ry; if (def.oz) root.position.z = def.oz * s; root.position.y = -src.minY * s + (def.wraith ? .35 : 0); wrap.add(root);
   const mixer = new THREE.AnimationMixer(root), d = { idle: N.idle, walk: N.walk, atk: def.atk && src.clips[def.atk] ? def.atk : N.atk };
-  wrap.userData = { gltf: true, um: true, root, mixer, clips: src.clips, def: d, an: N, mats, emis: mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]), cur: null, curName: '', one: null };
+  wrap.userData = { gltf: true, um: def.um, root, mixer, clips: src.clips, def: d, an: N, mats, emis: mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]), cur: null, curName: '', one: null };
   playLoop(wrap, N.idle); return wrap;
 }
 
@@ -456,6 +457,7 @@ export function playOnce(w, name, dur, hold) {
 // v27 adım ölçümü: yer hızını kutudan değil AYAK KEMİĞİNDEN oku (kutuya pelerin, kanat, asa, yoldaş giriyordu → adım 24 birim sanılıyor, kahraman kayıyordu)
 const GAIT = new WeakMap(), _gv = new THREE.Vector3(), _gw = new THREE.Vector3();
 function gaitOf(w, name) {
+  if (w.userData.um) { const g = ADIM[w.userData.um + ' ' + name]; if (g !== undefined) return g * w.children[0].scale.y * w.scale.y; } // v28: önceden ölçülmüş (deri noktalarından)
   const u = w.userData, k = name + w.scale.y.toFixed(2), G = GAIT.get(u.clips) || {}; GAIT.set(u.clips, G); if (k in G) return G[k];
   const clip = u.clips[name]; let feet = [], v = 0; w.traverse(o => { if (o.isBone && /foot|ankle|hoof|paw|(^|_)ball_[lr]$/i.test(o.name) && !/leaf|end|ctrl|ik|pole/i.test(o.name)) feet.push(o); }); feet = feet.slice(0, 6);
   if (clip && feet.length) { const mx = new THREE.AnimationMixer(u.mixer.getRoot()); mx.clipAction(clip).play(); const N = 24, T = clip.duration, P = feet.map(() => []);
@@ -510,7 +512,9 @@ export function animateGltf(w, s, dt, speed = 1) {
   if (u.one) { u.one.t -= dt; if (u.one.t <= 0 && !u.one.hold) { u.one = null; u.curName = ''; } }
   if (!u.one) {
     const vel = s.vel ?? speed * s.mv, wn = u.clips[u.def.walk] ? u.def.walk : N.walk;
-    if (s.mv > .12) { const gw = u.gW ||= gaitOf(w, wn), gr = u.gR ||= u.clips[N.run] ? gaitOf(w, N.run) : 0, run = gr && (vel > gw * 1.7 || vel > gr * .75); playLoop(w, run ? N.run : wn, Math.max(.5, Math.min(3, vel / (run ? gr : gw)))); }
+    if (s.mv > .12) { const gw = u.gW ??= gaitOf(w, wn), gr = u.gR ??= u.clips[N.run] ? gaitOf(w, N.run) : 0; let run;
+      if (u.um) { const T = g => g ? vel / g : 0, tw = T(gw), tr = T(gr), dev = t => t ? Math.abs(Math.log(t)) : 9; run = !!u.clips[N.run] && (tw && tr ? dev(tr) < dev(tw) : tr || !tw); const c = u.clips[run ? N.run : wn], t = run ? tr : tw; playLoop(w, run ? N.run : wn, t ? Math.max(.6, Math.min(3, c.duration / .3, t)) : Math.max(.8, Math.min(1.4, vel / 3))); }
+      else { run = gr && (vel > gw * 1.7 || vel > gr * .75); playLoop(w, run ? N.run : wn, Math.max(.5, Math.min(3, vel / (run ? gr : gw)))); } }
     else { if (s.atk >= 0) u.fgt = performance.now(); playLoop(w, s.stun ? N.stun : u.hero && !u.mon && performance.now() - (u.fgt || -9e9) > 5000 ? 'Idle_Loop' : (u.def.idle || N.idle), 1); } // v25: savaş duruşu yalnız dövüşte, sonra dik durur
   }
   if (u.limbE) limbPre(u);
