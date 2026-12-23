@@ -561,6 +561,9 @@ for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight'
 const ESTOP = [1, 3, 8, 40]; export const clsDmg = (c, l = 1) => { const e = [...(EARLY28[c] || [1, 1, 1]), CLS_DMG[c] || 1]; let i = 0; while (i < 2 && l >= ESTOP[i + 1]) i++; const k = Math.max(0, Math.min(1, (l - ESTOP[i]) / (ESTOP[i + 1] - ESTOP[i]))); return e[i] * (e[i + 1] / e[i]) ** k; };
 /** v28 Oto Av: takım dışı beceri yalnız kalan kaynak takımın en pahalı becerisine yetiyorsa basılır (yoksa eski dizi kaynağı bitirip yeni takımı susturuyordu) */
 export const spare = (c, bar, i, res, sk) => { const K = KIT28[c] || []; if (K.includes(bar[i])) return true; let q = 0; for (const k of K) if (sk?.[k] > 0) q = Math.max(q, SKILLS[k].cost || 0); return res - (SKILLS[bar[i]].cost || 0) >= q; };
+/** v28 normal kademe boss eğrisi [can, hasar]: test/bossduel.mjs ile ölçülür. Hedef: seviyesindeki oyuncu 60 → 150 sn dövüşür; uyarıdan kaçan çoğunlukla kazanır, durup vuran zorlanır */
+export const BOSS_FLAT = .3, BOSS_BIG = 4; /* düz vuruş / uyarılı hamle çarpanı (eskiden canın %80'i uyarısız düz vuruştan gidiyordu) */
+export const BOSS_N = { butcher: [2, 3.2], mushking: [1.4, 2.8], bonequeen: [.7, 1.7], frostking: [.9, 1.35], azgarath: [.6, .8], ashdragon: [.48, .7], ashking: [.32, .54] };
 export const LONE = 2; // v28: yalnız hedefe takım becerilerinin çarpanı
 export const CLS_DMG = CLS_BAL; for (const k in SK_BAL) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], dmg: Math.round(SKILLS[k].dmg * SK_BAL[k] * 100) / 100 }; // v26 ölçülmüş denge (bal26.js)
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;

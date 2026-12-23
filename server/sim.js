@@ -118,13 +118,14 @@ function spawnMon(z, type, x, y, lvl, elite = 0, affixes = [], extra = {}) {
   hp *= 2.2; dmg *= 1.4;
   if (lvl < 15) { const e = D.EASE(lvl); hp *= e; dmg *= e; } // v25 oyun zevki: açılış akıcı; Sv15'te bugünkü zorluk
   if (def.boss) { hp *= 6; dmg *= 1.3; }
+  let bk = 1; if (def.boss) { bk = D.BOSS_BIG * Math.pow(1.07, z.tier) * (lvl < 15 ? Math.sqrt(D.EASE(lvl)) : 1); const N = !z.tier && D.BOSS_N[type]; if (N) { hp *= N[0]; dmg *= N[1]; bk *= N[1]; } } // v28 ölçülmüş normal kademe eğrisi (test/bossduel.mjs)
   if (z.nm) { hp *= z.nm.hp || 1; dmg *= z.nm.dmg || 1; speed *= z.nm.spd || 1; } // v18 Kabus Mührü
   const ad = zoneAdapt(z); if (ad > 1) { hp *= def.boss ? Math.sqrt(ad) : ad; dmg *= Math.pow(ad, .3); } else if (ad < 1) { hp *= ad; dmg *= ad; } // v19.1 uyarlanır zorluk (bkz. adaptKill)
   if (affixes.includes('fast')) { speed *= 1.45; cd *= .75; }
   if (affixes.includes('giant')) { hp *= 1.6; size *= 1.4; dmg *= 1.2; }
   const m = { id: EID++, type, def, lvl, x, y, home: { x, y }, hp, mhp: hp, dmg, speed, size, cd, elite: def.boss ? 3 : elite, aff: affixes,
     atkT: R() * 1.5, wind: 0, face: R() * 6.28, target: null, aggro: z.def.type === 'wilds' ? 11 : 13, slowT: 0, slowP: 0, stunT: 0, dots: [], abilT: {}, affT: 3 + R() * 3,
-    shieldT: 0, alive: true, enrage: false, prey: !!def.prey, hitrun: !!def.hitrun, rw: 1 + Math.max(0, ad - 1) * .4, ...extra };
+    shieldT: 0, alive: true, enrage: false, prey: !!def.prey, hitrun: !!def.hitrun, rw: 1 + Math.max(0, ad - 1) * .4, bk, ...extra };
   if (def.abil && !def.boss) for (const a of def.abil) m.abilT[a] = 3 + R() * 4; // v20: bosslar ortak saldırı kullanmaz, kendi hamle setini (BOSS_KIT) kullanır
   z.mons.set(m.id, m);
   return m;
@@ -354,8 +355,8 @@ function monsterTick(z, m, dt) {
   if (m.wind > 0) {
     m.wind -= dt;
     if (m.wind <= 0) {
-      if (def.proj) monProj(z, m, tgt);
-      else if (dist(m, tgt) <= def.range * (m.size > 1.5 ? 1.3 : 1) + .8) { hurtPlayer(z, tgt, m.dmg, m.lvl, m); }
+      const fl = def.boss ? D.BOSS_FLAT : 1; /* v28: bossun uyarısız düz vuruşu hafif, kaçılabilir hamlesi ağır */ if (def.proj) monProj(z, m, tgt, fl);
+      else if (dist(m, tgt) <= def.range * (m.size > 1.5 ? 1.3 : 1) + .8) { hurtPlayer(z, tgt, m.dmg * fl, m.lvl, m); }
       m.atkT = m.cd * (m.enrage ? .7 : 1);
     }
     return;
@@ -1154,11 +1155,11 @@ function allyTick(z, dt) {
     if (tg) bd = dist(tg, al); const sp = (al.v || 5.6) * dt, hk = al.hunt && tg && tg.k28 && tg.k28.mk && tg.k28.mk[al.hunt] ? 2 : 1; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul * hk, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
     else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
 }
-const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0'), prop: (z, k, x, y, e) => { const pr = addProp(z, k, x, y, e); fx(z, { k: 'prop', p: pr }); return pr; }, unprop: (z, pr) => { pr.k = 'yok'; fx(z, { k: 'delprop', i: pr.i }); fx(z, { k: 'dust', x: pr.x, y: pr.y }); }, open: (z, m, t, say) => gorvanOpen(MZ, z, m, t, say),
+const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d * (m?.bk || 1), lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0'), prop: (z, k, x, y, e) => { const pr = addProp(z, k, x, y, e); fx(z, { k: 'prop', p: pr }); return pr; }, unprop: (z, pr) => { pr.k = 'yok'; fx(z, { k: 'delprop', i: pr.i }); fx(z, { k: 'dust', x: pr.x, y: pr.y }); }, open: (z, m, t, say) => gorvanOpen(MZ, z, m, t, say),
   tip: (z, k) => { const n = D.LORE.findIndex(l => l.tip === k); if (n < 0) return; for (const p of z.players) if (wxOf(p).notes.includes(n)) send(p, { t: 'tip', s: D.LORE[n].b }); },
   now: () => simT, pick: a => D.pick(a), say: (z, m, k) => bossLine(z, m, k), smash: (z, o) => smashTable(MZ, z, o), free: (z, x, y, r) => canStand(z, x, y, r) || z.props.some(o => o.br && !z.opened.has(o.i) && Math.hypot(o.x - x, o.y - y) < 3.4), move: (z, m, dx, dy) => moveEnt(z, m, dx, dy, .8), kill: (z, g) => killMon(z, g, null),
   stand: (z, x, y, r) => canStand(z, x, y, r), put: (z, e, x, y) => { e.x = x; e.y = y; if (e.eq) send(e, { t: 'tele', x, y }); },
-  hurtP: (z, p, d, m) => hurtPlayer(z, p, d, m.lvl, m), shove: (z, p, dx, dy) => { const x = p.x, y = p.y; for (let i = 0; i < 6; i++) moveEnt(z, p, dx / 6, dy / 6); if (p.x !== x || p.y !== y) send(p, { t: 'tele', x: p.x, y: p.y }); }, pullTo: (z, p, x, y) => { if (canStand(z, x, y)) { p.x = x; p.y = y; send(p, { t: 'tele', x, y }); } },
+  hurtP: (z, p, d, m) => hurtPlayer(z, p, d * (m.bk || 1), m.lvl, m), shove: (z, p, dx, dy) => { const x = p.x, y = p.y; for (let i = 0; i < 6; i++) moveEnt(z, p, dx / 6, dy / 6); if (p.x !== x || p.y !== y) send(p, { t: 'tele', x: p.x, y: p.y }); }, pullTo: (z, p, x, y) => { if (canStand(z, x, y)) { p.x = x; p.y = y; send(p, { t: 'tele', x, y }); } },
   stag: (z, m, v) => { if (m.stagOn > simT) return; m.stag = Math.min(99, (m.stag || 0) + v); bossStagger(z, m, 0); },
   cone: (z, m, a, h, r, t, dmg) => { const x = m.x, y = m.y; fx(z, { k: 'shp', q: { s: 'w', x, y, r, a, h }, t, c: 0xc02410 }); later(t, () => { if (!m.alive || m.stagOn > simT) return; fx(z, { k: 'swipe', id: m.id, x, y, a, r, h }); for (const p of [...z.players]) { if (p.dead) continue; const d = Math.hypot(p.x - x, p.y - y), q = Math.atan2(p.y - y, p.x - x) - a; if (d < r + .3 && (d < 1.2 || Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < h)) hurtPlayer(z, p, dmg, m.lvl, m); } }); } };
 function zoneTick(z, dt) {
