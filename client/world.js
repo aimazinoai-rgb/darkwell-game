@@ -412,7 +412,7 @@ export class World {
       if (tiles[y * W + x] !== 0) continue;
       let any = false;
       for (const [dx, dy, rot] of [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]]) {
-        if (!walk(x + dx, y + dy)) continue; any = true;
+        if (!walk(x + dx, y + dy) && tiles[(y + dy) * W + x + dx] !== 6) continue; any = true; // v27: eşya/portal duran kare de zemindir; kenarı duvarsız kalınca arkadaki boşluk görünüyordu
         const px = cx + dx * .75, pz = cz + dy * .75;
         segs.push(new THREE.Matrix4().compose(S(px, 0, pz), Q(rot), S(.5, .65, .5))); segPos.push([px, pz]);
         const r = Math.random();
@@ -463,7 +463,7 @@ export class World {
   /** v25 zindan döşemesi: duvar dibi gölgesi, moloz, kemik/kafatası yığınları, kan-is-çatlak lekeleri */
   dressing(z, segPos, floors) {
     const root = this.root, d = new THREE.Object3D(), rn = Math.random, fl = floors.flat(), v = new THREE.Vector3(), inst = (geo, mat, n, fn, sh) => { if (n < 1) return null; const im = new THREE.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); fn(i); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.receiveShadow = true; im.castShadow = !!sh; root.add(im); return im; };
-    const tiles = this.tiles, W = this.w, open = (x, y) => WALK(tiles[y * W + x]), edge = []; for (let y = 1; y < this.h - 1; y++) for (let x = 1; x < W - 1; x++) if (open(x, y)) for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (tiles[(y + dy) * W + x + dx] === 0) edge.push([x * TILE + 1 + dx, y * TILE + 1 + dy, Math.atan2(-dx, -dy)]);
+    const tiles = this.tiles, W = this.w, open = (x, y) => WALK(tiles[y * W + x]) || tiles[y * W + x] === 6, edge = []; for (let y = 1; y < this.h - 1; y++) for (let x = 1; x < W - 1; x++) if (open(x, y)) for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (tiles[(y + dy) * W + x + dx] === 0) edge.push([x * TILE + 1 + dx, y * TILE + 1 + dy, Math.atan2(-dx, -dy)]);
     const ao = new THREE.PlaneGeometry(2, 1.5).rotateX(-Math.PI / 2).translate(0, .02, .75), flat = (map, o = 1, c = 0xffffff) => new THREE.MeshBasicMaterial({ map, fog: false, transparent: true, depthWrite: false, opacity: o, color: c, polygonOffset: true, polygonOffsetFactor: -2 }); const am = inst(ao, flat(aoTex(), .8), edge.length, i => { d.position.set(edge[i][0], 0, edge[i][1]); d.rotation.y = edge[i][2]; }); if (am) am.renderOrder = 1;
     if (!fl.length || !edge.length) return; const K = wallSet(), rubMat = new THREE.MeshStandardMaterial({ color: 0x7a736a, roughness: .95, vertexColors: true }); rubMat.userData.vc = 1; this.rubM = [];
     const nR = Math.min(900, edge.length * 1.6 | 0); K.rubble.forEach(g => { const im = inst(g, rubMat, nR / 3 | 0, () => { const e = edge[rn() * edge.length | 0], a = (rn() - .5) * 1.8, b = .15 + rn() ** 2 * 1.1, c = Math.cos(e[2]), s = Math.sin(e[2]), k = .35 + rn() ** 2 * 1.5; d.position.set(e[0] + a * c + b * s, .02, e[1] - a * s + b * c); d.rotation.set(0, rn() * 6.28, 0); d.scale.setScalar(k); }, true); if (im) this.rubM.push(im); });
