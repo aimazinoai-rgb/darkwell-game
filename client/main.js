@@ -51,6 +51,7 @@ const lootBeam = (hex, h, op) => { const b = keep(new THREE.Mesh(dc('lbg', () =>
 
 /** v27: dönüşüm dizisinin her darbesinin kendi görüntüsü */
 const seqArt = (fx, f) => { const A = f.sq && SKILL_ART[f.sq + '>']; if (A) artAt(fx, A, { id: null, x: f.x, z: f.y, a: Math.random() * 6.28, c: f.c, r: f.r, len: f.r, arc: 1.2 }); };
+const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: sealMon, nobetci: guardMon, sancak: flagMon, kulruh: ashMon };
 class Game {
   constructor() {
     this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: .35, cap: 1 }, lsGet('kul_set', {}));
@@ -275,12 +276,13 @@ class Game {
   }
   goldify(mesh) { mesh.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.setHex(0xffcc44); o.material.metalness = 1; o.material.roughness = .25; o.material.emissive = new THREE.Color(0x885500); o.material.emissiveIntensity = .9; } }); } // ışık eklenmez: ışık sayısı değişince tüm gölgelendiriciler yeniden derlenir (takılma/hata)
   mkMonster(type, def, elite, force) {
+    if (OWN28[type]) return OWN28[type](); // boss sahalarının kendi varlıkları: model tablosunda yoklar
     if (umWait(type)) { ensureUM([type]); const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; } // v25: bölge listesinde olmayan tür (olay, çağrı) görününce yüklenir
     if (!hasGltfMonster(type)) return monsterModel(type, def, elite);
     // kare başına en fazla 3 ağır model kopyası: kalanlar sonraki karelerde (ani FPS düşüşü olmasın)
     // v18 akıcılık: kare başına model kopyalama bütçesi 6 ms (3 ağır kopya tek karede ~100 ms takılma yapıyordu — günlük 11); ilk kopya her zaman
     if (!force && ((this._mkN = (this._mkN || 0) + 1) > 3 || this._mkN > 1 && (this._mkMs || 0) > 6)) { const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; }
-    const t0 = performance.now(); const m = type === 'mantar' ? shroomMon() : type === 'cocuk' ? kidMon() : type === 'heykel' ? statueMon() : type === 'muhur' ? sealMon() : type === 'nobetci' ? guardMon() : type === 'sancak' ? flagMon() : type === 'kulruh' ? ashMon() : gltfMonster(type); this._mkMs = (this._mkMs || 0) + performance.now() - t0;
+    const t0 = performance.now(); const m = gltfMonster(type); this._mkMs = (this._mkMs || 0) + performance.now() - t0;
     if (elite) { const col = elite === 1 ? 0x3366ff : elite === 2 ? 0xffcc00 : 0xff3300; const rg = new THREE.RingGeometry(.4, .76, 40, 4), ra = new Float32Array(rg.attributes.position.count * 4); /* v26: düz halka yerine kenarı eriyen kor iz */ for (let i = 0; i < ra.length / 4; i++) { const an = i % 41 / 40 * 6.283, w = [0, .22, .5, 1, 0][i / 41 | 0]; ra.set([1, 1, 1, w * (.72 + .28 * Math.sin(an * 5) * Math.sin(an * 3 + 1))], i * 4); } rg.setAttribute('color', new THREE.BufferAttribute(ra, 4)); const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: elite === 3 ? .16 : .5, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; ring.userData.own = 1; m.add(ring); m.userData.ring = ring; }
     return m;
   }
