@@ -21,3 +21,9 @@ test('Mühür: öldürünce patlar, harcadıkça hidra çıkar, can azken kaçı
   let A = hero(['meteor'], { seal: 'fireball' }), n = 0; Math.random = () => .05; for (let i = 0; i < 6; i++) { const m = A.mon(4, 0, 1); const w = A.mon(4.8, .5); A.press(0); A.run(1.3); n += w.hp < 1e9 ? 1 : 0; } assert.ok(A.fx.some(f => f.k === 'seal' && f.s === 'fireball') && n > 0);
   A = hero(['meteor'], { seal: 's_hydra' }); A.p.res = 999; for (let i = 0; i < 6; i++) { A.p.cds = {}; A.p.lockT = 0; A.p.res = 999; A.press(); A.run(.4); } assert.ok((A.z.allies || []).some(a => a.owner === A.p && a.skKey === 's_hydra'), 'hidra çıkmadı');
   A = hero(['meteor']); A.msg({ t: 'seal', k: 'firebolt' }); assert.ok(!A.p.seal); A.msg({ t: 'seal', k: 'meteor' }); assert.equal(A.p.seal, 'meteor'); A.msg({ t: 'seal', k: null }); assert.equal(A.p.seal, null); });
+
+test('yeni dört becerinin dönüşümleri: nefes sürüyü yakar, tek isim bir kişiye kazınır, ikiz ortayı dondurur, taç dört yana saplanır', () => {
+  const H = (k, f, ms) => { const h = hero([k], { forms: { [k]: f } }), M = ms.map(([x, y]) => h.mon(x, y)); h.p.res = 1e4; h.p.hp = h.p.stats.maxHp; return { ...h, M, hurt: () => M.map(m => m.hp < 1e9) }; };
+  { const h = H('v_s_sigil', 1, [[4, 0], [5, 1], [5, -1]]); h.press(); h.run(.3); assert.equal(h.M.filter(m => m.bnd).length, 1); const g = H('v_s_sigil', 0, [[4, 0], [5, 1], [5, -1]]); g.press(); g.run(.3); assert.equal(g.M.filter(m => m.bnd).length, 3); }
+  { const h = H('v_s_shards', 0, [[-4, 0], [0, 4], [0, -4], [4, 0]]); h.press(); h.run(1.2); h.press(); h.run(1.5); assert.ok(h.hurt().filter(Boolean).length >= 3, 'taç çevreye saplanmadı'); }
+  { const h = H('v_s_twin', 1, [[4, 0]]); h.press(); h.run(.6); h.p.x += 8; h.M[0].stunT = 0; h.run(1); h.press(); h.run(.1); assert.ok(h.hurt()[0], 'ortadaki vurulmadı'); assert.ok(h.M[0].slowT > 0); } });

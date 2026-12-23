@@ -50,8 +50,8 @@ export function again(A, z, p, key, sk, tx, ty, rep) {
   else if (sk.type === 'recall') { if (rep && s.age < 1.2) return true; recall(A, z, p, key, s); }
   else if (sk.type === 'form') { if (rep) return true; endForm(A, z, p, key, s, true); }
   else if (sk.type === 'grab') { if (rep && s.age < .5) return true; toss(A, z, p, key, s, a, tx, ty); }
-  else if (sk.type === 'shade') { if (rep) return true; const x = p.x, y = p.y; p.x = s.x; p.y = s.y; s.x = x; s.y = y; p.invuln = Math.max(p.invuln, .25); A.send(p, { t: 'tele', x: p.x, y: p.y }); say(A, z, p, 'swap', { x, y, tx: p.x, ty: p.y, c: sk.color });
-    for (const m of near(z, x, y, s.sk.radius)) A.hitMon(z, p, m, s.mul, s.sk, { key }); s.sw = (s.sw || 0) + 1; s.age = -.7; if (s.sw >= 2) endShade(A, z, p, key, s); }
+  else if (sk.type === 'shade') { if (rep) return true; const x = p.x, y = p.y; p.x = s.x; p.y = s.y; s.x = x; s.y = y; p.invuln = Math.max(p.invuln, .25); A.send(p, { t: 'tele', x: p.x, y: p.y }); say(A, z, p, 'swap', { x, y, tx: p.x, ty: p.y, c: sk.color }); const X = sk.sw === 'mid' ? (x + p.x) / 2 : x, Y = sk.sw === 'mid' ? (y + p.y) / 2 : y; /* v27 dönüşüm: patlama geride kalan bedende ya da ikinizin ortasında */ if (sk.sw) A.fx(z, { k: 'boom', x: X, y: Y, r: sk.radius, c: sk.color, el: sk.el, shake: 1 });
+    for (const m of near(z, X, Y, sk.radius)) { A.hitMon(z, p, m, s.mul, s.sk, { key }); if (sk.push && m.alive && !m.def.boss) { const q = Math.atan2(m.y - Y, m.x - X); m.charge = { vx: Math.cos(q) * sk.push * 1.6, vy: Math.sin(q) * sk.push * 1.6, t: .25, hit: new Set(), soft: 1, by: p }; } } s.sw = (s.sw || 0) + 1; s.age = -.7; if (s.sw >= 2) endShade(A, z, p, key, s); }
   else if (sk.type === 'steps') { p.face = a; const S = s.sk.st[s.i]; p.lockT = .22; strike(A, z, p, key, s.sk, S, s.mul * S.k, a, tx, ty); say(A, z, p, 'step', { i: s.i, s: key, c: sk.color }); s.i++; s.t = s.sk.win; s.age = 0; if (s.i >= s.sk.st.length) delete v[key]; }
   else return false;
   return true;
@@ -64,7 +64,7 @@ export function cast(A, z, p, sk, key, mul, a, gx, gy, echo, spent) {
     case 'charge': if (echo) { strike(A, z, p, key, sk, sk, mul * .6, a, gx, gy); break; }
       v.hold = { key, sk, mul, t: 0, x: gx, y: gy, hp: 0 }; A.addBuff(p, { id: 'hold27', dur: sk.hold + .7, moveSpeed: -45 }); say(A, z, p, 'hold', { t: sk.hold, c: sk.color, s: key, el: sk.el }); break;
     case 'form': for (const k in v) if (v[k] && v[k].form) endForm(A, z, p, k, v[k], false); v[key] = { form: 1, sk, mul, t: sk.dur, age: 0 }; v.form = key; if (sk.buff) A.addBuff(p, { id: key + '_b', ...sk.buff, dur: sk.dur }); strike(A, z, p, key, sk, { shape: 'nova', radius: 4 }, mul * .35, a, gx, gy); say(A, z, p, 'form', { t: sk.dur, c: sk.color, l: sk.look, s: key }); break;
-    case 'brand': { const ms = near(z, gx, gy, sk.radius).slice(0, 12); if (!ms.length) { const m = near(z, gx, gy, sk.radius * 2).sort((q, w) => Math.hypot(q.x - gx, q.y - gy) - Math.hypot(w.x - gx, w.y - gy))[0]; if (m) ms.push(m); }
+    case 'brand': { const ms = near(z, gx, gy, sk.radius).sort((q, w) => Math.hypot(q.x - gx, q.y - gy) - Math.hypot(w.x - gx, w.y - gy)).slice(0, sk.single ? 1 : 12); if (!ms.length) { const m = near(z, gx, gy, sk.radius * 2).sort((q, w) => Math.hypot(q.x - gx, q.y - gy) - Math.hypot(w.x - gx, w.y - gy))[0]; if (m) ms.push(m); }
       for (const m of ms) { A.hitMon(z, p, m, mul * .4, sk, { key }); m.bnd = { o: p, n: 1, max: sk.max, cd: 0 }; }
       say(A, z, p, 'brand', { x: gx, y: gy, r: sk.radius, c: sk.color, m: ms.map(m => m.id), t: sk.dur, s: key }); if (ms.length) v[key] = { sk, mul, ms, t: sk.dur, age: 0, max: sk.max }; else p.cds[key] = Math.min(p.cds[key] || 0, 1); break; }
     case 'spend': { const k = 1 + (spent || 0) / 100 * sk.per; say(A, z, p, 'spend', { n: Math.round(spent || 0), c: sk.color, s: key }); strike(A, z, p, key, sk, sk, mul * k, a, gx, gy); break; }

@@ -98,6 +98,18 @@ export const FORMS = {
   s_ult: [
     { n: 'Kıyamet Değirmeni', d: 'NİHAİ ışın çevrende iki tur döner.', r: 'Sürü', k: 1, set: { sweep: 12.566, ticks: 20, tickT: .13, range: 12, width: 1.8 } },
     { n: 'Bin Yara', d: 'NİHAİ ışın beşe bölünür; önündeki bütün sürü ışıkta kalır.', r: 'Sürü', k: .5, set: { fan: 5, fanA: .3, width: 1.2 } }],
+  v_s_ray: [
+    { n: 'Ejder Nefesi', d: 'Biriken güç ışın olmaz: önünü baştan başa yakan kısa bir nefes olur. Sürünün dibine sokul.', r: 'Sürü', k: .8, set: { shape: 'cone', range: 8, arc: 1.35, el: 'fire', color: fr } },
+    { n: 'Göğün Yumruğu', d: 'Doldurduğun güç gösterdiğin yere gökten iner ve oradakileri dondurur.', r: 'Kontrol', k: .9, set: { shape: 'slam', range: 14, radius: 4.2, el: 'cold', slow: { pct: 60, dur: 2.5 }, stun: 1, color: ic } }],
+  v_s_sigil: [
+    { n: 'Ayaz Mührü', d: 'Mühür yakmaz, ağırlaştırır: mühürlüler yavaş yürür, patladığında oldukları yerde donar.', r: 'Kontrol', k: .8, set: { el: 'cold', radius: 5, slow: { pct: 45, dur: 3 }, stun: 1.2, color: ic } },
+    { n: 'Tek İsim', d: 'Mühür yalnız bir düşmana kazınır ama iki kat derine iner. Boss avcısının tercihi.', r: 'Tek hedef', k: 1.1, set: { single: 1, max: 16, dur: 9 } }],
+  v_s_twin: [
+    { n: 'Patlayan Kabuk', d: 'İkizin becerini daha az tekrarlar; yer değiştirdiğinde geride kalan beden patlar ve savurur.', r: 'Kaçış', k: 1.8, set: { sw: 'end', echo: .25, el: 'fire', radius: 5, push: 9, color: fr } },
+    { n: 'Ayaz İkizi', d: 'Yer değiştirdiğin an, iki ucun ortasındaki herkes donar.', r: 'Kontrol', k: .9, set: { sw: 'mid', echo: .35, el: 'cold', radius: 5, stun: 1.6, slow: { pct: 50, dur: 3 }, color: ic } }],
+  v_s_shards: [
+    { n: 'Kış Tacı', d: 'Sivriler dört bir yanına saplanır; geri dönerken ortadaki seni değil, çevreni biçer.', r: 'Yakın dövüş', k: .8, set: { arc: 6.6, count: 10, range: 7 } },
+    { n: 'Üç Mızrak', d: 'Yedi sivri yerine dar hatta üç ağır mızrak: uzaktaki tek hedefi gidişte de dönüşte de deler.', r: 'Tek hedef', k: 1.5, set: { arc: .16, count: 3, range: 15 } }],
 };
 /** Becerinin görevi: oyuncu ne zaman basacağını tek bakışta görsün */
 export const ROLE27 = { firebolt: 'Tek hedef', iceshard: 'Kontrol', s_arcbolt: 'Sürü', s_frostray: 'Kontrol', fireball: 'Sürü', arcorb: 'Kontrol', chainlight: 'Sürü', frostnova: 'Kontrol', teleport: 'Kaçış', manashield: 'Savunma', icearmor: 'Savunma', s_prismatic: 'Güçlenme', meteor: 'Sürü', lightning: 'Tek hedef', blizzard: 'Bölge', s_disint: 'Tek hedef', s_firewall: 'Bölge', s_icecone: 'Kontrol', s_hydra: 'Tek hedef', s_orbs: 'Yakın dövüş', s_frostwalk: 'Kaçış', s_timewarp: 'Kontrol', s_pylon: 'Bölge', s_ballight: 'Sürü', s_meteorshower: 'Sürü', s_glacier: 'Kontrol', s_stormchain: 'Sürü', firestorm: 'Sürü', s_ult: 'Tek hedef', v_s_ray: 'Tek hedef', v_s_sigil: 'Güçlenme', v_s_twin: 'Güçlenme', v_s_shards: 'Sürü' };
