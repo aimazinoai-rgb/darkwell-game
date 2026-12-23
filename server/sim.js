@@ -1850,7 +1850,7 @@ function onMessage(p, m) {
     case 'dbg_rift': if (env.debug && z && z.rift) { z.rift.prog = z.rift.need - 1; const mm = [...z.mons.values()].find(x => !x.riftG); if (mm) killMon(z, mm, p); if (m.win) { const g = z.mons.get(z.rift.guard); if (g) killMon(z, g, p); } } break;
     case 'dbg_kill': if (env.debug && z) { let n = m.n || 99; for (const mm of [...z.mons.values()].sort((a, b) => dist(a, p) - dist(b, p))) { if (n-- <= 0) break; killMon(z, mm, p); } } break;
     case 'dbg_zone': if (env.debug && typeof m.key === 'string') enterZone(p, m.key); break; // belirli kata git (ör. d6:0:2)
-    case 'dbg_tp': if (env.debug && z) { const b = m.boss && [...z.mons.values()].find(q => q.alive && q.def.boss); p.x = b ? b.x + 4.5 : +m.x; p.y = b ? b.y + 3.5 : +m.y; } break;
+    case 'dbg_tp': if (env.debug && z) { const b = m.boss && [...z.mons.values()].find(q => q.alive && q.def.boss); p.x = b ? b.x + 4.5 : +m.x; p.y = b ? b.y + 3.5 : +m.y; send(p, { t: 'tele', x: p.x, y: p.y }); } break;
     case 'dbg_item': if (env.debug) { const it = D.genItem(m.lvl || p.lvl, m.r ?? 3, m.slot, p.cls, .5, m.bu); if (m.k) it.k = m.k; if (m.base) it.base = m.base; if (m.eq) { const k = it.slot === 'ring' ? 'ring1' : it.slot; p.eq[k] = it; } else p.inv.push(it); recalc(p); sendInv(p); } break;
     case 'dbg_god': if (env.debug) p.god = !p.god; break;
     case 'dbg_lvl': if (env.debug) { p.lvl = Math.max(1, Math.min(D.MAX_LVL, m.lvl | 0)); recalc(p); sendInv(p); } break;

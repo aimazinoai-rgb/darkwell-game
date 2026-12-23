@@ -2,7 +2,7 @@
 import { pillars } from '../../server/hrimvald.js';
 export default async ({ api: _, ...A }) => { const { sim, p, run } = A; let z, m; for (let f = 2; f >= 0 && !m; f--) { await A.zone('d4:0:' + f); z = p.zone; m = [...z.mons.values()].find(q => q.type === 'frostking'); } if (!m) return console.log('boss yok');
   p.lvl = 20; p.god = 1; for (const q of [...z.mons.values()]) if (q !== m) z.mons.delete(q.id); const R = z.bossRoom, put = (x, y) => sim.message(1, JSON.stringify({ t: 'dbg_tp', x, y })), T = { x: p.x, y: p.y };
-  const to = (x, y) => { p.x = x; p.y = y; p.conn?.ws; sim._dbg.send?.(p, { t: 'tele', x, y }); put(x, y); }; to(R.cx + 5, R.cy + 1); m.aggroed = 1; m.aggro = 60; m.target = p; m.x = R.cx; m.y = R.cy; await run(.5); z.king && (z.king.cd = 99); await A.settle(); await A.freeze(); await run(.3);
+  const to = (x, y) => { put(x, y); }; to(R.cx + 5, R.cy + 1); m.aggroed = 1; m.aggro = 60; m.target = p; m.x = R.cx; m.y = R.cy; await run(.5); z.king && (z.king.cd = 99); await A.settle(); await A.freeze(); await run(.3);
   const only = (process.env.SAHNE || 'sutun,bakis,mizrak,kir,cokus').split(','), go = async (k, t, c, f) => { const F = z.king; F.act = null; m.stunT = m.vulnT = 0; F.cd = 0; F.next = k; await run(.05); F.cd = 99; f && f(); await run(t, c); };
   for (const k of only) { console.log('sahne', k, pillars(z).length, 'sütun'); m.x = R.cx; m.y = R.cy; const o = pillars(z)[0], a = o ? Math.atan2(o.y - R.cy, o.x - R.cx) : 0;
     if (k === 'sutun') { to(R.cx + 4, R.cy + 2); await go(k, 2.2, [.1, .8, 1.2, 1.3, 1.6, 2.1]); }
