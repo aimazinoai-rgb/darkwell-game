@@ -1,7 +1,7 @@
 // Canavar yürüyüş/koşu kliplerinin gerçek yer hızı: her karede yere değen DERİ noktalarının geriye kayışı (kemik adına güvenilmez). → client/adim28.js
 // Sunucu 7777 açıkken: NODE_PATH=… node tools/film/film.cjs tools/gt/adim28.mjs <klasör>
 import fs from 'node:fs';
-const ELLE = { 'oga_priest Walk': 0, 'oga_priest Run': 0, 'obv_drakee Walk': 0, 'obv_drakee Run': 0 }; // süzülenler (cübbe eteği, kanat yere değiyor sanılıyor)
+const ELLE = { 'b29_olu_les Walk': 1.74, 'b29_olu_les Run': 5.9 /* b29_olu ile aynı adım, klip 1,79 kat hızlı; yere yakın pençe ölçümü şaşırtıyor */, 'b29_iblis_ayaz Walk': 1.104, 'b29_iblis_ayaz Run': 3.73 /* b29_iblis ile aynı gövde ve klip; sarkan zincir ölçümü şaşırtıyor */, 'oga_priest Walk': 0, 'oga_priest Run': 0, 'obv_drakee Walk': 0, 'obv_drakee Run': 0 }; // süzülenler (cübbe eteği, kanat yere değiyor sanılıyor)
 export default async ({ api: A, D }) => { const AD = process.env.AD?.split(','), L = AD || Object.keys(D.MONSTERS), T = {}, info = [];
   for (let i = 0; i < L.length; i += 5) for (const r of await A.js(`(async()=>{const T=KA.test,out=[];await T.ensureUM(${JSON.stringify(L.slice(i, i + 5))});for(const k of ${JSON.stringify(L.slice(i, i + 5))}){let w;try{w=T.gltfMonster(k)}catch(e){continue}if(!w)continue;let q=w;w.traverse(c=>{if(c.userData.mixer&&c.userData.clips)q=c});const u=q.userData;const um=T.MON_DEF[k]?.um;if(!um)continue;
     T.animateGltf(q,{mv:1,vel:3,atk:-1},.01,3);const cur=u.mixer;cur.stopAllAction();const M=[];w.traverse(c=>{if(c.isSkinnedMesh&&c.visible)M.push(c)});const v=w.position.clone(),V0=v.clone().constructor;

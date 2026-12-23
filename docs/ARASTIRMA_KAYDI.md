@@ -319,3 +319,20 @@
 | github.com/adamroszyk/awesome-3d-studio (web araması) | liste | 20 depo; X listeleriyle aynı konular (aynı liste olduğu doğrulanmadı). Bize yarayan aday: TRELLIS ailesi (resimden model), lygia (gölgelendirici parçaları; lisansı özel, kod alınmadı). Kalanlar CAD/tarama/nokta bulutu |
 | github.com/iamlukethedev/The-Ninth-Vigil | MIT | Tarayıcıda izometrik ARPG. Alınan ders: meşale havayı değil taşı aydınlatmalı (tek renk pusun ana sebebi), pozlama tavanı sahneye göre düşük tutulmalı, siyah gerçek siyah kalmalı. v29'a uygulandı: pozlama tavanı 1,9 → 1,18, ışık halesi ~%80 azaltıldı. Kod kopyalanmadı |
 | github.com/VictorZakharov/last-stand, Sonali-Sharma-tech/exilum | MIT | indirildi, yalnız dosya yapısı görüldü; içeriği henüz okunmadı |
+
+### v29 "20 site" listesi (Emre Bey'in ekran görüntüsü, 17'si okunuyor; ağ izni verildi)
+| Kaynak | Ne çıktı | Bizde |
+|---|---|---|
+| gamedeveloper.com/design/7-design-lessons-from-the-history-of-diablo | "Anne testi": kılavuzsuz anlaşılmalı; oynanabilir hâl hep elde olsun; her karar için eksisini tart; yeni/eski dengesi 70/30 | ders; arayüz denetiminde ölçüt |
+| gamedeveloper.com …accessibility-in-diablo-ii-resurrected | renk körü seçeneği, büyük yazı + arayüz ölçeği, ıska yazısı, sarsıntı kapatma, ses kanalı ayarları | sarsıntı, titreşim, hasar sayısı ayarı VAR; **yazı/arayüz ölçeği ve renk körü seçeneği YOK** |
+| gamedeveloper.com/audio/how-audio-design-enhances-diablo-2 | yakın dövüş sesleri: streç filmli kavun/sebze ezme kaydı (etli + oyuk ses) | öneri: vuruş sesine ıslak/oyuk katman |
+| gdcvault.com 1034343 (Diablo IV ses, yalnız özet okundu) | canavar sesi sınırı + ÖNEM sırası, konuşma/efekt/müzik kısma | sınır (20 efekt, 9 canavar) ve kısma VAR; **önem sırası YOK** |
+| gdcvault.com 1034222, 1034353, 1027558, 1021776 (yalnız özet; video izlenmedi) | D4 çevre sanatı, sanat performansı; D2R çizici; ganimet dönüşümü | başvuru |
+| redblobgames.com/pathfinding/tower-defense | tek taramayla bütün düşmanlara yol (akış alanı) | VAR (sim.js computeFlow, 0,4 sn'de bir) |
+| gameaccessibilityguidelines.com/full-list | okunur yazı boyu, yüksek karşıtlık, yalnız renkle anlatma, basılı tutmaya seçenek, ayrı ses ayarları | yukarıdaki eksiklerle aynı |
+| easings.net | easeOutBack .34,1.56,.64,1 · easeOutExpo .16,1,.3,1 | skillfx `back/ease` VAR |
+| game-icons.net (4180), fonts.google.com, freesound.org (indirme girişli; FSD50K ile alındı) | simge, yazı tipi, ses | simge ve ses KULLANILDI |
+| mapeditor.org, lospec.com, sfxr.me, beepbox.co | 2B harita, piksel palet, retro ses/müzik | tarzımıza uymuyor (çizgi film/alakasız müzik yasağı) |
+| gamalytic.com | Steam satış tahmini | oyuna katkısı yok |
+| shadertoy.com, gameuidatabase.com, itch.io/jams, steamdb.info | robot denetimi (403) | okunamadı, zorlanmadı |
+| 18–20. maddeler | ekran görüntüsünde kapalı | okunamadı |
