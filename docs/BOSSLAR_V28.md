@@ -19,4 +19,6 @@ Bugünkü durum: Gorvan'ın elle kurulmuş dövüşü var (server/gorvan.js); ö
 | Malgor (Doymazlık) | Düşen canavarların ruhları | Ruh çeker · yuttuğu ruhun hamlesini kullanır · gölge kopya · kusma · ağız açar | Ruhu ondan önce topla: ağzına at, boğulur | Sahayı yutmaya başlar, güvenli alan daralır |
 | Savaş Lordu (Sadakat) | Sancak, kalkan duvarı, askerler | Sancak diker · kalkan duvarı · mızrak yağmuru · düello çağrısı · düşen askerini kaldırır | Sancağı kır: askerler dağılır, tek kalır | Ordusu ölünce miğferini çıkarır, teke tek dövüşür |
 
+**Hrimvald (yapıldı, görsel son denetimde):** server/hrimvald.js + client/king28.js, kendi yuvarlak salonu (mapgen), test/bosslar28. Olay `{ k: 'hv', a: hamle }`; sütun `buzsutun` süsü, kare kodu 6. Yalnız kendi salonunda; başka yerde eski BOSS_KIT.
+
 **Sıra:** önce bir boss baştan sona bitirilir (sunucu testi, kare kare film, ses, telefon bütçesi), sonra ötekiler. İlk sıra: Buz Kralı (saklanma ve sütun kırma en kolay okunan fikir).

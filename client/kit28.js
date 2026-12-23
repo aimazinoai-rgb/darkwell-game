@@ -10,13 +10,14 @@ const N3 = 'float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); 
 /** tek gövde malzemesi: kind 'ice' (kenarı parlayan, içi çatlaklı) ya da 'ash'/'lava' (kara kabuk, çatlaklarından kor sızar) */
 function body(kind, o = {}) {
   const M = new THREE.MeshStandardMaterial(o), U = { heat: { value: 1 }, tm: { value: 0 } }; M.userData.U = U;
-  M.onBeforeCompile = s => { s.uniforms.heat = U.heat; s.uniforms.tm = U.tm; s.vertexShader = 'varying vec3 vOb;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position;');
-    s.fragmentShader = 'varying vec3 vOb; uniform float heat, tm;\n' + N3 + s.fragmentShader.replace('#include <emissivemap_fragment>', kind === 'ice'
+  M.onBeforeCompile = s => { s.uniforms.heat = U.heat; s.uniforms.tm = U.tm; s.vertexShader = 'varying vec3 vOb;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position;' + (kind === 'eski' ? '\n#ifdef USE_INSTANCING\nvOb = (instanceMatrix * vec4(position, 1.)).xyz;\n#endif' : ''));
+    s.fragmentShader = 'varying vec3 vOb; uniform float heat, tm;\n' + N3 + s.fragmentShader.replace('#include <emissivemap_fragment>', kind === 'eski' ? 'float fr = pow(clamp(1. - abs(dot(normalize(vViewPosition), normal)), 0., 1.), 3.), n1 = n3(vOb * vec3(1.6, .7, 1.6)), n2 = n3(vOb * 5.5 + 3.), cr = smoothstep(.022, 0., abs(n1 - .5)) * smoothstep(.35, .7, n2); diffuseColor.rgb *= mix(.35, 1.25, smoothstep(.3, .75, n1)) * mix(.45, 1., smoothstep(-.3, 1.6, vOb.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .5, .56), cr * .55 + smoothstep(.55, 1., n2) * .3); totalEmissiveRadiance += vec3(.10, .24, .36) * fr * .55;' : kind === 'ice'
       ? 'float fr = pow(clamp(1. - abs(dot(normalize(vViewPosition), normal)), 0., 1.), 2.2), cr = smoothstep(.06, .0, abs(n3(vOb * 5.) - .5)); totalEmissiveRadiance += vec3(.30, .62, .95) * fr * .85 + vec3(.55, .8, 1.) * cr * .28; diffuseColor.rgb *= .75 + .5 * n3(vOb * 2.3);'
       : 'float a1 = n3(vOb * CRK), a2 = n3(vOb * CRK * 2.7 + 7.), cr = smoothstep(.055, 0., abs(a1 - .5)) + .5 * smoothstep(.04, 0., abs(a2 - .5)); totalEmissiveRadiance += (vec3(1., .22, .03) * cr * 2.6 + vec3(1., .55, .15) * cr * cr * 1.6) * heat * (.75 + .25 * sin(tm * 5. + a1 * 9.)) + vec3(.5, .08, .01) * heat * heat * .35;'.replaceAll('CRK', kind === 'ash' ? '4.2' : '1.7')); };
   M.customProgramCacheKey = () => 'k28' + kind; return M;
 }
 let ICE = null, ASH = null, ROCK = null, EMB = null, G = {};
+let OLD = null; /** eski buz: koyu, kirli, içi puslu (boss sütunları) */ export const oldIce = () => OLD ||= body('eski', { color: 0x41586a, roughness: .3, metalness: .05, envMapIntensity: 1.1 });
 export const iceM = () => ICE ||= body('ice', { color: 0x7fb4d8, roughness: .16, metalness: .05, envMapIntensity: 1.4 });
 const ashM = () => ASH ||= body('ash', { color: 0x1c1917, roughness: 1 });
 const embM = () => EMB ||= (() => { const m = body('lava', { color: 0x30160c, roughness: 1 }); m.userData.U.heat.value = 2.6; return m; })();
@@ -32,7 +33,7 @@ const O = new THREE.Object3D();
 export const warm28 = P => { warmGaz(P); for (const m of [iceM(), ashM(), rockM()]) P.add(new THREE.Mesh(m === ROCK ? rockG() : crystal(), m)); const q = new THREE.InstancedMesh(crystal(), iceM(), 1); q.setMatrixAt(0, O.matrix); P.add(q); warm28x(P); };
 
 /** yerden fışkıran kristal öbeği. L: [x, z, boy, en, yön, eğim, gecikme] */
-export function grow(g, L, life, get) { const n = L.length, M = new THREE.InstancedMesh(crystal(), iceM(), n); M.castShadow = true;
+export function grow(g, L, life, get, mat) { const n = L.length, M = new THREE.InstancedMesh(crystal(), mat || iceM(), n); M.castShadow = true;
   return add(g, M, life, o => { const c = get ? get() : null; if (get && !c) { o.t = 1e9; return; } for (let i = 0; i < n; i++) { const [x, z, h, w, a, tl, dl] = L[i], u = Math.max(0, Math.min(1, (o.t - dl) / .16)), e = Math.max(0, Math.min(1, (life - o.t) / .45)), s = u <= 0 ? 0 : out(u) * (.15 + .85 * e); O.position.set(x + (c ? c.x : 0), -.15 - (1 - e) * .3, z + (c ? c.y : 0)); O.rotation.set(0, -a, -tl, 'YXZ'); O.scale.set(w * (u ? 1 : 0), h * s, w * (u ? 1 : 0)); O.updateMatrix(); M.setMatrixAt(i, O.matrix); } M.instanceMatrix.needsUpdate = true; }, () => M.dispose()); }
 export function skin(E, mat) { if (!E || !E.mesh || E.k28s) return; const L = E.k28s = []; E.mesh.traverse(o => { if (o.isMesh && !o.isSprite && o.material && !o.material.transparent) { L.push([o, o.material]); o.material = mat; } }); }
 export function unskin(E) { if (!E || !E.k28s) return; for (const [o, m] of E.k28s) o.material = m; E.k28s = null; }
