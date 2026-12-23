@@ -18,6 +18,7 @@ import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
+import { witsFx, witsTick, witsClear } from './wits.js';
 import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js';
 import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
@@ -238,7 +239,7 @@ class Game {
   // ---------- bölge ----------
   async enterZone(z) {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
-    for (const e of this.ents.values()) { dropForm(this, e); this.freeEnt(e.mesh); } this.ents.clear();
+    witsClear(this); for (const e of this.ents.values()) { dropForm(this, e); this.freeEnt(e.mesh); } this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
     this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : (Z.pool || []).length > 16 ? [] : [...(Z.pool || []), Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set(town ? W : mt)], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
@@ -398,6 +399,7 @@ class Game {
       case 'chest': this.world.openChest(f.i); S.play('chest', f.x, f.y); fx.emit(f.x, 1, f.y, { n: 30, c: 0xffcc44, sp: 2, up: 5, life: 1, s: .25, grav: -6 }); break;
       case 'hound': { const q = this.world.hall?.free(); if (q) { S.play('metal', q.x, q.z, 1); S.play('v_beast_atk', q.x, q.z, 1); fx.dust(q.x, q.z, 1.2, 12); fx.emit(q.x, .8, q.z, { n: 22, f: 0, c: 0xffd0a0, c2: 0xc05010, sp: 7, up: 4, life: .5, s: .2, grav: -16 }); } break; }
       case 'bossdown': setTimeout(() => this.ui.bossDown(f.n), 900); this.fx.goldRain?.(f.x, f.y); break;
+      case 'lift': case 'lob': case 'gnaw': case 'fat': case 'panic': case 'bones': case 'bonesx': case 'rise': witsFx(this, f, E); break;
       case 'delprop': this.world.removeProp(f.i); break;
       case 'prop': this.world.addProp(f.p); S.play('portal', f.p.x, f.p.y); break;
       case 'propgone': this.world.removeProp(f.i); break;
@@ -821,6 +823,7 @@ class Game {
       if (e.mesh.userData.ring) { e.mesh.userData.ring.material.opacity = e.flags & 8 ? .2 + Math.sin(performance.now() * .02) * .6 : e.info.elite === 3 ? .13 : .55; }
       this.anim(e, dt);
     }
+    witsTick(this, dt);
   }
   anim(e, dt) {
     if (e.mesh.userData.pending) return;

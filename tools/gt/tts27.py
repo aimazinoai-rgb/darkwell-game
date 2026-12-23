@@ -17,12 +17,12 @@ def cond(p):
     return C[p]
 for j in jobs:
     rng = np.random.default_rng(j.get('seed', 7)); ids = np.array([tok.encode('[tr]' + TR(j['s'])).ids], np.int64); ce, pt, xv, pf = cond(j.get('ref', 0)); ex = np.array([j.get('e', .6)], np.float32)
-    pos = np.where(ids >= 6561, 0, np.arange(ids.shape[1])[None] - 1).astype(np.int64); g = [6561]; past = {f'past_key_values.{l}.{k}': np.zeros([1, 16, 0, 64], np.float32) for l in range(30) for k in ('key', 'value')}; x = np.concatenate((ce, emb.run(None, {'input_ids': ids, 'position_ids': pos, 'exaggeration': ex})[0]), 1); L = x.shape[1]
+    pos = np.where(ids >= 6561, 0, np.arange(ids.shape[1])[None] - 1).astype(np.int64); g = [6561]; past = {f'past_key_values.{l}.{k}': np.zeros([2 if j.get('cfg', .5) else 1, 16, 0, 64], np.float32) for l in range(30) for k in ('key', 'value')}; te = emb.run(None, {'input_ids': ids, 'position_ids': pos, 'exaggeration': ex})[0]; W = j.get('cfg', .5); B = 2 if W else 1; te0 = te.copy(); te0[:, 1:-2] = 0; x = np.concatenate((ce, te), 1); x = np.concatenate((x, np.concatenate((ce, te0), 1))) if W else x; L = x.shape[1]
     cap = int(60 + len(j['s']) * 3.2)
     for s in range(cap):
-        lo, *pr = lm.run(None, dict(inputs_embeds=x, attention_mask=np.ones((1, L), np.int64), **past)); v = lo[0, -1].astype(np.float64); u = np.unique(g); v[u] = np.where(v[u] < 0, v[u] * 1.3, v[u] / 1.3); T = j.get('t', .7); v = v / T; p = np.exp(v - v.max()); p /= p.sum(); p[p < .06 * p.max()] = 0; p /= p.sum(); a = int(rng.choice(len(p), p=p)); g.append(a)
+        lo, *pr = lm.run(None, dict(inputs_embeds=x, attention_mask=np.ones((B, L), np.int64), **past)); v = lo[0, -1].astype(np.float64); v = v + W * (v - lo[1, -1]) if W else v; u = np.unique(g); v[u] = np.where(v[u] < 0, v[u] * 1.3, v[u] / 1.3); T = j.get('t', .7); v = v / T; p = np.exp(v - v.max()); p /= p.sum(); p[p < .06 * p.max()] = 0; p /= p.sum(); a = int(rng.choice(len(p), p=p)); g.append(a)
         if a == 6562: break
-        x = emb.run(None, {'input_ids': np.array([[a]], np.int64), 'position_ids': np.array([[s + 1]], np.int64), 'exaggeration': ex})[0]; L += 1
+        x = emb.run(None, {'input_ids': np.array([[a]], np.int64), 'position_ids': np.array([[s + 1]], np.int64), 'exaggeration': ex})[0]; x = np.concatenate((x, x)) if W else x; L += 1
         for k, q in zip(past, pr): past[k] = q
     t = [q for q in g[1:] if q < 6561]; w = dec.run(None, {'speech_tokens': np.concatenate([pt, np.array([t], np.int64)], 1), 'speaker_embeddings': xv, 'speaker_features': pf})[0][0]
     sf.write(f'{O}/{j["id"]}.wav', w, 24000); print(j['id'], round(len(w) / 24000, 2), 'sn', 'SINIR' if g[-1] != 6562 else '', flush=True)

@@ -1,6 +1,7 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
 import { gorvan, open as gorvanOpen } from './gorvan.js';
+import { wits, witsDie, witsHit } from './wits.js';
 import { companion, compTick, bond, petOf } from './companion.js';
 import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
 import { genArena, genTown, genWilds, genDungeon, WALK } from './mapgen.js';
@@ -271,6 +272,10 @@ function hurtPlayersIn(z, x, y, r, dmg, lvl, src, extra = {}) {
 const AGILE = new Set(['ghoul', 'ninja', 'imp', 'hound', 'dino', 'bee', 'whirl', 'ghost', 'dragonling', 'tribal']);
 const LEAP = new Set(['orc', 'orcskull', 'demon', 'monkroose', 'bluedemon', 'yeti', 'hound', 'dino', 'golem']);
 const BLOCK = new Set(['skeleton', 'orcskull', 'warlord', 'golem', 'frostking']);
+const WT = { now: () => simT, aim: (z, m, p, t) => aim(z, m, p, t), fx: (...a) => fx(...a), move: (...a) => moveEnt(...a), later: (...a) => later(...a), warn: (...a) => warn(...a), hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), spawn: (z, t, x, y, lv) => spawnMon(z, t, x, y, lv, 0, []),
+  urns: z => z.urns ||= z.props.filter(o => o.k === 'urn' && !z.opened.has(o.i)), take: (z, o) => { z.opened.add(o.i); z.urns = z.urns.filter(q => q !== o); fx(z, { k: 'delprop', i: o.i }); },
+  /** fırlatılan fıçı/küp: fıçı patlar, düşmanları da yakar */
+  blast: (z, x, y, keg, m) => { if (keg) { fx(z, { k: 'boom', x, y, r: 3.2, c: 0xff6a20, shake: 1, el: 'fire' }); for (const q of [...z.mons.values()]) if (q.alive && !q.pvp && !q.def.boss && Math.hypot(q.x - x, q.y - y) < 3) { q.hp -= q.mhp * .3; if (q.hp <= 0) killMon(z, q, q.lastP || null); } } else fx(z, { k: 'shard', x, y }); } };
 function monsterTick(z, m, dt) {
   if (!m.alive) return;
   if (m.stT > 0) m.stT -= dt; if (m.ccd > 0) m.ccd -= dt;
@@ -330,6 +335,7 @@ function monsterTick(z, m, dt) {
   if (LEAP.has(m.type) && !def.proj && td > 4 && td < 9 && (m.lpT = (m.lpT ?? 2 + R() * 3) - dt) <= 0 && los(z, m, tgt)) { m.lpT = 6 + R() * 3; const la = a, ll = Math.min(td - .8, 8);
     fx(z, { k: 'line', x: m.x, y: m.y, a: la, l: ll, t: .45 }); fx(z, { k: 'atk', id: m.id }); bark(z, m, 'aggro', .4); m.stunT = .45;
     later(.45, () => { if (m.alive) m.charge = { vx: Math.cos(la) * 16, vy: Math.sin(la) * 16, t: ll / 16, hit: new Set(), mul: 1.3 }; }); return; }
+  if (wits(WT, z, m, tgt, td, dt)) return; // v27 çevreyi kullanma
   // YZ: elitler yarı canın altında öfkelenir
   if (m.elite && !def.boss && !m.enrage && m.hp < m.mhp * .5) { m.enrage = true; bark(z, m, 'rage', 1); fx(z, { k: 'nova', x: m.x, y: m.y, r: 3, c: 0xff3010, s: 'rite' }); }
   // YZ: destek (rahip iyileştirir, kültist kan ayini yapar)
@@ -744,6 +750,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
     if (s.legs.bu_hook && R() < .12) { fx(z, { k: 'nova', x: m.x, y: m.y, r: 5, c: 0x8a1c10, s: 'pull' }); for (const q of z.mons.values()) if (q.alive && q !== m && !q.def.boss && !q.pvp) { const dd = Math.hypot(q.x - m.x, q.y - m.y); if (dd < 7 && dd > 1.2) { const k = Math.min(3.5, dd - 1) / dd, nx = q.x + (m.x - q.x) * k, ny = q.y + (m.y - q.y) * k; if (canStand(z, nx, ny)) { q.x = nx; q.y = ny; } q.stunT = Math.max(q.stunT || 0, .4); hitMon(z, p, q, 1.5, { color: 0xb02010 }, { noProc: 1, key: opts.key }); } } }
     if (s.legs.bu_wyrm && crit && R() < .2) z.areas.push({ kind: 'cloud', x: m.x, y: m.y, r: 2.2, t: 3, tick: .5, acc: 0, owner: p, sk: { dmg: .45, color: 0xff5a14, el: 'fire' }, key: opts.key }), fx(z, { k: 'cloud', x: m.x, y: m.y, r: 2.2, t: 3, c: 0xff5a14 });
   }
+  if (sk.el === 'fire') witsHit(WT, z, m, 'fire');
   if (sk.slow) { m.slowT = sk.slow.dur; m.slowP = sk.slow.pct; }
   if (sk.el === 'earth' && !m.pvp) m.crackU = simT + 3; // v20.1 toprak: Çatlak — 3 sn +%10 alınan hasar
   if (sk.stun && !m.def.boss) m.stunT = Math.max(m.stunT, sk.stun * (m.elite ? .5 : 1));
@@ -805,7 +812,7 @@ function killMon(z, m, killer) {
   if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
   if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
-  m.alive = false; m.hp = 0; z.mons.delete(m.id);
+  m.alive = false; m.hp = 0; z.mons.delete(m.id); witsDie(WT, z, m, killer, m.kcr);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
   if (m.camp != null) campKill(z, m);
   if (z.def.type === 'wilds') tideKill(z, m, killer);
