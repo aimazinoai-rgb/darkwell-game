@@ -1,0 +1,2 @@
+// v28 açılış dengesi [Sv1, Sv3, Sv8] — tools/gt/early28.mjs üretir.
+export const EARLY28 = {barb: [0.772, 1.2, 1.6], sorc: [1.604, 0.974, 1.186], hunter: [4.483, 1.8, 2], plague: [1.239, 1.226, 1.119], necro: [1.056, 1.083, 0.983], crusader: [0.591, 0.79, 0.778], monk: [0.74, 0.97, 0.86], bloodknight: [0.994, 0.982, 1.07], tempest: [0.402, 0.972, 0.788], druid: [1.468, 1.099, 0.822], alch: [1.5, 1.085, 0.986]};

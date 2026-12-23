@@ -256,3 +256,4 @@
 | d4builds | temel → çekirdek → savunma → ustalık ve becerilerin birbirini beslemesi | kor/buz/el/kaya birbirini tetikler |
 - Mantaflow bpy 5.2.6 ve 5.3.1'de BOZUK (`LevelsetGrid.setConst` yok) → kendi gaz çözücümüz: `tools/gt/gaz28.py` (MacCormack + girdap + DCT basınç, ışın yürütme).
 - Kopyalanan kod yok; yalnız yöntem alındı.
+| x.com/mirku21/2135480609807958517 (oembed, t.co ile bağlantılar) | "12 açık kaynak depo": blender-mcp, manifold (Apache-2.0), CadQuery, nokta bulutu sahne; 5–12 yalnız videoda, web aramasında liste yok | manifold fikri: nesne kendi parçalarına kesilir (bpy'de aynı çözücü var). Nokta bulutu telefon bütçesine ve ışığımıza uymaz; blender-mcp gereksiz (başsız bpy var) |

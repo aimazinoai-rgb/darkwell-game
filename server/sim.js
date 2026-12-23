@@ -307,6 +307,7 @@ function monsterTick(z, m, dt) {
     tgt = best; td = tgt ? dist(m, tgt) : 1e9;
   }
   if (tgt && td > 34 && !def.boss) tgt = null;
+  if (m.calmT > 0) { m.calmT -= dt; tgt = null; } // v28: yol taşı ışığından kaçan (bkz. respawn); vurulursa döner
   m.target = tgt;
   if (tgt && !had) { alertPack(z, m, tgt); if (def.boss) { if (!m.intro) { m.intro = 1; bossLine(z, m, 'intro'); } } else bark(z, m, m.elite ? 'help' : 'aggro', m.elite ? 1 : .22); }
   const spd = m.speed * (m.slowT > 0 ? 1 - m.slowP / 100 : 1) * (m.enrage ? 1.25 : 1);
@@ -321,7 +322,7 @@ function monsterTick(z, m, dt) {
     if (m.charge.t <= 0) m.charge = null; return;
   }
   if (!tgt) { // eve dön / dolaş
-    const h = dist(m, m.home); if (h > 2) { const a = Math.atan2(m.home.y - m.y, m.home.x - m.x); moveEnt(z, m, Math.cos(a) * m.speed * .5 * dt, Math.sin(a) * m.speed * .5 * dt); m.face = a; }
+    const h = dist(m, m.home); if (h > 2) { const a = Math.atan2(m.home.y - m.y, m.home.x - m.x); const w = m.speed * (m.calmT > 0 ? 1.1 : .5) * dt; moveEnt(z, m, Math.cos(a) * w, Math.sin(a) * w); m.face = a; }
     if (m.hp < m.mhp) m.hp = Math.min(m.mhp, m.hp + m.mhp * .1 * dt);
     return;
   }
@@ -788,7 +789,7 @@ function nearestMon(z, from, r) { let b = null, bd = r; for (const m of z.mons.v
 function explode(z, p, x, y, r, mul, c) { fx(z, { k: 'boom', x, y, r, c }); for (const m of z.mons.values()) if (m.alive && Math.hypot(m.x - x, m.y - y) < r + m.size * .4) hitMon(z, p, m, mul, { color: c }, { noProc: 1 }); }
 
 function damageMon(z, m, d, crit, p, o = {}) { if (m.def.soul) return 0;
-  if (!m.alive) return;
+  if (!m.alive) return; if (m.calmT > 0) m.calmT = 0;
   if (m.pvp) { if (p && p.stats && p !== m.pvp && !m.pvp.dead && !(m.pvp.party && m.pvp.party === p.party)) { if (z.def.equal) { const base = Math.max(1, (p.stats.dmg[0] + p.stats.dmg[1]) / 2 * (1 + (p.stats.dmgPct || 0) / 100)), T = m.pvp; T.hp -= Math.min(T.stats.maxHp * .3, T.stats.maxHp * d / base * D.PVP.eq); fx(z, { k: 'dmg', x: T.x, y: T.y, v: Math.round(d / base * D.PVP.eq * 100) + '%', p: T.id }); if (T.hp <= 0) pvpDown(z, T, p); } else hurtPlayer(z, m.pvp, d * D.PVP.mul, p.lvl, p); } return; } // v19 Eşitler Meydanı: hasar ekipmandan bağımsız (beceri gücü × rakibin canı) // v18.6 gölge hedef: hasar oyuncuya (parti dostu vurmaz)
   if (p && p.cls) { d *= D.clsDmg(p.cls, p.lvl); if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir
   if (m.shieldT > 0) { fx(z, { k: 'dmg', x: m.x, y: m.y, v: 0, o: p && p.id, im: 1 }); return; }
@@ -1219,6 +1220,9 @@ function zoneTick(z, dt) {
           pr.hit.add(m.id); if (pr.rg) pr.rg.set(m.id, (pr.rg.get(m.id) || 0) + 1); pr.owner.combatT = 3;
           if (pr.sk.radius) { dead = true; break; }
           hitMon(z, pr.owner, m, pr.mul, pr.sk, { key: pr.key });
+          if (pr.sk.thru && !m.alive && (pr.thru = (pr.thru || 0) + 1) <= pr.sk.thru) { // v28: öldüren ok durmaz, öndeki en yakına döner
+            const sp = Math.hypot(pr.vx, pr.vy), a0 = Math.atan2(pr.vy, pr.vx); let q = null, qd = 8; for (const o of z.mons.values()) { if (!o.alive || o.pvp || pr.hit.has(o.id)) continue; const d = dist(o, pr), t = Math.atan2(o.y - pr.y, o.x - pr.x) - a0; if (d < qd && Math.cos(t) > .3) { qd = d; q = o; } }
+            if (q) { const a2 = Math.atan2(q.y - pr.y, q.x - pr.x); pr.vx = Math.cos(a2) * sp; pr.vy = Math.sin(a2) * sp; pr.life = Math.max(pr.life, .5); fx(z, { k: 'px', id: pr.id, x: pr.x, y: pr.y }); pr.id = EID++; fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, l: pr.life, c: pr.c, s: pr.size, sk: pr.key }); } break; }
           if (pr.pierce-- <= 0) { dead = true; break; }
         }
       }
@@ -1478,8 +1482,11 @@ function wildsTick(z, dt) {
 }
 
 function respawn(p) {
-  p.dead = false; recalc(p); p.hp = p.stats.maxHp; p.invuln = 2;
+  p.dead = false; recalc(p); p.hp = p.stats.maxHp; p.invuln = 3;
   const z = p.zone; p.x = z.spawn.x; p.y = z.spawn.y; send(p, { t: 'tele', x: p.x, y: p.y }); fx(z, { k: 'lvl', id: p.id });
+  // v28: öldüren kalabalık dirilme noktasında bekliyordu (ölçüm: 10 dakikada 36–60 peş peşe ölüm) → taşın ışığı sürüyü dağıtır, oyuncu nefes alır
+  if (z.def.pvp || z.def.safe) return; let n = 0; for (const m of z.mons.values()) { if (!m.alive || m.def.boss || m.pvp || m.flee || dist(m, p) > 18) continue; n++; m.calmT = 7; m.target = null; m.charge = null; if (dist(m.home, p) < 20) { const a = Math.atan2(m.y - p.y, m.x - p.x); for (const da of [0, .6, -.6, 1.2, -1.2, 2, -2, 3]) { const x = p.x + Math.cos(a + da) * 24, y = p.y + Math.sin(a + da) * 24; if (canStand(z, x, y)) { m.home = { x, y }; break; } } } }
+  if (n) { fx(z, { k: 'nova', x: p.x, y: p.y, r: 12, c: 0xffc070, s: 'frostnova' }); send(p, { t: 'msg', text: 'Taşın ışığı sürüyü dağıttı.', c: '#e8c080' }); }
 }
 
 // ---------------- Oyuncu yönetimi ----------------

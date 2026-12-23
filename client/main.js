@@ -459,7 +459,7 @@ class Game {
     const bar = D.barOf(this.inv, this.cls), d = Math.hypot(tg.x - this.pos.x, tg.y - this.pos.y); let near = 0; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 5) near++;
     // v18.1 okçu otomatik avda mesafe korur (dibinde %20 zayıf, 7 m ötesinde %15 güçlü): düşman 3,5 m'den yakınsa geri çekilir
     if (this.cls === 'hunter' && d < 3.5 && now - (this._kite || 0) > 900) { this._kite = now; const ax = this.pos.x - tg.x, ay = this.pos.y - tg.y, L = Math.hypot(ax, ay) || 1; this.moveTarget = { x: this.pos.x + ax / L * 4.5, y: this.pos.y + ay / L * 4.5 }; this.target = null; return; }
-    for (let i = 1; i < D.BAR_N; i++) { const k = bar[i], sk = D.SKILLS[k]; if (!sk || !(this.inv?.skills[k] > 0) || (me.cds[k] || 0) > 0 || (sk.cost && me.res < sk.cost)) continue;
+    for (let i = 1; i < D.BAR_N; i++) { const k = bar[i], sk = D.SKILLS[k]; if (!sk || !(this.inv?.skills[k] > 0) || (me.cds[k] || 0) > 0 || (sk.cost && me.res < sk.cost)) continue; if (!D.spare(this.cls, bar, i, me.res, this.inv?.skills)) continue;
       if (['leap', 'blink', 'dash'].includes(sk.type)) continue;
       if (sk.type === 'buff' ? near >= 2 : sk.type === 'nova' ? near >= 2 || d < sk.radius : d < (sk.range || 14)) { this.cast(i, { x: tg.x, y: tg.y }, true); break; } }
   }

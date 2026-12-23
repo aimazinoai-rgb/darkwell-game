@@ -16,7 +16,7 @@ export const SK28 = {
   k_b_bull: X('Uçuruma Sür', 5, 8, 16, 2.4, 0xd88a4a, { el: 'phys', range: 9.5, radius: 1.7 }, 'Omuz atarak koşar, önüne geleni SÜRÜKLERSİN. Duvara çarptırırsan ezilir, yarığa sürüklersen içine düşer.'),
   k_b_howl: X('Kan Çığlığı', 8, 12, 30, 2.2, 0xe02a1a, { el: 'blood', radius: 8 }, 'Haykırırsın: bütün açık yaralar FIŞKIRIR, kan yerden sana akar ve canını doldurur. Yara ne kadar çoksa patlama o kadar ağır.'),
   // ---------- İblis Avcısı: saplı ok / ip
-  k_h_arrow: S('proj', 'İğneli Ok', 1, 0, 0, 1.05, 0xd8c8a0, 'arrow', { basic: 1, gen: 6, speed: 30, size: .25, el: 'phys', mk: 'ok', mx: 8, mt: 11 }, 'Oklar gövdede SAPLI KALIR (en çok 8). Ok Çekilişi hepsini geri söker.'),
+  k_h_arrow: S('proj', 'İğneli Ok', 1, 0, 0, 1.05, 0xd8c8a0, 'arrow', { basic: 1, gen: 6, speed: 30, size: .25, el: 'phys', mk: 'ok', mx: 8, mt: 11, thru: 4 }, 'Oklar gövdede SAPLI KALIR (en çok 8); Ok Çekilişi hepsini söker. ÖLDÜREN ok durmaz, öndeki düşmana döner.'),
   k_h_rope: X('İp Oku', 1, 7, 14, 1.8, 0xc8a878, { el: 'phys', range: 14, radius: 7, tie: 6 }, 'İki düşmanı halatla BİRBİRİNE BAĞLAR ve çarpıştırır. Bağlıyken biri savrulunca öteki de gider, birine vurduğun hasarın %40\'ı ötekine geçer.'),
   k_h_spikes: X('Çivi Tarlası', 3, 9, 18, 1.7, 0x9aa0a8, { el: 'phys', range: 13, radius: 2.8, stay: 8 }, 'Yere demir çiviler saçarsın. Üstünde yürüyen yavaşlar ve kanar; üstüne SAVRULAN üç kat yer.'),
   k_h_roll: X('Barut Taklası', 5, 7, 12, 3.4, 0xff8a3a, { el: 'fire', range: 6, radius: 3.2, stay: 2.6 }, 'Geri takla atar, yerinde fitili yanan BARUT KESESİ bırakırsın. Yanındaki düşmana ok saplarsan hemen patlar.'),

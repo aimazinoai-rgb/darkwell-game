@@ -1,0 +1,18 @@
+// v28 açılış dengesi: takım becerileri Sv 1/3/8'de açılır. Her durakta (a) tek hedef hasarı (test/balance bench) ve (b) üstüne 6 zombi gelen oyuncunun 30 sn'de öldürdüğü sayı (Oto Av sırasıyla).
+// node tools/gt/early28.mjs (yalnız ölç) · YAZ=1 shared/early28.js'i yazar (iki üç kez çalıştır, yakınsar)
+import { spawn } from 'node:child_process'; import fs from 'node:fs'; import * as D from '../../shared/data.js'; import { EARLY28 } from '../../shared/early28.js';
+const L = [1, 3, 8], self = new URL(import.meta.url).pathname, C = Object.keys(D.CLASSES), gm = a => Math.exp(a.reduce((x, y) => x + Math.log(Math.max(1e-3, y)), 0) / a.length);
+if (process.env.EL) {
+  const [cls, lv] = [process.env.EL, +process.argv[2]], { bench } = await import('../../test/balance.mjs'), { createSim } = await import('../../server/sim.js'), b = D.KIT28[cls].map(k => D.SKILLS[k].unlock <= lv ? k : '');
+  const one = gm([1, 2, 3, 4].map(g => bench(cls, b, false, g, { gear: g })[0])), K = [];
+  for (const seed of [13, 7, 21, 99]) { let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const sim = createSim({ debug: true, send() { }, close() { }, save() { }, load: () => null, list: () => [], log() { } }), say = m => sim.message(1, JSON.stringify(m)); sim.open(1); say({ t: 'join', name: 'P' + cls, pass: '1234', cls, race: 'human' });
+    const p = [...sim._dbg.players.values()][0], bar = D.barOf(p, cls); sim._dbg.enterZone(p, 'wilds'); const z = p.zone; z.mons.clear(); p.lvl = lv; for (const k of bar) if (D.SKILLS[k].unlock <= lv) p.skills[k] = Math.max(1, p.skills[k] || 0); sim._dbg.recalc(p);
+    for (let i = 0; i < 600; i++) { z.spawnT = z.eventT = 1e9; let g, bd = 99, c = 0; for (const m of z.mons.values()) if (m.alive) { c++; const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; g = m; } } for (; c < 6; c++) { const a = Math.random() * 6.28; sim._dbg.spawnMon(z, 'zombie', p.x + Math.cos(a) * 7, p.y + Math.sin(a) * 7, lv + 1); }
+      const R0 = D.SKILLS[bar[0]].type === 'melee' ? 2 : 8; if (g && bd > R0) { const a = Math.atan2(g.y - p.y, g.x - p.x), v = p.stats.moveSpeed * .05; say({ t: 'pos', x: p.x + Math.cos(a) * v, y: p.y + Math.sin(a) * v, mv: 1 }); }
+      if (g && bd < R0 + 1) for (const k of [1, 2, 3, 4, 5, 6, 7, 0]) if (bar[k] && (k === 0 || p.skills[bar[k]]) && D.spare(cls, bar, k, p.res, p.skills)) say({ t: 'cast', s: k, x: g.x, y: g.y }); sim.tick(.05); p.hp = p.stats.maxHp; } K.push(p.kills || 1); }
+  console.log('@' + JSON.stringify([one, gm(K)])); process.exit(); }
+const J = C.flatMap(c => L.map((l, i) => [c, l, i])), R = {}; await Promise.all([0, 0, 0, 0].map(async () => { let j; while (j = J.shift()) { const [c, l, i] = j; await new Promise(ok => { let o = ''; const p = spawn(process.execPath, [self, l], { env: { ...process.env, EL: c } }); p.stdout.on('data', d => o += d); p.stderr.pipe(process.stderr); p.on('close', () => { (R[c] ||= [])[i] = JSON.parse(o.split('@').pop()); ok(); }); }); } }));
+const M = L.map((_, i) => [0, 1].map(j => gm(C.map(c => R[c][i][j])))), N = {};
+for (const c of C) { const q = L.map((_, i) => [0, 1].map(j => R[c][i][j] / M[i][j])); console.log(c.padEnd(12), L.map((l, i) => `Sv${l} tek ${q[i][0].toFixed(2)} sürü ${q[i][1].toFixed(2)}`).join('   ')); N[c] = q.map((v, i) => { const g = v[0] ** .35 * v[1] ** .65; return +Math.min(5, EARLY28[c][i] * Math.min(2.5, Math.max(.95, Math.min(1.2, g)) / g)).toFixed(3); }); }
+if (process.env.YAZ) { fs.writeFileSync(new URL('../../shared/early28.js', import.meta.url), '// v28 açılış dengesi [Sv1, Sv3, Sv8] — tools/gt/early28.mjs üretir.\nexport const EARLY28 = ' + JSON.stringify(N).replace(/"/g, '').replace(/,/g, ', ').replace(/:/g, ': ') + ';\n'); console.log(JSON.stringify(N)); }

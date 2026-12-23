@@ -1,4 +1,4 @@
-import { SK_BAL, CLS_BAL } from './bal26.js';
+import { SK_BAL, CLS_BAL } from './bal26.js'; import { EARLY28 } from './early28.js';
 import { SK18, TREE18 } from './skills18.js';
 import { SK19, ALCH_CLASS } from './alch19.js';
 import { SK28, KIT28 } from './kit28.js'; export { KIT28 }; import { SK27, TREE27, MODS27, ACT27 } from './skills27.js'; export { T27 } from './skills27.js';
@@ -557,8 +557,10 @@ for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight'
     for (const k of C.tree) { if (need <= 0) break; const sk = SKILLS[k]; if (!sk || sk.type === 'passive' || sk.basic || have.has(k) || !T[sk.type]) continue; const [adj, fx, d] = T[sk.type];
       const key = LEGENDS['c_' + k] ? 'c_' + cls + '_' + k : 'c_' + k; LEGENDS[key] = fx ? { cls, sk: k, fx, n: `${adj} ${sk.name}`, d: d(sk.name) } : { cls, sk: k, rep: { n: 1, delay: .25, mul: .8 }, n: `${adj} ${sk.name}`, d: d(sk.name) }; have.add(k); need--; } } }
 // v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
-const EARLY = { hunter: .8, necro: 1.2, alch: .7 }; /** v26: Sv60'a göre ölçülen sınıf katsayısı Sv1→40 arası yavaş yavaş devreye girer; açılış temposu değişmez */
-export const clsDmg = (c, l) => { const k = Math.min(1, (l || 1) / 40), e = EARLY[c] || 1; return e + ((CLS_DMG[c] || 1) - e) * k; };
+/** v28 açılış: sınıf katsayısı seviye duraklarında (1, 3, 8, 40) ölçülür, aradaki seviyeler yumuşak geçer. Takım becerileri Sv 1/3/8'de açıldığı için her durakta güç dengesi başkadır. EARLY28 ÜRETİLİR: tools/gt/early28.mjs */
+const ESTOP = [1, 3, 8, 40]; export const clsDmg = (c, l = 1) => { const e = [...(EARLY28[c] || [1, 1, 1]), CLS_DMG[c] || 1]; let i = 0; while (i < 2 && l >= ESTOP[i + 1]) i++; const k = Math.max(0, Math.min(1, (l - ESTOP[i]) / (ESTOP[i + 1] - ESTOP[i]))); return e[i] * (e[i + 1] / e[i]) ** k; };
+/** v28 Oto Av: takım dışı beceri yalnız kalan kaynak takımın en pahalı becerisine yetiyorsa basılır (yoksa eski dizi kaynağı bitirip yeni takımı susturuyordu) */
+export const spare = (c, bar, i, res, sk) => { const K = KIT28[c] || []; if (K.includes(bar[i])) return true; let q = 0; for (const k of K) if (sk?.[k] > 0) q = Math.max(q, SKILLS[k].cost || 0); return res - (SKILLS[bar[i]].cost || 0) >= q; };
 export const LONE = 2; // v28: yalnız hedefe takım becerilerinin çarpanı
 export const CLS_DMG = CLS_BAL; for (const k in SK_BAL) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], dmg: Math.round(SKILLS[k].dmg * SK_BAL[k] * 100) / 100 }; // v26 ölçülmüş denge (bal26.js)
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
