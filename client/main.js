@@ -19,7 +19,7 @@ import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
-import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
+import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
 import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
@@ -280,7 +280,7 @@ class Game {
     // kare başına en fazla 3 ağır model kopyası: kalanlar sonraki karelerde (ani FPS düşüşü olmasın)
     // v18 akıcılık: kare başına model kopyalama bütçesi 6 ms (3 ağır kopya tek karede ~100 ms takılma yapıyordu — günlük 11); ilk kopya her zaman
     if (!force && ((this._mkN = (this._mkN || 0) + 1) > 3 || this._mkN > 1 && (this._mkMs || 0) > 6)) { const ph = new THREE.Group(); ph.userData.pending = { type, def, elite }; return ph; }
-    const t0 = performance.now(); const m = type === 'mantar' ? shroomMon() : type === 'cocuk' ? kidMon() : type === 'heykel' ? statueMon() : type === 'muhur' ? sealMon() : type === 'kulruh' ? ashMon() : gltfMonster(type); this._mkMs = (this._mkMs || 0) + performance.now() - t0;
+    const t0 = performance.now(); const m = type === 'mantar' ? shroomMon() : type === 'cocuk' ? kidMon() : type === 'heykel' ? statueMon() : type === 'muhur' ? sealMon() : type === 'nobetci' ? guardMon() : type === 'sancak' ? flagMon() : type === 'kulruh' ? ashMon() : gltfMonster(type); this._mkMs = (this._mkMs || 0) + performance.now() - t0;
     if (elite) { const col = elite === 1 ? 0x3366ff : elite === 2 ? 0xffcc00 : 0xff3300; const rg = new THREE.RingGeometry(.4, .76, 40, 4), ra = new Float32Array(rg.attributes.position.count * 4); /* v26: düz halka yerine kenarı eriyen kor iz */ for (let i = 0; i < ra.length / 4; i++) { const an = i % 41 / 40 * 6.283, w = [0, .22, .5, 1, 0][i / 41 | 0]; ra.set([1, 1, 1, w * (.72 + .28 * Math.sin(an * 5) * Math.sin(an * 3 + 1))], i * 4); } rg.setAttribute('color', new THREE.BufferAttribute(ra, 4)); const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: elite === 3 ? .16 : .5, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; ring.userData.own = 1; m.add(ring); m.userData.ring = ring; }
     return m;
   }
@@ -386,7 +386,7 @@ class Game {
       case 'cone': fx.coneFx(f.x, f.y, f.a, f.r, f.arc, f.c, f.el); break;
       case 'v27': play27(this, f); break;
       case 'k28': play28(this, f); break;
-      case 'hv': hv(this, f); break; case 'mk': mk(this, f); break; case 'bq': bq(this, f); break; case 'az': az(this, f); break; case 'vx': vx(this, f); break; case 'mg': mg(this, f); break;
+      case 'hv': hv(this, f); break; case 'mk': mk(this, f); break; case 'bq': bq(this, f); break; case 'az': az(this, f); break; case 'vx': vx(this, f); break; case 'mg': mg(this, f); break; case 'wl': wl(this, f); break; case 'ml': ml(this, f); break;
       case 'orbit': fx.orbit(() => this.ents.get(f.id), f.r, f.t, f.c, f.n, f.el); break;
       case 'mark': fx.mark(f.x, f.y, f.r, f.c, f.el); S.play('shroud', f.x, f.y, .6); break;
       case 'seal': if (E) { const x = E.mesh.position.x, y = E.mesh.position.z, c = D.SKILLS[f.s].color; fx.ring(x, y, 1.6, c, .45); fx.light(x, y, c, 6, 8, .35); if (f.id === this.myId) this.ui.sealFire(f.s); } break;

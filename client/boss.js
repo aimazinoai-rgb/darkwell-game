@@ -60,7 +60,7 @@ export const bossVein = type => KIT[type] && KIT[type].vein;
 export function dressBoss(type, wrap, A, shade) {
   const K = KIT[type]; if (!K || !A.H.m) return wrap; const M = mats(A, shade), u = wrap.userData, bones = []; u.root.traverse(o => { if (o.isBone) bones.push(o); }); wrap.updateMatrixWorld(true); const inv = wrap.matrixWorld.clone().invert(), p = V(0, 0, 0);
   for (const [re, key, make, mat, at, rot, sc] of K.p) { const r = new RegExp(re, 'i'), b = bones.find(o => r.test(o.name)); if (!b) continue; const g = geo(key, make), list = mat === 'fung' ? [[g[0], M.cap], [g[1], M.stem]] : [[g, M[mat]]], h = new THREE.Group();
-    for (const [ge, m] of list) { const o = new THREE.Mesh(ge, m); o.castShadow = true; o.userData.shared = o.userData.forged = 1; if (key === 'akC') o.userData.akC = 1; h.add(o); }
+    for (const [ge, m] of list) { const o = new THREE.Mesh(ge, m); o.castShadow = true; o.userData.shared = o.userData.forged = 1; if (key === 'akC' || key === 'wlC') o.userData[key] = 1; h.add(o); }
     p.setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv); h.position.set(p.x + at[0], p.y + at[1], p.z + at[2]); if (rot) h.rotation.set(...rot); if (sc) h.scale.setScalar(sc); wrap.add(h); h.updateMatrixWorld(true); b.attach(h); }
   if (K.hide) u.root.traverse(o => { if (o.isMesh && K.hide.test(o.material.name)) o.visible = false; }); if (K.f) K.f(wrap, bones, M, inv);
   return wrap;
