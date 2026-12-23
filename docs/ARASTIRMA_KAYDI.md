@@ -317,3 +317,5 @@
 | cdn.syndication.twimg.com (4 gönderi) | — | 403; X videoyu dışarı vermiyor, zorlanmadı. Videonun içindeki listeler okunamadı |
 | t.co zincirleri: x.com/i/article/2135143098682601472, 2135310546949865472, 2131342090516766720 | — | X makaleleri giriş istiyor, okunmadı |
 | github.com/adamroszyk/awesome-3d-studio (web araması) | liste | 20 depo; X listeleriyle aynı konular (aynı liste olduğu doğrulanmadı). Bize yarayan aday: TRELLIS ailesi (resimden model), lygia (gölgelendirici parçaları; lisansı özel, kod alınmadı). Kalanlar CAD/tarama/nokta bulutu |
+| github.com/iamlukethedev/The-Ninth-Vigil | MIT | Tarayıcıda izometrik ARPG. Alınan ders: meşale havayı değil taşı aydınlatmalı (tek renk pusun ana sebebi), pozlama tavanı sahneye göre düşük tutulmalı, siyah gerçek siyah kalmalı. v29'a uygulandı: pozlama tavanı 1,9 → 1,18, ışık halesi ~%80 azaltıldı. Kod kopyalanmadı |
+| github.com/VictorZakharov/last-stand, Sonali-Sharma-tech/exilum | MIT | indirildi, yalnız dosya yapısı görüldü; içeriği henüz okunmadı |
