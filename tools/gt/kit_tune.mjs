@@ -1,7 +1,7 @@
 // v28 takım dengesi: her sınıfın 5 yeni becerisinin hasarını, varsayılan çubuk tek hedefte T0 ve 8'li sürüde T1 verecek en küçük değişiklikle ayarlar → shared/bal26.js SK_BAL.
-// node tools/gt/kit_tune.mjs [T0=185000] [T1=600000]  (yalnız ölç: YAZMA=1)
+// [T0=160000] [T1=520000] node tools/gt/kit_tune.mjs  (yalnız ölç: YAZMA=1). Hedef PARAMETRE olarak verilmez: test/balance.mjs ilk parametreyi seviye sayar.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import * as D from '../../shared/data.js'; import { SK_BAL, CLS_BAL } from '../../shared/bal26.js';
-const T = [+process.argv[2] || 185000, +process.argv[3] || 600000], one = process.env.SINIF, G = [1, 2, 3, 4, 5], ln = Math.log, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const T = [+process.env.T0 || 160000, +process.env.T1 || 520000], one = process.env.SINIF, G = [1, 2, 3, 4, 5], ln = Math.log, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 if (one) { const { bench } = await import('../../test/balance.mjs'), K = D.KIT28[one], base = K.map(k => D.SKILLS[k].dmg / (SK_BAL[k] || 1)), x = K.map(k => ln(SK_BAL[k] || 1));
   const set = v => K.forEach((k, i) => { D.SKILLS[k].dmg = base[i] * Math.exp(v[i]); }), E = (v, gs = G) => { set(v); return [false, true].map(pk => gs.reduce((a, g) => a + ln(Math.max(1, bench(one, K, pk, g, { gear: g })[0])), 0) / gs.length); };
   let m = E(x); const m0 = m; let best = null; const F = q => Math.abs(q[0] - ln(T[0])) + Math.abs(q[1] - ln(T[1])); for (let it = 0; it < (process.env.YAZMA ? 0 : 7); it++) { const g3 = G.slice(0, 3), b = E(x, g3), J = K.map((_, i) => { const y = [...x]; y[i] += .3; const q = E(y, g3); return [(q[0] - b[0]) / .3, (q[1] - b[1]) / .3].map(v => Math.max(0, v)); }), e = [ln(T[0]) - m[0], ln(T[1]) - m[1]];
