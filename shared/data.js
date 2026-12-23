@@ -361,6 +361,8 @@ export const MONSTERS = {
   azgarath:   { name: 'Dehşet Lordu Azgarath', boss: true, hp: 2600, dmg: 30, speed: 3.4, range: 3.2, cd: 1.4, xp: 1400, model: 'lord', color: 0x8a1408, size: 3.2, abil: ['meteor', 'firenova', 'summon', 'charge'] },
   frostking:  { name: 'Buz Kralı Hrimvald', boss: true, hp: 2000, dmg: 24, speed: 3.0, range: 3.0, cd: 1.5, xp: 1000, model: 'brute', color: 0xbfe0ff, size: 2.8, abil: ['nova', 'slam', 'summon', 'charge'] },
   cocuk:      { name: 'Ysolde\'nin çocuğu', plant: 1, soul: 1, hp: 99, dmg: 0, speed: 2.4, range: .1, cd: 9, xp: 0, model: 'ghost', color: 0xb8d0e0, size: .62 },
+  nobetci:    { name: 'Kül Nöbetçisi', plant: 1, hp: 60, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'skeleton', color: 0x5a544c, size: 1.1 },
+  sancak:     { name: 'Tahtın Sancağı', plant: 1, hp: 110, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'skeleton', color: 0x5a1010, size: 1 },
   muhur:      { name: 'Günah Mührü', plant: 1, hp: 130, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x3a3430, size: 1 },
   kulruh:     { name: 'Kül Ruhu', plant: 1, hp: 34, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'ghost', color: 0x8a8078, size: 1 },
   heykel:     { name: 'Vorthax\'ın Heykeli', plant: 1, hp: 150, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x6a645c, size: 1 },
