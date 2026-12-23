@@ -12,7 +12,7 @@ Durum: ✅ aynı işi yapıyor · 🟡 var ama onlardan zayıf · ❌ geride
 | Karakter derinliği | Paragon, glif, adanmışlık, çift sınıf | Paragon, Kader Yolu, bağ kuran yoldaş; çift sınıf yok | 🟡 |
 | Eşya | Beceriyi değiştiren yüzlerce efsanevi | Beceriyi değiştiren efsaneviler var, sayı ve çeşit az | 🟡 |
 | Hikâye | Ara sahneler, oyuncu animasyonu, tam seslendirme | Defter sayfaları savaşta işe yarar, Elif kurtarılırsa dövüşe döner, Türkçe seslendirme; ara sahne yok | 🟡 |
-| Seslendirme | Profesyonel oyuncular | Yapay zekâ sesi: anlaşılır, ama oyunculuk düz; anlaşılmayan satırlar oyuna konmadı | 🟡 |
+| Seslendirme | Profesyonel oyuncular | Yapay zekâ sesi: anlaşılır, ama oyunculuk düz; 215 satırın 209’u kayıtlı, anlaşılmayan 6 satır yalnız yazılı | 🟡 |
 | Ortam sesi | Bölgeye özgü katmanlı ses | Üst katta damla, gıcırtı ve aşağıdan gelen satır; salonda ocak, zincir; Gorvan'ın kendi adım, satır, kanca, yeme sesleri | ✅ |
 | Işık ve atmosfer | Elle ışıklandırılmış sahneler | Şölen salonu sıcak ve karanlık; ölçülen parlaklık 0,13–0,20 (videolarda 0,11–0,17; 2. kat biraz daha aydınlık) | ✅ bu bölümde · 🟡 öteki bölgeler |
 | Model ve animasyon | Hareket yakalama, yüz ayrıntısı | Ücretsiz modeller; yakın planda ve geçiş animasyonlarında belirgin geride | ❌ |
