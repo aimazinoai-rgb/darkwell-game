@@ -926,4 +926,4 @@ class Game {
   }
 }
 window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
-window.KA = A; A.kaydet = kaydet; A.test = { MON_DEF, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit };
+window.KA = A; A.kaydet = kaydet; A.test = { MON_DEF, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer };

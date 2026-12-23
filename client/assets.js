@@ -1,4 +1,5 @@
 // Gerçek 3D model kütüphanesi (KayKit CC0 paketleri): animasyonlu karakterler + zindan/mezarlık objeleri
+import { arma } from './pelerin29.js';
 import { agPre, agPost } from './agirlik29.js';
 import { ADIM } from './adim28.js';
 import { tightenRun } from './kosu28.js'; import { hood, flatBack } from './kukuleta28.js';
@@ -141,8 +142,8 @@ const CLASS_DEF = {
 export const MON_DEF = {
   // v25: oyuncak/çizgi film modeli yok; her tür gerçekçi model (oga_/pbr_/unv_/zad_) ya da gerçekçi insan (MON_HERO)
   spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'obv_ratboss', h: 0.95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'obv_goblin', h: 2.1 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'obv_lavaman', h: 1.95 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'obv_cyclops', h: 1.9 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
-  c_kurt: { um: 'zad_wolf', h: .98, tint: 0x6a6664, eyes: 0xff6a20, ei: .05, ash: 1 }, c_seytan: { um: 'b29_iblis', h: 2.0 },
-  hound: { um: 'zad_wolf', h: .85, tint: 0x6a605a, eyes: 0xff5010, ei: .06 }, skeleton: { um: 'b29_iskelet', h: 2.28 }, skelarcher: { um: 'b29_iskelet_okcu', h: 2.22 },
+  c_kurt: { um: 'b29_kurt_kul', h: 1.1 }, c_seytan: { um: 'b29_iblis', h: 2.0 },
+  hound: { um: 'b29_kurt_tazi', h: .95 }, skeleton: { um: 'b29_iskelet', h: 2.28 }, skelarcher: { um: 'b29_iskelet_okcu', h: 2.22 },
   zombie: { um: 'b29_olu' }, ghoul: { um: 'b29_olu_les' }, spikyblob: { um: 'unv_dretch', h: .8 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, dino: { um: 'unv_marauder', h: 1.2 },
   bonepriest: { um: 'b29_iskelet_rahip', h: 2.4 }, blobwizard: { um: 'b29_iskelet_rahip', h: 2.25, tint: 0x9ab070 }, tribal: { um: 'oga_skinny', h: 2.2, tint: 0xa08a70 },
   demon: { um: 'b29_iblis', h: 2.15 }, bluedemon: { um: 'b29_iblis_ayaz', h: 2.25 }, imp: { um: 'b29_iblis_cin', h: 1.75 },
@@ -260,7 +261,7 @@ let CAPE_Y = null; function capeMat(c) {
   if (!CAPE_Y) { let a = 9, b = -9; for (const r of HERO.m.parts.Cape || []) for (let i = 1; i < r.pos.length; i += 3) { a = Math.min(a, r.pos[i]); b = Math.max(b, r.pos[i]); } CAPE_Y = [b, b - a || 1]; }
   const U = c.userData.U = { uSw: { value: new THREE.Vector3() }, uCy: { value: new THREE.Vector2(...CAPE_Y) } };
   c.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = 'uniform vec3 uSw; uniform vec2 uCy;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    float ck = clamp((uCy.x - position.y) / uCy.y, 0., 1.), cw = sin(uSw.z * 3.1 + position.y * 7. + position.x * 5.) + .6 * sin(uSw.z * 5.3 + position.y * 11. - position.x * 9.); ck *= ck;
+    float ck = clamp((uCy.x - position.y) / uCy.y, 0., 1.), cw = sin(uSw.z * 3.1 + position.y * 7. + position.x * 5.) + .6 * sin(uSw.z * 5.3 + position.y * 11. - position.x * 9.); float cb = smoothstep(.1, .24, ck) * (1. - smoothstep(.42, .7, ck)); ck *= ck; transformed.z -= .045 * cb; /* kemer pelerini delmesin */
     transformed.x += (uSw.x + cw * .012) * ck; transformed.z -= (uSw.y + cw * (.018 + abs(uSw.y) * .09)) * ck; transformed.y += (uSw.x * uSw.x + uSw.y * uSw.y) * .45 * ck;`); };
   c.customProgramCacheKey = () => 'cape';
 }
@@ -375,7 +376,7 @@ function heroLook(w, L) {
   if (rh && rh.wait) rh.wait.then(() => { if (u.wepL === L && !w.userData.gone) heroLook(w, L); }); // v25 gerçek miğfer
   const list = heroParts(u, L), tint = heroTint(pal, skin, new THREE.Color(LK.hair[L.hc] ?? 0x3a2618)), shared = u.mon || u.npc, key = shared && u.g + JSON.stringify([list, pal, L.skinHex, L.s, L.hc]); let G = shared && HGEO.get(key); if (!G) { G = heroMerge(src, list, tint); if (u.npc && !A.hd) for (const m in G) thin(G[m], .4, .004); if (shared) HGEO.set(key, G); }
   const one = (shared || A.lowq && Math.max(L.cu, L.gu, L.bu, L.hu) < 7) && !u.sep && !G.All && heroOne(G, u.g); if (one) { G = one; if (shared) HGEO.set(key, G); }
-  for (const m in G) { if (m === 'Eyes' && shared && A.lowq && !L.eyes) continue; /* kuş bakışında pikselden küçük */ const o = new THREE.SkinnedMesh(G[m], m === 'All' ? oneMat() : HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') u.capeU = o.material.userData.U; o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
+  for (const m in G) { if (m === 'Eyes' && shared && A.lowq && !L.eyes) continue; /* kuş bakışında pikselden küçük */ const o = new THREE.SkinnedMesh(G[m], m === 'All' ? oneMat() : HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') { u.capeU = o.material.userData.U; if (!shared) arma(o.material, G[m], u.cls, L.cr); } o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
   u.mats = u.skins.map(o => o.material); const MT = m => u.skins.find(o => o.name === 'H_' + m)?.material, top = Math.max(L.cr, L.gr, L.br, L.hr);
   if (L.eyes && MT('Eyes')) { MT('Eyes').emissive = new THREE.Color(L.eyes); MT('Eyes').emissiveIntensity = 1.6; } if (top >= 3 && MT('trim')) { MT('trim').emissive = new THREE.Color(RAR_COL[top]); MT('trim').emissiveIntensity = .035; }
   u.emis = u.mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]);

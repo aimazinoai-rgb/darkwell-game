@@ -39,11 +39,14 @@ def make(tur):
         v,f,wj=ag(J,B.names,.0088,sig=.02); 
         def cene(P,N): p=loc(P); q=f0(P,N); ic=ss(-.2,.35,(N@up))*ss(.03,.02,np.abs(p[:,0])); q['c']=mix(q['c'],hx(0x4a1410),ic); q['r']=q['r']*(1-.5*ic); q['mac']=q.get('mac',0)*.4; return q
         B.add('Cene',v,f,wj,cene,lv=2,dec=.22,uvk=1.3)
+        # yanak eti: üst ve alt çeneyi menteşede bağlar, ağız açılınca gerilir (çene kopuk durmasın)
+        for s in(1,-1):
+            v,f=tube([K(s*.05,-.012,-.035),K(s*.056,-.045,.03),K(s*.05,-.062,.09),K(s*.04,-.066,.135)],[.03,.036,.026,.008],8,True,0,.5); B.add('Yanak'+'sa'[s<0],v,f,{'Head':.5,'Jaw1':.5},lambda P,N:dict(mic=fbm(P*150,2,19)*.0014,c=hx(0x3a1210)*(.7+.4*fbm(P*50,2,18))[:,None],r=.38,m=0),lv=1,uvk=.4)
         # diş, dil
         D=[]; E2=[]
         dis=lambda x,u,v_,l,r_,y=-1,g=.0:horn([K(x,u,v_),K(x*1.06,u+y*l*.55,v_+g),K(x*1.02,u+y*l,v_-l*.16+g)],r_,6,6,.05,.8)
         for s in(1,-1):
-            D+=[dis(s*.029,-.028,.292,.058,.0105)]+[dis(s*(.034+.0014*i),-.028,.255-.03*i,(.02,.024,.03,.024)[i],.0085) for i in range(4)]+[dis(s*x,-.026,.318,.018,.006) for x in(.007,.018)]
+            D+=[dis(s*.031,-.03,.292,.072,.0125)]+[dis(s*(.034+.0014*i),-.028,.255-.03*i,(.028,.032,.038,.03)[i],.0098) for i in range(4)]+[dis(s*x,-.026,.318,.018,.006) for x in(.007,.018)]
             E2+=[dis(s*.019,-.096,.3,.046,.0095,1)]+[dis(s*(.026+.004*i),-.086,.26-.03*i,(.017,.02,.026,.02)[i],.0078,1) for i in range(4)]
         v,f=join(D); B.add('Dis_u',v,f,'Head',bone(0xb8a67e,0x5a3a1c),lv=1,uvk=.5); v,f=join(E2); B.add('Dis_a',v,f,'Jaw2',bone(0xb8a67e,0x5a3a1c),lv=1,uvk=.5)
         v,f=tube([K(0,-.09,.06),K(0,-.075,.16),K(0,-.078,.25),K(0,-.1,.335)],[.02,.024,.022,.008],8,True,0,.35); B.add('Dil',v,f,'Jaw2',lambda P,N:dict(mic=fbm(P*160,2,9)*.0012,c=hx(0x5e1c18)*(.8+.3*fbm(P*40,2,8))[:,None],r=.28,m=0),lv=1,uvk=.3)
@@ -77,13 +80,21 @@ def make(tur):
             v,f=join(X); B.add('Diken',v,f,np.concatenate(Xw),bone(0x7d6e58,0x1a120d,5),lv=2,uvk=.7)
         return B
     def clips(B):
+        def agiz(c,f):  # eski kliplerde çene hiç oynamıyordu: f(t 0-1) = açıklık (derece), başın yan ekseninde (kaynakta çene boyna bağlı: başı burada izler)
+            n=len(c['t']); H=B.W['Head'][:3,:3]; Jb=B.W['Jaw1'][:3,:3]; c['q']['Jaw1']=anim.mq(np.stack([anim.qm(c['q']['Head'][i])@H.T@anim.rv((1,0,0),f(i/(n-1)))@Jb for i in range(n)])); return c
         r=B.r; g=[(f'Tail{i}',.045*i,1.15+.12*i) for i in(1,2,3,4)]; C={}
         for a,f in(('Idle',15),('Walk',24),('Run',30),('Attack',30),('Death',30)): C[a]=r.klip(a,f,g)
         def vur(t):
             L,pp=r.poz(C['Idle'],0); e=ss(0,.2,t)*(1-ss(.25,1,t)); pp=pp+np.array([.02,-.05,-.09])*e
             for b,ax,d in(('Bone_005',(1,0,0),-7),('Bone_001',(0,1,0),9),('Neck1',(1,0,0),-20),('Neck2',(0,1,0),20),('Head',(0,0,1),14)): r.rot(L,pp,b,anim.rv(ax,d*e))
             return L,pp
-        C['Hit']=r.kur('Hit',.45,vur); return C
+        def dur(t):  # tetikte bekleyiş: baş alçak, soluk, iki yana tarayan bakış, gövdeden geç gelen kuyruk (eski klip yere yatıyordu)
+            L,pp=r.poz(dik,0); w=2*np.pi*t; n=np.sin(3*w); pp=pp+np.array([.012*np.sin(w),-.022+.006*n,.008*np.cos(w)])
+            for b,ax,d in(('Bone_005',(1,0,0),2+1.3*n),('Bone_001',(1,0,0),-1.5-1.1*n),('Neck1',(1,0,0),9+1.5*np.sin(3*w-.5)),('Neck2',(0,1,0),9*np.sin(w-.3)),('Neck3',(1,0,0),-5),('Head',(0,1,0),11*np.sin(w-.7)),('Head',(1,0,0),2*np.sin(3*w-1)),*((f'Tail{i}',(0,1,0),(5+3*i)*np.sin(2*w-.5*i)) for i in(1,2,3,4))): r.rot(L,pp,b,anim.rv(ax,d))
+            return L,pp
+        dik=C['Idle']; C['Idle']=r.kur('Idle',4.,dur,24); C['Hit']=r.kur('Hit',.45,vur); sn=lambda k:(lambda t:np.sin(2*np.pi*k*t))
+        for k,f in dict(Idle=lambda t:-5+2.5*sn(6)(t),Walk=lambda t:2+2*sn(2)(t),Run=lambda t:9+5*sn(1)(t),Hit=lambda t:16*np.sin(np.pi*t)**.6,Death=lambda t:14*ss(0,.4,t),Attack=lambda t:30*ss(.08,.36,t)*(1-ss(.43,.48,t))-7*ss(.43,.48,t)*(1-ss(.6,.9,t))).items(): agiz(C[k],f)
+        return C
     run('kurt_'+tur,build,clips,[('Idle',0,(1.57,1.05,0)),('Idle',.3,(.55,1.05,0)),('Run',.3,(1.3,1.05,0)),('Attack',.45,(.8,1.05,0)),('Death',1,(.9,1.05,.1))])
 def charli(yon):
     """yanmış, gerilmiş deri: kaburga, omur, kabuk çatlağında kor, sırtta kül"""

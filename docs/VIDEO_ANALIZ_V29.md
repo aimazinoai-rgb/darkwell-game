@@ -38,3 +38,9 @@ Açık işler: dört ayaklılar (kurt, tazı, ayı), dragonling, unv_* (dretch, 
 - Boy: `h` silahı da sayar; eski modelle aynı olsun diye kemik tepesi (galeri29 "boy") eşitlendi.
 - Aynı anda tam pişirme + 2 tarayıcı = bellek dolar; sırayla.
 - Sıradaki: kurt (696 üçgen, en zayıf model), kutup ayısı, ejder yavrusu, unv_* dörtlüsü, tribal (oga_skinny), whirl; sonra Gorvan, Ysolde, Hrimvald, Vorthax, Malgor.
+
+## Dört ayaklılar ve pelerin (2026-12-23)
+- `tools/gt/b29/dort.py` (iskelet + uzaklık alanı parçaları) → `kurt.py` iki biçim: Kül Tazısı (yanık deri, kemik diken, kor çatlağı) ve yoldaş Kül (kül rengi kalın post). 6,3–6,8 bin üçgen; eskisi 696.
+- Eski kurdun üç gizli kusuru: bekleme klibi yere yatıyordu, çene hiçbir klipte oynamıyordu, çene kemiği başa değil boyna bağlıydı. Yeni klipler: tetikte bekleyiş, hamlede açılıp vuruşta kapanan çene. **Kaynaktan klip alınınca önce klibin tamamı izlenir.**
+- `client/pelerin29.js`: oyun kamerası kahramanı arkadan görür → 11 sınıfa kendi armamız (solmuş nakış, çift şerit, tozlu etek), tek doku, ek çizim yok. Kemerin pelerini delmesi giderildi (`capeMat` belde dışa bombe).
+- `tools/film/kahgal29.mjs`: 11 sınıf aynı ışıkta (DON=3.5 arka).
