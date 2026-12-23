@@ -23,7 +23,7 @@ Bugünkü durum: Gorvan'ın elle kurulmuş dövüşü var (server/gorvan.js); ö
 
 | Boss | Sunucu | İstemci | Olay | Film |
 |---|---|---|---|---|
-| Buz Kralı | server/hrimvald.js | client/king28.js | hv | tools/film/hrimvald28.mjs |
+| Buz Kralı | server/hrimvald.js | client/king28.js | hv | tools/film/boss28.mjs |
 | Mantar Kral | server/mantar.js | client/mantar28.js | mk | mantar28.mjs |
 | Kemik Kraliçe | server/ysolde.js | client/ysolde28.js | bq | ysolde28.mjs |
 | Azgarath | server/azgarath.js | client/azgarath28.js | az | azgarath28.mjs |
