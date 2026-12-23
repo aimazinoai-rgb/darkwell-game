@@ -476,5 +476,10 @@ v_d_wrath=pale beam of moonlight striking the ground, cracked stone
 v_a_react=glass flask with violently bubbling green acid, sparks
 v_a_unstable=cracked round glass bomb glowing orange inside
 v_a_mutate=syringe with glowing green serum, brass and glass
-v_a_powder=leather gunpowder pouch exploding with orange sparks'''
+v_a_powder=leather gunpowder pouch exploding with orange sparks
+k_s_ember=three glowing red hot coals flying with fire trails, one coal burning in center
+k_s_wave=row of huge jagged ice spikes erupting from dark ground, frozen
+k_s_grip=giant ghostly violet spectral hand grabbing a skeleton in the air
+k_s_ash=burning human silhouette crumbling into ash and embers
+k_s_rock=huge boulder with glowing lava cracks falling from the sky, fire trail'''
 P = dict(l.split('=', 1) for l in P.split('\n'))

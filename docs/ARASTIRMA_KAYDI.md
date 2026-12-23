@@ -241,3 +241,6 @@
 | https://huggingface.co/Systran/faster-whisper-small (MIT) | Denetim: ses yazıya çevrilip metinle kıyaslanır (tools/gt/tts27_chk.py). İlk iki cümle 0,98–0,99 |
 | https://huggingface.co/rhasspy/piper-voices (tr_TR dfki) | Yedek; daha düz ses, kullanılmadı |
 | x.com/kolko2damage (2133526825204920376) | Açılmadı: X girişsiz göstermiyor, web aramasında izi yok |
+| publish.x.com/oembed (2026-12-23, izinli) | **X metni böyle okunur** (video değil). heynexushq/2135441024965083295 → "9 GitHub deposu ile 3B stüdyo" (liste videonun içinde, okunamadı); bağlantısı woodxbt/2135151437453631831 → "Blender + Unreal + Three.js ile hareket tasarımı"; luccacerf → "Opus 5.6 → Tripo 3.5 → ARPG, 1 sa 45 dk"; kolko2damage → yalnız video | okundu |
+| github.com/zhuyansen/awesome-3d-skills | 250 depo, 25'i aynı işte denenmiş; sonuç: düz Blender Python yeterli, araçlar yalnız hızlandırıyor | okundu |
+| pypi `bpy` 5.3.1 (Python 3.13) | **KURULU ÇALIŞIYOR** (/tmp/claude-0/x/bl/v): başsız Blender, Mantaflow + Cycles var → ateş/duman/buz görüntü şeritleri ve modeller burada ücretsiz üretilir | denendi |

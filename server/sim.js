@@ -10,7 +10,7 @@ import { BossMind, Habit, packOrders, ctxOf } from './ai.js';
 import { MOVES, PAT, EXTRA, draw as drawMoves, cast as castMove, inShape } from './moves25.js';
 import * as LP from './legs25.js';
 import * as FT from './fate.js';
-import * as V27 from './cast27.js';
+import * as V27 from './cast27.js'; import * as K28 from './kit28.js';
 import * as FO from './forms27.js';
 import { passHash } from '../shared/sha256.js';
 const { TILE, TICK, CLASSES, RACES, SKILLS, MONSTERS, ZONES, SLOTS } = D;
@@ -286,6 +286,7 @@ function monsterTick(z, m, dt) {
     if (d.t <= 0) m.dots.splice(i, 1);
   }
   if (m.slowT > 0) m.slowT -= dt; if (m.vulnT > 0) m.vulnT -= dt; if (m.shieldT > 0) m.shieldT -= dt; if (m.frontGuardT > 0) m.frontGuardT -= dt;
+  if ((m.ice || m.emb || m.fire || m.lure) && K28.mon(A27, z, m, dt)) return; if (!m.alive) return;
   if (m.stunT > 0) { m.stunT -= dt; if (m.charge && m.charge.soft) { m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6); if (m.charge.t <= 0) m.charge = null; } return; } // v13: sersemlemiş düşman da çekilir/savrulur
   const def = m.def;
   // hedef seç
@@ -677,7 +678,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god && !(p.v && p.v
   if (p.hp <= 0) killPlayer(z, p, src);
 }
 function killPlayer(z, p, src) {
-  V27.clear(p);
+  V27.clear(p); K28.clear(p);
   if (src && src.mind) { src.mind.mem.w++; src.mind.hurt(.3); }
   if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
   if (z.def.pvp) { pvpDown(z, p, src && src.stats ? src : null); return; } // v18.6 PvP'de ölüm altın/XP kaybettirmez
@@ -729,7 +730,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   if (opts.key) m.lastK = opts.key; const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
   if (m.bnd || m.tet) V27.hit(A27, z, p, m, d, simT);
-  if (!m.alive) return;
+  if (!m.alive) return; if (m.ice || sk.ember) { K28.hit(A27, z, p, m, sk, opts, mul); if (!m.alive) return; }
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (sk.pull && !m.def.boss && sk.type === 'proj') { const a = Math.atan2(p.y - m.y, p.x - m.x), dd = Math.max(0, dist(p, m) - 2); m.charge = { vx: Math.cos(a) * dd / .18, vy: Math.sin(a) * dd / .18, t: .18, hit: new Set(), soft: 1 }; } // v13 zincirli mızrak: yanına çek
   else if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1, by: p }; }
@@ -810,7 +811,7 @@ function killMon(z, m, killer) {
   if (m.pvp) return;
   if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
   if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
-  if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
+  if (m.ice || m.fire) K28.kill(A27, z, m); if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id); witsDie(WT, z, m, killer, m.kcr);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
@@ -941,7 +942,7 @@ const A27 = { ...LPS, blocked: (z, x, y) => projBlocked(z, x, y), castKey: (p, k
 function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yankı (bedava, bekleme yok, hasar çarpanı)
   const z = p.zone; if (!z || p.dead || z.def.safe) return;
   const key = typeof slot === 'string' ? slot : D.barOf(p, p.cls)[slot], vk = FO.pick(p, key); let sk = SKILLS[vk]; if (!sk || sk.type === 'passive' || !(p.skills[key] > 0)) return;
-  if (!echo && V27.again(A27, z, p, key, sk, tx, ty, rep27)) return; // v27 ikinci basış
+  if (!echo && p.w && K28.again(A27, z, p, key, tx, ty)) return; if (!echo && V27.again(A27, z, p, key, sk, tx, ty, rep27)) return; // v27 ikinci basış
   { const mi = p.mods && p.mods[key], md = mi != null && p.skills[key] >= D.MOD_RANK && D.skillMods(vk)[mi]; if (md) sk = D.modSkill(sk, md.fx); }
   const s = p.stats, mlv = D.mastLv(p.mst && p.mst[key]); let rep = null, flowEcho = 0; if (mlv) sk = D.modSkill(sk, D.mastFx(mlv)); // v25 ustalık
   if (slot === 0 && p.ultT > 0 && D.ULT[p.cls]) { const U = D.ULT[p.cls]; if (U.fx) sk = D.modSkill(sk, U.fx); if (U.set) sk = { ...sk, ...U.set, dmg: sk.dmg * (U.set.type === 'nova' ? 1 : 1) }; if (U.heal) healP(p, s.maxHp * U.heal); }
@@ -984,6 +985,7 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
     mul *= .6; }
   else if (p.cls === 'necro' && (key === 'skeletons' || key === 'golem')) { const cs = takeCorpses(z, p, p.x, p.y, 10, key === 'golem' ? 4 : 3); if (cs.length) sk = { ...sk, count: (sk.count || 3) + (key === 'golem' ? 0 : cs.length), dmg: sk.dmg * (1 + cs.length * (key === 'golem' ? .25 : .1)), dur: sk.dur * 1.3 }; }
   else if (key === 'soulharvest' || key === 'deathnova') { const cs = takeCorpses(z, p, p.x, p.y, sk.radius + 1, 5); if (cs.length) { mul *= 1 + cs.length * .15; healP(p, s.maxHp * .015 * cs.length); } }
+  if (K28.T.has(sk.type)) { K28.cast(A27, z, p, sk, key, mul, a, gx, gy); return; }
   if (V27.T.has(sk.type)) { V27.cast(A27, z, p, sk, key, mul, a, gx, gy, echo, spent); return; }
   if (sk.seq) FO.seq(A27, z, p, key, sk, p.x, p.y, gx, gy, a, mul); // v27 dönüşüm dizisi
   if (p.seal && !echo && ['blink', 'dash', 'leap'].includes(sk.type)) later(.02, () => { if (p.zone === z && !p.dead) FO.onDodge(A27, p); });
@@ -1163,7 +1165,7 @@ function zoneTick(z, dt) {
     for (const k in p.lgT) if (p.lgT[k] > 0) p.lgT[k] -= dt; if (p.lgShield > 0) p.lgShield -= dt; if (p.ultT > 0) p.ultT -= dt;
     for (const k in p.chg) { const S = SKILLS[k]; if (!S || p.chg[k] >= S.ch) { p.cds[k] = 0; continue; } const cd = S.cd * (1 - s.cdr / 100); p.chgT[k] = (p.chgT[k] || 0) + dt; if (p.chgT[k] >= cd) { p.chgT[k] = 0; p.chg[k]++; } p.cds[k] = p.chg[k] > 0 ? 0 : cd - p.chgT[k]; }
     let ch = false; for (let i = p.buffs.length - 1; i >= 0; i--) { p.buffs[i].t -= dt; if (p.buffs[i].t <= 0) { p.buffs.splice(i, 1); ch = true; } } if (ch) recalcMove(p);
-    if (p.v) V27.tick(A27, z, p, dt);
+    if (p.v) V27.tick(A27, z, p, dt); if (p.w) K28.tick(A27, z, p, dt);
     p.hp = Math.min(s.maxHp, p.hp + s.hpRegen * dt * (z.def.safe ? 15 : 1));
     const rr = CLASSES[p.cls].resRegen, mv = Math.hypot(p.x - (p._lx ?? p.x), p.y - (p._ly ?? p.y)) > .02; p._lx = p.x; p._ly = p.y;
     // v18.1 sınıfa özgü kaynak: okçu odağı dururken, fırtına akıntısı koşarken hızlı dolar; druid her canlı çağrısı için ek doğa kazanır
@@ -1526,7 +1528,7 @@ function rankList() { const rows = new Map();
   const all = [...rows.values()].map(o => { let power = 0; try { power = o.stats?.power ?? D.computeStats(o).power; } catch { } return { name: o.name, cls: o.cls, title: o.title ? (D.ACH.find(a => a.id === o.title) || {}).title || '' : '', lvl: (o.lvl || 0) + (o.para || 0) / 1000, para: o.para || 0, power: Math.round(power || 0), riftMax: o.riftMax || 0, pvpW: o.pvpW || 0, kills: o.kills || 0, bossKills: o.bossKills || 0, playSec: Math.round(o.playSec || 0) }; });
   const out = {}; for (const c of D.RANK_CATS) out[c.k] = all.filter(r => r[c.k] > 0).sort((a, b) => b[c.k] - a[c.k]).slice(0, 10).map(r => ({ name: r.name, cls: r.cls, title: r.title, v: r[c.k], para: r.para })); return out; }
 function savePlayer(p) {
-  const o = { adapt: p.adapt || 1, pvpW: p.pvpW || 0, pvpL: p.pvpL || 0, clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, forms: p.forms || {}, seal: p.seal || null, mst: p.mst || {}, sc: p.sc || {}, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, fate: p.fate || {}, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { adapt: p.adapt || 1, pvpW: p.pvpW || 0, pvpL: p.pvpL || 0, clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, forms: p.forms || {}, seal: p.seal || null, mst: p.mst || {}, sc: p.sc || {}, k28: p.k28, old28: p.old28 || null, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, fate: p.fate || {}, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1552,10 +1554,12 @@ function acctChange(oldName, nn, np) {
 function loadPlayer(name) { try { const s = env.load(saveKey(name)); return s ? JSON.parse(s) : null; } catch { return null; } }
 function recalc(p) { p.stats = D.computeStats(p); recalcMove(p); }
 
+/** v28: eski kahramanın bütün beceri puanı geri verilir, çubuğuna yeni takım gelir; eski dizilişi data.old28'de saklanır (Beceriler → Eski dizilişim) */
+function kit28Move(d) { const T = CLASSES[d.cls].tree, B = CLASSES[d.cls].skills; let n = 0; if (d.lvl > 1 || (d.skills && Object.keys(d.skills).length)) { d.old28 = { skills: { ...d.skills }, bar: d.bar ? [...d.bar] : null, forms: { ...(d.forms || {}) }, pts: d.pts || 0 }; for (const k of T) { n += d.skills[k] || 0; d.skills[k] = 0; } n = Math.max(0, n - 2); d.skills[B[0]] = d.skills[B[1]] = 1; for (let i = 2; i < B.length && n > 0; i++) if (d.lvl >= SKILLS[B[i]].unlock) { d.skills[B[i]] = 1; n--; } d.pts = (d.pts || 0) + n; d.bar = [...B]; d.k28new = 1; } d.k28 = 1; }
 function newChar(name, cls, race) {
   const C = CLASSES[cls]; const skills = {}; C.skills.forEach((k, i) => skills[k] = i < 2 ? 1 : 0);
   const w = D.genItem(1, 0, 'weapon'); w.base = { axe: 'Savaş Baltası', staff: 'Asa', bow: 'Yay', mace: 'Topuz', sword: 'Kılıç', dagger: 'Hançer', scythe: 'Tırpan' }[C.weapon] || 'Kılıç'; w.name = 'Eski ' + w.base;
-  return { name, cls, race, lvl: 1, xp: 0, para: 0, gold: 50, inv: [], eq: { weapon: w }, skills, pts: 0, mpot: 4, tiers: {}, st: { ...C.st }, spts: 0, jw: { bless: 0, soul: 0, chaos: 0, life: 0, creation: 0 }, cp: {}, dev: {}, stash: [], lg: {}, lgs: [], resets: 0 };
+  return { name, cls, race, lvl: 1, xp: 0, para: 0, gold: 50, inv: [], eq: { weapon: w }, skills, pts: 0, mpot: 4, tiers: {}, st: { ...C.st }, spts: 0, jw: { bless: 0, soul: 0, chaos: 0, life: 0, creation: 0 }, cp: {}, dev: {}, stash: [], lg: {}, lgs: [], resets: 0, k28: 1 };
 }
 
 function grabMisc(p, z, d) { // altın/küre/taş/parça/mücevher/iksir: üstüne yürüyünce ya da tıklayınca alınır
@@ -1758,6 +1762,7 @@ function onMessage(p, m) {
       if (p.combatT > 0 && !(z && z.def.safe)) { send(p, { t: 'msg', text: 'Güçlendirme savaş dışında değiştirilebilir', c: '#f88' }); return; }
       p.mods = p.mods || {}; p.mods[key] = i; sendInv(p); break;
     }
+    case 'old28': { const o = p.old28; if (!o || !z || !z.def.safe) return send(p, { t: 'msg', text: 'Dizilişini yalnızca köyde değiştirebilirsin', c: '#f88' }); /* v28: eski ↔ yeni takım tek dokunuş; puan toplamı değişmez */ const T = CLASSES[p.cls].tree, sum = k => T.reduce((n, q) => n + (k[q] || 0), 0), tot = sum(p.skills) + p.pts, now = { skills: { ...p.skills }, bar: p.bar ? [...p.bar] : null, forms: { ...(p.forms || {}) }, pts: 0 }; if (sum(o.skills) > tot) return; for (const k of T) p.skills[k] = o.skills[k] || 0; p.pts = tot - sum(p.skills); p.bar = o.bar ? [...o.bar] : [...D.CLASSES[p.cls].skills]; p.forms = { ...o.forms }; p.old28 = now; p.seal = null; afterGear(p); break; }
     case 'respec': { let n = 0; const base = CLASSES[p.cls].skills; CLASSES[p.cls].tree.forEach(k => { const keep = k === base[0] || k === base[1] ? 1 : 0; n += (p.skills[k] || 0) - keep; p.skills[k] = keep; }); p.pts += n; p.bar = [...base]; afterGear(p); break; }
     case 'setbar': { // beceri çubuğuna aktif beceri ata (sol tık: yalnızca temel saldırılar)
       const sl = m.s | 0, key = m.k, sk = Object.hasOwn(SKILLS, key) && SKILLS[key]; if (sl < 0 || sl >= D.BAR_N || !sk || sk.type === 'passive' || !CLASSES[p.cls].tree.includes(key) || !(p.skills[key] > 0)) return;
@@ -1935,6 +1940,7 @@ function message(conn, raw) {
     if (isAdmin) { if (h !== adm.hash) { bad(); env.log(`GİRİŞ HATASI (yönetici) ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; } }
     else if (data && data.pass && data.pass !== h) { bad(); env.log(`GİRİŞ HATASI ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; }
     if (!data) { if (!Object.hasOwn(CLASSES, m.cls) || !Object.hasOwn(RACES, m.race)) { env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Bu isimde kahraman yok. Irk ve sınıf seçip "Yeni Kahraman" deyin.', nochar: 1 })); return; } data = newChar(name, m.cls, m.race); data.created = Date.now(); data.dvcV = 2; data.look = cleanLook(m.look); }
+    if (D.KIT28[data.cls] && data.k28 !== 1) kit28Move(data); // v28: eski kahraman da yeni takımla başlar
     data.pass = h; data.pw = pass; data.logins = (data.logins || 0) + 1;
     let admOk = isAdmin;
     if (isAdmin && dvc0 && data.srvDvc === dvc0 && dvc) data.srvDvc = dvc; // sunucu telefonu da uygulama kimliğine geçer
@@ -2017,7 +2023,7 @@ function tick(dt) {
       const vis = []; for (const q of me) if (q[2] || Math.abs(q[0] - p.x) < 36 && Math.abs(q[1] - p.y) < 36) vis.push(q[3]);
       const vStr = JSON.stringify(vis).slice(1, -1), head = '{"t":"s","e":[' + pStr + (pStr && vStr ? ',' : '') + vStr + ']' + tail;
       const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = +p.cds[k].toFixed(2);
-      send(p, head + JSON.stringify({ hp: Math.round(p.hp), mhp: p.stats.maxHp, res: Math.round(p.res), mres: p.stats.maxRes, xp: p.xp, xpn: D.xpFor(p.lvl), lvl: p.lvl, gold: p.gold, pot: p.pot, mpot: p.mpot, cds, at: p.atkT > 0 ? +p.atkT.toFixed(2) : 0, buffs: p.buffs.map(b => [b.id, +b.t.toFixed(1)]), dead: p.dead ? +p.deathT.toFixed(1) : 0, ...(p.v ? { v: V27.hud(p) } : {}), ...(p.seal ? { sq: FO.state(A27, p) } : {}), ...(p.ms >= 5 ? { ks: [p.ms, +Math.max(0, 1 - (simT - p.msT) / (D.MASSACRE.gap + (p.stats.fate?.chain ? 1 : 0))).toFixed(2), p.msBest || 0] } : {}), ug: Math.round(p.ug || 0), ut: p.ultT > 0 ? +p.ultT.toFixed(1) : 0, chg: p.chg, ms: +(p.stats.moveSpeed * p.moveMul * (p.slowT > 0 ? 1 - p.slowP / 100 : 1)).toFixed(2) }) + '}');
+      send(p, head + JSON.stringify({ hp: Math.round(p.hp), mhp: p.stats.maxHp, res: Math.round(p.res), mres: p.stats.maxRes, xp: p.xp, xpn: D.xpFor(p.lvl), lvl: p.lvl, gold: p.gold, pot: p.pot, mpot: p.mpot, cds, at: p.atkT > 0 ? +p.atkT.toFixed(2) : 0, buffs: p.buffs.map(b => [b.id, +b.t.toFixed(1)]), dead: p.dead ? +p.deathT.toFixed(1) : 0, ...(p.v || p.w ? { v: [...(V27.hud(p) || []), ...K28.hud(p)] } : {}), ...(p.seal ? { sq: FO.state(A27, p) } : {}), ...(p.ms >= 5 ? { ks: [p.ms, +Math.max(0, 1 - (simT - p.msT) / (D.MASSACRE.gap + (p.stats.fate?.chain ? 1 : 0))).toFixed(2), p.msBest || 0] } : {}), ug: Math.round(p.ug || 0), ut: p.ultT > 0 ? +p.ultT.toFixed(1) : 0, chg: p.chg, ms: +(p.stats.moveSpeed * p.moveMul * (p.slowT > 0 ? 1 - p.slowP / 100 : 1)).toFixed(2) }) + '}');
     }
   }
   dsTick(dt); bcTick(dt); if (CL.dirty && (CL.saveT = (CL.saveT || 0) - dt) <= 0) { CL.saveT = 10; CL.dirty = 0; env.save('__clans', JSON.stringify({ clans: CL.clans })); }

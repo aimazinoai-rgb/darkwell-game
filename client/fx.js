@@ -463,6 +463,7 @@ export class FX {
   /** oyuncu skill görselleri (sunucunun 'cast' olayı) */
   skillCast(key, sk, f) {
     const x = f.x, z = f.y, a = f.a ?? 0, c = sk.color || 0xffffff;
+    if (sk.k28) { if (sk.basic) { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.25, hz, { n: 5, f: T.ember, c, sp: 2.5, up: 1, life: .4, s: .16 }); this.light(hx, hz, c, 4, 6, .18); } return; } // v28 takımı: görüntü kit28.js olaylarından gelir
     this.motif(SK_CLS[key], key, sk, x, z, f.tx ?? x, f.ty ?? z, a, c); // v25: her beceride (eskiden yalnız genel daldakilerde çıkıyordu)
     const art = skillArt(this, key, sk, f); // v25 beceriye özel 3B görsel (skillfx.js)
     switch (key) {

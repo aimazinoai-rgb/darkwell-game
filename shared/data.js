@@ -1,7 +1,7 @@
 import { SK_BAL, CLS_BAL } from './bal26.js';
 import { SK18, TREE18 } from './skills18.js';
 import { SK19, ALCH_CLASS } from './alch19.js';
-import { SK27, TREE27, MODS27, ACT27 } from './skills27.js'; export { T27 } from './skills27.js';
+import { SK28, KIT28 } from './kit28.js'; export { KIT28 }; import { SK27, TREE27, MODS27, ACT27 } from './skills27.js'; export { T27 } from './skills27.js';
 import { paragonBonus } from './endgame18.js';
 export * from './endgame18.js';
 export * from './social18.js';
@@ -533,7 +533,7 @@ function padBar(b, cls) { const r = [...b]; for (const k of CLASSES[cls].tree) {
 // farklı bir element o izi patlatır. Sıra önemsiz: anahtar alfabetik.
 Object.assign(SKILLS, SK18); for (const c in TREE18) if (CLASSES[c]) CLASSES[c].tree.push(...TREE18[c]); // v18: ağaçlar 2 kat
 Object.assign(SKILLS, SK19); CLASSES.alch = ALCH_CLASS; // v19: 11. sınıf Simyacı (MU Online S20 esinli)
-Object.assign(SKILLS, SK27); for (const c in TREE27) CLASSES[c].tree.push(...TREE27[c]); for (const k in ACT27) SKILLS[k] = { ...SKILLS[k], act: ACT27[k], desc: SKILLS[k].desc + ' ' + ACT27[k].d }; // v27: ikinci basışlı/zamanlamalı 44 beceri
+Object.assign(SKILLS, SK27, SK28); for (const c in KIT28) { CLASSES[c].tree.unshift(...KIT28[c]); CLASSES[c].skills = [...KIT28[c]]; } /* v28 yeni takım */ for (const c in TREE27) CLASSES[c].tree.push(...TREE27[c]); for (const k in ACT27) SKILLS[k] = { ...SKILLS[k], act: ACT27[k], desc: SKILLS[k].desc + ' ' + ACT27[k].d }; // v27: ikinci basışlı/zamanlamalı 44 beceri
 for (const k of ['stonefist', 'earthspike', 'd_boulder', 'd_roots', 'cataclysm', 'd_pulse', 'd_stampede', 'quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', color: k === 'quake' ? 0xd08a40 : 0xb08850 }; // v20.1 toprak elementi (Druid, Barbar Deprem)
 for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight', 'fallingsword', 'pl_quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', ...(k[1] === '_' || k === 'seismic' ? { color: 0xc09060 } : {}) }; // v24 toprak: Barbar 5, Keşiş/Haçlı/Veba 1
 // v20.1 sınıf efsanevileri (DI: her sınıfa kendi becerisini değiştiren efsaneviler): her sınıfa toplam 6 olacak şekilde, becerinin türüne göre

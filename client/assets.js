@@ -11,7 +11,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
-import { PETS, LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
+import { PETS, LOOK, parseLook, RACE_SKIN, RACES, SKILLS, SKCLS } from '../shared/data.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { forgeWeapon, forgeShield, setForgeMats, initWep, realWep } from './forge.js';
 
@@ -163,11 +163,13 @@ function umBuild(def, height) {
 }
 
 export function gltfPlayer(cls, race, R, lookStr) { const L = parseLook(lookStr), w = heroBuild(L.g ? 'f' : 'm', { cls, scale: R.scale, race }); if (w) applyLook(w, L); return w; }
+/** kahramanın aynısı (gölge, kül suret): sınıf/ırk bilgisi ağ kaydında yok, gövdeden okunur */
+export const heroCopy = E => { const u = E.mesh.userData, r = RACES[u.race] ? u.race : 'human'; return u.hero ? gltfPlayer(u.cls, r, RACES[r], E.wr || '') : null; };
 // ---------- giyilen eşyaya göre görünüm ----------
 export const RAR_COL = [0xcfcfcf, 0x4f78ff, 0xffd23a, 0xff7a10, 0xe0b878];
 // ---------- gerçekçi kahraman (v25: MakeHuman CC0 gövde, zırhlar tools/gt/hero) ----------
 const H_AN = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', death: 'Death01', hit: ['Hit_Chest', 'Hit_Head'], atk: 'Sword_Attack', stun: 'Hit_Head',
-  sk: { cleave: 'Sword_Attack', leap: 'Jump_Start', whirl: 'Sword_Attack', warcry: 'Spell_Simple_Enter', quake: 'Sword_Attack', firebolt: 'Spell_Simple_Shoot', fireball: 'Spell_Simple_Shoot', frostnova: 'Spell_Simple_Enter', teleport: 'Roll', meteor: 'Spell_Simple_Shoot',
+  sk: { cleave: 'Sword_Attack', leap: 'Jump_Start', whirl: 'Sword_Attack', warcry: 'Spell_Simple_Enter', quake: 'Sword_Attack', firebolt: 'Spell_Simple_Shoot', k_s_ember: 'Spell_Simple_Shoot', fireball: 'Spell_Simple_Shoot', frostnova: 'Spell_Simple_Enter', teleport: 'Roll', meteor: 'Spell_Simple_Shoot',
     arrow: 'Pistol_Shoot', multishot: 'Pistol_Shoot', vault: 'Roll', trap: 'PickUp_Table', rain: 'Spell_Simple_Shoot', rotblade: 'Sword_Attack', cloud: 'Spell_Simple_Shoot', shieldbash: 'Punch_Cross', shroud: 'Spell_Simple_Enter', pestilence: 'Sword_Attack' } };
 const KK_AN = { idle: 'Idle', walk: 'Walking_A', run: 'Running_A', death: 'Death_A', hit: ['Hit_A', 'Hit_B'], atk: '1H_Melee_Attack_Chop', stun: 'Hit_B', sk: null };
 const H_IDLE = { barb: 'Sword_Idle', plague: 'Sword_Idle', crusader: 'Sword_Idle', bloodknight: 'Sword_Idle', tempest: 'Sword_Idle' };
@@ -469,6 +471,7 @@ function upperTick(u, dt) { const q = u.up; if (!q) return; q.t -= dt; q.e += dt
 function twist(u, s, dt) { const want = s.aimT > 0 ? Math.max(-1.75, Math.min(1.75, s.aim || 0)) : 0; if (s.aimT > 0) s.aimT -= dt; u.tw = (u.tw || 0) + (want - (u.tw || 0)) * Math.min(1, dt * 14); if (Math.abs(u.tw) < .02) return; u.twB ||= ['spine_01', 'spine_02', 'spine_03'].map(n => u.bones?.[n]).filter(b => b?.isBone); for (const b of u.twB) { b.parent.getWorldQuaternion(_tq).invert(); _ty.set(0, 1, 0).applyQuaternion(_tq).normalize(); b.quaternion.premultiply(_tr.setFromAxisAngle(_ty, u.tw / u.twB.length)); } }
 const SKILL_ANIM = {
   cleave: '2H_Melee_Attack_Slice', leap: 'Jump_Full_Short', whirl: '2H_Melee_Attack_Spin', warcry: 'Cheer', quake: '2H_Melee_Attack_Chop',
+  k_s_ember: 'Spellcast_Shoot', k_s_wave: 'Spellcast_Raise', k_s_grip: 'Spellcast_Long', k_s_ash: 'Spellcast_Raise', k_s_rock: 'Spellcast_Long',
   firebolt: 'Spellcast_Shoot', fireball: 'Spellcast_Shoot', frostnova: 'Spellcast_Raise', teleport: 'Spellcast_Raise', meteor: 'Spellcast_Long',
   arrow: '2H_Ranged_Shoot', multishot: '2H_Ranged_Shoot', vault: 'Dodge_Forward', trap: 'Throw', rain: '2H_Ranged_Shoot',
   rotblade: '1H_Melee_Attack_Slice_Diagonal', cloud: 'Throw', shieldbash: 'Block_Attack', shroud: 'Cheer', pestilence: '1H_Melee_Attack_Stab',

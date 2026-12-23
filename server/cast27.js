@@ -1,3 +1,4 @@
+import { land } from './kit28.js';
 // v27 beceri mekanikleri (veri: shared/skills27.js). Durum yalnız p.v içinde; kaydedilmez. A = sim araçları.
 const wrap = a => { while (a > Math.PI) a -= 6.283185; while (a < -Math.PI) a += 6.283185; return a; };
 const near = (z, x, y, r) => [...z.mons.values()].filter(m => m.alive && Math.hypot(m.x - x, m.y - y) <= r + m.size * .4);
@@ -71,6 +72,7 @@ export function cast(A, z, p, sk, key, mul, a, gx, gy, echo, spent) {
     case 'counter': v[key] = { ctr: 1, sk, mul, t: sk.win, age: 0, a }; v.ctr = key; say(A, z, p, 'guard', { t: sk.win, c: sk.color, s: key }); break;
     case 'grab': { let m = null, bd = 1e9; for (const q of near(z, p.x, p.y, sk.range)) { const d = Math.hypot(q.x - gx, q.y - gy) + Math.abs(wrap(Math.atan2(q.y - p.y, q.x - p.x) - a)) * 2; if (d < bd) { bd = d; m = q; } }
       if (!m) { p.cds[key] = Math.min(p.cds[key] || 0, 1); say(A, z, p, 'miss', { c: sk.color }); break; }
+      if (sk.grip && !big(m)) m.lifted = A.now() + 2.6; // v28: heykel elde kırılmasın
       say(A, z, p, 'grab', { m: m.id, x: m.x, y: m.y, c: sk.color, s: key, b: big(m) ? 1 : 0 }); A.hitMon(z, p, m, mul * (big(m) ? 1 : .35), sk, { key }); if (sk.leech) A.healP(p, p.stats.maxHp * sk.leech);
       if (big(m) || !m.alive) { for (const q of near(z, m.x, m.y, sk.radius)) if (q !== m) A.hitMon(z, p, q, mul * .7, sk, { key }); say(A, z, p, 'slam', { x: m.x, y: m.y, r: sk.radius, c: sk.color, el: sk.el, s: key }); if (sk.cloud) A.cloud(z, p, m.x, m.y, sk, key); break; }
       m.charge = null; v[key] = { sk, mul, m, t: 2, age: 0 }; break; }
@@ -98,7 +100,7 @@ function endForm(A, z, p, key, s, burst) { delete p.v[key]; if (p.v.form === key
 function endShade(A, z, p, key) { delete p.v[key]; if (p.v.shade === key) p.v.shade = null; say(A, z, p, 'shadeEnd', { s: key }); }
 function toss(A, z, p, key, s, a, tx, ty) { delete p.v[key]; const m = s.m; if (!m.alive) return; const d = Math.min(s.sk.reach, Math.max(2, Math.hypot(tx - p.x, ty - p.y))), t = A.landSpot(z, p, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d); p.face = a;
   const dx = t.x - m.x, dy = t.y - m.y, T0 = .28; m.stunT = Math.max(m.stunT, .6); m.charge = { vx: dx / T0, vy: dy / T0, t: T0, hit: new Set(), soft: 1, by: p }; say(A, z, p, 'toss', { m: m.id, x: m.x, y: m.y, tx: t.x, ty: t.y, t: T0, c: s.sk.color, s: key });
-  A.later(T0, () => { if (p.zone !== z) return; say(A, z, p, 'slam', { x: t.x, y: t.y, r: s.sk.radius, c: s.sk.color, el: s.sk.el, s: key }); if (m.alive) A.hitMon(z, p, m, s.mul, s.sk, { key }); for (const q of near(z, t.x, t.y, s.sk.radius)) if (q !== m) A.hitMon(z, p, q, s.mul * .85, s.sk, { key }); if (s.sk.cloud) A.cloud(z, p, t.x, t.y, s.sk, key); }); }
+  A.later(T0, () => { if (p.zone !== z) return; m.lifted = 0; if (s.sk.grip) land(A, z, p, m, s, key); say(A, z, p, 'slam', { x: t.x, y: t.y, r: s.sk.radius, c: s.sk.color, el: s.sk.el, s: key }); if (m.alive) A.hitMon(z, p, m, s.mul, s.sk, { key }); for (const q of near(z, t.x, t.y, s.sk.radius)) if (q !== m) A.hitMon(z, p, q, s.mul * .85, s.sk, { key }); if (s.sk.cloud) A.cloud(z, p, t.x, t.y, s.sk, key); }); }
 /** gelen darbe: karşılama duruşu tuttuysa true (hasar yok) */
 export function parry(A, z, p, src) { const k = p.v && p.v.ctr, s = k && p.v[k]; if (!s) return false; delete p.v[k]; p.v.ctr = null; const sk = s.sk; p.invuln = Math.max(p.invuln, .5); p.cds[k] = (p.cds[k] || 0) * .4; p.res = Math.min(p.stats.maxRes, p.res + 20); say(A, z, p, 'parry', { c: sk.color, s: k, x: p.x, y: p.y });
   if (sk.heal27) A.healP(p, p.stats.maxHp * sk.heal27); if (sk.haste) A.addBuff(p, { id: k + '_h', dur: 3, moveSpeed: 40, atkSpd: 20 });
