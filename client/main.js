@@ -20,6 +20,7 @@ import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
 import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
+import { siluet } from './siluet28.js';
 import { phOf } from './nesne28.js';
 import { propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
@@ -687,7 +688,12 @@ class Game {
   }
   /** v25 boss kadrajı: yakındaki boss ile oyuncu birlikte görünsün (kamera yumuşakça geri çekilir ve arasına kayar) */
   bossFrame(dt) { const F = this._bf ||= { k: 0, x: 0, y: 0 }; let b = null, bd = 17; for (const e of this.ents.values()) if (e.k === 'm' && e.info.elite === 3 && !e.dying) { const d = Math.hypot(e.x - this.pos.x, e.y - this.pos.y); if (d < bd) { bd = d; b = e; } }
-    CUTB.value.set(b ? b.x : 0, b ? Math.min(2.6, .8 * (b.info.size || 1)) : 0, b ? b.y : 0); const f = 1 - Math.exp(-dt * 1.8), w = b ? Math.min(1, (17 - bd) / 4) : 0, c = v => Math.max(-4, Math.min(4, v)); F.k += (w - F.k) * f; F.x += ((b ? c((b.x - this.pos.x) * .38) * w : 0) - F.x) * f; F.y += ((b ? c((b.y - this.pos.y) * .38) * w : 0) - F.y) * f; return F; }
+    CUTB.value.set(b ? b.x : 0, b ? Math.min(2.6, .8 * (b.info.size || 1)) : 0, b ? b.y : 0); const f = 1 - Math.exp(-dt * 1.8), w = b ? Math.min(1, (17 - bd) / 4) : 0; let tx = 0, ty = 0, m = 1;
+    if (b) { /* v28 kadraj: boss tepesi üst çubukların altında, kahraman alt çubukların üstünde kalır; sığmıyorsa kamera boyu kadar geri çekilir */
+      const S = innerHeight < 520, zz = .54 + this.settings.zoom * .72, H = 1.75 * (b.info.size || 1), by = b.y - this.pos.y, c = v => Math.max(-5, Math.min(5, v)), T = Math.tan(19 * Math.PI / 180), top = S ? .74 : .84, bot = S ? -.52 : -.66;
+      const nd = (v, h, z) => { let fy = 1 - 13 * z, fz = .3 - 13.5 * z; const L = Math.hypot(fy, fz), y = h - 13 * z, q = v - 13.5 * z; fy /= L; fz /= L; return (-y * fz + q * fy) / ((y * fy + q * fz) * T); };
+      tx = c((b.x - this.pos.x) * (S ? .5 : .38)); const s0 = c(by * .38); ty = s0; m = 1 + (S ? .14 : .1); for (; m < 1.75; m += .05) { const z = zz * m; let best = 9; for (let s = -7; s <= 5; s += .25) if (nd(-s, 0, z) > bot && nd(by - s, H, z) < top && Math.abs(s - s0) < Math.abs(best - s0)) best = s; if (best < 9) { ty = best; break; } } }
+    F.k += ((m - 1) * w - F.k) * f; F.x += (tx * w - F.x) * f; F.y += (ty * w - F.y) * f; return F; }
   applyRes(now) { if (!now && this.zone) { this._resQ = 1; return; } this._resQ = 0; const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
   /** v25 uyarlanır iç çözünürlük: tuval sabit kalır (yanıp sönme yok), 3B görüntü GPU'nun yetiştiği ölçekte çizilip keskinleştirilerek büyütülür. Yazı ve arayüz hep tam çözünürlük */
   autoRes(ms) {
@@ -729,7 +735,7 @@ class Game {
         if (!A || !B || T.t <= 0) { T.mesh.visible = false; continue; } const a = A.mesh.position, b = B.mesh.position, d = a.distanceTo(b); T.mesh.visible = true; T.mesh.position.set((a.x + b.x) / 2, 1.2, (a.z + b.z) / 2); T.mesh.scale.set(1 + Math.sin(performance.now() / 60) * .3, d, 1); T.mesh.lookAt(b.x, 1.2, b.z); T.mesh.rotateX(Math.PI / 2); T.mesh.material.color.setHex(d > 8 ? 0xff2010 : 0xff9040); }
       this.tethers = this.tethers.filter(T => { if (T.t > 0) return true; if (T.mesh) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); T.mesh.material.dispose(); } return false; }); }
     // kamera
-    const bz = this.bossFrame(dt), z = (.54 + this.settings.zoom * .72) * (1 + bz.k * .22), target = new THREE.Vector3(this.pos.x + bz.x, 0, this.pos.y + bz.y);
+    const bz = this.bossFrame(dt), z = (.54 + this.settings.zoom * .72) * (1 + bz.k), target = new THREE.Vector3(this.pos.x + bz.x, 0, this.pos.y + bz.y);
     const want = target.clone().add(new THREE.Vector3(0, 13 * z, 13.5 * z));
     if (this.snapCam) { this.camPos.copy(want); this.snapCam = false; } else this.camPos.lerp(want, 1 - Math.exp(-dt * 8));
     this.camera.position.copy(this.camPos);
@@ -753,6 +759,7 @@ class Game {
     const me = this.me; let e = this.ents.get(this.myId);
     if (!e && this.inv) { const mesh = this.mkPlayer(this.cls, this.race, this.myLook()); this.scene.add(mesh); e = { id: this.myId, k: 'p', mesh, info: { name: this.name, cls: this.cls }, s: { mv: 0, atk: -1, t: 0, flash: 0 }, buf: [], x: this.pos.x, y: this.pos.y, wr: this.myLook() }; this.ents.set(this.myId, e); }
     if (!e) return;
+    { let on = false; for (const q of this.ents.values()) if (q.k === 'm' && q.info.elite === 3 && !q.dying && q.info.size > 1.9 && q.y > this.pos.y - 2 && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < q.info.size * 2.6) { on = true; break; } if (on || e.mesh.userData.sil) siluet(e.mesh, on); }
     let vx = 0, vy = 0; const spd = me.ms || 5;
     if (this.jump) {
       const j = this.jump; j.t += dt; const k = Math.min(1, j.t / j.d);
