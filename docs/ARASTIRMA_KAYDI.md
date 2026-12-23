@@ -267,3 +267,46 @@
 | redblobgames.com | yol bulma, ızgara, harita üretimi anlatımı | düşman sürüsü yol bulma ve harita üretimi için başvuru |
 | gameuidatabase.com | oyun arayüzü ekran arşivi | dövüş ekranı sadeleştirmede (v29) düzen başvurusu; ekran kopyalanmaz |
 - **Mantaflow çözümü:** pip bpy'de bozuk, Ubuntu `blender` 4.0.2 + `tools/gt/manta_shim.c` (LD_PRELOAD) ile çalışıyor. Simülasyon `gaz29.py`, çizim bpy 5.3 ile `gaz29_ciz.py`, şerit `gaz29_serit.py`.
+
+## 2026-12-23 — "araştır": zemin, görüntü hattı, hareket, model, dövüş hissi
+| Kaynak | Lisans | Sonuç |
+|---|---|---|
+| api.polyhaven.com Displacement + AO | CC0 | ADAY 1: 142 tex2k setinin hepsi Poly Haven'da; harita varlığı 5 sette denendi, hepsinde var. Bizde yükseklik haritası yok |
+| Poly Haven rubble, concrete_debris, muddy_tracks, dirty_tiles, rock_tile_floor_02, cobblestone_floor_09, slate_floor_03 | CC0 | ADAY 2: bizde yok |
+| Poly Haven modelleri (522) | CC0 | taş/moloz süzgecinden kalan 49 modelin çoğu modern eşya ya da milyonluk kıyı taraması; yeni moloz modeli yok |
+| huggingface.co/datasets/nyuuzyou/ambientcg | CC0 | ADAY 2: ambientCG aynası (2.356 varlık; Leaking 15, SurfaceImperfections 20, Smear 8, Moss 4). ambientcg.com kapalı |
+| huggingface.co/datasets/gvecchio/MatSynth | CC0 / CC-BY karışık | yedek: yükseklik haritalı PBR seti; kaynak çoğu Poly Haven + ambientCG |
+| github.com/localai-org/kimodo.cpp + HF LocalAI-io/Kimodo-SOMA-RP-v1.1-GGML, Llama-3-Kimodo-GGML | Apache-2.0 / NVIDIA Open Model / Llama 3 | ADAY 3: metinden hareket, işlemcide, hesapsız; süre ölçülmedi |
+| github.com/nv-tlabs/kimodo | Apache-2.0 | 3'ün aslı (PyTorch); SMPL-X sürümü yalnız iç araştırma, KULLANMA |
+| github.com/pwilkin/trellis.cpp + HF ilintar/trellis2-gguf | MIT; GGUF sayfası "other", DINOv3 koşulu doğrulanmadı | ADAY 4: resimden PBR model; işlemcide çok yavaş, ölçülmedi |
+| github.com/TencentARC/Pixal3D (HF mousebar01/Pixal3D.cpp-GGUF) | MIT | trellis.cpp içinde de var; F16 ağırlık 11 GB+, belleğe sığmaz |
+| github.com/localai-org/skin-tokens.cpp + HF LocalAI-io/SkinTokens-GGUF | Apache-2.0 / MIT | ADAY 4: otomatik iskelet + ağırlık, ~1,25 GB, işlemcide |
+| HF codepawl/100style-glb | CC BY 4.0 (Ian Mason) | ADAY 5: 810 yürüyüş/koşu klibi, 100 tarz |
+| HF codepawl/cmu-mocap-glb | CMU özel; asıl sayfa kapalı, doğrulanmadı | ADAY 5: 2.426 klip, 2.067'si retarget_ok |
+| HF codepawl/parkour-mocap-glb | Apache-2.0 | 98 parkur klibi; dövüş yok |
+| HF codepawl/rocketbox-motions-glb | MIT | 326 günlük hareket; dövüş/yara/ölüm yok |
+| HF codepawl/objaverse-clean-glb | CC0 / CC BY 4.0 | ADAY 10: 21 küçük resim elendi; KNIGHT, Lion/Old Armor, Gargoyle ×2, Gothic window |
+| github.com/Mesh2Motion/mesh2motion-app ve -assets | MIT + CC0 (CC-SA klasörü hariç) | ADAY 8: ejderha/kaiju/örümcek/yılan/at/tilki klipleri; modeller low-poly |
+| github.com/NVIDIA/soma-retargeter, NVlabs/SOMA-X | Apache-2.0 | aktarım aracı; bpy ile kendi aktarımımız yeterli |
+| HF bones-studio/seed | özel | giriş istiyor, KAPALI |
+| Bandai Namco hareket seti | CC BY-NC-ND (arama özeti) | ticari yasak, ELENDİ |
+| Truebones Zoo | özel | artık ücretli (100 $), yeniden dağıtım belirsiz, ELENDİ |
+| Mixamo kopyaları (HF Linzhan vb.) | belirsiz | yeniden dağıtım lisansı yok, ELENDİ |
+| RancidMilk (itch.io) | özel | CMU çevirisi; itch.io ağda kapalı |
+| github.com/nwpointer/three-landscape | MIT | arazi harmanı; altıgen döşememiz zaten var, kod gerekmez |
+| github.com/unitycoder/TerrainHeightBlend-Shader | MIT | Unity; yalnız yöntem |
+| npm @promontis/threejs-pom | bakılmadı | WebGPU ister, uymaz |
+| github.com/marcofugaro/three-projected-material | MIT | yansıtmalı doku; atlas çözümümüz daha ucuz |
+| github.com/0beqz/realism-effects | MIT | TAA/SSGI/hareket bulanıklığı; goruntu29.js karşılıyor, telefon kanıtı yok |
+| github.com/Ameobea/three-volumetric-pass | lisans dosyası yok | ELENDİ |
+| github.com/N8python/n8ao | CC0 | kendi ortam örtülmemiz var |
+| github.com/cdrinmatane/SSRT3 | MIT | Unity SSGI; telefona taşındığına dair kanıt yok |
+| npm aramaları (three decal/splat/parallax/volumetric/ssgi/taa/puddle/froxel) | — | WebGL2'de telefon kanıtlı yeni paket yok; tekrar arama |
+| Sun 2005 analitik saçılma, cs.columbia.edu/~bosun/sig05.htm | makale | ADAY 6: sayfa açılmadı, arama özeti |
+| Capcom SFV semineri 131545; Sakurai sütunu (sourcegaming.info) | makale | ADAY 7: 9/11/13 kare; ikili donma. Yalnız arama özeti |
+| arxiv 2208.06155 (vuruş hissi çalışması) | makale | arama özeti: duraklama + ses uyumu + kamera etkili; sayfa 403 |
+| pcgamer (Avowed, MH Wilds), wikidocs.net/461505, ssbwiki Hitlag | makale | pcgamer Avowed, wikidocs ve ssbwiki 403; MH Wilds denenmedi |
+| marginsystems/the-lost-storm (yeniden) | MIT | README'de vuruş duraklaması yok; yer işareti gölgelendiricisi (ground-light.ts) fikir olabilir |
+| miguelsolorio/hallowmere | lisans dosyası yok | kod alınamaz |
+| Cinderwake, Chain Slainer, living-superweapon | bulunamadı/doğrulanmadı | kaynak alınmadı |
+| OpenGameArt 3B (monster, demon, creature, armor, zombie, skeleton, beast, knight; en yeni önce) | karışık | yalnız başlıklar tarandı; kayıttakilerin üstünde belirgin gerçekçi yeni model görülmedi |

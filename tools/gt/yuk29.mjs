@@ -8,6 +8,6 @@ for (const s of sets.filter((_, i) => i % SN === SH)) { if (fs.existsSync(C + s 
   for (const [dir, sz] of [['tex2k', 1024], ['tex', 512]]) { if (!fs.existsSync(`${K}${dir}/${s}_rough.ktx2`)) continue;
     const a = await sharp(arm).resize(sz, sz, { fit: 'fill' }).removeAlpha().raw().toBuffer(), h = await sharp(dsp).resize(sz, sz, { fit: 'fill' }).greyscale().normalise({ lower: 1, upper: 99 }).raw().toBuffer(), n = sz * sz, ac = a.length / n, hc = h.length / n, o = Buffer.alloc(n * 3);
     for (let i = 0; i < n; i++) { o[i * 3] = a[i * ac]; o[i * 3 + 1] = a[i * ac + 1]; o[i * 3 + 2] = h[i * hc]; }
-    const png = await sharp(o, { raw: { width: sz, height: sz, channels: 3 } }).png().toBuffer(); fs.writeFileSync(`${K}${dir}/${s}_rough.ktx2`, await encodeToKTX2(new Uint8Array(png), { imageDecoder: dec, generateMipmap: true, isUASTC: true, needSupercompression: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, enableRDO: true, rdoQualityLevel: 1.5 })); }
+    const png = await sharp(o, { raw: { width: sz, height: sz, channels: 3 } }).png().toBuffer(); fs.writeFileSync(`${K}${dir}/${s}_rough.ktx2`, await encodeToKTX2(new Uint8Array(png), { imageDecoder: dec, generateMipmap: true, isUASTC: true, needSupercompression: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, enableRDO: false, uastcLDRQualityLevel: 1 })); }
   fs.writeFileSync(C + s + '.ok', ''); console.log('tamam', s); } catch (e) { console.log('HATA', s, String(e.message).slice(0, 160)); } }
 console.log('BITTI', SH);

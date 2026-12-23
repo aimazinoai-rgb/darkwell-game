@@ -48,12 +48,12 @@ let VN = null; function vnTex() {
 }
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
 function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0) { // tile: 0 kaydırmalı (kasaba), 1 altıgen (doğal zemin: tekrar yok), 2 düz (desenli zindan karosu)
-  for (const k of ['map', 'normalMap']) if (t2[k]) t2[k].repeat.set(2, 2);
-  const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, uEd: { value: ed && ed.tex }, uVN: { value: vnTex() }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) } };
+  for (const k of ['map', 'normalMap', 'roughnessMap']) if (t2[k]) t2[k].repeat.set(2, 2);
+  const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, rmap2: { value: t2.roughnessMap || mat.roughnessMap }, uEd: { value: ed && ed.tex }, uVN: { value: vnTex() }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) } };
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
     const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} uniform sampler2D uVN; \n#define VN4(p) texture2D(uVN, (p) * .03125)\n';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; float gP = 0.; float gW = 0.; ' + nz)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; uniform sampler2D rmap2; vec3 gO; float gP = 0.; float gW = 0.; ' + nz)
       // v25: rastgele kaydırmalı doku (karo tekrarı görünmez); her noktada yalnız gereken katman okunur → ortalama okuma sayısı eskisinden az
       .replace('#include <map_fragment>', `
 #ifdef USE_MAP
@@ -71,12 +71,18 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0
         vec3 eD = vec3(0.); ${ed ? 'vec2 wb = n1.rg - .5; eD = texture2D(uEd, (vSW + wb * 2.4 + (n3.rg - .5) * .7) / uEs).rgb;' : ''}
         sF = n2.r * .6 + n4.r * .28 + n3.b * .12; sF = smoothstep(.40, .62, sF + ${tile === 2 ? '(n1.b - .5) * .22 + eD.r * .5 - .23' : 'eD.r * .16'});
         ${wet ? `gW = smoothstep(.0, .09, n4.a * .55 + n2.b * .45 - ${(1 - wet).toFixed(2)} - eD.r * .1 + (n1.g - .5) * .06);` : ''}
-        vec3 gc; if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else { vec3 cA = ST(map).rgb, cB = ST(map2).rgb; sF = smoothstep(.34, .66, sF + (dot(cB, vec3(.33)) - dot(cA, vec3(.33))) * ${tile === 2 ? '.4' : '.8'}); gc = mix(cA, cB, sF); } // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
+        vec3 gc; 
+        #ifdef USE_ROUGHNESSMAP
+        gO = sF > .99 ? ST(rmap2).rgb : ST(roughnessMap).rgb; if (sF > .01 && sF < .99) { vec3 oB = ST(rmap2).rgb; float hA = gO.b * .7 + (1. - sF) * 1.15, hB = oB.b * .45 + sF * 1.35; sF = smoothstep(-.09, .09, hB - hA); gO = mix(gO, oB, sF); } /* v29 gerçek yükseklik: toprak önce derzlere dolar, taşın sırtı en son örtülür */
+        #else
+        gO = vec3(1., .9, .5);
+        #endif
+        gW *= smoothstep(.75, .35, gO.b); if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else gc = mix(ST(map).rgb, ST(map2).rgb, sF); gc *= mix(.35, 1., gO.r) * (.8 + .4 * gO.b); // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
         float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (n3.a - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * texture2D(uVN, vSW * .14).b), gP * .88); // çiğnenmiş patika
         gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; gc *= 1. - gW * .5; diffuseColor.rgb *= gc;
 #endif`)
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (sF < .5 ? ST(normalMap).xyz : ST(nmap2).xyz) * 2.0 - 1.0; mapN.xy *= (1. - gP * .45) * (1. - gW * .9);'))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= mix(ST(roughnessMap).g, .72, gP * .5);\n#endif\n roughnessFactor = mix(roughnessFactor, .07, gW);'); };
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (sF < .02 ? ST(normalMap).xyz : sF > .98 ? ST(nmap2).xyz : mix(ST(normalMap).xyz, ST(nmap2).xyz, sF)) * 2.0 - 1.0; mapN.xy *= (1. - gP * .45) * (1. - gW * .9);'))
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= mix(gO.g, .72, gP * .5);\n#endif\n roughnessFactor = mix(roughnessFactor, .07, gW);'); };
   mat.customProgramCacheKey = () => 'splat' + sat + tint + !!ed + tile + wet; mat.needsUpdate = true;
 }
 /** Dünya koordinatından üç yönlü (triplanar) doku: UV'si olmayan/atlas UV'li kit duvarlarına gerçek taş dokusu giydirir */
@@ -100,7 +106,7 @@ export function triplanar(mat, set, scale = .35) {
       vec3 tpW() { vec3 w = pow(abs(normalize(vTN + vec3(1e-5))), vec3(4.0)) + vec3(1e-4); return w / (w.x + w.y + w.z); }
       vec4 tpT(sampler2D t) { vec3 w = tpW(); vec3 p = vTP * tpS; return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }`)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= tpT(map);\n #endif')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n #ifdef USE_ROUGHNESSMAP\n roughnessFactor = max(roughnessFactor * tpT(roughnessMap).g, .84); // taş metal gibi parlamasın\n #endif')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n #ifdef USE_ROUGHNESSMAP\n { vec3 rm = tpT(roughnessMap).rgb; roughnessFactor = max(roughnessFactor * rm.g, .84); diffuseColor.rgb *= mix(.3, 1., rm.r); } // taş metal gibi parlamasın\n #endif')
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
       { vec3 wn = normalize(vTN), w = tpW(), p = vTP * tpS;
         vec3 tx = texture2D(normalMap, p.zy).xyz * 2.0 - 1.0, ty = texture2D(normalMap, p.xz).xyz * 2.0 - 1.0, tz = texture2D(normalMap, p.xy).xyz * 2.0 - 1.0;
