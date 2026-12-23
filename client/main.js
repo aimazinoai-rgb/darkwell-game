@@ -19,7 +19,7 @@ import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
-import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
+import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
 import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
@@ -388,7 +388,7 @@ class Game {
       case 'cone': fx.coneFx(f.x, f.y, f.a, f.r, f.arc, f.c, f.el); break;
       case 'v27': play27(this, f); break;
       case 'k28': play28(this, f); break;
-      case 'hv': hv(this, f); break; case 'mk': mk(this, f); break; case 'bq': bq(this, f); break; case 'az': az(this, f); break; case 'vx': vx(this, f); break; case 'mg': mg(this, f); break; case 'wl': wl(this, f); break; case 'ml': ml(this, f); break;
+      case 'hv': hv(this, f); break; case 'mk': mk(this, f); break; case 'bq': bq(this, f); break; case 'az': az(this, f); break; case 'vx': vx(this, f); break; case 'mg': mg(this, f); break; case 'wl': wl(this, f); break; case 'gl': gl(this, f); break; case 'ml': ml(this, f); break;
       case 'orbit': fx.orbit(() => this.ents.get(f.id), f.r, f.t, f.c, f.n, f.el); break;
       case 'mark': fx.mark(f.x, f.y, f.r, f.c, f.el); S.play('shroud', f.x, f.y, .6); break;
       case 'seal': if (E) { const x = E.mesh.position.x, y = E.mesh.position.z, c = D.SKILLS[f.s].color; fx.ring(x, y, 1.6, c, .45); fx.light(x, y, c, 6, 8, .35); if (f.id === this.myId) this.ui.sealFire(f.s); } break;
@@ -720,7 +720,7 @@ class Game {
       for (const o of this.drops.values()) { const d = o.d; if (d.kind !== 'item' && d.kind !== 'lgem' && d.kind !== 'comp' && d.kind !== 'jewel') continue; const r = d.kind === 'item' ? (d.item.set || d.item.exc ? 5 : d.item.rarity || 0) : 3;
         if (r >= Math.max(1, lf) && Math.hypot(d.x - this.pos.x, d.y - this.pos.y) < 3.5) { this.send({ t: 'pick', id: d.id }); break; } } }
     for (const o of this.drops.values()) { const u = o.mesh.userData; u.t += dt; if (u.t < .4) o.mesh.position.y = Math.sin(u.t / .4 * Math.PI) * 1.2; else o.mesh.position.y = 0;  }
-    this.world.update(dt, this.pos.x, this.pos.y, this.fx); this.npcBrain(dt); if (this.world.vils) { if (this.world._vs !== this.world.vils.length) { this.world._vs = this.world.vils.length; this.vilB = {}; this.vilSync(); } for (const v of this.world.vils) if (Math.hypot(v.x - this.pos.x, v.y - this.pos.y) < 34) v.tick(dt, this.fx); }
+    this.world.update(dt, this.pos.x, this.pos.y, this.fx); golTick(this, dt); this.npcBrain(dt); if (this.world.vils) { if (this.world._vs !== this.world.vils.length) { this.world._vs = this.world.vils.length; this.vilB = {}; this.vilSync(); } for (const v of this.world.vils) if (Math.hypot(v.x - this.pos.x, v.y - this.pos.y) < 34) v.tick(dt, this.fx); }
     this.fx.update(vdt * Math.min(.3, rdt) / Math.max(dt, .001)); /* efektler gerçek zamanda söner: kare düşünce birikip kareyi daha da düşürüyordu */ VT.value = (performance.now() * .0024) % 6.2832; this.physN = this.phys.update(vdt, this.fx.wallAt);
     // cehennem zinciri: iki oyuncu arasında titreşen kırmızı bağ (uzaklaşırlarsa ikisi de yanar)
     if (this.tethers && this.tethers.length) { for (const T of this.tethers) { T.t -= vdt; const A = this.ents.get(T.a), B = this.ents.get(T.b); // uçlardan biri oyuncu da olabilir

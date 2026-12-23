@@ -21,7 +21,7 @@ const REG_FOG = [null, 0x2a2420, 0x4a3c28, 0x1e2a1a, 0x8a96a4, 0x2a3038, 0x3a141
 export function regionAt(x, z, W, H) { const tx = Math.floor(x / TILE), ty = Math.floor(z / TILE), dx = tx + .5 - W / 2, dy = ty + .5 - H / 2, nz = Math.sin(tx * .13 + ty * .05) * .5 + Math.sin(ty * .17 - tx * .07) * .35 + Math.sin((tx + ty) * .41) * .15; return Math.hypot(dx, dy) < 14 + nz * 4 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + nz * .3 + 6.2832) % 6.2832) / (6.2832 / 6)) % 6; } // world.regionGround ile aynı kıvrımlı sınır
 
 let ENV = null; // gökyüzü ortam haritası: gölcük ve birikintiler gerçek yansıma geçişi olmadan göğü yansıtır
-function skyEnv(renderer) { if (ENV || !renderer) return ENV; const sc = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 12);
+export function skyEnv(renderer) { if (ENV || !renderer) return ENV; const sc = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 12);
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: 'varying vec3 v; void main(){ float h=v.y; vec3 c=mix(vec3(.05,.045,.05),mix(vec3(.32,.26,.22),vec3(.12,.16,.24),smoothstep(0.,.6,h)),smoothstep(-.2,.15,h)); gl_FragColor=vec4(c,1.); }' });
   sc.add(new THREE.Mesh(g, m)); const pm = new THREE.PMREMGenerator(renderer); ENV = pm.fromScene(sc, .02).texture; pm.dispose(); return ENV; }
@@ -41,15 +41,15 @@ export function buildAtmo(W, z, tiles, Wd, Hd, root, q, renderer, walk) {
   const env = skyEnv(renderer), floor = []; for (let y = 2; y < Hd - 2; y++) for (let x = 2; x < Wd - 2; x++) if (walk(tiles[y * Wd + x])) floor.push([x * TILE + 1, y * TILE + 1]);
   if (!floor.length) return A;
   const rnd = (() => { let s = (Wd * 7349 + Hd * 13) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })(); // her bölgede aynı yerler (oyuncular aynı şeyi görür)
-  if (z.type === 'wilds') {
+  const bog = z.type === 'dungeon' && z.theme === 4; if (z.type === 'wilds' || bog) {
     // su birikintileri: yağmurda belirir; bataklıkta hep var
-    const n = Math.min(70, floor.length), geo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-    const pm = new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: .04, metalness: .85, envMap: env, envMapIntensity: 2.2, alphaMap: softTex(), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, normalMap: rippleTex(), normalScale: new THREE.Vector2(.25, .25) });
+    const n = Math.min(bog ? 110 : 70, floor.length), geo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+    const pm = new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: .04, metalness: .85, envMap: env, envMapIntensity: 2.2, alphaMap: softTex(), transparent: true, opacity: bog ? .62 : 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, normalMap: rippleTex(), normalScale: new THREE.Vector2(.25, .25) });
     const im = new THREE.InstancedMesh(geo, pm, n), d = new THREE.Object3D(), swamp = []; im.renderOrder = 1; im.receiveShadow = false;
     for (let i = 0; i < n; i++) { const [x, zz] = floor[(rnd() * floor.length) | 0], r = .6 + rnd() * 1.6; d.position.set(x + rnd() - .5, .025, zz + rnd() - .5); d.scale.set(r, 1, r * (.5 + rnd() * .5)); d.rotation.set(0, rnd() * 6.28, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); if (regionAt(x, zz, Wd, Hd) === 3) swamp.push(i); }
     root.add(im); A.puddles = im; A.puddleMat = pm;
     // Leş Çukuru gölcükleri: gökyüzünü yansıtan sığ su (dalgacıklı)
-    if (q >= 1) { const wm = new THREE.MeshStandardMaterial({ color: 0x2a3a30, roughness: .03, metalness: .7, envMap: env, envMapIntensity: 2.4, alphaMap: softTex(), transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, normalMap: rippleTex(), normalScale: new THREE.Vector2(.35, .35) });
+    if (q >= 1 && !bog) { const wm = new THREE.MeshStandardMaterial({ color: 0x2a3a30, roughness: .03, metalness: .7, envMap: env, envMapIntensity: 2.4, alphaMap: softTex(), transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, normalMap: rippleTex(), normalScale: new THREE.Vector2(.35, .35) });
       const sw = floor.filter(([x, zz]) => regionAt(x, zz, Wd, Hd) === 3); for (let i = 0; i < 5 && sw.length; i++) { const [x, zz] = sw[(rnd() * sw.length) | 0], r = 2.2 + rnd() * 2.2;
         const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), wm); m.position.set(x, .03, zz); m.scale.z = .6 + rnd() * .4; m.renderOrder = 1; root.add(m); A.ponds.push(m); }
       A.pondMat = wm; } }

@@ -1,5 +1,5 @@
 // Bölge (harita) inşası: zemin, duvarlar, objeler, ışık ve atmosfer
-import { cliffGeo, sink } from './cliff.js';
+import { cliffGeo, sink } from './cliff.js'; import { gol } from './gol28.js';
 import { edgeMap, raise, setWalk } from './ground.js';
 import { noiseTex } from './fx.js';
 import { wallSet, aoTex, stainTex, sigilTex, gateMat, gateFrame } from './arch.js';
@@ -10,11 +10,11 @@ import { TILE, VILLAGES } from '../shared/data.js';
 import { buildHall, HALL_TH } from './hall.js';
 import { buildVillage } from './village.js';
 import { fuse } from './forge.js';
-import { pillar } from './king28.js'; import { grave as kidGrave } from './ysolde28.js'; import { stake } from './azgarath28.js'; import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
+import { pillar } from './king28.js'; import { grave as kidGrave } from './ysolde28.js'; import { stake } from './azgarath28.js'; import { buildAtmo, updateAtmo, zoneEnv, skyEnv } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone', 'cobblestone_01', 'cobblestone_color', 'cobblestone_floor_04', 'grass_path_2', 'weathered_planks'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05', 'forrest_ground_01', 'rocky_terrain_02', 'aerial_grass_rock', 'rocks_ground_02', 'gravelly_sand', 'forest_leaves_04'],
-  d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'stone_floor', 'slab_tiles', 'large_floor_tiles_02'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06', 'granite_tile'], d2: ['volcanic_rock_tiles', 'dark_rock_02', 'rock_boulder_dry'], d3: ['snow_02', 'snow_01'], d4: ['forest_ground_04', 'rocks_ground_05', 'dirt_floor', 'mossy_rock', 'brown_mud_leaves_01', 'brown_mud', 'brown_mud_rocks_01', 'rock_pitted_mossy', 'brown_mud_03'], d5: ['rock_tile_floor', 'dark_rock_02', 'gray_rocks', 'rock_boulder_dry'] };
+  d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'stone_floor', 'slab_tiles', 'large_floor_tiles_02'], d1: ['stone_tiles_02', 'marble_01', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06', 'granite_tile'], d2: ['volcanic_rock_tiles', 'dark_rock_02'], d3: ['snow_02', 'snow_01'], d4: ['brown_mud_03', 'brown_mud_02', 'mud_forest'], d5: ['rock_tile_floor', 'dark_rock_02', 'gray_rocks'] };
 const PBR_WALL = { d0: ['granite_wall', 'rock_wall_10', 'rough_block_wall', 'castle_wall_slates', 'medieval_blocks_03'], d1: ['castle_wall_slates', 'granite_wall', 'rock_wall_13', 'medieval_blocks_03', 'defense_wall'], d2: ['rock_wall_13', 'rock_wall_08', 'granite_wall', 'quarry_wall'], d3: ['rock_boulder_dry', 'coral_fort_wall_03', 'rocks_ground_05', 'rock_wall_08'], d4: ['rock_face_03', 'mossy_stone_wall', 'mossy_rock', 'rock_wall_08'], d5: ['rock_wall_08', 'rock_face_03', 'dark_rock_02', 'rabdentse_ruins_wall'] };
 /** v10 kesit (Diablo IV / Grim Dawn tarzı): duvarlar hiç hareket etmez; oyuncuyla kamera arasındaki kısım piksel düzeyinde noktalı şeffaflaşır */
 const CUT = { value: new THREE.Vector3(0, -999, 0) };
@@ -185,7 +185,7 @@ const THEMES = {
   d0:     { fog: 0x121816, fogD: .03, amb: 0x74807a, ambI: .95, sun: 0xaab6b0, sunI: .6, floor: 'flag', tint: [.8, .86, .84], bg: 0x0a0e0d, shd: [.88, 1, 1], lf: [.034, .042, .039], tor: [0xe6c096, 15], fr: 1.15 },
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x565e70, ambI: .8, sun: 0x9098b0, sunI: .5, floor: 'flag', tint: [.86, .9, .98], bg: 0x05060a, shd: [.84, .94, 1.1] },
   d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
-  d4:     { fog: 0x0e140a, fogD: .024, amb: 0x6a8050, ambI: .9, sun: 0xb0d080, sunI: .5, floor: 'flag', tint: [.72, .84, .62], bg: 0x070a05, shd: [.92, 1.02, .9] },
+  d4:     { fog: 0x0e140a, fogD: .024, amb: 0x626a50, ambI: .95, sun: 0xb4c090, sunI: .55, floor: 'flag', tint: [.8, .82, .66], bg: 0x070a05, shd: [.92, 1.02, .9] },
   d5:     { fog: 0x160a08, fogD: .02, amb: 0x74605a, ambI: 1.15, sun: 0xc08a68, sunI: .6, floor: 'flag', tint: [1.1, .85, .7], bg: 0x0c0403, ash: 1, shd: [1.08, .92, .84] },
   d2:     { fog: 0x1a0806, fogD: .02, amb: 0x70564c, ambI: 1.1, sun: 0xb87058, sunI: .5, floor: 'flag', tint: [.98, .82, .74], bg: 0x0d0302, ash: 1, shd: [1.08, .9, .82] },
 };
@@ -206,7 +206,7 @@ export class World {
   static triFail = false;
   constructor(scene) { this.scene = scene; this.root = null; this.flm = this.ironM = null; this.walls = null; this.fires = []; this.fireLights = []; this.labels = []; this.vils = null, this._vs = 0, this.npcs = []; this.anim = []; this.t = 0; this.q = 1; }
   applyCut() { for (const W of this.walls || []) for (const im of W.ims) if (!im.userData.shadowProxy) [].concat(im.material).forEach(m => addCut(m, W.rock)); }
-  build(z, q, renderer) {
+  build(z, q, renderer) { this._rend = renderer; this.gols = [];
     this.texP = [];
     this.dispose(); texEvict(); this.q = q; this.z = z;
     const root = this.root = new THREE.Group(); this.scene.add(root);
@@ -318,6 +318,7 @@ export class World {
     if (A.ok && this.kitProp(p, g)) { this.root.add(g); this.props[p.i] = { g, p }; return; }
     switch (p.k) {
       case 'kazik': g.rotation.y = 0; g.add(stake(p)); break;
+      case 'gol': { g.rotation.y = 0; const q = gol(p, skyEnv(this._rend)); q.position.copy(g.position); (this.gols ||= []).push(q); q.position.set(0, 0, 0); g.add(q); break; }
       case 'cocukmezari': g.rotation.y = 0; g.add(kidGrave(p)); break;
       case 'buzsutun': g.rotation.y = 0; g.add(pillar(p)); for (const i of p.br) this.tiles[i] = 6; break;
       case 'vil': { g.rotation.y = 0; const v = buildVillage(p, VILLAGES[p.v], addCut); g.add(v); (this.vils ||= []).push(v.userData.vil); break; }
