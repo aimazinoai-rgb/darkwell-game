@@ -70,6 +70,7 @@ const MAKE = {
 };
 /** gerçek model geometrileri (tools/gt/art.mjs): gelene kadar kod çizimi kullanılır */
 export const loadArt = L => L.loadAsync('assets/env/art.glb').then(g => { g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh) { const q = o.geometry.clone(), P = q.attributes.position, f = new Float32Array(P.count * 3), v = V(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(f, i * 3); const n = new THREE.BufferGeometry(); n.setAttribute('position', new THREE.BufferAttribute(f, 3)); n.setIndex(q.index); G[o.name || o.parent.name] = join(n); } }); delete G.wraith; }).catch(e => console.warn('beceri modelleri yüklenemedi', e));
+export const artGeo = k => geo(k);
 const geo = k => G[k] ||= join(MAKE[k]());
 
 // ---------- ortak malzemeler ----------
@@ -81,7 +82,7 @@ const ghost = () => GH ||= new THREE.ShaderMaterial({ transparent: true, depthWr
   vertexShader: 'varying vec3 n, v, c, q; void main(){ vec4 p = vec4(position, 1.); vec3 nn = normal;\n#ifdef USE_INSTANCING\n p = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\n c = vec3(1.);\n#ifdef USE_INSTANCING_COLOR\n c = instanceColor;\n#endif\n q = position; vec4 m = modelViewMatrix * p; v = -m.xyz; n = normalMatrix * nn; gl_Position = projectionMatrix * m; }',
   fragmentShader: N3 + 'varying vec3 n, v, c, q; uniform float t; void main(){ float nl = max(length(n), 1e-5), f = clamp(1. - abs(dot(n, v)) / max(nl * length(v), 1e-5), 0., 1.), w = n3(q * 4.5 + vec3(0., -t * 1.6, t * .3)), up = n.y / nl * .5 + .5; float a = (.17 + .2 * up * up + .62 * f * f * f) * smoothstep(.18, .75, w + f * .35); gl_FragColor = vec4(min(c * a * 1.5 + vec3(f * f * f * f * w * .22) * c, vec3(.95)), 1.); }' });
 /** katı parçalar düz plastik durmasın: gözenek, çatlak, dip kiri ve kabartma gölgelendiricide (dokusuz) */
-function worn(m, k) { m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;');
+export function worn(m, k) { m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; float gN;\n' + N3)
     .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 q = vL * 9.; gN = n3(q) * .6 + n3(q * 2.3 + 5.) * .4; float cr = smoothstep(.022, .0, abs(n3(vL * 7. + gN * 1.6 + 9.) - .5)); diffuseColor.rgb *= mix(${k === 2 ? '.05, .3' : k ? '.55, 1.2' : '.3, 1.15'}, gN) * (1. - cr * .45) * ${k === 2 ? '1.' : 'mix(.35, 1., smoothstep(-.1, .55, vL.y))'}; }`)
     .replace('#include <emissivemap_fragment>', k === 2 ? '#include <emissivemap_fragment>\n{ float cr = smoothstep(.085, .0, abs(n3(vL * 5. + gN) - .5)), ht = smoothstep(.6, .95, n3(vL * 2.6 + 3.)); totalEmissiveRadiance = vec3(1.5, .2, .012) * cr * cr + vec3(.8, .07, .004) * ht * .6; }' : '#include <emissivemap_fragment>')

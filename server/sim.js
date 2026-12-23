@@ -756,7 +756,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   if (sk.el === 'earth' && !m.pvp) m.crackU = simT + 3; // v20.1 toprak: Çatlak — 3 sn +%10 alınan hasar
   if (sk.stun && !m.def.boss) m.stunT = Math.max(m.stunT, sk.stun * (m.elite ? .5 : 1));
   const dot = sk.poison || sk.burn; if (dot) m.dots.push({ t: dot.dur, acc: 0, dps: d * dot.pct / dot.dur * 2, owner: p, c: sk.poison ? 0x66ff22 : 0xff6611 });
-  if (!opts.noProc && sk.el && m.alive) { // v14 element kombosu: önceki elementin izi + yeni element → patlama
+  if (!opts.noProc && sk.el && m.alive && !sk.k28) { /* v28 takımının kendi iz etkileşimi var; eski kombo patlaması onu örtmesin */ // v14 element kombosu: önceki elementin izi + yeni element → patlama
     const cb = m.stT > 0 && !(m.ccd > 0) && D.comboOf(m.st, sk.el);
     if (cb) { m.ccd = 1.2; m.stT = 0; m.st = null; fx(z, { k: 'combo', x: m.x, y: m.y, r: cb.r, c: cb.c, n: cb.n, o: p.id });
       explode2c(z, p, m.x, m.y, cb); }

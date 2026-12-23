@@ -1,5 +1,6 @@
 // v28 başlangıç takımının görünüşü (sunucu: server/kit28.js 'k28' olayları). İlke: iz düşmanın ÜSTÜNDE ya da yerde durur; ekrana bakan ne olduğunu yazı okumadan anlar.
 import { ghostHand } from './el28.js';
+import { play28x, drop28x, warm28x } from './kit28x.js';
 import * as THREE from 'three';
 import { FX_T as T } from './fx.js';
 import { heroCopy, animateGltf, pbrSet } from './assets.js';
@@ -23,21 +24,21 @@ const rockM = () => { if (!ROCK) { const p = pbrSet('rock_boulder_dry', 1); ROCK
 /** kırık kristal: altı yüzlü, ucu eğri, tabanı geniş */
 const crystal = () => G.c ||= (() => { const g = new THREE.CylinderGeometry(.05, .3, 1, 6, 3).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + .5, a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .25 * Math.sin(a * 3 + y * 4); p.setXYZ(i, p.getX(i) * k + y * y * .12, y, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
 /** kaya: gürültüyle yontulmuş küre */
-const rockG = () => G.r ||= (() => { const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, v = new THREE.Vector3(), n = (x, y, z) => Math.sin(x * 2.1 + y * 1.3) * Math.sin(y * 2.7 + z * 1.9) * Math.sin(z * 2.3 + x * 1.1); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let k = 1 + n(v.x, v.y, v.z) * .3 + n(v.x * 2.7 + 3, v.y * 2.7, v.z * 2.7) * .14 + n(v.x * 6, v.y * 6 + 1, v.z * 6) * .05; for (const [a, b, c] of [[.8, .5, .3], [-.6, .7, .4], [.1, -.8, .6], [-.4, -.3, -.87], [.5, .2, -.84]]) { const d = v.x * a + v.y * b + v.z * c; if (d > .82) k *= .82 / d; } v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; })();
-const add = (g, m, d, upd, dispose) => { m.frustumCulled = false; g.fx.scene.add(m); const q = { m, t: 0, d, upd, keepMat: 1, dispose }; g.fx.objs.push(q); return q; };
-const kill = q => { if (q) q.t = 1e9; };
-const R = (a = 1, b = 0) => b + Math.random() * a, out = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+export const rockG = () => G.r ||= (() => { const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, v = new THREE.Vector3(), n = (x, y, z) => Math.sin(x * 2.1 + y * 1.3) * Math.sin(y * 2.7 + z * 1.9) * Math.sin(z * 2.3 + x * 1.1); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let k = 1 + n(v.x, v.y, v.z) * .3 + n(v.x * 2.7 + 3, v.y * 2.7, v.z * 2.7) * .14 + n(v.x * 6, v.y * 6 + 1, v.z * 6) * .05; for (const [a, b, c] of [[.8, .5, .3], [-.6, .7, .4], [.1, -.8, .6], [-.4, -.3, -.87], [.5, .2, -.84]]) { const d = v.x * a + v.y * b + v.z * c; if (d > .82) k *= .82 / d; } v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; })();
+export const add = (g, m, d, upd, dispose) => { m.frustumCulled = false; g.fx.scene.add(m); const q = { m, t: 0, d, upd, keepMat: 1, dispose }; g.fx.objs.push(q); return q; };
+export const kill = q => { if (q) q.t = 1e9; };
+export const R = (a = 1, b = 0) => b + Math.random() * a, out = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
 const O = new THREE.Object3D();
-export const warm28 = P => { warmGaz(P); for (const m of [iceM(), ashM(), rockM()]) P.add(new THREE.Mesh(m === ROCK ? rockG() : crystal(), m)); const q = new THREE.InstancedMesh(crystal(), iceM(), 1); q.setMatrixAt(0, O.matrix); P.add(q); };
+export const warm28 = P => { warmGaz(P); for (const m of [iceM(), ashM(), rockM()]) P.add(new THREE.Mesh(m === ROCK ? rockG() : crystal(), m)); const q = new THREE.InstancedMesh(crystal(), iceM(), 1); q.setMatrixAt(0, O.matrix); P.add(q); warm28x(P); };
 
 /** yerden fışkıran kristal öbeği. L: [x, z, boy, en, yön, eğim, gecikme] */
 function grow(g, L, life, get) { const n = L.length, M = new THREE.InstancedMesh(crystal(), iceM(), n); M.castShadow = true;
   return add(g, M, life, o => { const c = get ? get() : null; if (get && !c) { o.t = 1e9; return; } for (let i = 0; i < n; i++) { const [x, z, h, w, a, tl, dl] = L[i], u = Math.max(0, Math.min(1, (o.t - dl) / .16)), e = Math.max(0, Math.min(1, (life - o.t) / .45)), s = u <= 0 ? 0 : out(u) * (.15 + .85 * e); O.position.set(x + (c ? c.x : 0), -.15 - (1 - e) * .3, z + (c ? c.y : 0)); O.rotation.set(0, -a, -tl, 'YXZ'); O.scale.set(w * (u ? 1 : 0), h * s, w * (u ? 1 : 0)); O.updateMatrix(); M.setMatrixAt(i, O.matrix); } M.instanceMatrix.needsUpdate = true; }, () => M.dispose()); }
-function skin(E, mat) { if (!E || !E.mesh || E.k28s) return; const L = E.k28s = []; E.mesh.traverse(o => { if (o.isMesh && !o.isSprite && o.material && !o.material.transparent) { L.push([o, o.material]); o.material = mat; } }); }
-function unskin(E) { if (!E || !E.k28s) return; for (const [o, m] of E.k28s) o.material = m; E.k28s = null; }
+export function skin(E, mat) { if (!E || !E.mesh || E.k28s) return; const L = E.k28s = []; E.mesh.traverse(o => { if (o.isMesh && !o.isSprite && o.material && !o.material.transparent) { L.push([o, o.material]); o.material = mat; } }); }
+export function unskin(E) { if (!E || !E.k28s) return; for (const [o, m] of E.k28s) o.material = m; E.k28s = null; }
 /** düşman ölürken/ayrılırken çağrılır: malzeme ve hareket geri gelsin */
-export function drop28(E) { unskin(E); if (E) { E.frz = 0; kill(E.k28i); kill(E.k28e); kill(E.k28f); E.k28i = E.k28e = E.k28f = null; } }
-const alive = (g, E) => E && !E.dying && g.ents.get(E.id) === E, size = E => Math.max(.8, Math.min(3, (E.info.def?.size || 1) * (E.info.elite === 1 ? 1.15 : 1)));
+export function drop28(E) { unskin(E); drop28x(E); if (E) { E.frz = 0; kill(E.k28i); kill(E.k28e); kill(E.k28f); E.k28i = E.k28e = E.k28f = null; } }
+export const alive = (g, E) => E && !E.dying && g.ents.get(E.id) === E, size = E => Math.max(.8, Math.min(3, (E.info.def?.size || 1) * (E.info.elite === 1 ? 1.15 : 1)));
 
 /** Kor Savurma mermisi: çatlak kor topu + geriye uzanan gerçek alev kuyruğu */
 export function ember28(g, id) {
@@ -80,5 +81,6 @@ export function play28(g, f) {
         else { ac += dt; if (ac > .12) { ac = 0; fx.emit(V.x + R(1.2, -.6), 1.5, V.z + R(1.2, -.6), { n: 1, f: Math.random() < .4 ? T.ember : T.smoke, ...(Math.random() < .4 ? { c: 0xff7a30 } : { blend: 'alpha', c: 0x332c28, a: .4 }), sp: .3, up: 1.4, life: 1, s: .5 }); } } }); break; }
     case 'roll': { const V = K[f.id]; pose('k_s_rock'); if (V) { V.x = f.x; V.z = f.y; V.roll = { v: 4, a: Math.cos(f.a), b: Math.sin(f.a), ax: new THREE.Vector3(Math.sin(f.a), 0, -Math.cos(f.a)) }; } fx.dust(f.x, f.y, 1.4, 10); S.play('k_roll', x, z, .9); break; }
     case 'crumble': { const V = K[f.id]; if (V) kill(V.o); delete K[f.id]; if (fx.phys) fx.phys.burst('rock', x, z, Math.ceil((f.h ? 18 : 8) * fx.mul), { sp: f.h ? 8 : 2.5, up: f.h ? 6 : 2, y: .5, dy: 1, size: 1.5 }); fx.dust(x, z, f.h ? 1.8 : 1, f.h ? 14 : 6); if (f.h) { blast(fx, x, z, f.r * .9); S.play('k_crumble', x, z, vol); shake(.5); } break; }
+    default: play28x(g, f);
   }
 }
