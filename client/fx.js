@@ -360,8 +360,20 @@ export class FX {
     return pts;
   }
   chain(pts, c, el) { for (let i = 1; i < pts.length; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i]; const ps = this.arcLine(x0, z0, x1, z1, c, 1.2, el === 'lightning' ? .9 : .4, .06); this.arcLine(x0, z0, x1, z1, c, 1.2, .3, .03, .2); this.elemFx(x1, 1, z1, el, .8); this.emit(x1, 1.1, z1, { n: 1, f: T.glow, c, sp: 0, up: 0, life: .2, s: 1.8, grow: 1.3 }); if (i === 1) this.light(x0, z0, c, 4, 8, .2); } }
+  /** v27 ışın gövdesi: düz boru yerine akan, kenarı titreyen, uçta sönen güç hattı (çapraz iki düzlem, havuzlu) */
+  lance(x, z, a, l, w, c, dur) { const P = this._ln ||= []; let g = P.pop(); if (!g) { g = new THREE.Group(); const M = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, t: { value: 0 }, l: { value: 1 }, col: { value: new THREE.Color() }, sd: { value: 0 } },
+        vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: `varying vec2 v; uniform float k, t, l, sd; uniform vec3 col;
+          float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+          float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+          void main(){ float x = v.x * l, y = v.y * 2. - 1., a = n(vec2(x * 1.3 - t * 15., sd)), b = n(vec2(x * 3.4 - t * 26., y * 3. + sd)); y += (a - .5) * .5 * smoothstep(0., .2, v.x);
+            float open = smoothstep(0., .16, k) * pow(1. - k, .7), wd = open * (.55 + .45 * a) * smoothstep(0., .06, v.x), d = abs(y) / max(wd, .02), core = exp(-d * d * 26.), sheath = pow(max(0., 1. - d), 1.6) * (.25 + b * .9), end = smoothstep(1., .9 - b * .1, v.x);
+            vec3 q = col * (sheath * .85 + core * .9) + mix(col, vec3(1.), .55) * core * core * .55; gl_FragColor = vec4(min(q * end * open * 1.25, vec3(.96)), 1.); }` });
+      for (const rx of [-Math.PI / 2, 0]) { const m = new THREE.Mesh(this.plane, M); m.rotation.x = rx; m.position.x = .5; m.scale.set(.5, .5, 1); m.renderOrder = 3; m.frustumCulled = false; g.add(m); } g.userData.M = M; }
+    const U = g.userData.M.uniforms; U.k.value = U.t.value = 0; U.l.value = l; U.col.value.set(c); U.sd.value = Math.random() * 40; g.position.set(x, 1.15, z); g.rotation.y = -a; g.scale.set(l, w * 2.6, w * 2.6); this.scene.add(g);
+    this.objs.push({ m: g, t: 0, d: dur, keepMat: 1, dispose: () => P.push(g), upd: (o, k, dt) => { U.k.value = Math.min(1, k); U.t.value += dt; } }); }
   beam(x, z, a, l, w, c, el, dur = .25) { const ex = x + Math.cos(a) * l, ez = z + Math.sin(a) * l;
-    this.arcLine(x + Math.cos(a) * .6, z + Math.sin(a) * .6, ex, ez, c, 1.15, .15, Math.min(.5, w * .35), dur + .05); this.arcLine(x, z, ex, ez, lt(c, .6), 1.15, .05, Math.min(.14, w * .1), dur); /* v20: çekirdek beyaz değil, rengin açığı (ışın rengini korur) */
+    this.lance(x + Math.cos(a) * .5, z + Math.sin(a) * .5, a, l - .5, Math.max(.55, w * .9), c, dur + .12);
     for (let i = 0; i < 10 * this.mul; i++) { const t = Math.random(); this.emit(x + (ex - x) * t, 1.15, z + (ez - z) * t, { n: 1, f: T.glow, c: lt(c, .3), c2: c, sp: .8, up: .5, life: .3, s: w * .7, a: .8 }); }
     this.elemFx(ex, 1, ez, el, .6); this.light((x + ex) / 2, (z + ez) / 2, c, 4, l * .8, dur); }
   coneFx(x, z, a, r, arc, c, el) { let hot; { const n = performance.now(); hot = n - (this._cfT || 0) < 450; this._cfT = n; /* art arda nefeste üst üste binip beyaza patlamasın */ this.sweep(x, z, a, r * 1.05, Math.min(3, arc), new THREE.Color(c).multiplyScalar(hot ? .4 : .8), .6, .12); if (!hot) this.sweep(x, z, a, r * .9, Math.min(3, arc * .75), new THREE.Color(c).multiplyScalar(.6), .5, .7); } this.slash(x, z, a, r, arc, c, { tilt: 0, dur: .3 });
