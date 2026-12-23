@@ -650,13 +650,13 @@ class Game {
   }
   layoutMobile() {
     if (!TOUCH) return; const H = innerHeight, W = innerWidth, s = Math.max(.7, Math.min(1.15, H / 420));
-    const A = Math.round(80 * s), B = Math.round(52 * s), R = Math.round(A / 2 + B / 2 + 19 * s), mbw = Math.round(A / 2 + R + B + 6 * s + B / 2 + 4);
+    const A = Math.round(80 * s), B = Math.round(52 * s), R = Math.round(Math.max(A / 2 + B / 2 + 19 * s, (B + 3 * s) * 1.743)), mbw = Math.round(A / 2 + R + B + 6 * s + B / 2 + 4);
     const st = document.body.style, set = (k, v) => st.setProperty(k, v + 'px');
     set('--joy', Math.round(128 * s)); set('--mbw', mbw); set('--globe', Math.round(62 * s)); set('--mini', Math.round(Math.min(110 * s, H * .28))); set('--xpw', Math.max(90, Math.min(190, W - 2 * Math.round(128 * s) - mbw - 2 * Math.round(62 * s) - 60)));
     set('--useb', Math.round(62 * s) + 24);
     const mb = $('#mbtns'); mb.querySelectorAll('.mb').forEach(el => {
       const i = +el.dataset.i; if (!i) { Object.assign(el.style, { width: A + 'px', height: A + 'px', right: '0px', bottom: '0px', fontSize: Math.round(A * .45) + 'px' }); return; }
-      const o = i > 4, RR = o ? R + B + 6 * s : R, th = (o ? 100 + (i - 5) * 40 : 80 + (i - 1) * 38) * Math.PI / 180, dx = RR * Math.cos(th), dy = RR * Math.sin(th);
+      const o = i > 4, RR = o ? R + B + 6 * s : R, th = (o ? 100 + (i - 5) * 40 : 80 + (i - 1) * 33.4) * Math.PI / 180, dx = RR * Math.cos(th), dy = RR * Math.sin(th);
       Object.assign(el.style, { width: B + 'px', height: B + 'px', fontSize: Math.round(B * .5) + 'px', right: Math.max(0, A / 2 - dx - B / 2) + 'px', bottom: Math.max(0, A / 2 + dy - B / 2) + 'px' });
     });
   }
@@ -891,7 +891,7 @@ class Game {
       // v25: kutu yok — gölgeli sözler, uzunsa iki satır (sahneyi kapatmaz)
       const a = Math.min(1, (b.boss ? 4.5 : 3.2) - b.t) * Math.min(1, b.t * 6); c.font = `${b.boss ? '600 19' : 'italic 15'}px Alegreya,BMSimge,Georgia`; c.globalAlpha = a; c.fillStyle = b.boss ? '#ffb37a' : '#e9dcc2'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 3.5; c.lineJoin = 'round';
       if (!b.ln) { b.ln = [b.text]; if (b.text.length > 34) { const m = b.text.length / 2; let k = -1; for (let j = 0; j < b.text.length; j++) if (b.text[j] === ' ' && (k < 0 || Math.abs(j - m) < Math.abs(k - m))) k = j; if (k > 0) b.ln = [b.text.slice(0, k), b.text.slice(k + 1)]; } }
-      b.ln.forEach((t, j) => { const y = p.y - 10 - (b.ln.length - 1 - j) * (b.boss ? 21 : 17); c.strokeText(t, p.x, y); c.fillText(t, p.x, y); }); c.globalAlpha = 1;
+      const hw = Math.max(...b.ln.map(t => c.measureText(t).width)) / 2 + 8, bx = Math.max(hw, Math.min(innerWidth - hw, p.x)), by = Math.max(p.y - 10, ($('#boss')?.classList.contains('hidden') === false ? 88 : 30) + (b.ln.length - 1) * 21); /* söz ekrandan taşmasın, can çubuğuna binmesin */ b.ln.forEach((t, j) => { const y = by - (b.ln.length - 1 - j) * (b.boss ? 21 : 17); c.strokeText(t, bx, y); c.fillText(t, bx, y); }); c.globalAlpha = 1;
     }
     // v14.1 hedef oku (Diablo IV: özgürlük + "nereye gideyim" yönlendirmesi): aktif yan görev / keşfedilmemiş bölge
     if (this.zone?.type === 'wilds' && this.inv?.wx) { const G = this.goal(); if (G) { const p = this.proj(G.x, 1.5, G.y), W = innerWidth, H = innerHeight, m = 46, on = p.ok && p.x > m && p.x < W - m && p.y > m && p.y < H - 150, d = Math.round(Math.hypot(G.x - this.pos.x, G.y - this.pos.y));

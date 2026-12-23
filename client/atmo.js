@@ -34,7 +34,7 @@ let RIP = null; function rippleTex() { if (RIP) return RIP; const c = document.c
 
 function shaftMat() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(0xffd9a0) }, uA: { value: .07 } },
   vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU=uv; vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.); vec3 n=normalize((modelViewMatrix*instanceMatrix*vec4(normal,0.)).xyz); vF=smoothstep(.12,.6,abs(dot(n,normalize(m.xyz)))); gl_Position=projectionMatrix*m; }',
-  fragmentShader: 'uniform float uT; uniform vec3 uC; uniform float uA; varying vec2 vU; varying float vF; void main(){ float e=vF*smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x); float v=smoothstep(0.,.25,vU.y)*(1.-vU.y*.55); float f=.75+.25*sin(uT*.7+vU.x*6.); gl_FragColor=vec4(uC,e*v*uA*f); }' }); }
+  fragmentShader: 'uniform float uT; uniform vec3 uC; uniform float uA; varying vec2 vU; varying float vF; void main(){ float e=vF*smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x); float v=smoothstep(0.,.25,vU.y)*smoothstep(1.,.45,vU.y); float f=.75+.25*sin(uT*.7+vU.x*6.); gl_FragColor=vec4(uC,e*v*uA*f); }' }); }
 
 export function buildAtmo(W, z, tiles, Wd, Hd, root, q, renderer, walk) {
   const A = W.atmo = { reg: -1, wet: 0, puddles: null, ponds: [], shafts: null, wx: null, fogC: new THREE.Color(), t: 0 };
