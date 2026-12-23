@@ -419,7 +419,7 @@ test('ova seviye eşitleme: Sv1 oyuncunun yakınındaki canavarlar en fazla Sv2'
 test('v12 ultimate: gösterge dolmadan açılmaz; dolunca 12 sn güçlenir, Ok Sağanağı 5 ok atar; Takla 3 yükle art arda', () => {
   const w = world(true), send = o => w.sim.message(1, JSON.stringify(o));
   w.join(1, { name: 'Ultci', pass: '1234', cls: 'hunter', race: 'elf' }); w.sim.close(1);
-  const sv = JSON.parse(w.saves.ultci); sv.lvl = 20; sv.skills.vault = 3; sv.bar = ['arrow', 'vault', 'multishot', 'trap', 'rain']; w.saves.ultci = JSON.stringify(sv);
+  const sv = JSON.parse(w.saves.ultci); sv.lvl = 20; sv.skills.vault = 3; sv.k28 = 1; sv.skills.arrow = 1; sv.bar = ['arrow', 'vault', 'multishot', 'trap', 'rain']; w.saves.ultci = JSON.stringify(sv);
   w.join(1, { name: 'Ultci', pass: '1234' }); send({ t: 'portal', zone: 'd1' });
   const p = [...w.sim._dbg.players.values()][0]; send({ t: 'ult' }); assert.ok(!(p.ultT > 0));
   p.ug = 100; send({ t: 'ult' }); assert.ok(p.ultT > 11 && p.ug === 0);
@@ -708,7 +708,7 @@ test('v18.6 PvP: düello daveti → alan, beceri rakibe hasar verir (azaltılmı
 
 test('v19 Simyacı: v19 + v27 becerileri, her aktif beceri çökmeden hasar verir, karakter oluşturulur', async () => {
   const { bench } = await import('./balance.mjs'); const { SK19 } = await import('../shared/alch19.js');
-  assert.equal(D.CLASSES.alch.tree.length, 43);
+  assert.equal(D.CLASSES.alch.tree.length, 48); /* +5 v28 takımı */
   for (const [k, sk] of Object.entries(SK19)) { if (sk.type === 'passive' || sk.type === 'buff' || sk.type === 'blink') continue; const [dps] = bench('alch', ['al_vial', k, '', '', ''], true); assert.ok(dps > 0, k + ' hasar verdi'); }
   const w = world(); assert.ok(last(w.join(1, { name: 'Simya', pass: '1234', cls: 'alch', race: 'dwarf' }), 'welcome'));
 });

@@ -963,8 +963,9 @@ export const SKILL_TIERS = [
 ];
 export const TIER_OF = {}; for (const C of Object.values(CLASSES)) C.tree.forEach(k => { const lv = SKILLS[k].unlock; TIER_OF[k] = SKILL_TIERS.findLastIndex(t => t.lv <= lv); });
 /** v26 açılış akışı: kademenin becerileri tek seviyede yığılmaz, sonraki kademeye kadar yayılır (neredeyse her seviyede yeni bir şey). Çubuktaki ana beceriler önde; anahtar pasifler bir seçimdir, birlikte açılır */
+const spread = new Set(); /* iki sınıfın ortak becerisi (Zincir Şimşek) ilk sınıfın düzeninde kalır */
 for (const [c, C] of Object.entries(CLASSES)) { const bar = barOf(null, c); SKILL_TIERS.forEach((t, i) => { if (!i || !SKILL_TIERS[i + 1]) return; const L = C.tree.filter(k => TIER_OF[k] === i).sort((a, b) => (bar.includes(b) ? 1 : 0) - (bar.includes(a) ? 1 : 0)), W = i === 4 ? 6 : i === 3 ? 17 : SKILL_TIERS[i + 1].lv - t.lv;
-  L.forEach((k, n) => { SKILLS[k].unlock = t.lv + Math.floor(n * W / L.length); }); }); }
+  const cnt = {}; for (const k of L) if (spread.has(k)) cnt[SKILLS[k].unlock] = (cnt[SKILLS[k].unlock] || 0) + 1; const U = L.filter(k => !spread.has(k)); U.forEach((k, n) => { let v = t.lv + Math.floor(n * W / U.length); for (let q = 0; (cnt[v] || 0) >= 3 && q < W; q++) v = v + 1 < t.lv + W ? v + 1 : t.lv; cnt[v] = (cnt[v] || 0) + 1; spread.add(k); SKILLS[k].unlock = v; }); }); }
 import { buildForms, hideIn } from './forms27.js'; export { FORMS, SEALS, ROLE27, FORM_RANK, SEAL_LV, FBAL } from './forms27.js';
 { const F = buildForms(SKILLS), C = {}; for (const k in F) C[k] = SKCLS[F[k].base]; hideIn(SKILLS, F); hideIn(SKCLS, C); } // v27 dönüşümler
 export const MOD_RANK = 3;
