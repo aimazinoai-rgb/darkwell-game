@@ -44,3 +44,4 @@ Açık işler: dört ayaklılar (kurt, tazı, ayı), dragonling, unv_* (dretch, 
 - Eski kurdun üç gizli kusuru: bekleme klibi yere yatıyordu, çene hiçbir klipte oynamıyordu, çene kemiği başa değil boyna bağlıydı. Yeni klipler: tetikte bekleyiş, hamlede açılıp vuruşta kapanan çene. **Kaynaktan klip alınınca önce klibin tamamı izlenir.**
 - `client/pelerin29.js`: oyun kamerası kahramanı arkadan görür → 11 sınıfa kendi armamız (solmuş nakış, çift şerit, tozlu etek), tek doku, ek çizim yok. Kemerin pelerini delmesi giderildi (`capeMat` belde dışa bombe).
 - `tools/film/kahgal29.mjs`: 11 sınıf aynı ışıkta (DON=3.5 arka).
+- `tools/gt/b29/ayi.py`: Buz Ayısı (yeti) — 6,2 bin üçgen; kaynakta olmayan Hit ve Death klipleri elle; buz prizmaları `kris()`. Sıradaki dört ayaklı: dragonling (oga_dragon).

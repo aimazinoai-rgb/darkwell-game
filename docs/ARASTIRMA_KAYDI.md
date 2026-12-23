@@ -318,7 +318,7 @@
 | t.co zincirleri: x.com/i/article/2135143098682601472, 2135310546949865472, 2131342090516766720 | — | X makaleleri giriş istiyor, okunmadı |
 | github.com/adamroszyk/awesome-3d-studio (web araması) | liste | 20 depo; X listeleriyle aynı konular (aynı liste olduğu doğrulanmadı). Bize yarayan aday: TRELLIS ailesi (resimden model), lygia (gölgelendirici parçaları; lisansı özel, kod alınmadı). Kalanlar CAD/tarama/nokta bulutu |
 | github.com/iamlukethedev/The-Ninth-Vigil | MIT | Tarayıcıda izometrik ARPG. Alınan ders: meşale havayı değil taşı aydınlatmalı (tek renk pusun ana sebebi), pozlama tavanı sahneye göre düşük tutulmalı, siyah gerçek siyah kalmalı. v29'a uygulandı: pozlama tavanı 1,9 → 1,18, ışık halesi ~%80 azaltıldı. Kod kopyalanmadı |
-| github.com/VictorZakharov/last-stand, Sonali-Sharma-tech/exilum | MIT | indirildi, yalnız dosya yapısı görüldü; içeriği henüz okunmadı |
+| github.com/VictorZakharov/last-stand, Sonali-Sharma-tech/exilum | MIT | kısmen okundu → aşağıda "Kod düzeyinde okuma" |
 
 ### v29 "20 site" listesi (Emre Bey'in ekran görüntüsü, 17'si okunuyor; ağ izni verildi)
 | Kaynak | Ne çıktı | Bizde |
@@ -356,3 +356,18 @@
 | github.com/CadQuery/cadquery | Apache-2.0 | Makine parçası çizimi (delik, pah, plaka); canavar ve zindan için karşılığı yok |
 | github.com/raysan5/raylib | zlib | C oyun çekirdeği; gölgelendirici örnekleri (sis, bloom, kontur, PBR) bizde olanın basiti |
 | github.com/dimforge/rapier | Apache-2.0 | **Düzeltme: oyunda YOK**, fizik kendi motorumuz (`client/phys.js`, v25). Yeni sürümlerde kumaş ve yumuşak cisim örnekleri var; web paketinde karşılığı ve telefondaki maliyeti denenmedi |
+
+### Kod düzeyinde okuma: hangi dosya, bizde ne var (2026-12-23)
+Kural: kaynaktan yalnız ilke alınır, kod ve görünüş alınmaz; karşılığı bizim dünyamızın diliyle yazılır.
+| Depo · dosya (okunan kısım) | İlke | Bizde | Durum |
+|---|---|---|---|
+| The-Ninth-Vigil · `HitFeel.js` (ilk ~19 KB) | tepki, darbenin cana oranına göre büyür | `server/sim.js` damageMon `w`, `client/main.js` case 'hit' ve `don` | v29'da eklendi |
+| The-Ninth-Vigil · `AI.js`, `ai/Brain.js` | hazırlık süresi bedene göre; ıskalayan açık kalır | `server/sim.js` canavar saldırı döngüsü (`wind0`, `lk`, `recT`) | v29'da eklendi |
+| The-Ninth-Vigil · `CombatSystem.js` (savurma bölümü) | kurbanlar kılıcın geçiş sırasıyla tepki verir | yok, hepsi aynı anda | eksik |
+| The-Ninth-Vigil · `Brain.js` | bekleyen düşman aldatma hamlesi yapar | yok, bekleyenler yalnız çevreler (`server/ai.js` packOrders) | eksik |
+| The-Ninth-Vigil · `Pacing.js`, `PackDirector.js` (ilk bölümleri) | boss öncesi sessizlik; sürüler okunur dizilişle kurulur | sürü rolleri var, sessizlik ve diziliş yok | eksik |
+| last-stand · `combat/fling.ts` (ilk yarı) | ceset, artan hasar kadar ve vuruş yönünde savrulur | `sim.js` killMon `ok`, `main.js` case 'die'; arkadakini devirme bizim ekimiz | v29'da eklendi |
+| exilum · `combat/combat.js` (25–130, 250–420) | en çok birkaç düşman aynı anda saldırır | zaten var (`sim.js`, 5 yakıncı) | var |
+| blender-mcp · animasyon ve bölüm kılavuzları | kuyruk ve yele gövdeden geç gelir | `tools/gt/b29/dort.py` klip `gec` | v29'da eklendi |
+
+**Okunmadı:** yukarıdaki dosyaların kalan kısımları; The-Ninth-Vigil Loot/Director/Encounters/Shrines/Bestiary/Trails; last-stand ragdoll/enemyAI/strikes/models; exilum ai.js. Genesis, supersplat, motion-canvas, rive ve remotion'ın kodu da okunmadı, yalnız tanıtım ve klasör yapısı görüldü.

@@ -16,8 +16,8 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | Ölçüt | Bizde (kanıt) | Eksik |
 |---|---|---|
 | Fizik motoru | uzuv yayları, savrulma, kırılan nesne (`client/phys.js`, `kirik28.js`); darbe ağırlığı cana oranlı, ceset arkadakini devirir (`sim.js` damageMon/killMon, `test/dovus29.test.mjs`) | ceset klip oynatıyor; eklemleri yere ve duvara göre çökmüyor |
-| Görsel kalite | HDR görüntü hattı (`goruntu29.js`), 21 heykel model (`b29_*`), sınıf armalı pelerin (`pelerin29.js`) | kahraman, silahlar, 5 boss, 20'den çok tür eski |
-| Oynanış dinamikleri | iri canavar ağır kaldırır, yönü kilitlenir, yana adım kurtarır, boşa savuran açık kalır; roller, çevre kullanımı | bekleyen canavarların aldatma hamlesi yok; kalan 7 sınıfın ilerleyişi yeni kuralla ölçülmedi |
+| Görsel kalite | HDR görüntü hattı (`goruntu29.js`), 22 heykel model (`b29_*`), sınıf armalı pelerin (`pelerin29.js`) | kahraman, silahlar, 5 boss, 20'den çok tür eski |
+| Oynanış dinamikleri | iri canavar ağır kaldırır, yönü kilitlenir, yana adım kurtarır, boşa savuran açık kalır; roller, çevre kullanımı | bekleyen canavarların aldatma hamlesi yok |
 | Eşya | 1207 efsane, 5 takım, 55 usta efsanesi | özellikler beceriye bağlı değil |
 | Beceri ağacı | sınıf başına 48–50 düğüm, 5'li takımlar, biçim ve rünler | tek beceriden puan geri alma ve kayıtlı dizilim yok |
 | Karakter gelişimi | Kader Yolu, 169 düğümlü Paragon, yoldaş bağı | dizilim olmadığı için ikinci oyun tarzı denemek pahalı |
@@ -25,10 +25,10 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 ## Yol haritası (sıra = oyuncunun ekranda görme ve hissetme süresi)
 | # | İş | Bitti sayılması için |
 |---|---|---|
-| 1 | Dövüş ağırlığı — oyunda | dovus29 testi geçti; barbar, büyücü, veba ilerleyişi geri değil, avcı 3 tohumda eşit (Sv 9,0 / 9,3); kalan 7 sınıf ölçülecek |
+| 1 | Dövüş ağırlığı — oyunda | dovus29 testi geçti; barbar, büyücü, veba ilerleyişi geri değil, avcı 3 tohumda eşit (Sv 9,0 / 9,3); kalan 7 sınıfın ortalaması Sv 7,4 → 9,1 (3 dk, tek tohum) |
 | 2 | Kahraman (sürüyor): 11 sınıf arması ve eskimiş pelerin oyunda; sırada başlık, omuz, silah ve çelik/deri/kumaş ayrımı | 11 sınıf aynı açıdan önce/sonra; geri olan girmez |
 | 3 | Telefon: kalabalık dövüş açılışı, ekran sadeliği | masaüstünde kare süresi ölçümü; son söz telefon kaydında |
-| 4 | Sürü modelleri: Kül Tazısı ve Kül (oyunda), Buz Ayısı (sürüyor), Kor Yiyen, sonra `unv_*`, `oga_*`, `obv_*` | önce/sonra + yürüyüş ölçümü |
+| 4 | Sürü modelleri: Kül Tazısı ve Kül (oyunda), Buz Ayısı (oyunda), Kor Yiyen, sonra `unv_*`, `oga_*`, `obv_*` | önce/sonra + yürüyüş ölçümü |
 | 5 | Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
 | 6 | Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
 | 7 | Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |

@@ -147,7 +147,7 @@ export const MON_DEF = {
   zombie: { um: 'b29_olu' }, ghoul: { um: 'b29_olu_les' }, spikyblob: { um: 'unv_dretch', h: .8 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, dino: { um: 'unv_marauder', h: 1.2 },
   bonepriest: { um: 'b29_iskelet_rahip', h: 2.4 }, blobwizard: { um: 'b29_iskelet_rahip', h: 2.25, tint: 0x9ab070 }, tribal: { um: 'oga_skinny', h: 2.2, tint: 0xa08a70 },
   demon: { um: 'b29_iblis', h: 2.15 }, bluedemon: { um: 'b29_iblis_ayaz', h: 2.25 }, imp: { um: 'b29_iblis_cin', h: 1.75 },
-  monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'zad_polarbear', h: 1.25, tint: 0x5a5c62 }, golem: { um: 'b29_golem', h: 2.1 }, dragonling: { um: 'oga_dragon', h: 1.2, tint: 0xe0b0a0, eyes: 0xff6010 },
+  monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'b29_ayi', h: 1.62 }, golem: { um: 'b29_golem', h: 2.1 }, dragonling: { um: 'oga_dragon', h: 1.2, tint: 0xe0b0a0, eyes: 0xff6010 },
   gravetroll: { um: 'b29_trol', h: 2.1 }, minotaur: { um: 'b29_minotor', h: 2.35 }, bonegolem: { um: 'b29_kemik', h: 2.15 }, firegolem: { um: 'b29_golem_ates', h: 2.15 }, icegolem: { um: 'b29_golem_buz', h: 2.15 }, lichlord: { um: 'b29_iskelet_rahip', h: 2.6, tint: 0xa890c8 },
   ghost: { um: 'b29_iskelet', h: 2.2, wraith: 0x0c1c30, tint: 0x5c6878 }, ghostskull: { um: 'b29_iskelet_rahip', h: 2.3, wraith: 0x08201c, tint: 0x566a64 }, squidle: { um: 'b29_iskelet_rahip', h: 2.15, wraith: 0x180a2a, tint: 0x5e5068 }, whirl: { um: 'oga_thinzombie', h: 1.8, wraith: 0x16161c, tint: 0x6c6c78 },
   butcher: { um: 'obv_troll', h: 1.95, tint: 0xd0a8a0 }, bonequeen: { um: 'obv_arachne', h: 2.1, tint: 0xf0e4cc }, azgarath: { um: 'b29_azgarath', h: 2.25 }, frostking: { um: 'obv_knight', h: 1.95, tint: 0xa8c8f0 },

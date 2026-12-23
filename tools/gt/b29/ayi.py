@@ -44,7 +44,7 @@ def build():
             for x in xs: p=np.array([s*(cx+x*1.15),.044,cz-abs(x)*.45+.008]); v,f=horn([p,p+np.array([0,.008,.05])*l,p+np.array([0,-.036,.098])*l],.0165*(.6+.4*l),6,7,.05,.7); X.append((v,f)); Xw.append(B.w(len(v),bn+sd))
     v,f=join(X); B.add('Pence',v,f,np.concatenate(Xw),bone(0x25211e,0x0a0808,3),lv=1,uvk=.45)
     o=mesh(V,F); N=norms(o); bpy.data.objects.remove(o); Y=yon(V); Y/=np.linalg.norm(Y,axis=1,keepdims=True); z,y,x=V[:,2],V[:,1],np.abs(V[:,0]); sec=lambda m,n:(lambda k:R.choice(k,min(n,len(k)),False))(np.nonzero(m)[0])
-    for i,(k,l,rr,kb) in enumerate([(sec((z>.2)&(z<.62)&(y>.95),64),.19,.036,.35),(sec((z>.25)&(z<.62)&(y<.85)&(y>.66),40),.22,.034,.1),(sec((np.abs(z+.2)<.5)&(y<.66),56),.2,.034,.1),(sec((z<.2)&(z>-.95)&(y>1.02),60),.14,.032,.3),(sec((x>.24)&(y>.3)&(y<.62)&(z<.12),44),.13,.026,.15)]): v,f=tutam(V[k],Y[k],N[k],l,rr,5+i,3,kb); B.add(f'Tuy{i}',v,f,np.repeat(w[k],9,0),postmalz(0x24262b,0x8b9094,yon,1.2,.6,None,8),lv=1,uvk=.55)
+    for i,(k,l,rr,kb) in enumerate([(sec((z>.2)&(z<.62)&(y>.95),64),.19,.036,.35),(sec((z>.25)&(z<.62)&(y<.85)&(y>.66),40),.22,.034,.1),(sec((np.abs(z+.2)<.42)&(y<.68)&(y>.54)&(x<.2),50),.15,.034,.1),(sec((z<.2)&(z>-.95)&(y>1.02),60),.14,.032,.3),(sec((x>.24)&(y>.42)&(y<.66)&(z<.12),30),.09,.024,.3)]): v,f=tutam(V[k],Y[k],N[k],l,rr,5+i,3,kb); B.add(f'Tuy{i}',v,f,np.repeat(w[k],9,0),postmalz(0x24262b,0x8b9094,yon,1.2,.6,None,8),lv=1,uvk=.55)
     # buz: kambur, sırt ve ön kolda kırık prizmalar; kökü postun içinde
     def buz(P,N): q=fbm(P*np.array([26,7,26]),3,61); c=mix(np.repeat(hx(0x1c3442)[None],len(P),0),hx(0xa9c6d2),ss(-.35,.5,q+N[:,1]*.35)); return dict(mac=q*.004,mic=fbm(P*90,2,62)*.0012,c=c,r=.2+.25*ss(.1,.5,q),m=0,cav=.75+.25*ss(-.4,.3,q))
     X=[];Xw=[]
