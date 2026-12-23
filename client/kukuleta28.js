@@ -1,0 +1,27 @@
+// v28 kukuleta: kafaya yapışık bone yerine alnı örten, yüzü gölgede bırakan derin başlık + omuza dökülen boyunluk.
+// Kahraman parçası biçiminde üretilir ({mat,n,pos,nor,uv,col,si,sw,idx}) → gövdeyle tek çizimde birleşir. Ölçüler bağlama duruşunda, metre.
+import * as THREE from 'three';
+const mix = (a, b, t) => a + (b - a) * t, sm = t => (t = Math.max(0, Math.min(1, t)), t * t * (3 - 2 * t));
+function part(mat, nu, nv, f, shade, W, flip) { const n = (nu + 1) * (nv + 1), P = new Float32Array(n * 3), N = new Float64Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = [];
+  for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) { const p = f(i / nu, j / nv); P.set(p, k * 3); uv[k * 2] = i / nu * 2.4; uv[k * 2 + 1] = j / nv * 1.4; col[k] = shade(i / nu, j / nv); W(p[1], k * 4, si, sw); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; flip ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d); }
+  for (let t = 0; t < idx.length; t += 3) { const [a, b, c] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3], u = [0, 1, 2].map(q => P[b + q] - P[a + q]), v = [0, 1, 2].map(q => P[c + q] - P[a + q]), m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const s of [a, b, c]) for (let q = 0; q < 3; q++) N[s + q] += m[q]; }
+  const nor = new Int8Array(n * 3); for (let k = 0; k < n; k++) { const l = Math.hypot(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]) || 1; for (let q = 0; q < 3; q++) nor[k * 3 + q] = N[k * 3 + q] / l * 127; }
+  return { mat, n, pos: P, nor, uv, col, si, sw, idx: Uint16Array.from(idx) }; }
+/** kumaş kıvrımı: i yay boyunca, t yüzden enseye; 0 çukur, 1 sırt */
+const fold = (i, t) => { const s = i * 2 - 1, d = Math.max(0, (Math.abs(s) - .4) / .6), a = Math.sin(t * 13 - d * 4.5 + Math.sin(s * 5) * .9), b = Math.sin(t * 27 + d * 7 + s * 3); return Math.pow(.5 + .5 * a, .7) * .75 + (.5 + .5 * b) * .25; };
+/** H: HERO[g]; dy: kadın başı daha alçak; o: {mat, trim, on: alın payı, uc: arka sivrilik} */
+export function hood(H, dy, o) {
+  const hd = H.names.indexOf('Head'), nk = H.names.indexOf('neck_01'), sp = H.names.indexOf('spine_03'), W = (y, k, si, sw) => { const t = sm((y - dy - 1.45) / .07), s = sm((y - dy - 1.40) / .06); si[k] = hd; si[k + 1] = nk < 0 ? sp : nk; si[k + 2] = sp; const a = Math.round(255 * t), b = Math.round((255 - a) * s); sw[k] = a; sw[k + 1] = b; sw[k + 2] = 255 - a - b; };
+  /* i: sol çene → tepe → sağ çene, t: yüz kenarı → ense dikişi */
+  const surf = gap => (i, t) => { const s = i * 2 - 1, A = Math.abs(s), sg = Math.sign(s), cl = Math.sqrt(Math.max(0, 1 - Math.pow(t, 4.5))), w = (.124 - gap) * cl, top = mix(1.70 + o.uc, 1.778 + .026 * Math.sin(Math.min(1, t * 2) * Math.PI / 2), Math.sqrt(Math.max(0, 1 - Math.pow(t, 5)))) - gap, zc = mix(.105 + o.on, -.150 + gap, Math.sin(t * Math.PI / 2) * .35 + t * .65), yc = 1.665, a = Math.min(1, A / .56), d = Math.max(0, (A - .56) / .44);
+    let x = w * Math.sin(a * Math.PI / 2), y = d ? mix(yc, 1.455, d) : yc + (top - yc) * Math.pow(Math.cos(a * Math.PI / 2), .9), z = zc - (1 - t) * (.045 * a * a + .012 * d);
+    x *= 1 + .10 * Math.sin(d * Math.PI) * t - (1 - t) * .46 * d * d; z += (1 - t) * .030 * d * d; const kat = (fold(i, t) - .5) * .027 * (.45 + .75 * d) * cl * Math.min(1, t * 5 + .15); return [sg * (Math.abs(x) + kat * a), y + dy + kat * (1 - a) * .8, z - .004]; };
+  const out = [part(o.mat, 40, 26, surf(0), (i, t) => (.34 + .66 * fold(i, t)) * (Math.abs(i - .5) < .013 ? .45 : 1) * (.8 + .2 * Math.min(1, t * 4)), W), part(o.mat, 26, 8, surf(.009), (i, t) => .16 * (1 - t) + .03, W, 1)];
+  const rim = surf(.004), rr = .0062; out.push(part(o.trim, 34, 6, (i, v) => { const p = rim(i, 0), a = v * Math.PI * 2; return [p[0] * (1 + Math.cos(a) * rr * 7), p[1] + Math.cos(a) * rr * (1 - Math.abs(i * 2 - 1)), p[2] + Math.sin(a) * rr]; }, () => .9, W, 1));
+  const cowl = (i, v) => { const th = i * Math.PI * 2, r = [.088, .128, .142, .172, .212][Math.min(4, v * 4 | 0)], r2 = [.088, .128, .142, .172, .212][Math.min(4, (v * 4 | 0) + 1)], y = [1.512, 1.520, 1.486, 1.452, 1.408], k = v * 4 % 1, q = sm(k), R = mix(r, r2, k), c = Math.cos(th), s = Math.sin(th), f = 1 + (.045 * Math.sin(th * 7 + v * 2) + .02 * Math.sin(th * 13 + 1)) * v; return [s * R * f * 1.06, mix(y[Math.min(4, v * 4 | 0)], y[Math.min(4, (v * 4 | 0) + 1)], q) + dy - .012 * v * Math.max(0, c) + .006 * Math.sin(th * 7) * v, c * R * f * (c > 0 ? .86 : .80) - .018]; };
+  out.push(part(o.mat, 52, 12, cowl, (i, v) => (.35 + .5 * Math.min(1, v * 1.6)) * (.6 + .4 * Math.sin(i * Math.PI * 14 + v * 2)), W)); return out; }
+/** pelerinli kahramanda göğüs zırhının sırtı pelerinin altında kalır (yoksa kambur gibi taşıyor) */
+const FB = new WeakMap();
+export function flatBack(g) { g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; let q = FB.get(o.geometry); if (!q) { q = o.geometry.clone(); const p = q.attributes.position, P = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3), v = new THREE.Vector3(), M = g.matrixWorld.clone().invert().multiply(o.matrixWorld), I = M.clone().invert();
+  for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(M); if (v.z < -.02) v.z = -.02 + (v.z + .02) * .6; v.applyMatrix4(I); P.setXYZ(k, v.x, v.y, v.z); } q.setAttribute('position', P); FB.set(o.geometry, q); FB.set(q, q); } o.geometry = q; }); return g; }
