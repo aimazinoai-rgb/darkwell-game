@@ -30,7 +30,7 @@ export const SK28 = {
   // ---------- Nekromant: ceset / kemik
   k_n_spear: S('proj', 'Kaburga Çivisi', 1, 0, 0, 1.4, 0xd8d0b0, 'k_bone', { basic: 1, gen: 4, speed: 22, size: .35, el: 'death', mk: 'kemik', mx: 4, mt: 9 }, 'Kemik kıymıkları gövdede KALIR (en çok 4). Kemik Duvar patlarken kıymıklı düşman daha çok yer.'),
   k_n_hands: X('Mezar Elleri', 1, 8, 16, 1.4, 0x8ab070, { el: 'death', range: 12, radius: 3, stay: 3.6 }, 'Yerden ölü eller çıkar, içindekileri bacağından TUTAR ve kıpırdatmaz.'),
-  k_n_raise: X('Ceset Kaldır', 3, 8, 20, 1.1, 0x9ad070, { el: 'death', radius: 11, count: 4, dur: 14 }, 'Yerdeki cesetler ayağa kalkıp SENİN İÇİN savaşır (en çok 4). Ceset yoksa mezardan iki iskelet çıkar.'),
+  k_n_raise: X('Ceset Kaldır', 3, 8, 20, 1.1, 0x9ad070, { el: 'death', radius: 11, count: 4, dur: 14 }, 'Yerdeki cesetler ayağa kalkıp SENİN İÇİN savaşır (en çok 4). Kalkarken çevresine kemik kıymığı saplar. Ceset yoksa mezardan iki iskelet çıkar.'),
   k_n_wall: X('Kemik Duvar', 5, 10, 20, 3, 0xe0d8b8, { el: 'death', range: 8, length: 7, stay: 6 }, 'Kaburgalardan bir duvar yükselir, düşman GEÇEMEZ. İkinci basışta duvar düşmanın üstüne patlar.'),
   k_n_ava: X('Ceset Çığı', 8, 12, 32, 4.2, 0x9a5a4a, { el: 'death', reach: 14, roll: 11, radius: 1.3 }, 'Cesetler birleşip YUVARLANAN bir et yığını olur; yoldaki cesetleri de alıp büyür, sonunda dağılıp yeni ceset bırakır.'),
   // ---------- Haçlı: mühür / kutsal zemin
