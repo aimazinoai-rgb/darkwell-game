@@ -18,12 +18,14 @@ function bench(cls, bar, pack, seed = 1, opt = {}) { // opt: gear eşya tohumu, 
   p.x = z.spawn.x; p.y = z.spawn.y; p.invuln = 1e9; const TL = z.w ? (z.spawn.x / (z.spawn.tx ?? z.spawn.x)) : 1;
   for (let ty = 0; ty < z.h; ty++) for (let tx = 0; tx < z.w; tx++) z.tiles[ty * z.w + tx] = 1; // engelsiz düz alan
   const dum = []; const n = pack ? 8 : 1;
-  for (let i = 0; i < n; i++) { const a = i / n * 6.28, r = pack ? 1.3 : 0; const m = spawnMon(z, 'zombie', p.x + 2.4 + (pack ? .8 : 0) + Math.cos(a) * r, p.y + Math.sin(a) * r, LV); m.hp = m.mhp = 1e9; m.dmg = 0; m.spd = 0; m.noRespawn = 1; dum.push(m); }
+  for (let i = 0; i < n; i++) { const a = i / n * 6.28, r = pack ? 1.3 : 0; const m = spawnMon(z, 'zombie', p.x + 2.4 + (pack ? .8 : 0) + Math.cos(a) * r, p.y + Math.sin(a) * r, LV); m.hp = m.mhp = 1e9; m.dmg = 0; m.spd = 0; m.noRespawn = 1; m.hx = m.x; m.hy = m.y; dum.push(m); }
   let ctrN = 0, t = 0, casts = 0, basics = 0;
   while (t < T) { p.invuln = 1e9; p.hp = p.stats.maxHp; const tg = dum[0];
     for (let sl = bar.length - 1; sl >= 0; sl--) { const r0 = p.res, c0 = p.cds[bar[sl]] || 0, l0 = p.lockT; const a0 = p.atkT; sim.message(1, JSON.stringify({ t: 'cast', s: sl, x: tg.x, y: tg.y, r: 1 })); if (!sl && p.atkT > a0) basics++; if (sl && (p.res < r0 || (p.cds[bar[sl]] || 0) > c0 || p.lockT > l0)) casts++; }
     { const v = p.v, h = v && v.hold, c = v && v.ctr && v[v.ctr]; if (h && h.t >= h.sk.hold * .97) sim.message(1, JSON.stringify({ t: 'rel', x: tg.x, y: tg.y })); if (c && !c.see) { c.see = 1; c.hitAt = ++ctrN % 3 ? .3 : 9; } if (c && c.age >= c.hitAt) sim._dbg.hurtPlayer(z, p, 1, LV, tg); } // usta oyuncu: tam anında bırakır, karşılamaların üçte ikisini tutturur
-    for (const m of dum) { m.x = m.home ? m.home.x : m.x; m.stunT = 1; }
+    if (pack && Math.floor(t / 2.5) !== Math.floor((t - DT) / 2.5)) (z.corpses ||= []).push({ x: tg.hx + 1, y: tg.hy, t: 25 }); // sürü dövüşünde ölenler olur: Nekromant'ın kaynağı
+    for (const m of dum) { const dx = m.hx - m.x, dy = m.hy - m.y, d = Math.hypot(dx, dy), k = d > .05 ? Math.min(1, 4 * DT / d) : 0; m.x += dx * k; m.y += dy * k; m.stunT = 1; } // savrulan düşman yürüyerek geri gelir
+    { const dx = tg.x - p.x, dy = tg.y - p.y, d = Math.hypot(dx, dy), rg = D.SKILLS[bar[0]]?.type === 'melee' ? 2 : 7; if (d > rg) { const k = Math.min(1, 5 * DT / d); p.x += dx * k; p.y += dy * k; } } // oyuncu menziline yürür
     sim.tick(DT); t += DT; }
   const dmg = dum.reduce((a, m) => a + (m.mhp - Math.max(0, m.hp)), 0);
   if (process.env.DBG) console.log(cls, bar.join('/'), 'basic', basics, 'casts', casts, 'atkSpd', p.stats.atkSpd.toFixed(2), 'dist', Math.hypot(p.x - dum[0].x, p.y - dum[0].y).toFixed(2), 'alive', dum.filter(m => m.alive !== false).length);

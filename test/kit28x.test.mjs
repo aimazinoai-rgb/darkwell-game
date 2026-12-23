@@ -33,3 +33,14 @@ test('v28 adları: yeni beceri eski hiçbir beceriyle aynı adı taşımaz', () 
   const n = {}; for (const k in D.SKILLS) (n[D.SKILLS[k].name] ??= []).push(k);
   for (const c in D.KIT28) for (const k of D.KIT28[c]) assert.deepEqual(n[D.SKILLS[k].name], [k], D.SKILLS[k].name);
 });
+
+test('yalnız av: tek kalan hedefe takım becerisi 2 kat işler; sürüde ve temel vuruşta çarpan yok', () => {
+  const hit = (at, sl) => { let t = 0; for (let i = 0; i < 6; i++) { const a = arena('crusader', at); a.p.stats.crit = 0; t += a.dealt(() => { a.press(sl, 2, 0); a.run(sl ? .6 : .3); })[0]; } return t; };
+  const far = [[2, 0], [2, 1.2], [2, -1.2], [2.6, .6]], tek = hit([[2, 0]], 1), suru = hit(far, 1); assert.ok(tek > suru * 1.4, `${tek} ${suru}`);
+  const b1 = hit([[2, 0]], 0), b4 = hit(far, 0); assert.ok(b1 < b4 * 1.4, `temel ${b1} ${b4}`);
+});
+
+test('simyacı: üst üste binen alevlerden en çok ikisi yakar', () => {
+  const burn = n => { const a = arena('alch', [[3, 0]]); a.press(0, 3, 0); a.run(.7); a.press(1, 3, 0); a.run(.4); const o = a.ob('alev')[0]; assert.ok(o, 'yağ tutuştu'); for (let i = 1; i < n; i++) a.p.o28.push({ ...o, id: -i, j: 1 }); const h = a.M[0].hp; a.run(1.6); return h - a.M[0].hp; };
+  const d2 = burn(2), d7 = burn(7); assert.ok(d7 < d2 * 1.5, `${d7} ${d2}`);
+});

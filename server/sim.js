@@ -723,9 +723,11 @@ function rollDmg(p, mul, target) {
 }
 function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkills; return D.skillRankBonus(rank); }
 
+function lone(z, m) { if (m._lnT !== simT) { m._lnT = simT; let n = 0; for (const q of z.mons.values()) if (q !== m && q.alive && Math.abs(q.x - m.x) < 6 && Math.abs(q.y - m.y) < 6 && ++n > 1) break; m._ln = n < 2; } return m._ln; }
 function hitMon(z, p, m, mul, sk, opts = {}) {
   if (!m.alive) return;
   if (p.cls === 'hunter') { const dd = Math.hypot(m.x - p.x, m.y - p.y); mul *= dd < 3 ? D.HUNT_NEAR : dd > 7 ? D.HUNT_FAR : 1; } // v18.1 okçu kimliği: uzaktan güçlü, dibinde zayıf
+  if (sk.k28 && !sk.basic && !m.pvp && lone(z, m)) mul *= D.LONE; // v28 yalnız av: yanında en çok bir düşmanı olan hedefe izler daha ağır işler (boss dövüşü)
   if (sk.exec && m.hp < m.mhp * sk.exec.hp) mul *= sk.exec.mul; // v18 infaz: düşük canlıya ağır vuruş
   if (opts.key) m.lastK = opts.key; const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
