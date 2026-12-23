@@ -322,3 +322,6 @@ body.touch #boss{width:34vw}body.touch #boss .bn{font-size:12.5px}
 /* v27 gazap (ulti) göstergesi: yüzde yazısı yok, kenarda dolan halka; dolunca yanar */
 #ultbtn{background:conic-gradient(#ff9a30 calc(var(--ug,0)*360deg),#2a1a10 0) border-box;border-color:#0000!important;opacity:.62;transition:opacity .3s}#ultbtn::before{content:"";position:absolute;inset:1px;border-radius:50%;background:#140b07 url(assets/skillicons/battlerage.webp) center/cover;filter:saturate(.35) brightness(.55)}
 #ultbtn .uf{display:none}#ultbtn.full,#ultbtn.on{opacity:1}#ultbtn.full::before,#ultbtn.on::before{filter:none}#ultbtn span{font-size:11px;letter-spacing:.04em;align-items:flex-end;padding-bottom:5px}#ultbtn.on span{font-size:18px;align-items:center;padding:0}
+
+/* v27 yoldaş bağı */
+.bnd{display:flex;align-items:center;gap:8px;margin:6px 0;color:#e8c890}.bnd i{flex:1;height:6px;background:#1a120c;border:1px solid #5a4028;overflow:hidden}.bnd u{display:block;height:100%;background:linear-gradient(90deg,#8a4a18,#e0a040)}.bnd small{opacity:.75}
