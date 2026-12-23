@@ -47,10 +47,8 @@ function gorvanKit(wrap, bones, M, inv) {
   if (hub) { const b = at(hub), H = geo('gvH', hook); for (const [x, z, r] of [[-.36, .16, .4], [.38, .12, -.5], [-.3, -.2, 2.6], [.3, -.22, 3.4]]) { const o = new THREE.Mesh(H, M.dark); o.scale.setScalar(.85); o.position.set(b.x + x * b.y * .85, b.y * .98, b.z + z * b.y * 1.2); o.rotation.y = r; put(o, hub); } }
 }
 const KIT = {
-  mushking: { vein: 0x4a5c12, p: [['^shoulder_l$', 'mk1', () => fungus(11), 'fung', [.05, .05, 0], [0, 0, -.5], .6], ['^shoulder_r$', 'mk2', () => fungus(29), 'fung', [-.05, .05, 0], [0, 0, .5], .6], ['^head$', 'mk3', () => fungus(53), 'fung', [0, .08, -.05], null, .55], ['^spine2$', 'mk4', () => fungus(97), 'fung', [0, .05, -.2], [-1.2, 0, 0], .8]] },
   lichlord: { vein: 0x3aa060, p: [['^head$', 'llH', () => both(mergeGeometries([horn([[.06, .05, 0], [.22, .3, -.05], [.38, .52, .06], [.34, .86, .14]], .04, .1), horn([[.22, .3, -.05], [.42, .34, .05], [.56, .52, .1]], .026, .1, 12, 6), horn([[.36, .55, .06], [.52, .68, .1], [.56, .86, .06]], .022, .1, 12, 6)])), 'bone', [0, .1, 0]]] },
   butcher: { hide: /^weapon_mat$/, wet: 1, f: gorvanKit, p: [] },
-  ashking: { vein: 0xff5a10, only: /Steel|trim/, p: [['^head$', 'akC', () => crown(9, .15, .27, .04), 'gold', [0, .2, 0]]] }, warlord: { p: [['^head$', 'wlC', () => both(horn([[.08, .05, 0], [.3, .02, .05], [.42, .22, .16], [.36, .42, .3]], .055, .12)), 'horn', [0, .12, 0]]] },
 }; // kasap, kemik kraliçesi, buz kralı, ejder ve raid bossu: v25 modelleri kendi başına yeter (damar deseni dokuyu örtüyordu)
 export const bossVein = type => KIT[type] && KIT[type].vein;
 export function dressBoss(type, wrap, A, shade) {

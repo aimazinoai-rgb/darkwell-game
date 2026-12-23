@@ -20,7 +20,7 @@ def metal(col=0x6a645e,rust=0x6e3c20,bright=0xb8b0a4,rim=None,trim=None,k=1,ru=1
             c=mix(c,Br,ss(bw*.3,0,q)*.35)
         if eng: # kazıma: kıvrım + çapraz hat
             w=np.sin(P[:,1]*62+3.2*np.sin(P[:,0]*31)+fbm(P*5,2,33)*2); w2=np.sin((P[:,0]*1.3+P[:,2]*.6)*70+2.6*np.sin(P[:,1]*27)); l=np.maximum(ss(.16,.0,np.abs(w)),ss(.13,.0,np.abs(w2)))*(1-b)*eng*ss(-.5,.1,fbm(P*6,2,35)); mic=mic-l*.0022; cav=cav*(1-.55*l); c=mix(c,C*.3,l*.75)
-        c=mix(c,R_*(.7+.6*ss(-.4,.4,fbm(P*48,3,29)))[:,None],r*.7)*(1-.45*sc)[:,None]; rf=.4+.42*r
+        c=mix(c,R_*(.7+.6*ss(-.4,.4,fbm(P*48,3,29)))[:,None],r*.7)*(1-.45*sc)[:,None]; rf=.5+.34*r+.1*ss(-.2,.5,fbm(P*55,3,41+k)); kr=ss(.05,.5,fbm(P*7,4,42+k)-.35*N[:,1]); c=c*(1-.5*kr)[:,None]; rf=rf+.12*kr
         if soot: q=ss(-.15,.45,fbm(P*5.5,4,36+k)-N[:,1]*.25)*soot; c=mix(c,hx(0x0c0a09),q*.85); rf=rf+q*.35; r=np.clip(r+q*.7,0,1)
         if melt: q=ridge(P*np.array([26,5,26]),4,37)*melt; mic=mic+q*.006+fbm(P*16,3,38)*.008*melt
         return dict(mic=mic,c=c,r=np.clip(rf-.08*b,.25,.95),m=np.clip(1-.8*r,0,1),cav=cav)

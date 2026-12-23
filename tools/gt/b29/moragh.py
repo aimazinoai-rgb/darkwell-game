@@ -1,6 +1,6 @@
 # Kül Kral Moragh: kendi ateşinde yanmış kral. Kömürleşmiş, bir deri bir kemik; eriyip kafasına kaynamış taç, yarısı akmış kazımalı göğüslük, omuz ve göğsünde altı günah maskesi, kül rengi yırtık pelerin, kırık ağızlı dev tırpan.
 from malz import *
-GOLD=(0x8a6424,0x3a2410,0xe8c27a)
+GOLD=(0x6a4a1c,0x1c120a,0xb08a48)
 def build():
     M='macrodetails/'; V,F,ws,names,W,rig=body([(M+'caucasian-male-old',1),(M+'universal-male-old-averagemuscle-minweight',1.25),('cheek/l-cheek-inner-decr',2.6),('cheek/r-cheek-inner-decr',2.6),('cheek/l-cheek-bones-incr',1.8),('cheek/r-cheek-bones-incr',1.8),('cheek/l-cheek-volume-decr',1.8),('cheek/r-cheek-volume-decr',1.8),('chin/chin-jaw-drop-incr',1.5),('chin/chin-prominent-incr',.9),('eyebrows/eyebrows-trans-down',1.2),('eyebrows/eyebrows-trans-forward',1.8),('eyebrows/eyebrows-angle-down',1.6),('head/head-age-incr',1.4),('head/head-scale-vert-incr',.8)],
      {'pelvis':(1,1.02,1),'spine_01':(1.08,.95,.95),'spine_02':(1.08,1.16,1.1),'spine_03':(1.06,1.26,1.15),'neck_01':(1.05,1.05,1.05),'Head':(1.08,1.02,1.05),'clavicle':(1.3,1.1),'upperarm':(1.16,1.12),'lowerarm':(1.2,1.12),'hand':(1.3,1.12),'finger':(1.35,1.05),'thigh':(1.14,1.0),'calf':(1.14,1.),'foot':(1.05,1.15),'ball':(1,1.15)})
