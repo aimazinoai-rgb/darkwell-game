@@ -19,6 +19,21 @@ Bugünkü durum: Gorvan'ın elle kurulmuş dövüşü var (server/gorvan.js); ö
 | Malgor (Doymazlık) | Düşen canavarların ruhları | Ruh çeker · yuttuğu ruhun hamlesini kullanır · gölge kopya · kusma · ağız açar | Ruhu ondan önce topla: ağzına at, boğulur | Sahayı yutmaya başlar, güvenli alan daralır |
 | Savaş Lordu (Sadakat) | Sancak, kalkan duvarı, askerler | Sancak diker · kalkan duvarı · mızrak yağmuru · düello çağrısı · düşen askerini kaldırır | Sancağı kır: askerler dağılır, tek kalır | Ordusu ölünce miğferini çıkarır, teke tek dövüşür |
 
-**Hrimvald (yapıldı, görsel son denetimde):** server/hrimvald.js + client/king28.js, kendi yuvarlak salonu (mapgen), test/bosslar28. Olay `{ k: 'hv', a: hamle }`; sütun `buzsutun` süsü, kare kodu 6. Yalnız kendi salonunda; başka yerde eski BOSS_KIT.
+**Durum (2026-12-23): 8 dövüşün hepsi yazıldı, test edildi, karelerle denetlendi.** Kapalı olan: gerçek telefonda FPS, oyuncuyla zorluk, sesin kulakla denetimi.
 
-**Sıra:** önce bir boss baştan sona bitirilir (sunucu testi, kare kare film, ses, telefon bütçesi), sonra ötekiler. İlk sıra: Buz Kralı (saklanma ve sütun kırma en kolay okunan fikir).
+| Boss | Sunucu | İstemci | Olay | Film |
+|---|---|---|---|---|
+| Buz Kralı | server/hrimvald.js | client/king28.js | hv | tools/film/hrimvald28.mjs |
+| Mantar Kral | server/mantar.js | client/mantar28.js | mk | mantar28.mjs |
+| Kemik Kraliçe | server/ysolde.js | client/ysolde28.js | bq | ysolde28.mjs |
+| Azgarath | server/azgarath.js | client/azgarath28.js | az | azgarath28.mjs |
+| Vorthax | server/vorthax.js | client/vorthax28.js | vx | vorthax28.mjs |
+| Moragh | server/moragh.js | client/moragh28.js | mg | moragh28.mjs |
+| Savaş Lordu | server/warlord.js | client/warlord28.js | wl | warlord28.mjs |
+| Malgor | server/malgor.js | client/malgor28.js | ml | malgor28.mjs |
+
+- `KING28` (sim.js) boss türünü dövüşe bağlar; yalnız `z.bossRoom` olan kendi salonunda çalışır, başka yerde eski BOSS_KIT.
+- Yardımcılar (mantar, cocuk, heykel, muhur, nobetci, sancak, kulruh) `plant: 1`; görünüşleri client/main.js `OWN28`.
+- Hücumdan önceki hazırlık `m.stunT` ile yapılır; `F.act.w` 0 olmalı, yoksa hücum 1 sn geç başlar.
+- `kill(q)` efektin süresini 1e9 yapar; fx.update bu durumda `upd` çağırmaz (yoksa "süre kadar parça üret" döngüsü belleği bitirir).
+- Ham ShaderMaterial renkleri ekranda çok parlak çıkar: zemin için .01–.4 arası değer kullan.
