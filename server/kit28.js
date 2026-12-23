@@ -14,7 +14,7 @@ function freeze(A, z, p, m, sk, key, mul) {
 }
 /** heykel kırılır: kırıklar çevreyi deler; değdiği başka heykel de kırılır (zincir) */
 function shatter(A, z, m, x = m.x, y = m.y, dead = 0) {
-  const I = m.ice; if (!I) return; m.ice = null; say(A, z, 'shatter', { id: m.id, x, y, r: 3.2, b: I.big ? 1 : 0, k: dead }); const { p, sk, key, mul } = I; if (!p || p.zone !== z || p.dead) return; if (!I.big) m.stunT = Math.min(m.stunT, .5);
+  const I = m.ice; if (!I) return; m.ice = null; say(A, z, 'shatter', { id: m.id, x, y, r: 3.2, b: I.big ? 1 : 0, dead }); const { p, sk, key, mul } = I; if (!p || p.zone !== z || p.dead) return; if (!I.big) m.stunT = Math.min(m.stunT, .5);
   for (const q of near(z, x, y, 3.2)) if (q !== m) { const had = q.ice && !q.ice.big; A.hitMon(z, p, q, mul * sk.shard / sk.dmg, { ...sk, noIce: 1 }, { key, noProc: 1 }); if (had && q.ice) A.later(.12, () => q.ice && shatter(A, z, q)); }
 }
 /** tutuştur: yanar, panikle koşar, değdiğini (en çok iki kuşak) yakar */

@@ -961,7 +961,7 @@ export const SKILL_TIERS = [
   { n: 'Savunma ve Hareket', lv: 8, d: 'Kaçış, kalkan, can' }, { n: 'Ustalık', lv: 15, d: 'Güçlü bekleme süreli beceriler' },
   { n: 'Nihai', lv: 25, d: 'Tek bir büyük beceri (uzun bekleme)' }, { n: 'Anahtar Pasif', lv: 35, d: 'Yalnızca BİRİNİ seçebilirsin' },
 ];
-export const TIER_OF = {}; for (const C of Object.values(CLASSES)) C.tree.forEach(k => { const lv = SKILLS[k].unlock; TIER_OF[k] = SKILL_TIERS.findIndex(t => t.lv === lv); });
+export const TIER_OF = {}; for (const C of Object.values(CLASSES)) C.tree.forEach(k => { const lv = SKILLS[k].unlock; TIER_OF[k] = SKILL_TIERS.findLastIndex(t => t.lv <= lv); });
 /** v26 açılış akışı: kademenin becerileri tek seviyede yığılmaz, sonraki kademeye kadar yayılır (neredeyse her seviyede yeni bir şey). Çubuktaki ana beceriler önde; anahtar pasifler bir seçimdir, birlikte açılır */
 for (const [c, C] of Object.entries(CLASSES)) { const bar = barOf(null, c); SKILL_TIERS.forEach((t, i) => { if (!i || !SKILL_TIERS[i + 1]) return; const L = C.tree.filter(k => TIER_OF[k] === i).sort((a, b) => (bar.includes(b) ? 1 : 0) - (bar.includes(a) ? 1 : 0)), W = i === 4 ? 6 : i === 3 ? 17 : SKILL_TIERS[i + 1].lv - t.lv;
   L.forEach((k, n) => { SKILLS[k].unlock = t.lv + Math.floor(n * W / L.length); }); }); }

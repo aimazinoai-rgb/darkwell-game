@@ -42,7 +42,7 @@ TN = [noise(9, 3, 20 + i) for i in range(6)] if kind == 'patlama' else None
 W0 = np.clip(noise(16, 4, 40) * 2.4 - .7, 0, 1).astype(np.float32); WN = W0.copy()
 SP = np.clip(np.minimum.reduce([g[0], X - 1 - g[0], g[1], Y - 1 - g[1], Z - 1 - g[2]]) / 7, 0, 1) ** .5 # kenarda sönüm: duvardan geri tepme ve çizgi olmaz
 if kind in ('toz', 'buzsis'):
-    n = np.interp(ang, np.linspace(-np.pi, np.pi, 33), np.r_[(q := rng.uniform(.3, 1.9, 32)), q[0]]).astype(np.float32); S = np.clip(1.4 - np.abs(r2 - R * .10) / (R * .045), 0, 1) * np.clip(1 - g[2] / (R * .07 * (.4 + 1.3 * N1)), 0, 1); D[:] = S * (.5 + N2); F = S * R * (.12 if kind == 'toz' else .10) * n; V[0] += F * np.cos(ang); V[1] += F * np.sin(ang); V[2] += F * .30 * N1
+    n = np.interp(ang, np.linspace(-np.pi, np.pi, 33), np.r_[(q := rng.uniform(.3, 1.9, 32)), q[0]]).astype(np.float32); rr = r2 / (R * .17 * (.45 + .75 * N1)); S = np.clip((1.15 - rr) * 3, 0, 1) * np.clip(1 - g[2] / (R * .10 * (.2 + 1.6 * N2)), 0, 1); D[:] = S * (.5 + N2); F = S * R * (.13 if kind == 'toz' else .11) * n * np.clip(r2 / (R * .11), 0, 1.25); V[0] += F * np.cos(ang); V[1] += F * np.sin(ang); V[2] += S * R * .035 * N1 * n
 def step(t):
     global D, T, V, WN
     if kind in ('alev', 'duman'):

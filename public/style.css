@@ -325,3 +325,11 @@ body.touch #boss{width:34vw}body.touch #boss .bn{font-size:12.5px}
 
 /* v27 yoldaş bağı */
 .bnd{display:flex;align-items:center;gap:8px;margin:6px 0;color:#e8c890}.bnd i{flex:1;height:6px;background:#1a120c;border:1px solid #5a4028;overflow:hidden}.bnd u{display:block;height:100%;background:linear-gradient(90deg,#8a4a18,#e0a040)}.bnd small{opacity:.75}
+/* v28 yeni beceri takımı kartı */
+#k28card{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#050302d8;pointer-events:auto}
+.k28b{width:min(640px,94vw);max-height:94vh;overflow:auto;background:linear-gradient(#1d130c,#0f0906);border:1px solid #7a5626;border-radius:6px;padding:14px 18px;color:#e6d8bc;font:14px/1.4 Alegreya,serif}
+.k28b h2{margin:0;color:#f0c878;font-size:21px;font-weight:600}.k28b>p{margin:2px 0 10px;color:#b5a382}
+.k28r{display:flex;gap:12px;align-items:center;padding:6px 0;border-top:1px solid #3a2818}.k28r img{width:54px;height:54px;border-radius:5px;border:1px solid #6a4a22;flex:none}
+.k28r b{color:#f0c878;font-size:16px}.k28r small{color:#a08c68;margin-left:6px}.k28r span{display:block}
+.k28f{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}.k28f button{min-height:44px;padding:0 18px}.k28f .ok{background:#7a4a14;color:#fff0d0;border-color:#d09a40}
+@media(max-height:480px){.k28b{padding:8px 14px;font-size:12.5px}.k28r{padding:3px 0}.k28r img{width:40px;height:40px}.k28b h2{font-size:17px}.k28b>p{margin:0 0 4px}.k28f{margin-top:6px}}
