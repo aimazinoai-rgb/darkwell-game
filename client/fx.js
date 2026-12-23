@@ -161,11 +161,25 @@ export class FX {
     const m = new THREE.Mesh(this.swGeo, mat); m.position.set(x, .02, z); this.scene.add(m);
     this.objs.push({ m, sw: 1, t: 0, d: dur, upd: (o, k) => { const e = 1 - Math.pow(1 - k, 3), rr = .3 + r * e; m.scale.set(rr, h * (1 - k * .6), rr); mat.uniforms.o.value = Math.pow(1 - k, 1.1); mat.uniforms.k.value = k; } });
   }
-  ring(x, z, r, color, dur = .45, filled = false, y = .08) {
-    const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(filled ? T.glow : T.wave), color, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  ring(x, z, r, color, dur = .45, filled = false, y = .08) { if (!filled) return this.sweep(x, z, 0, r, 6.29, color, dur * 1.25, y);
+    const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(T.glow), color, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.setScalar(.2); this.scene.add(m);
-    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { m.scale.setScalar(Math.max(.05, r * (filled ? .4 + .6 * k : (.2 + .9 * Math.sqrt(k))))); m.material.opacity = (1 - k) * (filled ? .45 : .85); } });
+    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { m.scale.setScalar(Math.max(.05, r * (.4 + .6 * k))); m.material.opacity = (1 - k) * .45; } });
   }
+  /** v27 yayılan güç: ince parlak çember yerine yırtık kenarlı şok dalgası (arc ≥ 6.28) ya da öne akan nefes yelpazesi */
+  sweep(x, z, a, r, arc, color, dur = .5, y = .08) {
+    const P = this._sw ||= [], m = P.pop() || new THREE.Mesh(this.plane, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, col: { value: new THREE.Color() }, arc: { value: 0 }, sd: { value: 0 } },
+      vertexShader: 'varying vec2 v; void main(){ v = (uv * 2. - 1.) * 1.15; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec2 v; uniform float k, arc, sd; uniform vec3 col;
+        float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+        void main(){ float d = length(v); if (d > 1.14) discard; vec2 q = v / max(d, 1e-4); bool fan = arc < 3.1; float an = atan(v.y, v.x), e = 1. - pow(1. - k, 2.6), ed = n(q * 3.2 + sd) * .6 + n(q * 9. + sd) * .4, fr = e * (.84 + ed * .3);
+          float st = n(vec2(d * 3.2 - k * (fan ? 7. : 3.), 0.) + q * (fan ? 7. : 5.) + sd), fi = n(vec2(d * 9. - k * 12., 3.) + q * 16. + sd);
+          float back = fan ? .95 : .34, u = (fr - d) / back, body = step(0., u) * pow(max(0., 1. - u), fan ? .8 : 2.2) * smoothstep(.3, .85, st * .62 + fi * .45), rim = smoothstep(.085, 0., abs(d - fr)) * (.35 + ed);
+          float s = fan ? smoothstep(arc, arc * .72, abs(an) + (st - .5) * .28) * smoothstep(.04, .2, d) : 1.; float al = (body * (fan ? 1.25 : .95) + rim * (fan ? .5 : .85)) * s * pow(1. - k, fan ? .75 : 1.1);
+          gl_FragColor = vec4(min(col * al * 1.35 + vec3(1., .96, .9) * rim * s * ed * (fan ? .1 : .3) * (1. - k), vec3(1.)), 1.); }` }));
+    const U = m.material.uniforms; U.k.value = 0; U.col.value.set(color); U.arc.value = arc / 2; U.sd.value = Math.random() * 40;
+    m.rotation.set(-Math.PI / 2, 0, -a); m.position.set(x, y, z); m.scale.setScalar(r * 1.15); m.renderOrder = 2; this.scene.add(m); this.objs.push({ m, t: 0, d: dur, keepMat: 1, dispose: () => P.push(m), upd: (o, k) => { U.k.value = Math.min(1, k); } }); } // havuz: gölgelendirici her büyüde yeniden derlenmesin
   /** v25 tehlike alanı: düz renkli daire yerine kor çatlaklı, kenarı yanan koyu mühür (tek gölgelendirici; daire, halka ve şerit) */
   dangerMat(color, r0 = 0, len = 0, wid = 0, h = 4, ho = []) {
     return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, col: { value: new THREE.Color(color).lerp(new THREE.Color(0xb01808), .45) }, r0: { value: r0 }, box: { value: new THREE.Vector2(len, wid) }, wh: { value: h }, ho: { value: [0, 1, 2].map(i => new THREE.Vector3(...(ho[i] || [0, 0, 0]))) }, sd: { value: Math.random() * 50 }, ...WALKU },
@@ -350,9 +364,9 @@ export class FX {
     this.arcLine(x + Math.cos(a) * .6, z + Math.sin(a) * .6, ex, ez, c, 1.15, .15, Math.min(.5, w * .35), dur + .05); this.arcLine(x, z, ex, ez, lt(c, .6), 1.15, .05, Math.min(.14, w * .1), dur); /* v20: çekirdek beyaz değil, rengin açığı (ışın rengini korur) */
     for (let i = 0; i < 10 * this.mul; i++) { const t = Math.random(); this.emit(x + (ex - x) * t, 1.15, z + (ez - z) * t, { n: 1, f: T.glow, c: lt(c, .3), c2: c, sp: .8, up: .5, life: .3, s: w * .7, a: .8 }); }
     this.elemFx(ex, 1, ez, el, .6); this.light((x + ex) / 2, (z + ez) / 2, c, 4, l * .8, dur); }
-  coneFx(x, z, a, r, arc, c, el) { this.slash(x, z, a, r, arc, c, { tilt: 0, dur: .3 });
-    for (let i = 0; i < 30 * this.mul; i++) { const aa = a + (Math.random() - .5) * arc, sp = r * (2 + Math.random() * 1.5); this.emit(x + Math.cos(a) * .7, 1.1, z + Math.sin(a) * .7, { n: 1, f: el === 'fire' ? T.flame : el === 'cold' ? T.shard : el === 'poison' || el === 'death' ? T.smoke : T.glow, blend: el === 'poison' || el === 'death' ? 'alpha' : undefined, c: lt(c, .3), c2: c, vx: Math.cos(aa) * sp, vz: Math.sin(aa) * sp, sp: .3, up: .4, life: .45, s: .45, drag: 1.5, a: .7 }); }
-    this.light(x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5, c, 5, r * 1.5, .3); }
+  coneFx(x, z, a, r, arc, c, el) { let hot; { const n = performance.now(); hot = n - (this._cfT || 0) < 450; this._cfT = n; /* art arda nefeste üst üste binip beyaza patlamasın */ this.sweep(x, z, a, r * 1.05, Math.min(3, arc), new THREE.Color(c).multiplyScalar(hot ? .4 : .8), .6, .12); if (!hot) this.sweep(x, z, a, r * .9, Math.min(3, arc * .75), new THREE.Color(c).multiplyScalar(.6), .5, .7); } this.slash(x, z, a, r, arc, c, { tilt: 0, dur: .3 });
+    for (let i = 0; i < (hot ? 12 : 30) * this.mul; i++) { const aa = a + (Math.random() - .5) * arc, sp = r * (2 + Math.random() * 1.5); this.emit(x + Math.cos(a) * .7, 1.1, z + Math.sin(a) * .7, { n: 1, f: el === 'fire' ? T.flame : el === 'cold' ? T.shard : el === 'poison' || el === 'death' ? T.smoke : T.glow, blend: el === 'poison' || el === 'death' ? 'alpha' : undefined, c: lt(c, .3), c2: c, vx: Math.cos(aa) * sp, vz: Math.sin(aa) * sp, sp: .3, up: .4, life: .45, s: .45, drag: 1.5, a: .7 }); }
+    if (!hot) this.light(x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5, c, 5, r * 1.5, .3); }
   orbit(get, r, dur, c, n, el) { let t = 0, acc = 0;
     this.objs.push({ m: new THREE.Object3D(), t: 0, d: dur, upd: (o, k, dt) => { const E = get(); if (!E) return; t += dt; acc += dt; if (acc < .035) return; acc = 0; if (el === 'fire') { for (let i = 0; i < n; i++) { const aa = t * 3.2 + i / n * 6.283, x = E.x + Math.cos(aa) * r, z = E.y + Math.sin(aa) * r; this.fire(x, 1, z, .75, { sp: .3 }); this.emit(x, 1.1, z, { n: 1, f: T.glow, c: 0xffb060, c2: c, sp: 0, up: 0, life: .16, s: .55, a: .8 }); } return; }
       for (let i = 0; i < n; i++) { const aa = t * 3.2 + i / n * 6.283, x = E.x + Math.cos(aa) * r, z = E.y + Math.sin(aa) * r; this.emit(x, 1.1, z, { n: 1, f: T.glow, c: lt(c, .35), c2: c, sp: 0, up: 0, life: .22, s: .7, a: .9 }); if (Math.random() < .25) this.elemFx(x, 1.1, z, el, .25); } } }); }
