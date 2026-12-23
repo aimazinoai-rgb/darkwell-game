@@ -343,7 +343,16 @@
 | playcanvas/supersplat | MIT | nokta bulutu sahne düzenleyici | uymuyor: sahne sabit, ışık almaz, telefonda ağır |
 | Genesis-Embodied-AI/Genesis | Apache-2.0 | robotik/akışkan benzetimi (GPU ister) | duman/ateş benzetimi Blender Mantaflow ile yapıldı (gaz.js); ek kazanç yok |
 | raysan5/raylib | zlib | C oyun kütüphanesi | tarayıcı/three.js oyununa taşınmaz |
-| dimforge/rapier | Apache-2.0 | 3B fizik | v22'den beri KULLANILIYOR |
+| dimforge/rapier | Apache-2.0 | 3B fizik | oyunda YOK (kodda arandı); parçalar ve savrulma kendi motorumuzla: `client/phys.js` |
 | patriciogonzalezvivo/lygia | Prosperity 3.0 (ticari olmayan) | gölgelendirici parçaları | kod alınmadı (lisans); ssao/ssr/pbr karşılıkları goruntu29.js'te var |
 | remotion-dev/skills, motion-canvas, rive-wasm | – / MIT / MIT | video ve vektör animasyonu | oyun içi 3B'ye katkısı yok; tanıtım videosu istenirse remotion |
 | pmndrs/postprocessing | zlib | 30+ görüntü efekti | parıltı, TAA, AO, yansıma, göz uyumu bizde VAR; **eksik olan ShockWave fikri alındı** → goruntu29.js `dalga` (kendi yazımımız: yere yatık elips, en çok 3 dalga, tek geçişin içinde) |
+
+### mirku21 listesinin 1–3, 6, 7. maddeleri: depoların dosyaları da açıldı (2026-12-23, ikinci tur)
+| Kaynak | Lisans | Sonuç |
+|---|---|---|
+| github.com/ahujasid/blender-mcp | MIT | Kılavuzlar (animasyon, bölüm tasarımı, malzeme) okundu. Alınan: kuyruk ve yele gövdeden 2–4 kare geç gelir, büyük hamleden önce gerilme, sonra taşma → dört ayaklıların klipleri (`tools/gt/b29/dort.py`). Köprünün kendisi gereksiz: Blender burada zaten doğrudan çalışıyor |
+| github.com/elalish/manifold | Apache-2.0 | Parçalama fikri v28'de alındı (`client/kirik28.js`); örnekler matematik biçimleri |
+| github.com/CadQuery/cadquery | Apache-2.0 | Makine parçası çizimi (delik, pah, plaka); canavar ve zindan için karşılığı yok |
+| github.com/raysan5/raylib | zlib | C oyun çekirdeği; gölgelendirici örnekleri (sis, bloom, kontur, PBR) bizde olanın basiti |
+| github.com/dimforge/rapier | Apache-2.0 | **Düzeltme: oyunda YOK**, fizik kendi motorumuz (`client/phys.js`, v25). Yeni sürümlerde kumaş ve yumuşak cisim örnekleri var; web paketinde karşılığı ve telefondaki maliyeti denenmedi |
