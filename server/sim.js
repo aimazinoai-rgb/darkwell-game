@@ -1,6 +1,6 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
-import { gorvan, open as gorvanOpen } from './gorvan.js';
+import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js';
 import { wits, witsDie, witsHit } from './wits.js';
 import { companion, compTick, bond, petOf } from './companion.js';
 import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
@@ -461,6 +461,7 @@ function feint(z, m, k) { for (const p of z.players) { if (p.dead || !p.hab || d
   later(.35, () => { if (m.alive) warn(z, x, y, 2.3, 1.05, () => { hurtPlayersIn(z, x, y, 2.3, m.dmg * 1.1 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 2.3, c: m.def.proj ? m.def.proj.color : 0xff5500 }); }, 0xff5020); }); return; } }
 function bossBrain(z, m, tgt, td, dt) {
   if (z.feast && z.feast.b === m) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return gorvan(MZ, z, m, tgt, td, dt); } // v27 elle kurulmuş dövüş
+  if (m.type === 'frostking' && z.bossRoom && !z.def.arena) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return hrimvald(MZ, z, m, tgt, td, dt); } // v28 buz sütunları
   z.mindM = m; const mind = mindOf(m);
   const hp = m.hp / m.mhp;
   if (!m.ph70 && hp < .7) { m.ph70 = 1; bossLine(z, m, 'p70'); m.shieldT = 1.6; m.stunT = 1.4; fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); fx(z, { k: 'nova', x: m.x, y: m.y, r: 6, c: 0xff8844, s: 'rite' });
@@ -871,7 +872,7 @@ function killMon(z, m, killer) {
   { const lr = new Set(near); for (const p of z.players) if (p.party && pset.has(p.party)) lr.add(p); for (const p of lr) dropLoot(z, p, m); }
   if (z.rift) riftKill(z, m, killer);
   if (m.def.boss && z.def.type === 'dungeon' && !z.def.rift) {
-    z.bossDead = true; if (z.feast) { fx(z, { k: 'hound', x: z.bossRoom.cx + 7, y: 7 }); for (const q of near) { const has = [q.eq.pet, ...q.inv, ...(q.stash || [])].some(i => i && i.base === 'Kül Kurdu'); if (has) continue; const it = D.makePet('Kül Kurdu'); if (!q.eq.pet) q.eq.pet = it; else if (q.inv.length < D.BAG) q.inv.push(it); else continue; later(3.2, () => { if (!players.has(q.id)) return; recalc(q); send(q, { t: 'msg', text: '🐺 Zincir koptu. Gorvan\'ın tazısı Kül artık senin yanında!', c: '#ffb060', big: 1 }); sendInv(q); }); } }
+    z.bossDead = true; if (z.king) hrClear(MZ, z); if (z.feast) { fx(z, { k: 'hound', x: z.bossRoom.cx + 7, y: 7 }); for (const q of near) { const has = [q.eq.pet, ...q.inv, ...(q.stash || [])].some(i => i && i.base === 'Kül Kurdu'); if (has) continue; const it = D.makePet('Kül Kurdu'); if (!q.eq.pet) q.eq.pet = it; else if (q.inv.length < D.BAG) q.inv.push(it); else continue; later(3.2, () => { if (!players.has(q.id)) return; recalc(q); send(q, { t: 'msg', text: '🐺 Zincir koptu. Gorvan\'ın tazısı Kül artık senin yanında!', c: '#ffb060', big: 1 }); sendInv(q); }); } }
     fx(z, { k: 'bossdown', id: m.id, x: m.x, y: m.y, n: m.nm || m.def.name, t: m.born ? Math.round(simT - (m.engT || simT)) : 0 });
     for (const q of near) q.bossKills = (q.bossKills || 0) + 1;
     msgAll(`⚔ ${m.def.name} yenildi! (${z.def.name}${z.tier ? ' Kabus ' + z.tier : ''})`, '#ffb040'); env.log(`BOSS ${m.def.name} yenildi: ${near.map(q => q.name).join(', ')} (${z.key})`);
@@ -1148,6 +1149,7 @@ function allyTick(z, dt) {
 const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0'), prop: (z, k, x, y, e) => { const pr = addProp(z, k, x, y, e); fx(z, { k: 'prop', p: pr }); return pr; }, unprop: (z, pr) => { pr.k = 'yok'; fx(z, { k: 'delprop', i: pr.i }); fx(z, { k: 'dust', x: pr.x, y: pr.y }); }, open: (z, m, t, say) => gorvanOpen(MZ, z, m, t, say),
   tip: (z, k) => { const n = D.LORE.findIndex(l => l.tip === k); if (n < 0) return; for (const p of z.players) if (wxOf(p).notes.includes(n)) send(p, { t: 'tip', s: D.LORE[n].b }); },
   now: () => simT, pick: a => D.pick(a), say: (z, m, k) => bossLine(z, m, k), smash: (z, o) => smashTable(MZ, z, o), free: (z, x, y, r) => canStand(z, x, y, r) || z.props.some(o => o.br && !z.opened.has(o.i) && Math.hypot(o.x - x, o.y - y) < 3.4), move: (z, m, dx, dy) => moveEnt(z, m, dx, dy, .8), kill: (z, g) => killMon(z, g, null),
+  stand: (z, x, y, r) => canStand(z, x, y, r), put: (z, e, x, y) => { e.x = x; e.y = y; if (e.eq) send(e, { t: 'tele', x, y }); },
   hurtP: (z, p, d, m) => hurtPlayer(z, p, d, m.lvl, m), shove: (z, p, dx, dy) => { const x = p.x, y = p.y; for (let i = 0; i < 6; i++) moveEnt(z, p, dx / 6, dy / 6); if (p.x !== x || p.y !== y) send(p, { t: 'tele', x: p.x, y: p.y }); }, pullTo: (z, p, x, y) => { if (canStand(z, x, y)) { p.x = x; p.y = y; send(p, { t: 'tele', x, y }); } },
   stag: (z, m, v) => { if (m.stagOn > simT) return; m.stag = Math.min(99, (m.stag || 0) + v); bossStagger(z, m, 0); },
   cone: (z, m, a, h, r, t, dmg) => { const x = m.x, y = m.y; fx(z, { k: 'shp', q: { s: 'w', x, y, r, a, h }, t, c: 0xc02410 }); later(t, () => { if (!m.alive || m.stagOn > simT) return; fx(z, { k: 'swipe', id: m.id, x, y, a, r, h }); for (const p of [...z.players]) { if (p.dead) continue; const d = Math.hypot(p.x - x, p.y - y), q = Math.atan2(p.y - y, p.x - x) - a; if (d < r + .3 && (d < 1.2 || Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < h)) hurtPlayer(z, p, dmg, m.lvl, m); } }); } };
