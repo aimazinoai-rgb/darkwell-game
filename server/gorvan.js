@@ -5,7 +5,7 @@ import { elifAid } from './mahzen.js';
 const O = { 1: ['satir', 'kanca', 'satir', 'hucum'], 2: ['hucum', 'yemek', 'satir', 'kanca'], 3: ['cark', 'satir', 'hucum', 'yemek', 'kanca'] };
 const tables = z => z.props.filter(o => o.br && !z.opened.has(o.i));
 /** v27: Gorvan çok konuşmaz — aynı sözü 35 sn, herhangi bir sözü 6 sn geçmeden yinelemez; susunca hamleyi hırıltısı ve yer işareti anlatır */
-function utter(A, z, m, ls) { const t = A.now(), S = m.saidT ||= {}, q = ls.filter(l => t - (S[l] ?? -99) > 35); if (!q.length || t - (m.sayT ?? -99) < 6) return; const s = A.pick(q); S[s] = m.sayT = t; A.fx(z, { k: 'say', id: m.id, s, b: 1 }); }
+function utter(A, z, m, ls) { const t = A.now(), S = m.saidT ||= {}, q = ls.filter(l => t - (S[l] ?? -99) > 35); if (!q.length || t - (m.gvSay ?? -99) < 6) return; const s = A.pick(q); S[s] = m.gvSay = t; A.fx(z, { k: 'say', id: m.id, s, b: 1 }); }
 /** açık kalma penceresi: durur, %30 fazla hasar alır, sersemleme çubuğu dolar */
 export function open(A, z, m, t, say) { m.stunT = Math.max(m.stunT || 0, t); m.vulnT = Math.max(m.vulnT || 0, t); m.vulnP = Math.max(30, m.vulnP || 0); A.fx(z, { k: 'open', id: m.id, t }); if (say) A.fx(z, { k: 'say', id: m.id, s: say, b: 1 }); }
 const ang = (m, t) => Math.atan2(t.y - m.y, t.x - m.x), face = (A, z, m) => A.fx(z, { k: 'atk', id: m.id });
