@@ -47,10 +47,6 @@ function gorvanKit(wrap, bones, M, inv) {
   if (hub) { const b = at(hub), H = geo('gvH', hook); for (const [x, z, r] of [[-.36, .16, .4], [.38, .12, -.5], [-.3, -.2, 2.6], [.3, -.22, 3.4]]) { const o = new THREE.Mesh(H, M.dark); o.scale.setScalar(.85); o.position.set(b.x + x * b.y * .85, b.y * .98, b.z + z * b.y * 1.2); o.rotation.y = r; put(o, hub); } }
 }
 const KIT = {
-  azgarath: { vein: 0xff4a0c, p: [
-    ['^head$', 'azH', () => both(horn([[.1, .1, 0], [.42, .16, -.05], [.72, .5, .02], [.62, .98, .16], [.4, 1.2, .3]], .105, .14)), 'horn', [0, .1, 0]],
-    ['^upperarmleft$', 'azP', () => plate(.27, .42), 'dark', [.03, .08, 0]], ['^upperarmright$', 'azPm', () => mir(plate(.27, .42)), 'dark', [-.03, .08, 0]],
-    ['^head$', 'azB', () => { const L = []; for (let i = 0; i < 5; i++) { const q = horn([[0, 0, 0], [0, .22, -.2], [0, .3, -.44 + i * .03]], .075 - i * .007, .1, 9, 7); q.translate(0, -i * .2, -.2 - i * .035); L.push(q); } return mergeGeometries(L); }, 'horn', [0, 0, -.05]]] },
   mushking: { vein: 0x4a5c12, p: [['^shoulder_l$', 'mk1', () => fungus(11), 'fung', [.05, .05, 0], [0, 0, -.5], .6], ['^shoulder_r$', 'mk2', () => fungus(29), 'fung', [-.05, .05, 0], [0, 0, .5], .6], ['^head$', 'mk3', () => fungus(53), 'fung', [0, .08, -.05], null, .55], ['^spine2$', 'mk4', () => fungus(97), 'fung', [0, .05, -.2], [-1.2, 0, 0], .8]] },
   lichlord: { vein: 0x3aa060, p: [['^head$', 'llH', () => both(mergeGeometries([horn([[.06, .05, 0], [.22, .3, -.05], [.38, .52, .06], [.34, .86, .14]], .04, .1), horn([[.22, .3, -.05], [.42, .34, .05], [.56, .52, .1]], .026, .1, 12, 6), horn([[.36, .55, .06], [.52, .68, .1], [.56, .86, .06]], .022, .1, 12, 6)])), 'bone', [0, .1, 0]]] },
   butcher: { hide: /^weapon_mat$/, wet: 1, f: gorvanKit, p: [] },
