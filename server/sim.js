@@ -1,6 +1,6 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
-import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
+import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { azgarath } from './azgarath.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
 import { wits, witsDie, witsHit } from './wits.js';
 import { companion, compTick, bond, petOf } from './companion.js';
 import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
@@ -459,7 +459,7 @@ function aim(z, m, p, t) { const k = m.mind ? m.mind.zeal() : .5, [dx, dy] = p.h
 function feint(z, m, k) { for (const p of z.players) { if (p.dead || !p.hab || dist(p, m) > 16) continue; const d = p.hab.dodgeTo(p.x - m.x, p.y - m.y, 3.4); if (!d || R() > .6 * mindOf(m).zeal()) continue; const x = p.x + d[0], y = p.y + d[1]; if (!canStand(z, x, y)) continue;
   if (simT - (p.hab.said || -99) > 25) { p.hab.said = simT; say(z, m, [`Yine mi geri çekileceksin, ${p.name}?`, `Hep aynı yana kaçıyorsun, ${p.name}.`, `Adımlarını ezberledim, ${p.name}.`, `Üstüme gelmeni bekliyordum, ${p.name}.`][d[2]]); }
   later(.35, () => { if (m.alive) warn(z, x, y, 2.3, 1.05, () => { hurtPlayersIn(z, x, y, 2.3, m.dmg * 1.1 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 2.3, c: m.def.proj ? m.def.proj.color : 0xff5500 }); }, 0xff5020); }); return; } }
-const KING28 = { frostking: hrimvald, mushking: mantar, bonequeen: ysolde }; // v28 kendi dövüşü olan bosslar
+const KING28 = { frostking: hrimvald, mushking: mantar, bonequeen: ysolde, azgarath }; // v28 kendi dövüşü olan bosslar
 function bossBrain(z, m, tgt, td, dt) {
   if (z.feast && z.feast.b === m) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return gorvan(MZ, z, m, tgt, td, dt); } // v27 elle kurulmuş dövüş
   if (KING28[m.type] && z.def.boss === m.type && z.bossRoom) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return KING28[m.type](MZ, z, m, tgt, td, dt); } // v28 buz sütunları / mantarlar
