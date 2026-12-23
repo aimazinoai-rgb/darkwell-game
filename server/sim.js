@@ -1,6 +1,6 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
-import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
+import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
 import { wits, witsDie, witsHit } from './wits.js';
 import { companion, compTick, bond, petOf } from './companion.js';
 import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
@@ -286,7 +286,7 @@ function monsterTick(z, m, dt) {
     if (d.t <= 0) m.dots.splice(i, 1);
   }
   if (m.slowT > 0) m.slowT -= dt; if (m.vulnT > 0) m.vulnT -= dt; if (m.shieldT > 0) m.shieldT -= dt; if (m.frontGuardT > 0) m.frontGuardT -= dt;
-  if ((m.ice || m.emb || m.fire || m.lure || m.k28) && K28.mon(A27, z, m, dt)) return; if (!m.alive) return; if (m.def.plant) { m.x = m.hx ?? m.x; m.y = m.hy ?? m.y; return; }
+  if ((m.ice || m.emb || m.fire || m.lure || m.k28) && K28.mon(A27, z, m, dt)) return; if (!m.alive) return; if (z.king && z.king.b === m && z.king.tick) z.king.tick(dt); if (m.def.plant) { m.x = m.hx ?? m.x; m.y = m.hy ?? m.y; return; }
   if (m.stunT > 0) { m.stunT -= dt; if (m.charge && m.charge.soft) { m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6); if (m.charge.t <= 0) m.charge = null; } return; } // v13: sersemlemiş düşman da çekilir/savrulur
   const def = m.def;
   // hedef seç
@@ -459,9 +459,10 @@ function aim(z, m, p, t) { const k = m.mind ? m.mind.zeal() : .5, [dx, dy] = p.h
 function feint(z, m, k) { for (const p of z.players) { if (p.dead || !p.hab || dist(p, m) > 16) continue; const d = p.hab.dodgeTo(p.x - m.x, p.y - m.y, 3.4); if (!d || R() > .6 * mindOf(m).zeal()) continue; const x = p.x + d[0], y = p.y + d[1]; if (!canStand(z, x, y)) continue;
   if (simT - (p.hab.said || -99) > 25) { p.hab.said = simT; say(z, m, [`Yine mi geri çekileceksin, ${p.name}?`, `Hep aynı yana kaçıyorsun, ${p.name}.`, `Adımlarını ezberledim, ${p.name}.`, `Üstüme gelmeni bekliyordum, ${p.name}.`][d[2]]); }
   later(.35, () => { if (m.alive) warn(z, x, y, 2.3, 1.05, () => { hurtPlayersIn(z, x, y, 2.3, m.dmg * 1.1 * k, m.lvl, m); fx(z, { k: 'boom', x, y, r: 2.3, c: m.def.proj ? m.def.proj.color : 0xff5500 }); }, 0xff5020); }); return; } }
+const KING28 = { frostking: hrimvald, mushking: mantar, bonequeen: ysolde }; // v28 kendi dövüşü olan bosslar
 function bossBrain(z, m, tgt, td, dt) {
   if (z.feast && z.feast.b === m) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return gorvan(MZ, z, m, tgt, td, dt); } // v27 elle kurulmuş dövüş
-  if ((m.type === 'frostking' || m.type === 'mushking') && z.def.boss === m.type && z.bossRoom) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return (m.type === 'frostking' ? hrimvald : mantar)(MZ, z, m, tgt, td, dt); } // v28 buz sütunları / mantarlar
+  if (KING28[m.type] && z.def.boss === m.type && z.bossRoom) { if (m.stag > 0 && simT - (m.stagAt || 0) > 5) { m.stag = Math.max(0, m.stag - 12 * dt); if (simT - (m.stagS || 0) > .5) { m.stagS = simT; fx(z, { k: 'stag', id: m.id, v: Math.round(m.stag) }); } } z.mindM = m; mindOf(m); return KING28[m.type](MZ, z, m, tgt, td, dt); } // v28 buz sütunları / mantarlar
   z.mindM = m; const mind = mindOf(m);
   const hp = m.hp / m.mhp;
   if (!m.ph70 && hp < .7) { m.ph70 = 1; bossLine(z, m, 'p70'); m.shieldT = 1.6; m.stunT = 1.4; fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); fx(z, { k: 'nova', x: m.x, y: m.y, r: 6, c: 0xff8844, s: 'rite' });
@@ -780,10 +781,10 @@ function explode2c(z, p, x, y, cb) {
   p.combos = (p.combos || 0) + 1;
 }
 function healP(p, v) { p.hp = Math.min(p.stats.maxHp, p.hp + v); }
-function nearestMon(z, from, r) { let b = null, bd = r; for (const m of z.mons.values()) { if (!m.alive || m === from) continue; const d = dist(m, from); if (d < bd) { bd = d; b = m; } } return b; }
+function nearestMon(z, from, r) { let b = null, bd = r; for (const m of z.mons.values()) { if (!m.alive || m === from || m.def.soul) continue; const d = dist(m, from); if (d < bd) { bd = d; b = m; } } return b; }
 function explode(z, p, x, y, r, mul, c) { fx(z, { k: 'boom', x, y, r, c }); for (const m of z.mons.values()) if (m.alive && Math.hypot(m.x - x, m.y - y) < r + m.size * .4) hitMon(z, p, m, mul, { color: c }, { noProc: 1 }); }
 
-function damageMon(z, m, d, crit, p, o = {}) {
+function damageMon(z, m, d, crit, p, o = {}) { if (m.def.soul) return 0;
   if (!m.alive) return;
   if (m.pvp) { if (p && p.stats && p !== m.pvp && !m.pvp.dead && !(m.pvp.party && m.pvp.party === p.party)) { if (z.def.equal) { const base = Math.max(1, (p.stats.dmg[0] + p.stats.dmg[1]) / 2 * (1 + (p.stats.dmgPct || 0) / 100)), T = m.pvp; T.hp -= Math.min(T.stats.maxHp * .3, T.stats.maxHp * d / base * D.PVP.eq); fx(z, { k: 'dmg', x: T.x, y: T.y, v: Math.round(d / base * D.PVP.eq * 100) + '%', p: T.id }); if (T.hp <= 0) pvpDown(z, T, p); } else hurtPlayer(z, m.pvp, d * D.PVP.mul, p.lvl, p); } return; } // v19 Eşitler Meydanı: hasar ekipmandan bağımsız (beceri gücü × rakibin canı) // v18.6 gölge hedef: hasar oyuncuya (parti dostu vurmaz)
   if (p && p.cls) { d *= D.clsDmg(p.cls, p.lvl); if (crit && p.cls === 'monk' && !o.dot) p.res = Math.min(p.stats.maxRes, p.res + 2); } // v18.1 denge + keşiş: kritik vuruş chi verir

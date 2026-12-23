@@ -432,6 +432,7 @@ const NPC_HERO = { npc_vendor: { g: 'f', L: { clothHex: 0x7a5418, capeHex: 0x4a2
   npc_side0: { g: 'f', L: { c: 5, k: 2, y: 2, hc: 3, s: 0 }, w: '' }, npc_side1: { g: 'm', L: { c: 1, k: 5, hr: 1, y: 2, hc: 0, gr: 0, s: 0 }, w: 'Topuz' },
   npc_side2: { g: 'm', L: { c: 3, k: 1, hr: 0, y: 1, hc: 2, s: 0 }, w: 'Asa' }, npc_side3: { g: 'f', L: { c: 4, k: 3, y: 0, hc: 1, cr: 0, s: 1 }, w: 'Hançer' },
   npc_side4: { g: 'f', L: { c: 6, k: 4, y: 1, hc: 0, hr: 1, s: 1 }, w: 'Hançer' }, npc_side5: { g: 'm', L: { c: 5, k: 5, hr: 1, cr: 0, y: 0, hc: 3, s: 0 }, w: '' },
+  cocuk0: { g: 'f', L: { c: 6, k: 3, y: 1, hc: 0, hr: 1, s: 0, cr: 0, gr: 0 }, w: '', scale: .98 }, cocuk1: { g: 'm', L: { c: 5, k: 3, y: 2, hc: 3, hr: 1, s: 0, cr: 0, gr: 0 }, w: '', scale: .9 },
   npc_goblin: { g: 'm', L: { skinHex: 0x7a9a4a, c: 4, k: 3, cr: 0, gr: 0, y: 3, hc: 1, eyes: 0xffcc40, h: 0, w: 4 }, w: 'Topuz', scale: .72 } };
 export function gltfNpc(kind) {
   const h = NPC_HERO[kind];

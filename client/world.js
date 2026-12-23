@@ -9,7 +9,7 @@ import { TILE, VILLAGES } from '../shared/data.js';
 import { buildHall, HALL_TH } from './hall.js';
 import { buildVillage } from './village.js';
 import { fuse } from './forge.js';
-import { pillar } from './king28.js'; import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
+import { pillar } from './king28.js'; import { grave as kidGrave } from './ysolde28.js'; import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone', 'cobblestone_01', 'cobblestone_color', 'cobblestone_floor_04', 'grass_path_2', 'weathered_planks'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05', 'forrest_ground_01', 'rocky_terrain_02', 'aerial_grass_rock', 'rocks_ground_02', 'gravelly_sand', 'forest_leaves_04'],
@@ -316,6 +316,7 @@ export class World {
     const wood = M(0x4a3020), stone = M(0x6a6560), dark = M(0x2a2420);
     if (A.ok && this.kitProp(p, g)) { this.root.add(g); this.props[p.i] = { g, p }; return; }
     switch (p.k) {
+      case 'cocukmezari': g.rotation.y = 0; g.add(kidGrave(p)); break;
       case 'buzsutun': g.rotation.y = 0; g.add(pillar(p)); for (const i of p.br) this.tiles[i] = 6; break;
       case 'vil': { g.rotation.y = 0; const v = buildVillage(p, VILLAGES[p.v], addCut); g.add(v); (this.vils ||= []).push(v.userData.vil); break; }
       case 'ruins': { const K = wallSet().ruin, B = [[], [], [], []], C = p.c, d = new THREE.Object3D(), rub = [], mt = new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: .96, vertexColors: true }); mt.userData.vc = 1; addCut(mt);

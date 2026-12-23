@@ -31,10 +31,10 @@ const MOVE = {
 function eat(A, z, F, m, dt) { const c = F.act, q = c.q; if ((m.stagOn || 0) > A.now()) { F.act = null; return false; } if (!q.alive) { F.act = null; return false; } const d = A.dist(m, q); m.face = ang(m, q);
   if (!c.b) { if (d < 2.1) { ripen(A, z, q); c.b = 1.5; A.fx(z, { k: 'mk', a: 'isir', id: m.id, q: q.id, x: q.x, y: q.y, t: 1.5 }); return true; } if ((c.w += dt) > 5) { F.act = null; return false; } const s = Math.min(d - 1.6, 5.2 * dt); A.move(z, m, Math.cos(m.face) * s, Math.sin(m.face) * s); return true; }
   if ((c.b -= dt) > 0) return true; F.act = null; q.alive = false; z.mons.delete(q.id); m.hp = Math.min(m.mhp, m.hp + m.mhp * .04); F.fat = (F.fat || 0) + 1; A.fx(z, { k: 'mk', a: 'yuttu', id: m.id, q: q.id, x: m.x, y: m.y }); if (F.fat === 1) A.line(z, 'Kral mantarı yuttu ve iyileşti. Isırırken mantara vur: ağzında patlar!'); return true; }
-export function begin(A, z, m) { return z.king = { b: m, cd: 1.4, i: 0, P: 1, clean: [], end: clear }; }
+export function begin(A, z, m) { return z.king = { b: m, cd: 1.4, i: 0, P: 1, clean: [], end: clear, tick: dt => { for (const c of z.king.clean) c.t -= dt; for (const q of shrooms(z)) if (!q.ripe && (q.age += dt) >= RIPE) ripen(A, z, q); } }; /* tick: boss sersemken de işler */ }
 export function clear(A, z) { for (const q of shrooms(z)) { q.alive = false; z.mons.delete(q.id); A.fx(z, { k: 'mk', a: 'patla', id: q.id, x: q.x, y: q.y, o: 0 }); } A.fx(z, { k: 'mk', a: 'bitti' }); z.king = null; }
 /** boss beyni: true = bu kare meşgul */
-export function mantar(A, z, m, t, td, dt) { const F = z.king && z.king.b === m ? z.king : begin(A, z, m), h = m.hp / m.mhp; for (const c of F.clean) c.t -= dt; for (const q of shrooms(z)) if (!q.ripe && (q.age += dt) >= RIPE) ripen(A, z, q);
+export function mantar(A, z, m, t, td, dt) { const F = z.king && z.king.b === m ? z.king : begin(A, z, m), h = m.hp / m.mhp;
   if (F.act) return eat(A, z, F, m, dt);
   const P = h < .4 ? 3 : h < .7 ? 2 : 1; if (P > F.P) { F.P = P; F.i = 0; F.cd = 1.2; m.stunT = 1.5; m.shieldT = 1.2; m.ph70 = 1; if (P > 2) { m.ph40 = 1; m.enrage = true; } A.say(z, m, P === 2 ? 'p70' : 'p40'); A.fx(z, { k: 'phase', id: m.id, n: P }); A.fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); return true; }
   F.cd -= dt; if (F.cd > 0) return false; const L = O[F.P], k = F.next || L[F.i % L.length], cd = MOVE[k](A, z, F, m, t); F.next = null; F.i++; F.cd = cd || .3; return !!cd; }
