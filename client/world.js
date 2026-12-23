@@ -9,7 +9,7 @@ import { TILE, VILLAGES } from '../shared/data.js';
 import { buildHall, HALL_TH } from './hall.js';
 import { buildVillage } from './village.js';
 import { fuse } from './forge.js';
-import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
+import { pillar } from './king28.js'; import { buildAtmo, updateAtmo, zoneEnv } from './atmo.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone', 'cobblestone_01', 'cobblestone_color', 'cobblestone_floor_04', 'grass_path_2', 'weathered_planks'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05', 'forrest_ground_01', 'rocky_terrain_02', 'aerial_grass_rock', 'rocks_ground_02', 'gravelly_sand', 'forest_leaves_04'],
@@ -316,6 +316,7 @@ export class World {
     const wood = M(0x4a3020), stone = M(0x6a6560), dark = M(0x2a2420);
     if (A.ok && this.kitProp(p, g)) { this.root.add(g); this.props[p.i] = { g, p }; return; }
     switch (p.k) {
+      case 'buzsutun': g.rotation.y = 0; g.add(pillar(p)); for (const i of p.br) this.tiles[i] = 6; break;
       case 'vil': { g.rotation.y = 0; const v = buildVillage(p, VILLAGES[p.v], addCut); g.add(v); (this.vils ||= []).push(v.userData.vil); break; }
       case 'ruins': { const K = wallSet().ruin, B = [[], [], [], []], C = p.c, d = new THREE.Object3D(), rub = [], mt = new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: .96, vertexColors: true }); mt.userData.vc = 1; addCut(mt);
         for (let i = 0; i < C.length; i += 4) { const x = C[i] * TILE + 1, y = C[i + 1] * TILE + 1, f = (C[i] * 31 + C[i + 1] * 17) % 7 / 7; d.position.set(x - p.x, 0, y - p.y); d.rotation.set((f - .5) * .05, C[i + 2] === 1 ? Math.PI / 2 : f > .5 ? Math.PI : 0, (f - .5) * .04); d.scale.set(1, .8 + f * .45, 1); d.updateMatrix(); B[C[i + 3]].push(d.matrix.clone()); for (let k = 0; k < 5; k++) rub.push([x - p.x + (Math.random() - .5) * 2.6, y - p.y + (Math.random() - .5) * 2.6]); }

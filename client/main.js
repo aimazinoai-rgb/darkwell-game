@@ -19,7 +19,7 @@ import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
-import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
+import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, ghost28, KMON } from './kit28x.js';
 import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
@@ -386,6 +386,7 @@ class Game {
       case 'cone': fx.coneFx(f.x, f.y, f.a, f.r, f.arc, f.c, f.el); break;
       case 'v27': play27(this, f); break;
       case 'k28': play28(this, f); break;
+      case 'hv': hv(this, f); break;
       case 'orbit': fx.orbit(() => this.ents.get(f.id), f.r, f.t, f.c, f.n, f.el); break;
       case 'mark': fx.mark(f.x, f.y, f.r, f.c, f.el); S.play('shroud', f.x, f.y, .6); break;
       case 'seal': if (E) { const x = E.mesh.position.x, y = E.mesh.position.z, c = D.SKILLS[f.s].color; fx.ring(x, y, 1.6, c, .45); fx.light(x, y, c, 6, 8, .35); if (f.id === this.myId) this.ui.sealFire(f.s); } break;
@@ -402,7 +403,7 @@ class Game {
       case 'bossdown': setTimeout(() => this.ui.bossDown(f.n), 900); this.fx.goldRain?.(f.x, f.y); break;
       case 'lift': case 'lob': case 'gnaw': case 'fat': case 'panic': case 'bones': case 'bonesx': case 'rise': witsFx(this, f, E); break;
       case 'delprop': this.world.removeProp(f.i); break;
-      case 'prop': this.world.addProp(f.p); S.play('portal', f.p.x, f.p.y); break;
+      case 'prop': this.world.addProp(f.p); f.p.k !== 'buzsutun' && S.play('portal', f.p.x, f.p.y); break;
       case 'propgone': this.world.removeProp(f.i); break;
       case 'gone': if (E) { drop28(E); this.freeEnt(E.mesh); this.ents.delete(f.id); } break;
       case 'snd': S.play(f.n, f.x, f.y); break;

@@ -17,12 +17,12 @@ function body(kind, o = {}) {
   M.customProgramCacheKey = () => 'k28' + kind; return M;
 }
 let ICE = null, ASH = null, ROCK = null, EMB = null, G = {};
-const iceM = () => ICE ||= body('ice', { color: 0x7fb4d8, roughness: .16, metalness: .05, envMapIntensity: 1.4 });
+export const iceM = () => ICE ||= body('ice', { color: 0x7fb4d8, roughness: .16, metalness: .05, envMapIntensity: 1.4 });
 const ashM = () => ASH ||= body('ash', { color: 0x1c1917, roughness: 1 });
 const embM = () => EMB ||= (() => { const m = body('lava', { color: 0x30160c, roughness: 1 }); m.userData.U.heat.value = 2.6; return m; })();
 const rockM = () => { if (!ROCK) { const p = pbrSet('rock_boulder_dry', 1); ROCK = body('lava', { color: 0x8d8078, roughness: 1, map: p.map || null, normalMap: p.normalMap || null }); } return ROCK; };
 /** kırık kristal: altı yüzlü, ucu eğri, tabanı geniş */
-const crystal = () => G.c ||= (() => { const g = new THREE.CylinderGeometry(.05, .3, 1, 6, 3).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + .5, a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .25 * Math.sin(a * 3 + y * 4); p.setXYZ(i, p.getX(i) * k + y * y * .12, y, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
+export const crystal = () => G.c ||= (() => { const g = new THREE.CylinderGeometry(.05, .3, 1, 6, 3).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + .5, a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .25 * Math.sin(a * 3 + y * 4); p.setXYZ(i, p.getX(i) * k + y * y * .12, y, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
 /** kaya: gürültüyle yontulmuş küre */
 export const rockG = () => G.r ||= (() => { const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, v = new THREE.Vector3(), n = (x, y, z) => Math.sin(x * 2.1 + y * 1.3) * Math.sin(y * 2.7 + z * 1.9) * Math.sin(z * 2.3 + x * 1.1); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let k = 1 + n(v.x, v.y, v.z) * .3 + n(v.x * 2.7 + 3, v.y * 2.7, v.z * 2.7) * .14 + n(v.x * 6, v.y * 6 + 1, v.z * 6) * .05; for (const [a, b, c] of [[.8, .5, .3], [-.6, .7, .4], [.1, -.8, .6], [-.4, -.3, -.87], [.5, .2, -.84]]) { const d = v.x * a + v.y * b + v.z * c; if (d > .82) k *= .82 / d; } v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; })();
 export const add = (g, m, d, upd, dispose) => { m.frustumCulled = false; g.fx.scene.add(m); const q = { m, t: 0, d, upd, keepMat: 1, dispose }; g.fx.objs.push(q); return q; };
@@ -32,7 +32,7 @@ const O = new THREE.Object3D();
 export const warm28 = P => { warmGaz(P); for (const m of [iceM(), ashM(), rockM()]) P.add(new THREE.Mesh(m === ROCK ? rockG() : crystal(), m)); const q = new THREE.InstancedMesh(crystal(), iceM(), 1); q.setMatrixAt(0, O.matrix); P.add(q); warm28x(P); };
 
 /** yerden fışkıran kristal öbeği. L: [x, z, boy, en, yön, eğim, gecikme] */
-function grow(g, L, life, get) { const n = L.length, M = new THREE.InstancedMesh(crystal(), iceM(), n); M.castShadow = true;
+export function grow(g, L, life, get) { const n = L.length, M = new THREE.InstancedMesh(crystal(), iceM(), n); M.castShadow = true;
   return add(g, M, life, o => { const c = get ? get() : null; if (get && !c) { o.t = 1e9; return; } for (let i = 0; i < n; i++) { const [x, z, h, w, a, tl, dl] = L[i], u = Math.max(0, Math.min(1, (o.t - dl) / .16)), e = Math.max(0, Math.min(1, (life - o.t) / .45)), s = u <= 0 ? 0 : out(u) * (.15 + .85 * e); O.position.set(x + (c ? c.x : 0), -.15 - (1 - e) * .3, z + (c ? c.y : 0)); O.rotation.set(0, -a, -tl, 'YXZ'); O.scale.set(w * (u ? 1 : 0), h * s, w * (u ? 1 : 0)); O.updateMatrix(); M.setMatrixAt(i, O.matrix); } M.instanceMatrix.needsUpdate = true; }, () => M.dispose()); }
 export function skin(E, mat) { if (!E || !E.mesh || E.k28s) return; const L = E.k28s = []; E.mesh.traverse(o => { if (o.isMesh && !o.isSprite && o.material && !o.material.transparent) { L.push([o, o.material]); o.material = mat; } }); }
 export function unskin(E) { if (!E || !E.k28s) return; for (const [o, m] of E.k28s) o.material = m; E.k28s = null; }

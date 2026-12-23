@@ -12,8 +12,8 @@ export const hidden = (z, m, p) => pillars(z).some(o => { const dx = p.x - m.x, 
 const retile = z => { let s = ''; for (const t of z.tiles) s += String.fromCharCode(t); z.tilesStr = btoa(s); };
 /** sütun bir kareyi kapatır: oyuncu, boss ve mermi geçemez; üstünde duran yana itilir */
 function raise(A, z, x, y) { const tx = Math.floor(x / TL), ty = Math.floor(y / TL), i = ty * z.w + tx, cx = tx * TL + 1, cy = ty * TL + 1; if (z.tiles[i] !== 1 || pillars(z).length >= 7 || pillars(z).some(o => Math.hypot(o.x - cx, o.y - cy) < 3.2)) return null;
-  z.tiles[i] = 0; retile(z); for (const e of [...live(z), ...[...z.mons.values()].filter(q => q.alive)]) { const dx = e.x - cx, dy = e.y - cy; if (Math.max(Math.abs(dx), Math.abs(dy)) > 1.45) continue; const a0 = Math.atan2(dy, dx); for (let k = 0; k < 16; k++) { const a = a0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * .4, nx = cx + Math.cos(a) * 2.3, ny = cy + Math.sin(a) * 2.3; if (A.stand(z, nx, ny)) { A.put(z, e, nx, ny); break; } } }
-  A.fx(z, { k: 'hv', a: 'cik', x: cx, y: cy }); return A.prop(z, 'buzsutun', cx, cy, { br: [i], t: 1 }); }
+  z.tiles[i] = 6; retile(z); /* 6: süsün kapattığı zemin (duvar değil) */ for (const e of [...live(z), ...[...z.mons.values()].filter(q => q.alive)]) { const dx = e.x - cx, dy = e.y - cy; if (Math.max(Math.abs(dx), Math.abs(dy)) > 1.45) continue; const a0 = Math.atan2(dy, dx); for (let k = 0; k < 16; k++) { const a = a0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * .4, nx = cx + Math.cos(a) * 2.3, ny = cy + Math.sin(a) * 2.3; if (A.stand(z, nx, ny)) { A.put(z, e, nx, ny); break; } } }
+  const pr = A.prop(z, 'buzsutun', cx, cy, { br: [i], t: 1 }); A.fx(z, { k: 'hv', a: 'cik', i: pr.i, x: cx, y: cy }); return pr; }
 function shatter(A, z, o) { if (z.opened.has(o.i)) return; z.opened.add(o.i); for (const i of o.br) z.tiles[i] = 1; retile(z); A.fx(z, { k: 'hv', a: 'kir', i: o.i, x: o.x, y: o.y, t: o.br }); }
 const hurt = (A, z, m, p, d) => A.hurtP(z, p, d * A.scale(m.lvl), m);
 const MOVE = {
