@@ -525,7 +525,7 @@ export class FX {
   update(dt) {
     this.add.update(dt); this.alpha.update(dt);
     for (let i = this.objs.length - 1; i >= 0; i--) {
-      const o = this.objs[i]; o.t += dt; if (o.t < 0) continue; const k = Math.min(1, o.t / o.d); if (o.t < 1e8) o.upd(o, k, dt); /* kill() süreyi 1e9 yapar: "süre kadar parça üret" döngüleri sonsuza dönerdi */
+      const o = this.objs[i]; o.t += dt; if (o.t < 0) continue; const k = Math.min(1, o.t / o.d); if (o.t < 1e8) try { o.upd(o, k, dt); } catch (err) { console.error('efekt', err); o.t = 1e9; } /* v29: tek bozuk efekt oyunu durduramaz; hata günlüğe yazılır, efekt silinir */ /* kill() süreyi 1e9 yapar: "süre kadar parça üret" döngüleri sonsuza dönerdi */
       if (o.t >= o.d) { this.scene.remove(o.m); if (o.tex) o.tex.dispose(); if (!o.keepMat) o.m.traverse?.(c => { if (c.material && c.material.dispose) c.material.dispose(); if (c.geometry && c.geometry.dispose && ![this.ringGeo, this.discGeo, this.sph, this.plane, this.cone, this.pil, this.rockGeo, this.volGeo, this.swGeo].includes(c.geometry)) c.geometry.dispose(); }); if (o.dispose) o.dispose(); this.objs.splice(i, 1); const di = this.decals.indexOf(o); if (di >= 0) this.decals.splice(di, 1); }
     }
     for (const [id, p] of this.projs) {

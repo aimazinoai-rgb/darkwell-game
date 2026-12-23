@@ -45,3 +45,9 @@ Açık işler: dört ayaklılar (kurt, tazı, ayı), dragonling, unv_* (dretch, 
 - `client/pelerin29.js`: oyun kamerası kahramanı arkadan görür → 11 sınıfa kendi armamız (solmuş nakış, çift şerit, tozlu etek), tek doku, ek çizim yok. Kemerin pelerini delmesi giderildi (`capeMat` belde dışa bombe).
 - `tools/film/kahgal29.mjs`: 11 sınıf aynı ışıkta (DON=3.5 arka).
 - `tools/gt/b29/ayi.py`: Buz Ayısı (yeti) — 6,2 bin üçgen; kaynakta olmayan Hit ve Death klipleri elle; buz prizmaları `kris()`. Sıradaki dört ayaklı: dragonling (oga_dragon).
+
+## Kahraman malzemesi ve iki eski hata (2026-12-23)
+- Neden siyah lekeydi: çelik dokusu 0,16 × palet 0,25 → yansıma 0,04; deri 0,007. `DEGER(m)` paletin parlaklığına göre alt sınır koyar, iki yolda da çalışır (HMAT ve tek malzemeli `oneMat`). Eşya zırhında `EDEG`. Önce yalnız `oneMat` değiştirildi ve galeride hiç etkisi olmadı: malzeme değişince önce katmanı düz renge boyayıp yolun çalıştığını gör.
+- `kit28x.js` zincir/ip efekti: hedef ilk kareden önce öldüyse her karede hata verip oyun döngüsünü kesiyordu (28.0.0'da da var). Uç yoksa efekt biter; `fx.js` bozuk efekti siler ve günlüğe yazar.
+- `barOf0`: çubukta tanınmayan beceri `setInv`'i yarıda kesiyor, kahramanın görünüşü güncellenmiyordu. Artık ayıklanır (test: dovus29).
+- Küçük parçada ışıma (göz) `uvk` ≥ .9 ister; .15 dokuda birkaç piksel kalıyor.

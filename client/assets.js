@@ -218,7 +218,9 @@ function heroParts(u, L) {
 const FIN = [0xffffff, 0x8f8880, 0xb88a5c, 0x9a5a48, 0x76869c, 0xc8b890, 0x6a6460, 0xa89c86]; // işçilik: çelik, karartılmış, bronz, pas kızılı, mavi çelik, soluk altın, is karası, kemik
 export function gearSpec(L) { const o = []; if (L.cr >= 1 && L.cb && L.cb !== 'Cübbe') { o.push({ s: 'c', n: L.cb, v: L.cv || 0, b: ['spine_03'], u: L.cu }); if (L.cr >= 2 && L.cb === 'Plaka Zırh') o.push({ s: 'p', n: 'omuz', v: L.cv || 0, b: ['clavicle_l', 'clavicle_r'], u: L.cu }); }
   if (L.gr >= 1 && L.gb === 'Demir Eldiven') o.push({ s: 'g', n: L.gb, v: L.gv || 0, b: ['lowerarm_l', 'lowerarm_r'], u: L.gu }); if (L.br >= 1 && L.bb === 'Çizme') o.push({ s: 'b', n: L.bb, v: L.bv || 0, b: ['calf_l', 'calf_r'], u: L.bu }); return o; }
-export function gearMesh(g, v, up) { g.traverse(q => { if (!q.isMesh) return; q.material = charShade(q.material.clone()) || q.material; q.userData.forged = 0; q.userData.own = 1; q.material.color.setHex(FIN[v & 7]).multiplyScalar(.9); if (up >= 7) { q.material.emissive = new THREE.Color(GLOW_COL(up)); q.material.emissiveIntensity = .05 + (up - 7) * .02; } }); return g; }
+/* v29: eşya zırhının simsiyah dokusu açılır (yalnız koyu yer), kenarı aşınır */
+const EDEG = `{ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)), cv = length(fwidth(normalize(vNormal))) / (length(fwidth(vViewPosition)) + 1e-5), ed = smoothstep(10., 48., cv) * smoothstep(.25, .7, csD.z); diffuseColor.rgb *= clamp(pow(.16 / max(l, .008), .6), 1., 4.); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.4 + .05, ed); metalnessFactor *= .75; }`;
+export function gearMesh(g, v, up) { g.traverse(q => { if (!q.isMesh) return; q.material = charShade(q.material.clone(), { deg: EDEG }) || q.material; q.userData.forged = 0; q.userData.own = 1; q.material.color.setHex(FIN[v & 7]).multiplyScalar(.9); if (up >= 7) { q.material.emissive = new THREE.Color(GLOW_COL(up)); q.material.emissiveIntensity = .05 + (up - 7) * .02; } }); return g; }
 /** parçaları malzeme başına tek ağda birleştirir; renkler köşe renginde (ortam karartması × boya) */
 function heroMerge(src, list, tint) {
   const by = {}; for (const [n, rar, tuck] of list) for (const r of src.parts[n] || []) (by[r.mat] ||= []).push([r, tint(r.mat, rar), tuck]); const out = {};
@@ -250,11 +252,11 @@ export function charShade(mat, o = {}) {
       csD = csT(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); diffuseColor.rgb *= (.62 + .76 * csD.z) * (.5 + .5 * smoothstep(-.05, .75, vCY));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (csD.z - .5) * .5, .12, 1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec2 g = (csD.xy - .502) * 2. * uDk.y; vec3 T = normalize(dFdx(vViewPosition) + 1e-6); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + T * g.x + cross(normal, T) * g.y); }`)
+      { vec2 g = (csD.xy - .502) * 2. * uDk.y; vec3 T = normalize(dFdx(vViewPosition) + 1e-6); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + T * g.x + cross(normal, T) * g.y); }\n${o.deg || ''}`)
       .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float f = min(1. - saturate(dot(normal, V)), .72); vec3 up = (viewMatrix * vec4(0., .55, -.83, 0.)).xyz; float b = saturate(dot(normal, up) * .75 + .25); outgoingLight += uRim * uDk.z * f * f * f * b * (.5 + diffuseColor.rgb * 1.6) + diffuseColor.rgb * uFill * (.35 + .65 * saturate(dot(normal, up) * .5 + .5)) * (.55 + .45 * (1. - f)); }
       ${o.vein ? `{ vec3 w = abs(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); vec3 p = vCP * uDk.x * .42; w = w * w * w; w /= w.x + w.y + w.z; float q = texture2D(uDt, p.zy).z * w.x + texture2D(uDt, p.xz).z * w.y + texture2D(uDt, p.xy).z * w.z; float d = abs(q - .5), a = .75 + .25 * sin(uVt + vCP.y * 4.); outgoingLight = mix(outgoingLight, outgoingLight * .35, smoothstep(.09, .02, d)); outgoingLight += uVn * (smoothstep(.028, .006, d) * 1.7 + smoothstep(.11, .0, d) * .22) * a; }` : ''}
       #include <opaque_fragment>`); if (o.vein) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVn; uniform float uVt;'); };
-  mat.customProgramCacheKey = () => pk() + 'cs' + (o.vein ? 'v' : ''); return mat;
+  mat.customProgramCacheKey = () => pk() + 'cs' + (o.vein ? 'v' : '') + (o.deg || ''); return mat;
 }
 /** v25 pelerin kumaşı: hızın tersine yatar, dönüşte savrulur, dururken hafif dalgalanır (yay + gölgelendirici; kemik gerekmez) */
 let CAPE_Y = null; function capeMat(c) {
@@ -262,7 +264,8 @@ let CAPE_Y = null; function capeMat(c) {
   const U = c.userData.U = { uSw: { value: new THREE.Vector3() }, uCy: { value: new THREE.Vector2(...CAPE_Y) } };
   c.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = 'uniform vec3 uSw; uniform vec2 uCy;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     float ck = clamp((uCy.x - position.y) / uCy.y, 0., 1.), cw = sin(uSw.z * 3.1 + position.y * 7. + position.x * 5.) + .6 * sin(uSw.z * 5.3 + position.y * 11. - position.x * 9.); float cb = smoothstep(.1, .24, ck) * (1. - smoothstep(.42, .7, ck)); ck *= ck; transformed.z -= .045 * cb; /* kemer pelerini delmesin */
-    transformed.x += (uSw.x + cw * .012) * ck; transformed.z -= (uSw.y + cw * (.018 + abs(uSw.y) * .09)) * ck; transformed.y += (uSw.x * uSw.x + uSw.y * uSw.y) * .45 * ck;`); };
+    transformed.x += (uSw.x + cw * .012) * ck; transformed.z -= (uSw.y + cw * (.018 + abs(uSw.y) * .09)) * ck; transformed.y += (uSw.x * uSw.x + uSw.y * uSw.y) * .45 * ck;`).replace('#include <project_vertex>', `#include <project_vertex>
+    { vec3 vd = normalize(-mvPosition.xyz); vec4 q = projectionMatrix * vec4(mvPosition.xyz + vd * .16 * smoothstep(.0, .3, dot(normalize(transformedNormal), vd)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; } /* v29: arkadan bakınca pelerin derinlikte öne alınır; eğilince sırt zırhı pelerini delmesin */`); };
   c.customProgramCacheKey = () => 'cape';
 }
 function capeSway(w, u, dt) {
@@ -270,7 +273,11 @@ function capeSway(w, u, dt) {
   const c = Math.cos(w.rotation.y), s = Math.sin(w.rotation.y), k = Math.min(1, 9 / (Math.hypot(dx, dz) || 1)); dx *= k; dz *= k; const f = dx * s + dz * c, l = dx * c - dz * s, tb = Math.max(-.12, Math.min(.62, f * .075)), ta = Math.max(-.4, Math.min(.4, -l * .05 - dr * .035));
   S.va += ((ta - S.a) * 70 - S.va * 7) * h; S.vb += ((tb - S.b) * 70 - S.vb * 8) * h; S.a += S.va * h; S.b += S.vb * h; S.t += h * (1 + Math.min(3, Math.abs(S.b) * 5)); u.capeU.uSw.value.set(S.a, S.b, S.t);
 }
-const HMAT = (src, m) => { const c = (m === 'Skin' ? src : HERO.m).mats[m].clone(); c.color.setScalar(HMUL[m] || 1); if (m === 'Cape') capeMat(c); if (m !== 'Eyes') charShade(c, m === 'Skin' ? { bump: .28, scale: 7 } : m === 'Steel' ? { bump: .3, scale: 4 } : m === 'Hair' ? { bump: .1 } : {}); return c; }, HGEO = new Map();
+/* v29 malzeme değerleri: palet ne kadar koyu olursa olsun çelik ~.17 yansıtır (eskiden .04), deri ~.03, kumaş ~.035 ve soluk; çelik ve derinin çıkıntılı kenarı aşınır. pl = paletin parlaklığı */
+const DEGER = m => { const st = /^(Steel|Chain|trim)$/.test(m), le = m === 'Leather'; if (!st && !le && !/^Cloth/.test(m)) return ''; const T = m === 'trim' ? .5 : m === 'Chain' ? 2.7 : st ? .92 : le ? .15 : .08, F = x => x.toFixed(3);
+  return `{ float pl = max(dot(vColor.rgb, vec3(.3, .59, .11)), .012); diffuseColor.rgb *= clamp(pow(${F(T)} / pl, .8), 1., 9.); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, ${st ? '.7' : le ? '.8' : '.74'});${st || le ? ` float cv = length(fwidth(normalize(vNormal))) / (length(fwidth(vViewPosition)) + 1e-5), ed = smoothstep(10., 48., cv) * smoothstep(.25, .7, csD.z);
+    diffuseColor.rgb *= ${m === 'trim' ? 'vec3(1.)' : st ? 'vec3(.93, .99, 1.09)' : 'vec3(1.04, .98, .9)'}; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + ${m === 'trim' ? 'vec3(.05)' : st ? 'vec3(.07, .073, .077)' : 'vec3(.05, .034, .02)'}, ed);${st ? ' diffuseColor.rgb *= 1. - .4 * smoothstep(.42, .2, csD.z); metalnessFactor *= .8; roughnessFactor = clamp(roughnessFactor * mix(1., .72, ed), .24, 1.);' : ''}` : ''} }`; };
+const HMAT = (src, m) => { const c = (m === 'Skin' ? src : HERO.m).mats[m].clone(); c.color.setScalar(HMUL[m] || 1); if (m === 'Cape') capeMat(c); if (m !== 'Eyes') charShade(c, { deg: DEGER(m), ...(m === 'Skin' ? { bump: .28, scale: 7 } : m === 'Steel' ? { bump: .3, scale: 4 } : m === 'Hair' ? { bump: .1 } : {}) }); return c; }, HGEO = new Map();
 // ---------- MU tarzı kanatlar (prosedürel: tüy / zar / peri), yoldaşlar ve +seviye parıltısı ----------
 const WTEX = {};
 function featherTex() { if (WTEX.f) return WTEX.f; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
@@ -362,7 +369,7 @@ let ONE_M = null; function oneMat() {
       .replace('#include <map_fragment>', `int hL = int(vLay + .5); uDk = vec3(HS[hL], HB[hL], 1.); vec4 hT = texture(uA1, vec3(vMapUv, vLay)); if (hT.a < .4 && (hL == ${ONE.indexOf('Hair')} || hL == ${ONE.indexOf('Fur')})) discard; diffuseColor.rgb *= hT.rgb * HU[hL];`)
       .replace('#include <roughnessmap_fragment>', 'vec4 hR = texture(uA3, vec3(vMapUv, vLay)); float roughnessFactor = roughness * hR.g;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * hR.b;')
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv )', 'texture(uA2, vec3(vNormalMapUv, vLay))')); };
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv )', 'texture(uA2, vec3(vNormalMapUv, vLay))') + `\n${ONE.map((k, i) => DEGER(k) && `if (hL == ${i}) ${DEGER(k)}`).filter(Boolean).join('\n')}`); };
   c.customProgramCacheKey = () => pk.call(c) + 'one'; return c;
 }
 const SKIN_REF = new THREE.Color(0xd8a888);

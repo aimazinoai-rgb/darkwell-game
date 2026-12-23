@@ -59,7 +59,7 @@ def make(tur):
             for i in range(m-1):
                 for k in range(n-1): F_.append((i*n+k,i*n+k+1,(i+1)*n+k+1,(i+1)*n+k)[::s])
             V_=np.array(V_); o=mesh(V_,F_); No=norms(o); bpy.data.objects.remove(o); v,f=solid(V_,F_,.009); B.add('Kulak'+'lr'[s<0],v,f,'Head',f0,lv=2,dec=.8,uvk=.8)
-            v,f=sphere(K(s*.053,.045,.098),.0135,10,7); B.add('Goz'+'lr'[s<0],v,f,'Head',eyeglow(K(s*.053,.045,.098)[1],s*.053,(.95,.34,.05),(.14,.03,0),.006),lv=1,uvk=.15)
+            v,f=sphere(K(s*.053,.045,.098),.0135,10,7); B.add('Goz'+'lr'[s<0],v,f,'Head',eyeglow(K(s*.053,.045,.098)[1],s*.053,(.95,.34,.05),(.14,.03,0),.011),lv=1,uvk=.9)
         # pençe
         X=[]; Xw=[]
         for s,sd in((1,'_L'),(-1,'_R')):

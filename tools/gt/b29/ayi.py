@@ -11,8 +11,8 @@ def build():
     V,F,w=ag(L,B.names,.023)
     def yon(P): b=ss(.7,.45,P[:,1]); o=ss(.45,.6,P[:,2]); return np.stack([P[:,0]*.5,-.55-b*1.5,-1+b*.95-o*.1],1)
     def alt(P,N,c,b,m):
-        k=ss(.42,.15,P[:,1]); c=mix(c,hx(0x2b2622),k*.55); bz=ss(.15,.5,fbm(P*4.5,3,41))*ss(-.1,.6,N[:,1]); c=mix(c,hx(0xc4d6de),bz*.5); s=ss(.5,.72,P[:,2])*ss(.95,.8,P[:,1]); return mix(c,hx(0x3a0f0c),s*ss(-.25,.35,fbm(P*9,3,42))*.7)
-    f0=postmalz(0x33363c,0x969a9c,yon,1.35,1.5,alt,8); B.add('Govde',V,F,w,f0,lv=2,dec=.17)
+        k=ss(.42,.15,P[:,1]); c=mix(c,hx(0x2b2622),k*.55); bz=ss(.0,.55,fbm(P*2.2,2,41)+.25)*ss(.15,.75,N[:,1])*ss(.86,1.05,P[:,1])*ss(.62,.4,P[:,2]); c=mix(c,hx(0x9fb4be),bz*.38); s=ss(.5,.72,P[:,2])*ss(.95,.8,P[:,1]); return mix(c,hx(0x3a0f0c),s*ss(-.25,.35,fbm(P*9,3,42))*.7)
+    f0=postmalz(0x23262b,0x7d8286,yon,.62,1.25,alt,8); B.add('Govde',V,F,w,f0,lv=2,dec=.17)
     # ---- baş: burun 20° aşağı; geniş, basık, kırık çeneli
     th=np.radians(20); O=np.array([0,.9,.68]); up=np.array([0,np.cos(th),np.sin(th)]); fw=np.array([0,-np.sin(th),np.cos(th)]); K=lambda x,u,v:np.array([x,0,0])+O+up*u+fw*v; loc=lambda P:np.stack([P[:,0],(P-O)@up,(P-O)@fw],1)
     def E_(b,c,r_,k): _,f,_=elp(b,c,r_); return b,lambda P:f(loc(P)),k
@@ -37,14 +37,14 @@ def build():
     v,f=tube([K(0,-.12,.06),K(0,-.1,.16),K(0,-.1,.25),K(0,-.118,.32)],[.03,.036,.032,.012],8,True,0,.35); B.add('Dil',v,f,'Head_Bottom',lambda P,N:dict(mic=fbm(P*120,2,9)*.0016,c=hx(0x4a1a22)*(.8+.3*fbm(P*30,2,8))[:,None],r=.28,m=0),lv=1,uvk=.3)
     for s in(1,-1):
         v,f=sphere(K(s*.112,.125,-.035),.05,10,7); v=v+(v-K(s*.112,.125,-.035))@np.diag([.15,.25,-.6]); B.add('Kulak'+'lr'[s<0],v,f,'Head',f0,lv=2,dec=.6,uvk=.8)
-        v,f=sphere(K(s*.067,.055,.126),.0155,10,7); B.add('Goz'+'lr'[s<0],v,f,'Head',eyeglow(K(s*.067,.055,.126)[1],s*.067,(.35,.75,.95),(.02,.06,.12),.007),lv=1,uvk=.15)
+        v,f=sphere(K(s*.073,.057,.13),.022,10,7); B.add('Goz'+'lr'[s<0],v,f,'Head',eyeglow(K(s*.073,.057,.13)[1],s*.073,(.45,.95,1.25),(.05,.16,.28),.02),lv=1,uvk=.9)
     X=[];Xw=[]
     for s,sd in((1,'_L'),(-1,'_R')):
         for bn,cx,cz,xs,l in(('Claw',.33,.335,(-.078,-.039,0,.039,.078),1.),('Toe',.23,-.545,(-.058,-.02,.02,.058),.6)):
             for x in xs: p=np.array([s*(cx+x*1.15),.044,cz-abs(x)*.45+.008]); v,f=horn([p,p+np.array([0,.008,.05])*l,p+np.array([0,-.036,.098])*l],.0165*(.6+.4*l),6,7,.05,.7); X.append((v,f)); Xw.append(B.w(len(v),bn+sd))
     v,f=join(X); B.add('Pence',v,f,np.concatenate(Xw),bone(0x25211e,0x0a0808,3),lv=1,uvk=.45)
     o=mesh(V,F); N=norms(o); bpy.data.objects.remove(o); Y=yon(V); Y/=np.linalg.norm(Y,axis=1,keepdims=True); z,y,x=V[:,2],V[:,1],np.abs(V[:,0]); sec=lambda m,n:(lambda k:R.choice(k,min(n,len(k)),False))(np.nonzero(m)[0])
-    for i,(k,l,rr,kb) in enumerate([(sec((z>.2)&(z<.62)&(y>.95),64),.19,.036,.35),(sec((z>.25)&(z<.62)&(y<.85)&(y>.66),40),.22,.034,.1),(sec((np.abs(z+.2)<.42)&(y<.68)&(y>.54)&(x<.2),50),.15,.034,.1),(sec((z<.2)&(z>-.95)&(y>1.02),60),.14,.032,.3),(sec((x>.24)&(y>.42)&(y<.66)&(z<.12),30),.09,.024,.3)]): v,f=tutam(V[k],Y[k],N[k],l,rr,5+i,3,kb); B.add(f'Tuy{i}',v,f,np.repeat(w[k],9,0),postmalz(0x24262b,0x8b9094,yon,1.2,.6,None,8),lv=1,uvk=.55)
+    for i,(k,l,rr,kb) in enumerate([(sec((z>.2)&(z<.62)&(y>.95),64),.19,.036,.35),(sec((z>.25)&(z<.62)&(y<.85)&(y>.66),40),.22,.034,.1),(sec((np.abs(z+.2)<.42)&(y<.68)&(y>.54)&(x<.2),50),.15,.034,.1),(sec((z<.2)&(z>-.95)&(y>1.02),60),.14,.032,.3),(sec((x>.24)&(y>.42)&(y<.66)&(z<.12),30),.09,.024,.3)]): v,f=tutam(V[k],Y[k],N[k],l,rr,5+i,3,kb); B.add(f'Tuy{i}',v,f,np.repeat(w[k],9,0),postmalz(0x24262b,0x8b9094,yon,.62,.8,None,8),lv=1,uvk=.55)
     # buz: kambur, sırt ve ön kolda kırık prizmalar; kökü postun içinde
     def buz(P,N): q=fbm(P*np.array([26,7,26]),3,61); c=mix(np.repeat(hx(0x1c3442)[None],len(P),0),hx(0xa9c6d2),ss(-.35,.5,q+N[:,1]*.35)); return dict(mac=q*.004,mic=fbm(P*90,2,62)*.0012,c=c,r=.2+.25*ss(.1,.5,q),m=0,cav=.75+.25*ss(-.4,.3,q))
     X=[];Xw=[]

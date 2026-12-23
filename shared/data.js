@@ -596,7 +596,9 @@ export const CLS_EL = { alch: ['poison', 'fire', 'lightning'], barb: ['earth', '
   crusader: ['fire', 'lightning', 'blood'], monk: ['lightning', 'cold', 'fire'], bloodknight: ['blood', 'death', 'fire'], tempest: ['lightning', 'cold', 'phys'], druid: ['poison', 'earth', 'fire'] };
 export const EL_COL = { earth: 0xb08850, fire: 0xff6a20, cold: 0x9ad8ff, poison: 0x8adf3a, lightning: 0xc0e0ff, blood: 0xc01020, death: 0x6aff9a, phys: 0xe8e0d0 };
 export const comboOf = (a, b) => a && b && a !== b ? COMBOS[[a, b].sort().join('+')] : null;
-function barOf0(inv, cls) { const b = inv && inv.bar; return b && b.length === BAR_N ? b : padBar(b && b.length === 5 ? b : CLASSES[cls].skills, cls); }
+/* v29: tanınmayan beceri (eski kayıt, boş yuva) çubuğu çizerken arayüzü çökertiyordu → yalnız o yuva doldurulur, ötekiler yerinde kalır */
+function barOf0(inv, cls) { const b = inv && inv.bar; if (!b || b.length !== BAR_N && b.length !== 5) return padBar(CLASSES[cls].skills, cls); if (b.length === BAR_N && b.every(k => SKILLS[k])) return b;
+  const ok = b.filter(k => SKILLS[k]), pad = padBar(ok, cls).slice(ok.length); return Array.from({ length: BAR_N }, (_, i) => SKILLS[b[i]] ? b[i] : pad.shift()); }
 // v15: öğrenilmemiş beceri yuvada ölü durmasın (6. yuva basınca çalışmıyordu) → yerine öğrenilmiş ama çubukta olmayan beceri gelir
 export function barOf(inv, cls) { const b = barOf0(inv, cls), S = inv && inv.skills; if (!S) return b; const used = new Set(b);
   return b.map((k, i) => { if (!i || (S[k] || 0) > 0) return k; const alt = CLASSES[cls].tree.find(q => !used.has(q) && (S[q] || 0) > 0 && SKILLS[q].type !== 'passive' && !(SKILLS[q].basic && !SKILLS[q].cd && !SKILLS[q].cost)); if (alt) { used.add(alt); return alt; } return k; }); }
