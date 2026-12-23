@@ -244,3 +244,15 @@
 | publish.x.com/oembed (2026-12-23, izinli) | **X metni böyle okunur** (video değil). heynexushq/2135441024965083295 → "9 GitHub deposu ile 3B stüdyo" (liste videonun içinde, okunamadı); bağlantısı woodxbt/2135151437453631831 → "Blender + Unreal + Three.js ile hareket tasarımı"; luccacerf → "Opus 5.6 → Tripo 3.5 → ARPG, 1 sa 45 dk"; kolko2damage → yalnız video | okundu |
 | github.com/zhuyansen/awesome-3d-skills | 250 depo, 25'i aynı işte denenmiş; sonuç: düz Blender Python yeterli, araçlar yalnız hızlandırıyor | okundu |
 | pypi `bpy` 5.3.1 (Python 3.13) | **KURULU ÇALIŞIYOR** (/tmp/claude-0/x/bl/v): başsız Blender, Mantaflow + Cycles var → ateş/duman/buz görüntü şeritleri ve modeller burada ücretsiz üretilir | denendi |
+
+### v28 yöntemi (2026-12-23): depolar + videolar + d4builds harmanı
+| Kaynak | Alınan ders | Oyundaki karşılığı |
+|---|---|---|
+| x.com/de1lymoon/2135483087614332962 (oembed) | "12 GitHub deposu, 1 model, 3 aşama": önce kompozisyon | sahne önce filme alınır, sonra düzeltilir (tools/film) |
+| x.com/woodxbt/2135151437453631831 | Blender + Three.js hareket tasarımı | bpy model/Cycles |
+| effekseer-vfx-skill (MIT) | evre zinciri: hazırlık → kısa temas → renkli gövde → ikincil madde → dağılma; renk rolleri | client/gaz.js `blast`, client/kit28.js |
+| threejs-game-skills, blender-game-skills, dream-loop (MIT) | ölç → bak → düzelt döngüsü | kare kare film + kontak tablo |
+| Emre Bey'in Diablo 4 sınıf videosu | koyu sahnede en parlak şey beceri; beceri başına tek büyük biçim, tek renk ailesi | 5 Büyücü becerisi |
+| d4builds | temel → çekirdek → savunma → ustalık ve becerilerin birbirini beslemesi | kor/buz/el/kaya birbirini tetikler |
+- Mantaflow bpy 5.2.6 ve 5.3.1'de BOZUK (`LevelsetGrid.setConst` yok) → kendi gaz çözücümüz: `tools/gt/gaz28.py` (MacCormack + girdap + DCT basınç, ışın yürütme).
+- Kopyalanan kod yok; yalnız yöntem alındı.

@@ -19,7 +19,7 @@ import { Phys, limbKick } from './phys.js';
 import { Cull } from './cull.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
-import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { play28, drop28, warm28 } from './kit28.js';
+import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { ember28, play28, drop28, warm28 } from './kit28.js';
 import { RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
@@ -326,7 +326,7 @@ class Game {
         fx.skillCast(f.s, sk, f); if (sk.type === 'dash' || sk.type === 'leap') fx.dust(f.x, f.y, 1, 8);
         break;
       }
-      case 'proj': fx.proj(f.id, f.x, f.y, f.vx, f.vy, f.c, f.s, f.l, f.sk, f.el); break;
+      case 'proj': fx.proj(f.id, f.x, f.y, f.vx, f.vy, f.c, f.s, f.l, f.sk, f.el); if (f.sk === 'k_s_ember') ember28(this, f.id); break;
       case 'px': fx.projEnd(f.id, f.x, f.y); break;
       case 'hit': if (E) { E.s.flash = .15; const nw = performance.now(); if (!E.info.def?.boss && nw - (E.flT || 0) > 500) { E.flT = nw; E.s.hitNew = true; } { const a = Math.atan2(E.y - this.pos.y, E.x - this.pos.x); E.kb = { x: Math.cos(a) * .42, z: Math.sin(a) * .42, t: .14 }; if (!E.info.def?.boss) E.pop = .13; limbKick(E.mesh.userData, Math.cos(a), Math.sin(a), (f.cr ? 11 : 6.5) / Math.sqrt(E.info.size || 1)); } if (nw - (E.vocT || 0) > 1400 && Math.random() < .4) { E.vocT = nw; const mk = this.matKind(E); if (mk === 'bone') S.play('rattle', E.x, E.y, .5); else this.voice(E, 'hurt', .55, 'mgrowl'); } const sk = E.info.def?.model === 'skeleton' || E.info.def?.model === 'queen'; fx.hitFx(E.x, 1.1 * (E.info.size || 1), E.y, this.matKind(E), f.c, f.el);
         if (performance.now() - (E.hitS || 0) > 90) { E.hitS = performance.now(); const se = this.sndEl(f.el); if (se !== 'phys' && S.samples && S.samples['i_' + se]) { S.play('i_' + se, E.x, E.y, f.o === this.myId ? .7 : .35); if (Math.random() < .5) S.play(sk ? 'hitbone' : 'hit', E.x, E.y, .3); } else S.play(sk ? 'hitbone' : 'hit', E.x, E.y, .55); } } break;

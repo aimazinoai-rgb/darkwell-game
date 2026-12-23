@@ -91,3 +91,8 @@ LAN çok oyunculu ARPG. Sunucu bir Android APK içinde çalışır (Poco F8 Ultr
 
 ## İmza anahtarı
 `android/kul.jks` depo herkese açık olduğu için yüklenmedi. APK üretmeden önce Emre Bey'den bu dosyayı iste (yoksa yeni anahtarla imzalanan APK telefondaki eski sürümün üstüne kurulamaz).
+
+**v28 (yapım aşamasında, paket YOK) — sınıf başına YENİ TAKIM:** kural: her beceri düşmanda/yerde gözle görülen bir iz bırakır, takımdaki başka beceri o izi kullanır. Veri `shared/kit28.js` (`KIT28[sınıf]` = varsayılan çubuk), kural `server/kit28.js` (kor/yanma/buz heykeli/kül suret/kaya), görünüş `client/kit28.js`, gaz efektleri `client/gaz.js` + `tools/gt/gaz28.py` (kendi çözücümüz). Şu an yalnız Büyücü. Eski kahraman: `kit28Move` bir kez puanları geri verir, eski diziliş `old28`de; kart `kit28Card`, düğme Beceriler → "Eski dizilişim".
+- **Olay nesnesinde `k` alanı KULLANMA** (olayın adını ezer, görüntü hiç gitmez; v28'de `dead` oldu).
+- Yeni beceri ekleyince: `ROLE27`, simge (`tools/gt/ico25.py` → `public/assets/skillicons`), test/kit28.
+- **Görsel denetim:** `SAHNE=wave ZOOM=.5 NODE_PATH=/opt/node22/lib/node_modules node tools/film/film.cjs tools/film/sorc28.mjs <klasör>` (tam anında kareler; `FILM=1` 20 kare/sn film, `HUD=1` arayüzle). Sunucu 7777'de çalışıyor olmalı.
