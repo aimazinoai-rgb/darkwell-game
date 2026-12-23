@@ -11,7 +11,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
-import { LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
+import { PETS, LOOK, parseLook, RACE_SKIN, SKILLS, SKCLS } from '../shared/data.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { forgeWeapon, forgeShield, setForgeMats, initWep, realWep } from './forge.js';
 
@@ -135,6 +135,7 @@ const CLASS_DEF = {
 const MON_DEF = {
   // v25: oyuncak/çizgi film modeli yok; her tür gerçekçi model (oga_/pbr_/unv_/zad_) ya da gerçekçi insan (MON_HERO)
   spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'obv_ratboss', h: 0.95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'obv_goblin', h: 2.1 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'obv_lavaman', h: 1.95 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'obv_cyclops', h: 1.9 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
+  c_kurt: { um: 'zad_wolf', h: .95, tint: 0x4a4038, eyes: 0xffa030 }, c_seytan: { um: 'oga_chained', h: 1.9, tint: 0x8a3020, eyes: 0xff4010 },
   hound: { um: 'zad_wolf', h: .85, tint: 0x6a605a, eyes: 0xff5010 }, skeleton: { um: 'oga_skeleton', hide: ['bow'] }, skelarcher: { um: 'oga_skeleton', tint: 0xcfc0a0, hide: ['sword', 'kabza', 'shield'] },
   zombie: { um: 'oga_cityzombie' }, ghoul: { um: 'oga_thinzombie', tint: 0xb0a090 }, spikyblob: { um: 'unv_dretch', h: .8 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, dino: { um: 'unv_marauder', h: 1.2 },
   bonepriest: { um: 'oga_priest', h: 2.1 }, blobwizard: { um: 'oga_priest', h: 1.9, tint: 0x8aa860 }, tribal: { um: 'oga_skinny', h: 2.2, tint: 0xa08a70 },
@@ -393,12 +394,13 @@ function heroLook(w, L) {
     const loc = bk.matrixWorld.clone().invert().multiply(Wm); loc.decompose(wg.position, wg.quaternion, wg.scale); bk.add(wg); u.attached.push(wg); u.wings = wg; } else u.wings = null;
   if (u.rh && u.bones.Head) { const hg = rh.g; hg.traverse(q => { if (q.isMesh) { q.material = charShade(q.material.clone()); q.userData.forged = 0; q.userData.own = 1; if (L.hu >= 7) { q.material.emissive = new THREE.Color(GLOW_COL(L.hu)); q.material.emissiveIntensity = .05 + (L.hu - 7) * .02; } } }); if (u.g === 'f') hg.scale.setScalar(.93); u.bones.Head.add(hg); u.attached.push(hg); }
   for (const q of u.gear) for (const bn of q.b) { const i = u.skel.bones.findIndex(x => x.name === bn); if (i < 0) continue; const h = bn === q.b[0] ? q.g : realWep(q.n, q.v).g, W = new THREE.Group(); gearMesh(h, q.v, q.u); h.position.y = 1; W.add(h); W.matrixAutoUpdate = false; W.matrix.copy(u.skel.boneInverses[i]); if (q.s === 'c') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, 0, -.001).scale(new THREE.Vector3(1.03, 1, 1.17))); /* alttaki giysinin dışında kalsın */ if (bn.endsWith('_r')) W.matrix.multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); if (u.g === 'f') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, .06, 0).scale(new THREE.Vector3(.92, .955, .95))); u.skel.bones[i].add(W); u.attached.push(W); }
-  if (L.pet) { const pt = buildPet(L.pet); pt.position.set(.75, 2.1, -.3); w.add(pt); u.attached.push(pt); u.pet = pt; } else u.pet = null;
+  if (L.pet && !PETS[L.pet]?.mon) { const pt = buildPet(L.pet); pt.position.set(.75, 2.1, -.3); w.add(pt); u.attached.push(pt); u.pet = pt; } else u.pet = null;
   u.lookKey = JSON.stringify(L);
 }
 export const applyLook = heroLook;
 // Karanlık gerçekçi insansı düşmanlar: kahraman iskeleti + yıpranmış kıyafet, solgun/çürük ten, parlayan gözler
 const MON_HERO = {
+  c_melek: { g: 'f', set: 'robe', L: { skinHex: 0xc8b49c, clothHex: 0x8a7a60, capeHex: 0x5a4a34, hc: 3, y: 0, cr: 1, wing: 'Melek Kanatları' }, wb: 'Kılıç' },
   cultist: { g: 'm', set: 'robe', L: { skinHex: 0xb89478, clothHex: 0x5a1210, capeHex: 0x3a0806, hr: 0, cr: 0, eyes: 0xff3010 }, wb: 'Hançer' },
   orc: { g: 'm', set: 'barb', L: { skinHex: 0xa88468, clothHex: 0x4a4238, capeHex: 0x2a2420, cr: 0, br: 0, gr: 0, y: 2, hc: 1 }, wb: 'Topuz' },
   orcskull: { g: 'm', set: 'plate', L: { skinHex: 0x8a7a6a, clothHex: 0x2a2a2e, capeHex: 0x1a1a1e, hr: 1, cr: 2, gr: 1, br: 1, eyes: 0xff2010, w: 3 }, wb: 'Tırpan' },

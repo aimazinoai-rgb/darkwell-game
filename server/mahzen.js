@@ -1,7 +1,7 @@
 // v27 elle kurulmuş Çürük Mahzen: Şaraplık → Mutfak → Sofra. Karo resmi: # duvar  . zemin  , aşınmış zemin
 // B dev fıçı  b fıçı yığını  k kırılır fıçı  u küp  C sandık  T masa  t küçük masa  S raf  P sütun  F mangal  L yer feneri  K kazan (devrilir)
 // H kafes  R işkence askısı  G giyotin  X ceset  s kemik  h at/boğa başı  c hazine  D devrik fıçı  @ giriş  > merdiven  ! boss
-import { TILE } from '../shared/data.js';
+import { TILE, LORE } from '../shared/data.js';
 const F1 = `
 ##############################################
 ##############################################
@@ -109,6 +109,7 @@ export function genMahzen(floor) {
       else if (c === 'X' || c === 'h') e.r = rnd * 6.28; else if (c === 'S') e.r = 0; else if (c === 'D') e.tip = 1;
       if (c === 'T' && floor === 2) { e.br = []; for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) if (at(a, b) === 'T') e.br.push((y + b) * w + x + a); } prop('deco', px, py, e); if (c === 'L') prop('fener', px, py); } } });
   m.spawn = { x: W(sp[0]), y: W(sp[1]) }; prop('exitportal', W(sp[0]), W(sp[1]) - 2 * TILE); set(sp[0], sp[1] - 2, 6);
+  for (const [x, y, n] of [[[29, 8, 'Kanca']], [[13, 4, 'Kış'], [39, 21, 'Köz']], []][floor]) prop('note', W(x + 1), W(y + 1), { n: LORE.findIndex(l => l.t.endsWith(n) && l.tip) }); // Gorvan'ın defteri
   if (floor < 2) { prop('stairs', W(end[0]), W(end[1])); set(end[0], end[1], 6); }
   for (const [x0, y0, x1, y1] of CUT[floor]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!m.tiles[(y + 1) * w + x + 1]) set(x + 1, y + 1, (x + y) % 3 ? 1 : 2);
   const R = ([k, x0, y0, x1, y1]) => ({ x: (x0 + 1) * TILE, y: (y0 + 1) * TILE, w: (x1 - x0 + 1) * TILE, h: (y1 - y0 + 1) * TILE, cx: (x0 + x1 + 3) * TILE / 2, cy: (y0 + y1 + 3) * TILE / 2, kind: 'sahne', ev: k });
@@ -128,13 +129,17 @@ const EV = {
   kiler(A, z, r, lv) { A.line(z, 'Raflarda isim yazılı kavanozlar. Kervan listesindeki isimler.'); for (let i = 0; i < 4; i++) A.mon(z, i % 2 ? 'ghoul' : 'zombie', r.cx + 3 + i, r.cy + 1, lv); },
   kanca(A, z, r, lv) { A.line(z, 'Kancalar sallanıyor. Rüzgâr yok.'); for (let w = 0; w < 2; w++) A.later(.8 + w * 2.6, () => { for (let i = 0; i < 7; i++) A.mon(z, 'plaguerat', r.x + 2 + i * (r.w - 4) / 6, w ? r.y + 1.5 : r.y + r.h - 1.5, lv, 0, 1); }); },
   mutfak(A, z, r, lv) { A.line(z, 'Kazanlar kaynıyor. Kazanı düşmana doğru devirebilirsin!'); const W = [['zombie', 7], ['skeleton', 5], ['ghoul', 8]]; W.forEach(([t, n], w) => A.later(1 + w * 5.5, () => { for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; A.mon(z, t, r.cx + s * (8 + i), r.cy + (i % 3 - 1) * 2, lv, w === 2 && i === 0 ? 1 : 0, 1); } })); },
-  asci(A, z, r, lv) { const b = A.mon(z, 'gravetroll', r.cx - 1, r.cy, lv + 1, 2); if (b) { b.name = b.nm = 'Aşçı Yamağı Tolm'; b.noRespawn = 1; } A.line(z, '"Usta… malzeme kendi ayağıyla gelmiş!"'); for (let i = 0; i < 4; i++) A.mon(z, 'zombie', r.cx - 3, r.cy - 3 + i * 2, lv); },
+  asci(A, z, r, lv) { const b = A.mon(z, 'gravetroll', r.cx - 1, r.cy, lv + 1, 2); if (b) { b.name = b.nm = 'Aşçı Yamağı Tolm'; b.noRespawn = 1; z.tolm = b; const e = A.prop(z, 'npc_side0', r.cx + 5, r.y + 2.6, { name: 'Elif', elif: 1 }); A.later(2.4, () => A.line(z, '"Anahtar yamağın kuşağında! Lütfen… sıradaki benim."')); z.elif = e; } A.line(z, '"Usta… malzeme kendi ayağıyla gelmiş!"'); for (let i = 0; i < 4; i++) A.mon(z, 'zombie', r.cx - 3, r.cy - 3 + i * 2, lv); },
   kapi(A, z) { A.line(z, 'Sofra kurulmuş. Bir sandalye boş. Senin için.'); },
 };
 export function populateMahzen(A, z, creator) { z.lvlLock = Math.max(z.def.minLvl, creator ? creator.lvl : 1) + z.tier * 2; z.scn = z.scenes.map(r => ({ r, on: 0 })); if (z.floor === 2) { const b = A.mon(z, 'butcher', z.bossRoom.cx, z.bossRoom.cy, z.lvlLock + 1); z.feast = { b, st: 0, t: 0, n: 0 }; } }
 export function mahzenTick(A, z, dt) {
   if (!z.scn) return; for (const s of z.scn) if (!s.on) for (const p of z.players) if (!p.dead && p.x > s.r.x && p.x < s.r.x + s.r.w && p.y > s.r.y && p.y < s.r.y + s.r.h) { s.on = 1; EV[s.r.ev](A, z, s.r, z.lvlLock, p); break; }
+  if (z.elif && z.tolm && !z.tolm.alive) { z.tolm = null; for (const p of z.players) p.elif = 1; const e = z.elif; A.line(z, '"Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz."'); A.fx(z, { k: 'snd', n: 'metal', x: e.x, y: e.y }); A.later(4, () => A.unprop(z, e)); }
   const F = z.feast; if (F && F.b && F.b.alive) feast(A, z, F, dt); }
+/** Elif: 2. katta kurtarıldıysa Gorvan'ın son direnişinde kancayı ona geri atar */
+export function elifAid(A, z, m) { if (![...z.players].some(p => p.elif)) return; const R = z.bossRoom, x = Math.max(R.x + 3, Math.min(R.x + R.w - 3, m.x + (m.x > R.cx ? -11 : 11))), y = Math.min(R.y + R.h - 3, m.y + 4); const e = A.prop(z, 'npc_side0', x, y, { name: 'Elif' }); A.fx(z, { k: 'nova', x, y, r: 2, c: 0xc08040, s: 'rite' }); A.line(z, '"Kasap! Beni hatırladın mı?"');
+  A.later(1.7, () => { if (!m.alive) return; A.fx(z, { k: 'hook', x: e.x, y: e.y, a: Math.atan2(m.y - e.y, m.x - e.x), l: Math.hypot(m.x - e.x, m.y - e.y) }); A.open(z, m, 4.5, 'Küçük kız… çorbanı bitirmemiştin.'); }); A.later(9, () => A.unprop(z, e)); for (const p of z.players) p.elif = 0; }
 /** Sofra: 1) misafirler kalkar 2) Gorvan masaları kırıp geçer 3) kaynar yağ salonu şerit şerit yakar */
 function feast(A, z, F, dt) { const m = F.b, h = m.hp / m.mhp, R = z.bossRoom, lv = z.lvlLock; F.t -= dt;
   if (F.st === 0 && h < .88) { F.st = 1; A.fx(z, { k: 'say', id: m.id, s: 'Misafirler! Tabağınız kaçıyor!' }); const T = z.props.filter(o => o.br && !z.opened.has(o.i)); for (let i = 0; i < 8; i++) { const o = T[(i * 5) % T.length]; if (o) A.later(.3 + i * .22, () => { const q = A.mon(z, 'skeleton', o.x, o.y + 2.4, lv, 0, 1); if (q) q.noRespawn = 1; }); } }

@@ -52,7 +52,7 @@ const lootBeam = (hex, h, op) => { const b = keep(new THREE.Mesh(dc('lbg', () =>
 const seqArt = (fx, f) => { const A = f.sq && SKILL_ART[f.sq + '>']; if (A) artAt(fx, A, { id: null, x: f.x, z: f.y, a: Math.random() * 6.28, c: f.c, r: f.r, len: f.r, arc: 1.2 }); };
 class Game {
   constructor() {
-    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, zoom: .35, cap: 1 }, lsGet('kul_set', {}));
+    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: .35, cap: 1 }, lsGet('kul_set', {}));
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' });
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
     $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.log('GRAFİK', 'WebGL bağlamı kayboldu → yeniden yükleme'); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
@@ -103,7 +103,7 @@ class Game {
       }
     }
     $('#fps').classList.toggle('hidden', !s.fps);
-    this.sound.setVol('master', s.master); this.sound.setVol('music', s.music); this.sound.setVol('sfx', s.sfx);
+    this.sound.setVol('master', s.master); this.sound.setVol('music', s.music); this.sound.setVol('sfx', s.sfx); this.sound.setVol('vo', s.vo ?? 1);
   }
   resize() {
     const w = innerWidth, h = innerHeight; { const cv = this.renderer.domElement, p = this.renderer.getPixelRatio(); if (cv.width !== Math.floor(w * p) || cv.height !== Math.floor(h * p)) this.renderer.setSize(w, h, false); } this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
@@ -166,7 +166,7 @@ class Game {
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
       case 'story': if (m.q) { this.sound.play('legend'); this.ui.scene(m.q, m); break; } this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
-      case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); if (m.big) this.sound.play('levelup'); break;
+      case 'msg': this.log('MESAJ', m.text); this.ui.msg(m.text, m.c, m.big); this.sound.vo(m.text); if (m.big) this.sound.play('levelup'); break;
       case 'duelinv': if (confirm(`${m.from} seni düelloya çağırıyor. Kabul ediyor musun?`)) this.send({ t: 'duel_ok' }); break;
       case 'clinv': if (confirm(`${m.from} seni «${m.clan}» klanına davet ediyor. Katılmak ister misin?`)) this.send({ t: 'cl_accept' }); break;
       case 'chat': this.log('SOHBET', `[${{ p: 'parti', w: 'fısıltı', c: 'klan' }[m.ch] || 'genel'}] ${m.from}: ${m.text}`); this.ui.chat(m.from, m.text, m.ch); this.sound.play('ui'); break;
@@ -179,7 +179,8 @@ class Game {
       case 'adm_log': this.ui.admLog = m.text; if (this.ui.panel === 'admin') this.ui.render(); break;
       case 'drop': this.addDrop(m.d); break;
       case 'undrop': this.removeDrop(m.id); break;
-      case 'lore': { if (m.k) { this.ui.lore(m.k); break; } const L = D.LORE[m.n]; if (L) this.ui.popup(`📜 ${L.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">“${L.x}”</p><small style="color:#998">Toplanan notlar: ${m.have} / ${D.LORE.length}</small>`); this.sound.play('pickup', this.pos.x, this.pos.y, .6); break; }
+      case 'tip': this.ui.tip(m.s); break;
+      case 'lore': { if (m.k) { this.ui.lore(m.k); break; } const L = D.LORE[m.n]; if (L) this.sound.vo(L.x, 'sahne'); if (L) this.ui.popup(`📜 ${L.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">“${L.x}”</p>${L.b ? `<p style="color:#ffb060;margin:6px 0">⚔ Öğrendin: ${L.b}</p>` : ''}<small style="color:#998">Toplanan notlar: ${m.have} / ${D.LORE.length}</small>`); this.sound.play('pickup', this.pos.x, this.pos.y, .6); break; }
       case 'sdone': { const q = D.SIDEQ[m.q]; if (q) this.ui.popup(`📜 ${q.t}`, `<p style="font-style:italic;color:#d8c8a0;line-height:1.5">${m.en}</p>`); break; }
       case 'tele': {
         if (m.leap || m.dash) this.jump = { fx: this.pos.x, fy: this.pos.y, tx: m.x, ty: m.y, t: 0, d: m.leap || m.dash, h: m.leap ? 3 : 0 };
@@ -342,7 +343,9 @@ class Game {
       case 'nova': fx.ring(f.x, f.y, f.r, f.c, .45); fx.ring(f.x, f.y, f.r * .8, f.c, .3, true); for (let i = 0; i < 28 * fx.mul; i++) { const a = Math.random() * 6.28; fx.emit(f.x + Math.cos(a) * .5, .6, f.y + Math.sin(a) * .5, { n: 1, f: 0, c: 0xffffff, c2: f.c, vx: Math.cos(a) * f.r * 2.4, vz: Math.sin(a) * f.r * 2.4, sp: 0, up: 1, life: .45, s: .45, drag: 2 }); } fx.light(f.x, f.y, f.c, 6, f.r * 2.5, .35); if (f.r >= 7 && this.settings.shake) fx.shake = .7; break;
       case 'warn': fx.warn(f.x, f.y, f.r, f.t, f.c); break;
       // v27 Gorvan
-      case 'swipe': fx.slash(f.x, f.y, f.a, f.r, f.h * 2, 0xffb890, { y: 1.3, dur: .2 }); fx.dust(f.x + Math.cos(f.a) * f.r * .7, f.y + Math.sin(f.a) * f.r * .7, 1.4, 10); fx.debris(f.x + Math.cos(f.a) * f.r * .75, f.y + Math.sin(f.a) * f.r * .75, 5, 1.4); if (this.settings.shake) fx.shake = Math.max(fx.shake, .22); S.play('slam', f.x, f.y, .7); break;
+      case 'pounce': if (E) { E.x = f.x; E.y = f.y; E.s.atkNew = true; E.s.anim = null; E.s.atk = 0; E.s.atkDur = .4; E.s.kind = 'melee'; } fx.slash(f.x, f.y, 0, 1.6, 4, 0xc03018, { y: .8, dur: .18 }); fx.dust(f.x, f.y, .9, 6); S.play('v_beast_atk', f.x, f.y, .9); break;
+      case 'guard': fx.shockwave(f.x, f.y, f.r, 0xffd890, { dur: .5 }); fx.pillar(f.x, f.y, 1.2, 7, 0xffd890, .9); fx.light(f.x, f.y, 0xffd890, 14, 12, .8); S.play('levelup', f.x, f.y, .5); break;
+      case 'swipe': if (f.fire) { fx.coneFx ? fx.coneFx(f.x, f.y, f.a, f.r, f.h * 2, 0xff6a20, 'fire') : fx.slash(f.x, f.y, f.a, f.r, f.h * 2, 0xff6a20, { y: .8, dur: .3 }); S.play('c_fire', f.x, f.y, .8); break; } fx.slash(f.x, f.y, f.a, f.r, f.h * 2, 0xffb890, { y: 1.3, dur: .2 }); fx.dust(f.x + Math.cos(f.a) * f.r * .7, f.y + Math.sin(f.a) * f.r * .7, 1.4, 10); fx.debris(f.x + Math.cos(f.a) * f.r * .75, f.y + Math.sin(f.a) * f.r * .75, 5, 1.4); if (this.settings.shake) fx.shake = Math.max(fx.shake, .22); S.play('slam', f.x, f.y, .7); break;
       case 'hook': fx.hook(f.x, f.y, f.a, f.l); S.play('metal', f.x, f.y, .9); break;
       case 'wheel': fx.wheel(f.x, f.y, f.a, f.v, f.l, f.w, f.t, f.r); S.play('boom', f.x, f.y, .8); break;
       case 'stuck': fx.stuck(f.x, f.y); S.play('metal', f.x, f.y, 1); if (this.settings.shake) fx.shake = Math.max(fx.shake, .4); break;
@@ -393,6 +396,9 @@ class Game {
       case 'break': { if (f.wine) fx.emit(f.x, .8, f.y, { n: 30, f: 13, blend: 'alpha', c: 0x3a0610, c2: 0x120204, sp: 6, up: 5, life: .9, s: .6, a: .85 }); this.world.breakUrn(f.i); { const wd = f.keg || (f.i * 7) % 5 === 3; this.phys.burst(wd ? 'wood' : 'clay', f.x, f.y, f.keg ? 14 : 9, { sp: f.keg ? 8 : 3.2, up: f.keg ? 7 : 3.5, y: .3, dy: .4, size: f.keg ? 1.3 : 1 }); if (f.keg) this.phys.burst('metal', f.x, f.y, 4, { sp: 8, up: 8 }); } S.play('urnbreak', f.x, f.y, .8); fx.emit(f.x, .5, f.y, { n: 14, f: 13, blend: 'alpha', c: 0x8a6040, sp: 4, up: 5, life: .9, s: .3, grav: -16, drag: .5 }); fx.emit(f.x, .3, f.y, { n: 8, f: 2, blend: 'alpha', c: 0x9a8a70, sp: 1.6, up: 1, life: 1.2, s: .7, a: .45 }); break; }
       case 'shrine': { const o = this.world.props[f.i]; if (o) { o.p.open = 1; if (o.g.userData.orb) o.g.userData.orb.visible = false; } S.play('legend', f.x, f.y); fx.emit(f.x, 2, f.y, { n: 40, c: parseInt(f.c.slice(1), 16), sp: 3, up: 6, life: 1.2, s: .3, grav: -4 }); break; }
       case 'chest': this.world.openChest(f.i); S.play('chest', f.x, f.y); fx.emit(f.x, 1, f.y, { n: 30, c: 0xffcc44, sp: 2, up: 5, life: 1, s: .25, grav: -6 }); break;
+      case 'hound': { const q = this.world.hall?.free(); if (q) { S.play('metal', q.x, q.z, 1); S.play('v_beast_atk', q.x, q.z, 1); fx.dust(q.x, q.z, 1.2, 12); fx.emit(q.x, .8, q.z, { n: 22, f: 0, c: 0xffd0a0, c2: 0xc05010, sp: 7, up: 4, life: .5, s: .2, grav: -16 }); } break; }
+      case 'bossdown': setTimeout(() => this.ui.bossDown(f.n), 900); this.fx.goldRain?.(f.x, f.y); break;
+      case 'delprop': this.world.removeProp(f.i); break;
       case 'prop': this.world.addProp(f.p); S.play('portal', f.p.x, f.p.y); break;
       case 'propgone': this.world.removeProp(f.i); break;
       case 'gone': if (E) { this.freeEnt(E.mesh); this.ents.delete(f.id); } break;
@@ -456,7 +462,7 @@ class Game {
   sndEl(el, cls) { cls ||= this.cls; return !el ? 'phys' : el === 'phys' && (cls === 'crusader' || cls === 'monk') ? 'holy' : el; } // haçlı/keşiş fiziksel = kutsal tını
   matKind(E) { const t = E.info.type, m = E.info.def?.model; if (['ghost', 'ghostskull', 'whirl', 'bonequeen'].includes(t)) return 'ghost'; if (m === 'skeleton' || m === 'queen' || t === 'golem') return 'bone'; if (['imp', 'dragonling', 'ashdragon'].includes(t)) return 'fire'; return 'flesh'; }
   /** Konuşma balonu: ent (canavar) ya da {x,z} konumlu NPC üzerinde */
-  say(ref, text, boss) { if (!ref || !text) return; this.bubbles ||= []; for (let i = this.bubbles.length - 1; i >= 0; i--) if (this.bubbles[i].ref === ref) this.bubbles.splice(i, 1); this.bubbles.push({ ref, text, boss, t: 0 }); if (this.bubbles.length > 8) this.bubbles.shift(); }
+  say(ref, text, boss) { if (!ref || !text) return; if (boss || ref.info?.elite === 3) this.sound.vo(text, 'boss', ref.x, ref.y); this.bubbles ||= []; for (let i = this.bubbles.length - 1; i >= 0; i--) if (this.bubbles[i].ref === ref) this.bubbles.splice(i, 1); this.bubbles.push({ ref, text, boss, t: 0 }); if (this.bubbles.length > 8) this.bubbles.shift(); }
   npcBrain(dt) { // NPC'ler oyuncuya döner, yaklaşınca adıyla selamlar, olaylara tepki verir
     const me = this.me; if (!me || !this.world.npcs) return;
     const G = { npc_quest: ['{n}! Kervanın sana ihtiyacı var.', 'Görev tahtasına bir bak, {n}.', 'Ovalardaki ölüler her gece artıyor…', 'İyi iş çıkardın {n}, ödülün hazır.'],
@@ -636,19 +642,19 @@ class Game {
       el.addEventListener('touchend', e => { e.preventDefault(); this.held[i] = false; if (i) this.letGo(i); }, { passive: false });
       el.addEventListener('touchcancel', () => { this.held[i] = false; if (i) this.letGo(i); });
     });
-    this.mobileHud = me => { D.barOf(this.inv, this.cls).forEach((k, i) => { if (!i) return; const el = mb.querySelector(`[data-i="${i}"]`), cd = el.querySelector('.cd'), r = this.inv?.skills[k] || 0, c = me.cds[k] || 0; el.style.opacity = r ? 1 : .3; cd.classList.toggle('hidden', !c); cd.textContent = c ? Math.ceil(c) : ''; }); };
+    this.mobileHud = me => { D.barOf(this.inv, this.cls).forEach((k, i) => { if (!i) return; const el = mb.querySelector(`[data-i="${i}"]`), cd = el.querySelector('.cd'), r = this.inv?.skills[k] || 0, c = me.cds[k] || 0; el.style.visibility = r ? '' : 'hidden'; cd.classList.toggle('hidden', !c); cd.textContent = c ? Math.ceil(c) : ''; }); };
     if (!this._mbInit) { this._mbInit = 1; $('#usebtn').addEventListener('touchstart', e => { e.preventDefault(); this.interactNearest(); }, { passive: false }); addEventListener('resize', () => this.layoutMobile()); }
     this.layoutMobile();
   }
   layoutMobile() {
     if (!TOUCH) return; const H = innerHeight, W = innerWidth, s = Math.max(.7, Math.min(1.15, H / 420));
-    const A = Math.round(80 * s), B = Math.round(52 * s), R = Math.round(A / 2 + B / 2 + 12 * s), mbw = Math.round(A / 2 + R + B + 6 * s + B / 2 + 4);
+    const A = Math.round(80 * s), B = Math.round(52 * s), R = Math.round(A / 2 + B / 2 + 19 * s), mbw = Math.round(A / 2 + R + B + 6 * s + B / 2 + 4);
     const st = document.body.style, set = (k, v) => st.setProperty(k, v + 'px');
     set('--joy', Math.round(128 * s)); set('--mbw', mbw); set('--globe', Math.round(62 * s)); set('--mini', Math.round(Math.min(110 * s, H * .28))); set('--xpw', Math.max(90, Math.min(190, W - 2 * Math.round(128 * s) - mbw - 2 * Math.round(62 * s) - 60)));
     set('--useb', Math.round(62 * s) + 24);
     const mb = $('#mbtns'); mb.querySelectorAll('.mb').forEach(el => {
       const i = +el.dataset.i; if (!i) { Object.assign(el.style, { width: A + 'px', height: A + 'px', right: '0px', bottom: '0px', fontSize: Math.round(A * .45) + 'px' }); return; }
-      const o = i > 4, RR = o ? R + B + 6 * s : R, th = (o ? 100 + (i - 5) * 40 : 82 + (i - 1) * 36) * Math.PI / 180, dx = RR * Math.cos(th), dy = RR * Math.sin(th);
+      const o = i > 4, RR = o ? R + B + 6 * s : R, th = (o ? 100 + (i - 5) * 40 : 80 + (i - 1) * 38) * Math.PI / 180, dx = RR * Math.cos(th), dy = RR * Math.sin(th);
       Object.assign(el.style, { width: B + 'px', height: B + 'px', fontSize: Math.round(B * .5) + 'px', right: Math.max(0, A / 2 - dx - B / 2) + 'px', bottom: Math.max(0, A / 2 + dy - B / 2) + 'px' });
     });
   }

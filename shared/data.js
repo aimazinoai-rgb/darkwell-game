@@ -355,6 +355,7 @@ export const MONSTERS = {
   icegolem:   { name: 'Buz Golemi', hp: 145, dmg: 16, speed: 2.5, range: 2.3, cd: 1.7, xp: 36, model: 'demon', color: 0x9ad0ff, size: 1.4, burst: 'ice' },
   lichlord:   { name: 'Mor Cüppeli', support: 'rite', hp: 60, dmg: 13, speed: 2.7, range: 12, cd: 2.2, xp: 30, model: 'cultist', color: 0x8a50c0, size: 1.15, proj: { speed: 11, color: 0xa050ff, size: .5, aoe: 1.8 }, keep: 8 },
   // Bosslar
+  c_kurt: { name: 'Kül', hp: 1, dmg: 1, speed: 6, range: 1.6, cd: 1, xp: 0, model: 'hound', color: 0x3a2a22, size: 1 }, c_melek: { name: 'Koruyucu Melek', hp: 1, dmg: 1, speed: 6, range: 6, cd: 1, xp: 0, model: 'skeleton', color: 0xd8c8a0, size: 1 }, c_seytan: { name: 'Küçük Şeytan', hp: 1, dmg: 1, speed: 6, range: 6, cd: 1, xp: 0, model: 'hound', color: 0x7a2010, size: 1 }, // yoldaş gövdeleri: hiçbir bölge havuzunda yok
   butcher:    { name: 'Kasap Gorvan', boss: true, hp: 1000, dmg: 22, speed: 3.8, range: 2.8, cd: 1.6, xp: 450, model: 'brute', color: 0x6a2a20, size: 2.3, abil: ['charge', 'slam'] },
   bonequeen:  { name: 'Kemik Kraliçe Ysolde', boss: true, hp: 1400, dmg: 18, speed: 3.0, range: 13, cd: 1.5, xp: 700, model: 'queen', color: 0xe8e0d0, size: 2.1, proj: { speed: 14, color: 0x99ccff, size: .6, aoe: 2 }, keep: 6, abil: ['nova', 'summon', 'volley'] },
   azgarath:   { name: 'Dehşet Lordu Azgarath', boss: true, hp: 2600, dmg: 30, speed: 3.4, range: 3.2, cd: 1.4, xp: 1400, model: 'lord', color: 0x8a1408, size: 3.2, abil: ['meteor', 'firenova', 'summon', 'charge'] },
@@ -694,7 +695,12 @@ export const WING_RECIPE = [null,
   { need: 'item4', chaos: 1, bless: 2, soul: 2, gold: 10000, ch: 60 },
   { need: 'wing1', chaos: 1, creation: 1, bless: 5, soul: 5, gold: 150000, ch: 55 },
   { need: 'wing2', chaos: 2, creation: 2, bless: 10, soul: 10, life: 1, gold: 800000, ch: 45 }];
-export const PETS = { 'Koruyucu Melek': { abs: 20, hp: 50, price: 60000, kind: 'angel', d: 'Alınan hasarın %20\'sini emer, +50 can' }, 'Küçük Şeytan': { dmg: 30, price: 180000, kind: 'satan', d: 'Hasar +%30' } };
+export const PETS = {
+  'Kül Kurdu': { dmg: 6, price: 0, kind: 'wolf', mon: 'c_kurt', n: 'Kül', sz: 1, d: "Hasar +%6. Boğaza atlar, kanatır; altın ve küreleri sana getirir. Bağ 5: daha sık atlar. Bağ 10: ısırdığı düşman %12 fazla hasar alır." },
+  'Koruyucu Melek': { abs: 20, hp: 50, price: 60000, kind: 'angel', mon: 'c_melek', sz: .8, d: "Alınan hasarın %20'sini emer, +50 can. Canın %30'un altına inince önüne atılır: iter, iyileştirir. Bağ 5: savaşta grubu iyileştirir. Bağ 10: iten ışığı sersemletir." },
+  'Küçük Şeytan': { dmg: 30, price: 180000, kind: 'satan', mon: 'c_seytan', sz: .62, d: "Hasar +%30. Uzaktan ateş atar. Bağ 5: koni halinde köz üfler. Bağ 10: nefesi %50 daha sık." } };
+/** yoldaş bağı: 0–20 (öldürdükçe artar) */
+export const bondLv = it => Math.min(20, Math.floor(Math.sqrt((it && it.px || 0) / 12)));
 export function makeWing(name, ilvl) { const w = WINGS[name]; return { id: itemId(), slot: 'wings', base: name, name, ilvl, rarity: w.tier + 1, up: 0, opt: 0, aff: [], tier: w.tier }; }
 export function makePet(name) { return { id: itemId(), slot: 'pet', base: name, name, ilvl: 1, rarity: 2, up: 0, aff: [] }; }
 export function addExc(it, n) {
@@ -905,6 +911,10 @@ export const LORE = [
   { t: 'Velkar\'ın Vaazı', x: 'Kervan düşecek, kül dinecek, kral uyanacak. Mühürleri kapatan kahraman, farkında olmadan kapıyı açan anahtardır.' },
   { t: 'Çocuk Çizimi', x: 'Bir kağıda kömürle çizilmiş: büyük bir taç, altında yanan bir kervan ve kılıç tutan küçük bir figür. Altında "babam gelecek" yazıyor.' },
   { t: 'Eski Kahramanın Yazıtı', x: 'Ben, Moragh\'ın mührünü ilk kapatan değil, sonuncuyu açan oldum. Sen benden sonra gelen: tacı yakma, kalbi kır.' },
+  // v27 Gorvan'ın defteri: her sayfa hem hikâyesi hem dövüşteki bir açığı (tip: hamle)
+  { t: "Kasabın Defteri: Kanca", x: "Kancam yine tahtaya saplandı. Sökmek yarım sabahımı aldı. Masanın arkasına saklanan çocuklar güldü. Ben de güldüm. O zaman hâlâ gülebiliyordum.", tip: 'kanca', b: 'Kanca gelirken bir masanın arkasına geç: masaya takılır, Gorvan açıkta kalır.' },
+  { t: "Kasabın Defteri: Kış", x: "Kar yolu kapattı. Un bitti. Tuz bitti. Muhtar bana baktı, ben kilere baktım. Kilerde kervandan dokuz kişi yatıyordu. Soğuk onları benden önce almıştı. O akşam herkes iki kâse içti. Kimse sormadı.", tip: 'yemek', b: 'Yemeğe başlayınca durmadan vur: lokmasını bırakır, iyileşemez.' },
+  { t: "Kasabın Defteri: Köz", x: "Artık doymuyorum. Tolm tabağımı almaya kalktı, kolunu kırdım. Közün başında beklersem açlık susuyor. Köz dönerken ortasında duran yanmaz. Onu da yazayım, belki bir gün biri okur. Belki biri beni durdurur.", tip: 'cark', b: 'Köz çarkında iki kolun arasında dön; yarı yolda yön değişir.' },
 ];
 export const SIDEQ = [
   { id: 'deg', who: 'npc_side0', wn: 'Dul Değirmenci Hanna', r: 0, t: 'Değirmenin Laneti', st: 'Kocam tarikata katıldı ve değirmenimizi ayin yerine çevirdiler. Kampı dağıt… ama onu görürsen öldürme, lütfen.', obj: { k: 'camp' },

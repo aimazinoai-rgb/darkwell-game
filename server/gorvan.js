@@ -1,10 +1,11 @@
 // v27 Kasap Gorvan: ezberlenebilir, okunur, karşılık verilebilir dövüş. Her hamlenin bir boşluğu ve bir cezası var.
 //   satır üçlemesi → üçüncüsü yere saplanır (açık kalır) · kanca → masanın arkasına saklan, masaya takılır
 //   hücum → duvara çarptır, sersemler · yemek → vurup yarıda kes, yoksa iyileşir · köz çarkı → kolların arasında dön
+import { elifAid } from './mahzen.js';
 const O = { 1: ['satir', 'kanca', 'satir', 'hucum'], 2: ['hucum', 'yemek', 'satir', 'kanca'], 3: ['cark', 'satir', 'hucum', 'yemek', 'kanca'] };
 const tables = z => z.props.filter(o => o.br && !z.opened.has(o.i));
 /** açık kalma penceresi: durur, %30 fazla hasar alır, sersemleme çubuğu dolar */
-function open(A, z, m, t, say) { m.stunT = Math.max(m.stunT || 0, t); m.vulnT = Math.max(m.vulnT || 0, t); m.vulnP = Math.max(30, m.vulnP || 0); A.fx(z, { k: 'open', id: m.id, t }); if (say) A.fx(z, { k: 'say', id: m.id, s: say, b: 1 }); }
+export function open(A, z, m, t, say) { m.stunT = Math.max(m.stunT || 0, t); m.vulnT = Math.max(m.vulnT || 0, t); m.vulnP = Math.max(30, m.vulnP || 0); A.fx(z, { k: 'open', id: m.id, t }); if (say) A.fx(z, { k: 'say', id: m.id, s: say, b: 1 }); }
 const ang = (m, t) => Math.atan2(t.y - m.y, t.x - m.x), face = (A, z, m) => A.fx(z, { k: 'atk', id: m.id });
 const MOVE = {
   satir(A, z, F, m, t) { if (A.dist(m, t) > 7.5) return 0; const n = m.ph40 ? 4 : 3, trick = F.dodge >= 2; let T = 0; F.hitN = 0; m.stunT = .85 + (n - 1) * .62 + (trick ? .4 : 0) + .1;
@@ -38,6 +39,6 @@ function run(A, z, F, m, dt) { const c = F.act; if (m.stagOn > A.now()) { F.act 
 /** boss beyni: true = bu kare meşgul */
 export function gorvan(A, z, m, t, td, dt) { const F = z.feast, h = m.hp / m.mhp; if (F.act) return run(A, z, F, m, dt);
   const P = h < .4 ? 3 : h < .66 ? 2 : 1; if (P !== (F.P || 1)) { F.P = P; F.i = 0; F.cd = 1.2; m.stunT = 1.5; m.shieldT = 1.2; if (P > 1) m.ph70 = 1; if (P > 2) { m.ph40 = 1; m.enrage = true; } A.say(z, m, P === 2 ? 'p70' : 'p40'); A.fx(z, { k: 'phase', id: m.id, n: P }); A.fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); return true; }
-  if (!m.ph15 && h < .15) { m.ph15 = 1; A.say(z, m, 'p15'); F.cd = Math.min(F.cd, .6); }
+  if (!m.ph15 && h < .15) { m.ph15 = 1; A.say(z, m, 'p15'); F.cd = Math.min(F.cd, .6); A.later(1.4, () => m.alive && elifAid(A, z, m)); }
   F.cd = (F.cd ?? 2) - dt; if (F.cd > 0) return false; const L = O[P]; let k = F.next || L[(F.i = F.i || 0) % L.length]; if (k === 'satir' && td > 7.5) k = td > 11 ? 'hucum' : 'kanca'; // uzak duranı çeker ya da üstüne koşar
-  const cd = MOVE[k](A, z, F, m, t); F.next = null; F.i++; F.cd = cd ? cd - (m.ph15 ? 1 : 0) : .3; return !!cd; }
+  const cd = MOVE[k](A, z, F, m, t); if (cd) A.tip(z, k); F.next = null; F.i++; F.cd = cd ? cd - (m.ph15 ? 1 : 0) : .3; return !!cd; }

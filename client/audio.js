@@ -1,6 +1,7 @@
 // Prosedürel ses motoru + kullanıcı ses paketi (sounds/ klasörü) desteği
 // v13: 0 A.D. orkestra parçaları eklendi (CC-BY-SA 3.0, Omri Lahav vd.)
 // v17.4: zindan/ova/cehennemde ilahi-Kelt (0 A.D.) parçalar çıkarıldı; karanlık ortam + Flare karanlık temaları
+import { voKey } from '../shared/vo.js';
 const MUSIC = { town: ['town_7', 'town_11', 'town_12', 'town_13', 'town_14'], wild: ['wild_8', 'wild_9', 'wild_10', 'wild_11', 'wild_12', 'wild_14', 'wild_15', 'wild_16', 'wild_17'], dungeon: ['dungeon_1', 'dungeon_2', 'dungeon_6', 'dungeon_7', 'dungeon_8', 'dungeon_9', 'dungeon_11', 'dungeon_13', 'dungeon_15', 'dungeon_16', 'dungeon_17', 'dungeon_18'], hell: ['hell_1', 'hell_2', 'hell_7', 'hell_8', 'hell_9', 'hell_10', 'dungeon_8'], boss: ['boss_8', 'boss_9', 'boss_12', 'boss_13'] }; // v25: neşeli/alakasız parçalar çıkarıldı (ton ve tempo ölçümü: tools/gt/mus.py), karanlık parçalar eklendi (CREDITS.md)
 const AMB = { town: 'amb_town2', wild: 'amb_ash', dungeon: 'amb_crypt', hell: 'amb_lava' };
 // v17: bölge temasına göre ortam sesi (atmosfer): 0 mahzen, 1 katakomb, 2 cehennem, 3 buz, 4 bataklık, 5 ejder yuvası
@@ -28,7 +29,7 @@ export class Sound {
     this.warLP = C.createBiquadFilter(); this.warLP.type = 'lowpass'; this.warLP.frequency.value = 900; this.warG = C.createGain(); this.warG.gain.value = 0; this.warLP.connect(this.warG); this.warG.connect(this.master); this.warG.connect(this.rev); this.heat = 0; this.heatT = 0;
     setInterval(() => { this.schedule(); this.war(); }, 100);
   }
-  setVol(k, v) { this.vol[k] = v; if (!this.ctx) return; ({ master: this.master, music: this.mus, sfx: this.sfx })[k].gain.value = v; }
+  setVol(k, v) { this.vol[k] = v; if (!this.ctx || k === 'vo') return; ({ master: this.master, music: this.mus, sfx: this.sfx })[k].gain.value = v; }
   ir(sec, decay) {
     const C = this.ctx, len = C.sampleRate * sec, b = C.createBuffer(2, len, C.sampleRate);
     for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay) * (i < 300 ? i / 300 : 1); }
@@ -41,6 +42,7 @@ export class Sound {
   }
   async loadSamples() {
     try {
+      fetch('assets/vo/index.json').then(r => r.ok ? r.json() : null).then(j => { this.voL = j && new Set(j); }).catch(() => { });
       fetch('assets/snd2/pool.json').then(r => r.ok ? r.json() : null).then(j => { this.pool = j; }).catch(() => { });
       // önce oyunla gelen CC0 ses paketi (assets/snd), sonra kullanıcının kendi paketi (/sounds) — kullanıcınınki aynı adı ezer
       for (const base of ['assets/snd/', '/sounds/']) {
@@ -95,6 +97,18 @@ export class Sound {
   /** v25: çalınan kayıt, geniş havuzdan (assets/snd2) yeni bir kayıtla değişir: aynı sesi iki kez duymazsın, bellekteki kayıt sayısı sabit kalır */
   renew(name, arr, i) { const n = this.pool && this.pool[name], t = performance.now(); if (!n || this._rn || t - (this._rt || 0) < 450) return; this._rn = 1; this._rt = t;
     const k = 1 + ((Math.random() * n) | 0); fetch(`assets/snd2/${name}_${k}.ogg`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => this.ctx.decodeAudioData(b)).then(b => { arr[i] = b; }).catch(() => { }).finally(() => { this._rn = 0; }); }
+  /** v27 seslendirme: metnin kaydı varsa çalar. ch 'baba' anlatıcı (sıraya girer), 'boss' öncekini keser, 'sahne' her şeyi keser */
+  vo(text, ch = 'baba', x, y) {
+    if (!this.ctx || !this.voL || !text) return false; const k = voKey(String(text).trim()); if (!this.voL.has(k)) return false; const N = this._vo ||= { q: [] }, t = this.ctx.currentTime; if (this._voT?.[k] > t - (ch === 'baba' ? 25 : 6) && ch !== 'sahne') return true; (this._voT ||= {})[k] = t;
+    if (ch === 'baba' && N.s) { if (N.q.length < 2) N.q.push([k, ch, x, y]); return true; } if (ch !== 'baba') { N.q = []; this.voStop(); } this.voPlay(k, ch, x, y); return true;
+  }
+  voStop() { const N = this._vo; if (!N) return; N.id = (N.id || 0) + 1; if (N.s) { const { s, g } = N; N.s = null; g.gain.setTargetAtTime(0, this.ctx.currentTime, .06); setTimeout(() => { try { s.stop(); } catch { } }, 260); } this.voDuck(0); }
+  voDuck(on) { const t = this.ctx.currentTime; this.mus.gain.setTargetAtTime(this.vol.music * (on ? .38 : 1), t, on ? .12 : .7); this.sfx.gain.setTargetAtTime(this.vol.sfx * (on ? .72 : 1), t, on ? .12 : .5); }
+  async voPlay(k, ch, x, y) {
+    const N = this._vo, id = N.id = (N.id || 0) + 1, C = this._voC ||= new Map(); N.s = N.s || null; let b = C.get(k); if (!b) { try { b = await this.ctx.decodeAudioData(await (await fetch('assets/vo/' + k + '.ogg')).arrayBuffer()); } catch { return; } C.set(k, b); if (C.size > 10) C.delete(C.keys().next().value); } if (N.id !== id) return;
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; let v = this.vol.vo ?? 1; if (ch === 'boss' && x != null) v *= Math.max(.35, 1.1 - Math.hypot(x - this.lx, y - this.ly) / 40); g.gain.value = v * 1.15; s.connect(g); g.connect(this.master); if (ch === 'boss') { const r = this.ctx.createGain(); r.gain.value = .5; g.connect(r); r.connect(this.musRev); }
+    N.s = s; N.g = g; this.voDuck(1); s.onended = () => { g.disconnect(); if (N.s !== s) return; N.s = null; const n = N.q.shift(); if (n) this.voPlay(...n); else this.voDuck(0); }; s.start();
+  }
   sample(name, x, y, vol = 1) {
     const arr = this.samples[name]; if (!arr) return false; if ((this._sN || 0) >= 20 && vol < .7) return true; /* aynı anda en çok 20 efekt: kalabalıkta duvar gibi ses olmasın */ const g = this.out(x, y, vol, DRY.test(name)); if (!g) return true;
     // aynı anda en çok 9 canavar sesi / aynı ses 60 ms içinde tekrar etmez (kalabalıkta kulak tırmalamasın)

@@ -233,3 +233,11 @@
 | grimtools.com/builds | Cloudflare 403 (yerine resmî forum kullanıldı) | KAPALI, tekrar deneme |
 | x.com luccacerf/2135158063698939918 ve kolko2damage/2133526825204920376 | giriş yapmadan video ve metin vermiyor; web aramasında da izi yok | KAPALI, tekrar deneme (Emre Bey dosya olarak atarsa incelenir) |
 | icy-veins.com | ağda engelli | KAPALI |
+
+## 2026-12-23 — v27 Türkçe seslendirme
+| Kaynak | Sonuç |
+|---|---|
+| https://huggingface.co/onnx-community/chatterbox-multilingual-ONNX (MIT) | SEÇİLDİ: Türkçe, hesapsız, işlemcide çalışır (q4 dil modeli 354 MB). Metin küçük harf + NFKD olmalı; `tokenizers<1`. Araç: tools/gt/tts27.py |
+| https://huggingface.co/Systran/faster-whisper-small (MIT) | Denetim: ses yazıya çevrilip metinle kıyaslanır (tools/gt/tts27_chk.py). İlk iki cümle 0,98–0,99 |
+| https://huggingface.co/rhasspy/piper-voices (tr_TR dfki) | Yedek; daha düz ses, kullanılmadı |
+| x.com/kolko2damage (2133526825204920376) | Açılmadı: X girişsiz göstermiyor, web aramasında izi yok |

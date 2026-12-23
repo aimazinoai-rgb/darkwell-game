@@ -1,6 +1,7 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js';
-import { gorvan } from './gorvan.js';
+import { gorvan, open as gorvanOpen } from './gorvan.js';
+import { companion, compTick, bond, petOf } from './companion.js';
 import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
 import { genArena, genTown, genWilds, genDungeon, WALK } from './mapgen.js';
 import { SCENES, WILD_SC, placeScene } from '../shared/scenes25.js';
@@ -801,6 +802,7 @@ function damageMon(z, m, d, crit, p, o = {}) {
 function killMon(z, m, killer) {
   if (m.pvp) return;
   if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
+  if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
   if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id);
@@ -859,7 +861,9 @@ function killMon(z, m, killer) {
   { const lr = new Set(near); for (const p of z.players) if (p.party && pset.has(p.party)) lr.add(p); for (const p of lr) dropLoot(z, p, m); }
   if (z.rift) riftKill(z, m, killer);
   if (m.def.boss && z.def.type === 'dungeon' && !z.def.rift) {
-    z.bossDead = true; for (const q of near) q.bossKills = (q.bossKills || 0) + 1;
+    z.bossDead = true; if (z.feast) { fx(z, { k: 'hound', x: z.bossRoom.cx + 7, y: 7 }); for (const q of near) { const has = [q.eq.pet, ...q.inv, ...(q.stash || [])].some(i => i && i.base === 'Kül Kurdu'); if (has) continue; const it = D.makePet('Kül Kurdu'); if (!q.eq.pet) q.eq.pet = it; else if (q.inv.length < D.BAG) q.inv.push(it); else continue; later(3.2, () => { if (!players.has(q.id)) return; recalc(q); send(q, { t: 'msg', text: '🐺 Zincir koptu. Gorvan\'ın tazısı Kül artık senin yanında!', c: '#ffb060', big: 1 }); sendInv(q); }); } }
+    fx(z, { k: 'bossdown', id: m.id, x: m.x, y: m.y, n: m.nm || m.def.name, t: m.born ? Math.round(simT - (m.engT || simT)) : 0 });
+    for (const q of near) q.bossKills = (q.bossKills || 0) + 1;
     msgAll(`⚔ ${m.def.name} yenildi! (${z.def.name}${z.tier ? ' Kabus ' + z.tier : ''})`, '#ffb040'); env.log(`BOSS ${m.def.name} yenildi: ${near.map(q => q.name).join(', ')} (${z.key})`);
     for (const p of near) { const cur = p.tiers[z.zid] ?? -1; if (z.tier >= cur) { p.tiers[z.zid] = z.tier; send(p, { t: 'msg', text: `Kabus ${z.tier + 1} açıldı: ${z.def.name}`, c: '#ff8a1a' }); } sendInv(p); }
   }
@@ -1111,9 +1115,12 @@ function separate(z) {
 }
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
 
+const CP = { PETS: D.PETS, id: () => EID++, fx: (...a) => fx(...a), dist: (...a) => dist(...a), move: (...a) => moveEnt(...a), stand: (z, x, y) => canStand(z, x, y), hit: (...a) => hitMon(...a), heal: (p, v) => healP(p, v), grab: (p, z, d) => grabMisc(p, z, d), inv: p => sendInv(p), msg: (p, text, c, big) => send(p, { t: 'msg', text, c, big: big ? 1 : 0 }), say: (z, al, s) => fx(z, { k: 'say', id: al.id, s }),
+  shoot: (z, al, a, mul, o) => { const pr = { id: EID++, x: al.x, y: al.y, vx: Math.cos(a) * 17, vy: Math.sin(a) * 17, life: 1, size: .32, from: 'p', owner: al.owner, sk: { type: 'proj', radius: 0, ...o }, key: 'firebolt', mul, pierce: 0, hit: new Set(), c: o.color }; z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: 1, sk: 'firebolt', el: o.el }); } };
 function allyTick(z, dt) {
   for (let i = z.allies.length - 1; i >= 0; i--) { const al = z.allies[i], o = al.owner; al.t -= dt; al.atkT -= dt;
-    if (al.t <= 0 || o.zone !== z || o.dead) { z.allies.splice(i, 1); fx(z, { k: 'gone', id: al.id }); continue; }
+    if (al.t <= 0 || o.zone !== z || o.dead) { z.allies.splice(i, 1); fx(z, { k: 'gone', id: al.id }); if (o.comp === al) o.comp = null; continue; }
+    if (al.comp) { compTick(CP, z, al, dt); continue; }
     if (al.fixed) { if (al.atkT > 0) continue; const S = al.sk; al.atkT = S.rate || 1;
       if (al.fixed === 'totem') { const ms = monsNear(z, al.x, al.y, S.radius || 5); if (!ms.length && !S.heal) continue; for (const m of ms) hitMon(z, o, m, al.mul, S, { noProc: 1, key: al.skKey }); if (S.heal) for (const q of z.players) if (!q.dead && dist(q, al) < (S.radius || 5)) healP(q, q.stats.maxHp * S.heal); fx(z, { k: 'nova', x: al.x, y: al.y, r: S.radius || 5, c: S.color, s: al.skKey }); continue; }
       let tg = null, bd = S.trange || 12; for (const m of z.mons.values()) { if (!m.alive) continue; const d = dist(m, al); if (d < bd) { bd = d; tg = m; } } if (!tg) continue;
@@ -1125,7 +1132,8 @@ function allyTick(z, dt) {
     const sp = 5.6 * dt; if (tg) { const a = Math.atan2(tg.y - al.y, tg.x - al.x); al.face = a; if (bd > 1.4 + tg.size * .4) moveEnt(z, al, Math.cos(a) * sp, Math.sin(a) * sp); else if (al.atkT <= 0) { al.atkT = 1.1; fx(z, { k: 'atk', id: al.id }); hitMon(z, o, tg, al.mul, { color: al.sk.color || 0xd8f0c0, type: 'melee' }, { noProc: 1, key: al.skKey }); } }
     else { const d = dist(o, al); if (d > 3.5) { const a = Math.atan2(o.y - al.y, o.x - al.x); al.face = a; moveEnt(z, al, Math.cos(a) * sp * 1.2, Math.sin(a) * sp * 1.2); } } }
 }
-const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0'),
+const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y)) { let ok = 0; for (let r = 1; r < 5 && !ok; r++) for (let a = 0; a < 6.3 && !ok; a += .8) if (canStand(z, x + Math.cos(a) * r, y + Math.sin(a) * r)) { x += Math.cos(a) * r; y += Math.sin(a) * r; ok = 1; } if (!ok) return null; } const m = spawnMon(z, t, x, y, lv, el, el > 1 ? [D.pick(Object.keys(D.ELITE_AFFIX))] : []); if (m) { m.noRespawn = 1; if (hot) { m.aggro = 40; fx(z, { k: 'nova', x, y, r: 1.4, c: 0x6a1010, s: 'rite' }); } } return m; }, later: (...a) => later(...a), fx: (...a) => fx(...a), dist: (...a) => dist(...a), warn: (...a) => warn(...a), hitMon: (...a) => hitMon(...a), scale: lv => D.monsterLevelScale(lv).dmg, hurt: (z, x, y, r, d, lv, m) => hurtPlayersIn(z, x, y, r, d, lv, m), line: (z, s) => msgZone(z, s, '#d8c0a0'), prop: (z, k, x, y, e) => { const pr = addProp(z, k, x, y, e); fx(z, { k: 'prop', p: pr }); return pr; }, unprop: (z, pr) => { pr.k = 'yok'; fx(z, { k: 'delprop', i: pr.i }); fx(z, { k: 'dust', x: pr.x, y: pr.y }); }, open: (z, m, t, say) => gorvanOpen(MZ, z, m, t, say),
+  tip: (z, k) => { const n = D.LORE.findIndex(l => l.tip === k); if (n < 0) return; for (const p of z.players) if (wxOf(p).notes.includes(n)) send(p, { t: 'tip', s: D.LORE[n].b }); },
   now: () => simT, pick: a => D.pick(a), say: (z, m, k) => bossLine(z, m, k), smash: (z, o) => smashTable(MZ, z, o), free: (z, x, y, r) => canStand(z, x, y, r) || z.props.some(o => o.br && !z.opened.has(o.i) && Math.hypot(o.x - x, o.y - y) < 3.4), move: (z, m, dx, dy) => moveEnt(z, m, dx, dy, .8), kill: (z, g) => killMon(z, g, null),
   hurtP: (z, p, d, m) => hurtPlayer(z, p, d, m.lvl, m), shove: (z, p, dx, dy) => { const x = p.x, y = p.y; for (let i = 0; i < 6; i++) moveEnt(z, p, dx / 6, dy / 6); if (p.x !== x || p.y !== y) send(p, { t: 'tele', x: p.x, y: p.y }); }, pullTo: (z, p, x, y) => { if (canStand(z, x, y)) { p.x = x; p.y = y; send(p, { t: 'tele', x, y }); } },
   stag: (z, m, v) => { if (m.stagOn > simT) return; m.stag = Math.min(99, (m.stag || 0) + v); bossStagger(z, m, 0); },
@@ -1133,6 +1141,7 @@ const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y))
 function zoneTick(z, dt) {
   if (z.scn) mahzenTick(MZ, z, dt);
   packBrain(z, dt);
+  for (const p of z.players) if (p.comp || petOf(p)) companion(CP, z, p);
   if (z.allies && z.allies.length) allyTick(z, dt);
   if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 4.5; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => hurtPlayersIn(z, tr.x, tr.y, 1.6, 6 * D.monsterLevelScale(lv).dmg, lv), 0xff7a20); } } // zemin tuzağı (uyarılı)
   if (z.rooms) for (const r of z.rooms) if (r.ambush) for (const p of z.players) if (!p.dead && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) {
@@ -1716,7 +1725,7 @@ function onMessage(p, m) {
       if (!z || !z.def.safe || p.lvl < D.MAX_LVL) return; const cost = 1000000 * (1 + (p.resets || 0)); if (p.gold < cost) { send(p, { t: 'msg', text: `Sıfırlama için ${cost.toLocaleString('tr-TR')} altın gerekli`, c: '#f88' }); return; }
       p.gold -= cost; p.resets = (p.resets || 0) + 1; p.lvl = 1; p.xp = 0; p.spts += 50; msgAll(`🔁 ${p.name} ${p.resets}. Sıfırlamayı yaptı!`, '#ffd040'); env.log(`SIFIRLAMA ${p.name} R${p.resets}`); afterGear(p); fx(z, { k: 'lvl', id: p.id }); break;
     }
-    case 'buypet': { if (!z || !z.def.safe) return; const P = Object.hasOwn(D.PETS, m.n) && D.PETS[m.n]; if (!P || p.gold < P.price || p.inv.length >= D.BAG) return; p.gold -= P.price; p.inv.push(D.makePet(m.n)); send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break; }
+    case 'buypet': { if (!z || !z.def.safe) return; const P = Object.hasOwn(D.PETS, m.n) && D.PETS[m.n]; if (!P || !P.price || p.gold < P.price || p.inv.length >= D.BAG) return; p.gold -= P.price; p.inv.push(D.makePet(m.n)); send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break; }
     case 'buypot': { if (!z || !z.def.safe) return; const cost = 400 * (p.mpot - 3) ** 2; if (p.mpot >= 8 || p.gold < cost) return; p.gold -= cost; p.mpot++; p.pot = p.mpot; send(p, { t: 'sfx', n: 'gold' }); sendInv(p); break; }
     case 'scene': { // v25 sahne seçimi: yalnız biten görevin sahnesi, bir kez
       const S = Object.hasOwn(D.SCENES, m.q) && D.SCENES[m.q], i = D.QUESTS.findIndex(x => x.t === m.q), c = m.c | 0; if (!S || !S.ch || i < 0 || i >= p.q.i || p.sc[m.q] != null || !S.ch[c]) return;
