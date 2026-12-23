@@ -14,6 +14,7 @@ Durum: ✅ aynı işi yapıyor · 🟡 var ama onlardan zayıf · ❌ geride
 | Etkileşim nesneleri | Ayrıntılı modeller | Kat inişi, türbe, yol taşı, masal sayfası, kaos kazanı yeniden kuruldu | düz geometrik taslaktı | ✅ |
 | Hareket | Hareket yakalama | Kahraman koşusu düzeltildi (adım %46); canavarların bacak hızı yer hızına ölçülerek bağlandı | ayak kayması ve ağır çekim vardı | 🟡 (geçişler ve yüz geride) |
 | Telefonda okunurluk | Yakın kamera, sade ekran | Telefonda yakın kamera, büyük yazılar dövüşün üstünden kalktı, görev yönü her bölgede okla gösterilir | uzaktı, yazı kahramanı örtüyordu | ✅ |
+| Açılış ve ölüm | Dirilince güvenli nokta, sınıflar ilk seviyeden dengeli | Dirilen oyuncunun çevresindeki sürü dağılır; ilk 3 dakikada ölüm 1,6 → 0,3–0,9; 10 dakikalık bot ölçümünde ortalama 20 → 8. Avcı hâlâ en yavaş ama en az ölen sınıf | ölen oyuncu aynı kalabalığa diriliyordu | ✅ |
 | Karakter derinliği | Paragon, adanmışlık, çift sınıf | Paragon, Kader Yolu, bağ kuran yoldaş; çift sınıf yok | | 🟡 |
 | Hikâye | Ara sahne, oyuncu kadrosu | Masal sayfaları, 13 sahne, köy seçimleri; ara sahne yok | | 🟡 |
 | Seslendirme | Profesyonel oyuncular | Yapay zekâ sesi: anlaşılır, oyunculuk düz | | 🟡 |
