@@ -14,7 +14,7 @@ import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
 export * from './items25.js';
 import { SIDEQ25, vilBonus } from './village25.js';
 import { chain25, sideAt as sideAt0 } from './quests25.js';
-import { legends25 } from './legends25.js';
+import { legends25 } from './legends25.js'; import { usta28 } from './legs28.js';
 import { MON25, FAM25, BARK25, POOL25, REG25 } from './mon25.js';
 export * from './village25.js';
 import { FATE_B, fateOf } from './fate.js';
@@ -745,7 +745,7 @@ export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null, bar = null) {
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
     else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);
-    else [it.name, it.ow] = legName(it.leg, it.slot);
+    else { [it.name, it.ow] = legName(it.leg, it.slot); if (LEGENDS[it.leg].usta) it.name = LEGENDS[it.leg].n; }
   }
   if (['weapon', 'helm', 'chest', 'gloves', 'boots'].includes(it.slot)) { if (Math.random() < .22) it.luck = 1; if (it.slot === 'weapon' && Math.random() < .3) it.skill = 1; }
   const qm = [1, 1.1, 1.25, 1.45, 1.6][rarity];
@@ -1018,6 +1018,6 @@ export function modSkill(sk, fx) {
   if (fx.el) { o.el = fx.el; o.color = fx.color; }
   return o;
 }
-Object.assign(LEGENDS, legends25(CLASSES, SKILLS)); // v25: beceri başına 3 güç
+Object.assign(LEGENDS, usta28(KIT28), legends25(CLASSES, SKILLS)); // v25: beceri başına 3 güç
 // v25 yeni canavarlar bölge havuzlarına eklenir
 Object.assign(MONSTERS, MON25); Object.assign(MON_FAM, FAM25); Object.assign(BARKS, BARK25); for (const z in POOL25) ZONES[z].pool.push(...POOL25[z]); REG25.forEach((l, i) => REGIONS[i].pool.push(...l));

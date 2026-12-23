@@ -27,7 +27,7 @@ export const PW = {
 /** her beceriye 3 güç: sırayla döner, böylece aynı sınıfta güçler dengeli dağılır */
 export function legends25(CLASSES, SKILLS) {
   const out = {}, codes = Object.keys(PW); let at = 0;
-  for (const cls in CLASSES) for (const k of CLASSES[cls].tree) { const s = SKILLS[k]; if (!s || s.type === 'passive') continue;
+  for (const cls in CLASSES) for (const k of CLASSES[cls].tree) { const s = SKILLS[k]; if (!s || s.type === 'passive' || s.k28) continue; /* takım becerilerinin gücü el yapımı: legs28.js */
     for (let n = 0, tries = 0; n < 3 && tries < codes.length; tries++) { const c = codes[at++ % codes.length], P = PW[c]; if (!P[2](s) || out[`p_${k}_${c}`]) continue;
       out[`p_${k}_${c}`] = { cls, sk: k, pw: c, n: `${P[0][at % P[0].length]} ${s.name}`, d: P[1](s.name, EL_AD[s.el] || EL_AD.phys) }; n++; } }
   return out;
