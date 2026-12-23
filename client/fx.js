@@ -152,7 +152,7 @@ export class FX {
   }
   /** v11 hacimli şok dalgası: yerden yükselen, dışa genişleyen ışık duvarı (nova/deprem/patlama) */
   shockwave(x, z, r, color, dur = .5, h = 1.6) {
-    if (this.dup('sw', x, z, r * .25, 120)) return;
+    if (this.dup('sw', x, z, r * .25, 120)) return; if (r >= 4) this.onDalga?.(x, z, r, dur); // v29: hava bükülmesi (goruntu29)
     if (this.objs.reduce((a, o) => a + !!o.sw, 0) >= [4, 6, 8, 10][this.q ?? 2]) return; // sürü patlamasında ekran halka dolmasın
     this.swGeo ||= new THREE.CylinderGeometry(1.16, .96, 1, 56, 1, true).translate(0, .5, 0);
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, uniforms: { c: { value: (q => { const h = q.getHSL({}); return q.setHSL(h.s < .12 ? .075 : h.h, Math.max(.7, h.s), Math.min(.3, h.l)); })(new THREE.Color(color)) }, o: { value: 1 }, k: { value: 0 }, nt: { value: noiseTex() }, sd: { value: Math.random() * 9 } },
@@ -339,7 +339,7 @@ export class FX {
     this.emit(x, .4, z, { n: 8 + r * 2, f: T.smoke, blend: 'alpha', c: 0x4a4038, c2: 0x161210, sp: r * 1.1, up: 1.5, life: 1.4, s: .6 + r * .12, a: .55, drag: 2, fin: .15 });
     this.emit(x, .3, z, { n: 6 + r * 2, f: T.spark, c: 0xffffff, c2: color, sp: r * 3, up: 6, life: .45, s: .45, grav: -16, drag: 1.5 });
     this.shockwave(x, z, r * 1.3, lc, big ? .55 : .4, big ? 2.6 : 1.4);
-    if (big) { this.debris(x, z, 6 + r, r * 1.6); this.decal(x, z, r * 1.2, T.crack, { dur: 8, opacity: .9 }); this.ring(x, z, r * 1.8, lc, .6); }
+    if (big) { this.debris(x, z, 6 + r, r * 1.6); this.decal(x, z, r * 1.2, T.crack, { dur: 8, opacity: .9 }); this.ring(x, z, r * 1.15, new THREE.Color(color).multiplyScalar(.4).getHex(), .5); } // v29: beyaz halka ekranın yarısını örtüyordu; şimdi kendi renginde ve gerçek alan kadar
     this.light(x, z, color, big ? 10 : 6, r * 3 + 5, big ? .55 : .35);
   }
   /** vuruş: et (kan), kemik, iblis (alev) ya da büyü rengi */

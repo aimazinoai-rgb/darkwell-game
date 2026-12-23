@@ -336,3 +336,14 @@
 | gamalytic.com | Steam satış tahmini | oyuna katkısı yok |
 | shadertoy.com, gameuidatabase.com, itch.io/jams, steamdb.info | robot denetimi (403) | okunamadı, zorlanmadı |
 | 18–20. maddeler | ekran görüntüsünde kapalı | okunamadı |
+
+### mirku21 "12 açık kaynak depo" — 5–12. maddeler (Emre Bey'in ekran görüntüsüyle adları okundu; depolar indirilip bakıldı)
+| Depo | Lisans | Ne işe yarar | Bizde |
+|---|---|---|---|
+| playcanvas/supersplat | MIT | nokta bulutu sahne düzenleyici | uymuyor: sahne sabit, ışık almaz, telefonda ağır |
+| Genesis-Embodied-AI/Genesis | Apache-2.0 | robotik/akışkan benzetimi (GPU ister) | duman/ateş benzetimi Blender Mantaflow ile yapıldı (gaz.js); ek kazanç yok |
+| raysan5/raylib | zlib | C oyun kütüphanesi | tarayıcı/three.js oyununa taşınmaz |
+| dimforge/rapier | Apache-2.0 | 3B fizik | v22'den beri KULLANILIYOR |
+| patriciogonzalezvivo/lygia | Prosperity 3.0 (ticari olmayan) | gölgelendirici parçaları | kod alınmadı (lisans); ssao/ssr/pbr karşılıkları goruntu29.js'te var |
+| remotion-dev/skills, motion-canvas, rive-wasm | – / MIT / MIT | video ve vektör animasyonu | oyun içi 3B'ye katkısı yok; tanıtım videosu istenirse remotion |
+| pmndrs/postprocessing | zlib | 30+ görüntü efekti | parıltı, TAA, AO, yansıma, göz uyumu bizde VAR; **eksik olan ShockWave fikri alındı** → goruntu29.js `dalga` (kendi yazımımız: yere yatık elips, en çok 3 dalga, tek geçişin içinde) |
