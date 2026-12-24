@@ -79,3 +79,10 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - Ölçüm (orta ton, eski→yeni): d2 46→47, d3 30→31, d5 35→30, d6 52→42, d7 30→32, d4 112→91, d1 56→43. Son üçü bilerek biraz koyu; kar ve taşın dokusu görünür oldu. Bakılmadı: ova, kasaba, Kanlı Kuyu, düşük kalite.
 - **Siyah ekran (ova, Sazlık yanı):** `world.js` feneri `y`siz kaydediyordu → ışık konumu NaN → v29 ışık halesi (`goruntu29.js` MIX) bütün ekranı sıfırlıyordu; 28.0.0'da zararsızdı. Kaynağı, tüketicisi ve hale toplayıcısı düzeltildi; `test/legs` y'siz ateşi yakalar.
 - Ova/kasaba/Kanlı Kuyu da kıyaslandı: orta ton 64→54, 55→40, 28→27.
+
+## Sürü modelleri: zayıf bulunan beşi sıfırdan (24 Aralık)
+- 18 eski sürü modeline yakından bakıldı; 13'ü yeterli, 5'i zayıftı: Veba Sıçanı (`b29_sican`), Kan Şamanı (`b29_saman`), Zincirli Tepegöz (`b29_tepegoz`), Kor Adam (`b29_koradam`), Goblin Şaman (`b29_goblin`).
+- Kıyas aracı: `tools/film/kovala29.mjs` (iki sürümde aynı yerde, büyüsüz sürü).
+- Kor Adam'ın kamburu patlamayı haber verir (öldüğünde patlar). İlk hali açık kül yüzünden beyaz örtü gibi, uzuvları sönüktü; eskisinden zayıf olduğu için kül koyultuldu, kor kollara ve bacaklara yayıldı.
+- Tepegözün koşu hızı elle sabit (yürüyüş × 3.26, golem ile aynı klip); zincirler ölçümü şaşırtıyor.
+- Üçgen: 12–17 bin, tepegöz 24 bin. Bakılmadı: telefonda FPS, düşük kalite, ölüm pozları yakından.

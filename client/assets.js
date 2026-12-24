@@ -141,7 +141,7 @@ const CLASS_DEF = {
 };
 export const MON_DEF = {
   // v25: oyuncak/çizgi film modeli yok; her tür gerçekçi model (oga_/pbr_/unv_/zad_) ya da gerçekçi insan (MON_HERO)
-  spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'b29_sican', h: .95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'obv_goblin', h: 2.1 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'obv_lavaman', h: 1.95 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'b29_tepegoz', h: 2.2 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
+  spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'b29_sican', h: .95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'b29_goblin', h: 1.75 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'b29_koradam', h: 2.3 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'b29_tepegoz', h: 2.2 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
   c_kurt: { um: 'b29_kurt_kul', h: 1.1 }, c_seytan: { um: 'b29_iblis', h: 2.0 },
   hound: { um: 'b29_kurt_tazi', h: .95 }, skeleton: { um: 'b29_iskelet', h: 2.28 }, skelarcher: { um: 'b29_iskelet_okcu', h: 2.22 },
   zombie: { um: 'b29_olu' }, ghoul: { um: 'b29_olu_les' }, spikyblob: { um: 'unv_dretch', h: .8 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, dino: { um: 'unv_marauder', h: 1.2 },

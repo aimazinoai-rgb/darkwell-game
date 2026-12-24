@@ -28,7 +28,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | 1 | Dövüş ağırlığı — oyunda | dovus29 testi geçti; barbar, büyücü, veba ilerleyişi geri değil, avcı 3 tohumda eşit (Sv 9,0 / 9,3); kalan 7 sınıfın ortalaması Sv 7,4 → 9,1 (3 dk, tek tohum) |
 | 2 | Kahraman (sürüyor): 11 sınıf arması, çelik/deri/kumaş ayrımı ve aşınmış kenar oyunda (`client/assets.js` DEGER/EDEG); pelerini delen sırt zırhı ve iri miğferler düzeldi; sırada silahlar ve başlık ayrıntısı | 11 sınıf aynı açıdan önce/sonra; geri olan girmez |
 | 3 | Telefon: kalabalık dövüş açılışı, ekran sadeliği | masaüstünde kare süresi ölçümü; son söz telefon kaydında |
-| 4 | Sürü modelleri: Kül Tazısı ve Kül (oyunda), Buz Ayısı (oyunda), Kor Yiyen, sonra `unv_*`, `oga_*`, `obv_*` | önce/sonra + yürüyüş ölçümü |
+| 4 | Sürü modelleri: Kül Tazısı ve Kül (oyunda), Buz Ayısı, Kor Yiyen, Veba Sıçanı, Kan Şamanı, Tepegöz, Kor Adam, Goblin Şaman (oyunda). Kalan 13 eski model yakından bakıldı, yeterli bulundu | önce/sonra + yürüyüş ölçümü |
 | 5 | Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
 | 6 | Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
 | 7 | Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |

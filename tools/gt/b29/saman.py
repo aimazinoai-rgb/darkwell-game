@@ -86,10 +86,10 @@ def build():
     def yurek(P,Nn): d=ss(.7,.95,ridge((P-yc)*26,3,65)); n=fbm(P*30,3,66); return dict(mac=n*.004,mic=d*.003,c=mix(mix(hx(0x5a0a08),hx(0x1c0303),ss(-.2,.4,n)),hx(0x8a3a2a),d*.5),r=.24+.1*n,m=0,cav=.7+.3*ss(-.2,.3,n),e=mix((0,0,0),(1.,.09,.02),np.clip(d*.85+.12,0,1)*.8))
     B.add('Yurek',v,f,'hand_r',yurek,lv=2,dec=.5,uvk=1.1); X=[]
     for a_,b_ in(((.02,.0,.07),(.06,.02,.17)),((-.02,.01,.07),(-.05,.05,.15))): X.append(tube(yc+np.array([(0,0,.04),a_,b_]),[.016,.013,.010],7))
-    for i in range(4): a=i*1.7; q=yc+[.05*np.cos(a),-.045-.01*i,-.03+.03*np.sin(a)]; X.append(tube([q,q+[0,-.05-.02*i,0],q+[0,-.09-.03*i,0]],[.005,.003,.0045],5))
+    for i in range(4): a=i*1.7; q=yc+[.05*np.cos(a),-.045-.01*i,-.03+.03*np.sin(a)]; X.append(tube([q,q+[0,0,-.05-.02*i],q+[0,0,-.09-.03*i]],[.005,.003,.0045],5))
     B.add('Damar',*join(X),'hand_r',lambda P,N:dict(mic=fbm(P*90,2,67)*.001,c=hx(0x4a0806)*(.7+.4*fbm(P*40,2,68))[:,None],r=.25,m=0),lv=1,uvk=.4)
     X=[] # asadan sarkan tüyler
-    for i in range(5): a=i*1.25; q=z(.03*np.cos(a),-.02,.70-.03*i); d=np.array([.3*np.cos(a),-1,.15*np.sin(a)]); X.append(tube([q,q+d*.06,q+d*.13,q+d*(.17+.02*i)],[.004,.016,.015,.002],5,True,0,.2))
+    for i in range(5): a=i*1.25; q=z(.03*np.cos(a),-.02,.70-.03*i); d=np.array([.3*np.cos(a),.15*np.sin(a),-1]); X.append(tube([q,q+d*.06,q+d*.13,q+d*(.17+.02*i)],[.004,.016,.015,.002],5,True,0,.2))
     B.add('AsaTuy',*join(X),'hand_r',lambda P,N:dict(mic=ridge(P*90,2,69)*.001,c=mix(hx(0x0b0a0d),hx(0x3a0806),ss(-.1,.3,fbm(P*18,2,70)))[:],r=.5,m=0),lv=1,uvk=.4)
     return B
 SHOT=[('Idle',0,(.45,1.,0)),('Attack',.57,(.5,1.,0)),('Idle',0,(-.6,-1.,.1)),('Run',.2,(1.1,1.,0)),('Attack',.4,(.7,1.,0)),('Death',1.,(.5,1.,-.25))]
