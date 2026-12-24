@@ -141,11 +141,11 @@ const CLASS_DEF = {
 };
 export const MON_DEF = {
   // v25: oyuncak/çizgi film modeli yok; her tür gerçekçi model (oga_/pbr_/unv_/zad_) ya da gerçekçi insan (MON_HERO)
-  spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'obv_ratboss', h: 0.95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'obv_goblin', h: 2.1 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'obv_lavaman', h: 1.95 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'obv_cyclops', h: 1.9 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
+  spider: { um: 'obv_spider', h: 1.15 }, brainspider: { um: 'obv_brainspider', h: .85, tint: 0xb8a8a0 }, plaguerat: { um: 'b29_sican', h: .95 }, worm: { um: 'obv_worm', h: .48, tint: 0xd0c0b8 }, werewolf: { um: 'obv_werewolf', h: 2.1 }, horror: { um: 'obv_horror', h: 2.15 }, goblin: { um: 'obv_goblin', h: 2.1 }, drakee: { um: 'obv_drakee', h: 1.4, tint: 0xd8ccc0 }, lavaman: { um: 'obv_lavaman', h: 1.95 }, hellhound: { um: 'obv_hellhound', h: 1.6, ry: Math.PI / 2 }, cyclops: { um: 'b29_tepegoz', h: 2.2 }, clawzombie: { um: 'obv_clawzombie', h: 1.9 }, // v25 yeni türler
   c_kurt: { um: 'b29_kurt_kul', h: 1.1 }, c_seytan: { um: 'b29_iblis', h: 2.0 },
   hound: { um: 'b29_kurt_tazi', h: .95 }, skeleton: { um: 'b29_iskelet', h: 2.28 }, skelarcher: { um: 'b29_iskelet_okcu', h: 2.22 },
   zombie: { um: 'b29_olu' }, ghoul: { um: 'b29_olu_les' }, spikyblob: { um: 'unv_dretch', h: .8 }, bee: { um: 'unv_mantis', h: .8, tint: 0xb8e090 }, dino: { um: 'unv_marauder', h: 1.2 },
-  bonepriest: { um: 'b29_iskelet_rahip', h: 2.4 }, blobwizard: { um: 'b29_iskelet_rahip', h: 2.25, tint: 0x9ab070 }, tribal: { um: 'oga_skinny', h: 2.2, tint: 0xa08a70 },
+  bonepriest: { um: 'b29_iskelet_rahip', h: 2.4 }, blobwizard: { um: 'b29_iskelet_rahip', h: 2.25, tint: 0x9ab070 }, tribal: { um: 'b29_saman', h: 2.7 },
   demon: { um: 'b29_iblis', h: 2.15 }, bluedemon: { um: 'b29_iblis_ayaz', h: 2.25 }, imp: { um: 'b29_iblis_cin', h: 1.75 },
   monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'b29_ayi', h: 1.62 }, golem: { um: 'b29_golem', h: 2.1 }, dragonling: { um: 'b29_ejder', h: 1.4 },
   gravetroll: { um: 'b29_trol', h: 2.1 }, minotaur: { um: 'b29_minotor', h: 2.35 }, bonegolem: { um: 'b29_kemik', h: 2.15 }, firegolem: { um: 'b29_golem_ates', h: 2.15 }, icegolem: { um: 'b29_golem_buz', h: 2.15 }, lichlord: { um: 'b29_iskelet_rahip', h: 2.6, tint: 0xa890c8 },

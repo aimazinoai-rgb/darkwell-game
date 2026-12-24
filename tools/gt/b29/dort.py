@@ -5,8 +5,10 @@ from skimage.measure import marching_cubes
 C3=np.array([[1.,0,0],[0,0,1],[0,-1,0]])  # kaynak ağ Z yukarı, burun −Y → Y yukarı, burun +Z
 class Isk(anim.Rig):
     """kaynak iskelet: bağ duruşu + klipler (oyundaki adlarla; kök 'pelvis')"""
-    def __init__(s,ad,kok,sil='',C3=C3):  # C3: kaynak ağın eksenleri (ejder zaten Y yukarı, burun +Z → np.eye(3))
-        j=json.load(open(f'/tmp/claude-0/x/b29/kaynak/{ad}.json')); s.j=j; nd=j['nodes']; f=lambda i:'pelvis' if nd[i]['n']==kok else nd[i]['n'].replace(sil,'').replace('.','_'); s.J=j['joints']; s.n=[f(i) for i in s.J]; s.ib=[np.array(b).reshape(4,4).T for b in j['ib']]; m=j['mesh'][0]; P=np.array(m['P'],float); lo=(P@C3.T)[:,1].min(); s.par={}
+    def __init__(s,ad,kok,sil='',C3=C3,yeni={}):  # C3: kaynak ağın eksenleri (ejder zaten Y yukarı, burun +Z → np.eye(3))
+        j=json.load(open(f'/tmp/claude-0/x/b29/kaynak/{ad}.json')); s.j=j; nd=j['nodes']; f=lambda i:'pelvis' if nd[i]['n']==kok else yeni.get(nd[i]['n'],nd[i]['n'].replace(sil,'').replace('.','_')); s.J=j['joints']; m=j['mesh'][0]
+        if nd[s.J[0]]['n']=='_rootJoint': s.J.pop(0); j['ib'].pop(0); m['J']=np.maximum(0,np.array(m['J'])-1)  # boş kök: asıl kök kok
+        s.n=[f(i) for i in s.J]; s.ib=[np.array(b).reshape(4,4).T for b in j['ib']]; P=np.array(m['P'],float); lo=(P@C3.T)[:,1].min(); s.par={}
         for i in s.J:
             p=nd[i]['p']
             while p>=0 and p not in s.J: p=nd[p]['p']
@@ -81,9 +83,9 @@ def birlestir(L,P,oy=()):
     for b,f,k in L: e=f(P); h=np.clip(.5+.5*(d-e)/k,0,1); d=np.where(d>8,e,d*(1-h)+e*h-k*h*(1-h))
     for b,f,k in oy: e=-f(P); h=np.clip(.5+.5*(e-d)/k,0,1); d=d*(1-h)+e*h+k*h*(1-h)
     return d
-def ag(L,names,vox,oy=(),lim=None,sig=.03,it=2):
+def ag(L,names,vox,oy=(),lim=None,sig=.03,it=2,mer=(0,0,0),yar=1.6):
     """parçalar → ağ + kemik ağırlığı"""
-    P=np.random.default_rng(1).uniform(-1.6,1.6,(400000,3)); I=P[birlestir(L,P)<.02]; lo,hi=I.min(0)-.06,I.max(0)+.06
+    P=np.random.default_rng(1).uniform(-yar,yar,(400000,3))+np.array(mer); I=P[birlestir(L,P)<.02]; lo,hi=I.min(0)-.06,I.max(0)+.06
     if lim is not None: lo=np.maximum(lo,lim[0]); hi=np.minimum(hi,lim[1])
     n=np.ceil((hi-lo)/vox).astype(int)+1; G=np.stack(np.meshgrid(*[lo[i]+np.arange(n[i])*vox for i in range(3)],indexing='ij'),-1).reshape(-1,3); D=np.concatenate([birlestir(L,g,oy) for g in np.array_split(G,16)]).reshape(n); V,F,_,_=marching_cubes(np.pad(D,1,constant_values=.05),0.); V=(V-1)*vox+lo
     nn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); F=F if (nn*V[F].mean(1)).sum()-(nn.sum(0)*V.mean(0)).sum()>0 else F[:,::-1]; F=[tuple(f) for f in F.tolist()]; V=smooth(V,F,it)
