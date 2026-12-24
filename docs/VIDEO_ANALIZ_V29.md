@@ -199,3 +199,10 @@ alch         salgin  0.95  1.04  1.18
 - `client/audio.js`: `onem()` (3 uyarı/boss/kendi yaran/efsane, 2 beceri/ganimet, 1 kalabalık), kalabalık kanalı `dol`, `acYol()` önemli seste kısar; 20 ses sınırında önemli ses en eski kalabalık sesinin yerini alır.
 - `uyari()`: yerdeki tehlike halkasının sesi (önceden HİÇ yoktu); `et()`: vuruş ağırlığıyla büyüyen ıslak katman, kemikte kuru çatırtı.
 - Ölçüm `node tools/ses29.cjs`: boss kükremesi kalabalığa göre −6,7 dB → +2,6 dB; tehlike uyarısı sessiz → +2,3 dB. Kulakla dinlenmedi, yalnız ölçüldü.
+
+## Ayarlar, kukuleta, silah denetimi (24 Aralık)
+- Emre Bey'in kararı: Gorvan ipucu düzeltildi (`shared/lore20.js`), bölge ışığı BÖYLE KALACAK, iki yeni ayar eklendi.
+- Yazı boyu `ys` (Normal/Büyük/Çok büyük = 1/1.18/1.36): `style.css`, `ui.js` ve tuval yazıları `--ys` / `game.ys` ile çarpılır. YENİ YAZI eklerken `calc(Npx*var(--ys,1))` kullan. Kart ekrana sığmazsa `showTip` küçültür.
+- Renk körü yardımı `rk`: tehlike işareti (`dangerMat`, `AYIRT`) beyaz kenar + siyah-sarı çizgi; eşyada nadirlik noktası (`NOK`, set/mükemmel ◆). Film: `ayarlar29.mjs` (YS, RK, PAN).
+- Kukuleta yeniden biçimlendi (kutu tepe → alna düşen kenar, arkada sivri uç). 31130 numaralı asa çıkarıldı (beyaz plastik yıldız), altın miğferler (22912, 9279) karartılmış demir.
+- Silahlar yan yana bakıldı: Büyücü, Avcı, Keşiş, Kan Şövalyesi, Fırtına, Druid. Bakılmadı: Veba, Nekromant (yeni sürüm karesi çekilemedi), Simyacı.

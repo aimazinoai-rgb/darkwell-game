@@ -8,9 +8,9 @@ import { World, CUTB } from './world.js';
 import { setWingDefs } from './assets.js';
 import { setIconEnv } from './icons.js';
 setWingDefs(D.WINGS);
-import { FX } from './fx.js';
+import { FX, AYIRT } from './fx.js';
 import { Sound, AMB_THEME } from './audio.js';
-import { UI, esc } from './ui.js';
+import { UI, esc, NOK } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
 import { Phys, limbKick } from './phys.js'; import { Ceset, sayi as cesetN } from './ceset29.js'; import { shatter, tickShards, blastShards, clearShards } from './kirik28.js';
 import { Cull } from './cull.js';
@@ -47,7 +47,7 @@ const seqArt = (fx, f) => { const A = f.sq && SKILL_ART[f.sq + '>']; if (A) artA
 const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: sealMon, nobetci: guardMon, sancak: flagMon, kulruh: ashMon };
 class Game {
   constructor() {
-    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1 }, lsGet('kul_set', {})); if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
+    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1, ys: 0, rk: 0 }, lsGet('kul_set', {})); if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' }); sakla(R); kur(R.getContext());
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
     $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.log('GRAFİK', 'WebGL bağlamı kayboldu → yeniden yükleme'); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
@@ -79,6 +79,7 @@ class Game {
   setSetting(k, v) { this.settings[k] = v; lsSet('kul_set', this.settings); this.applySettings(k); }
   applySettings(k) {
     const s = this.settings, q = s.q; if (k === 'cap') { this._rr = null; this._rrS = null; this._rrT = 0; }
+    this.ys = [1, 1.18, 1.36][s.ys] || 1; document.documentElement.style.setProperty('--ys', this.ys); document.body.classList.toggle('rk', !!s.rk); AYIRT.value = s.rk ? 1 : 0; // v29 yazı boyu + renk körü yardımı
     A.heroMon = true; // görünüm kaliteyle değişmez
     if (k === 'q' && A.loading && (q === 3) !== !!A.hd) this.ui.msg(q === 3 ? 'Ultra paketleri (2K doku, HD model) oyunu yeniden açınca yüklenir.' : 'Hafif paketlere dönmek için oyunu yeniden açın.', '#ffd27a');
     this.applyRes();
@@ -873,18 +874,18 @@ class Game {
         if (e.hp >= 1000 && !e.info.elite && !hov) continue;
         const p = this.proj(e.x, 2.1 * sz + .3, e.y); if (!p.ok || p.x < -50 || p.x > W + 50 || p.y < -20 || p.y > H + 20) continue;
         const w = e.info.elite ? 64 : 42; c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(p.x - w / 2 - 1, p.y - 1, w + 2, 6); c.fillStyle = e.info.elite === 2 ? '#e8b020' : e.info.elite === 1 ? '#4a70ff' : '#c01818'; c.fillRect(p.x - w / 2, p.y, w * e.hp / 1000, 4);
-        if (e.info.elite || hov) { c.font = `${e.info.elite ? 'bold ' : ''}12px BMSimge,Alegreya,Georgia`; c.fillStyle = e.info.elite === 2 ? '#ffd040' : e.info.elite === 1 ? '#7a9aff' : '#e8d8c0'; c.strokeStyle = '#000'; c.lineWidth = 3; const txt = e.info.name + (hov ? ` (${e.info.lvl})` : ''); c.strokeText(txt, p.x, p.y - 9); c.fillText(txt, p.x, p.y - 9); }
+        if (e.info.elite || hov) { c.font = `${e.info.elite ? 'bold ' : ''}${12 * this.ys}px BMSimge,Alegreya,Georgia`; c.fillStyle = e.info.elite === 2 ? '#ffd040' : e.info.elite === 1 ? '#7a9aff' : '#e8d8c0'; c.strokeStyle = '#000'; c.lineWidth = 3; const txt = e.info.name + (hov ? ` (${e.info.lvl})` : ''); c.strokeText(txt, p.x, p.y - 9); c.fillText(txt, p.x, p.y - 9); }
       } else if (e.k === 'a') { continue; /* v18: çağrılan yardımcıların ad/can etiketi kalabalık yapıyordu */
       } else if (e.id !== this.myId) {
-        const p = this.proj(e.x, 2.5, e.y); if (!p.ok) continue; c.font = '12px BMSimge,Alegreya,Georgia'; c.fillStyle = '#9fd0ff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.strokeText(e.info.name, p.x, p.y - 8); c.fillText(e.info.name, p.x, p.y - 8);
+        const p = this.proj(e.x, 2.5, e.y); if (!p.ok) continue; c.font = `${12 * this.ys}px BMSimge,Alegreya,Georgia`; c.fillStyle = '#9fd0ff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.strokeText(e.info.name, p.x, p.y - 8); c.fillText(e.info.name, p.x, p.y - 8);
         c.fillStyle = '#000'; c.fillRect(p.x - 21, p.y - 1, 42, 5); c.fillStyle = '#3c3'; c.fillRect(p.x - 20, p.y, 40 * e.hp / 1000, 3);
       }
     }
     // NPC etiketleri
-    c.font = '13px BMSimge,Alegreya,Georgia';
+    c.font = `${13 * this.ys}px BMSimge,Alegreya,Georgia`;
     for (const l of this.world.labels) { const p = this.proj(l.x, l.y, l.z); if (!p.ok || Math.hypot(l.x - this.pos.x, l.z - this.pos.y) > 22 || this.underHud(p.x, p.y, c.measureText(l.text).width / 2)) continue; c.strokeStyle = '#000'; c.lineWidth = 3; c.fillStyle = l.color; c.strokeText(l.text, p.x, p.y); c.fillText(l.text, p.x, p.y); }
     // eşya etiketleri
-    this.labelRects = []; c.font = '12px BMSimge,Alegreya,Georgia';
+    this.labelRects = []; c.font = `${12 * this.ys}px BMSimge,Alegreya,Georgia`;
     const placed = [], rk = o => o.d.kind === 'item' ? (o.d.item.set || o.d.item.exc ? 5 : o.d.item.rarity || 0) : 3, lf = this.settings.lf || 0; // v14.1 ganimet filtresi (Last Epoch)
     // v14: kalabalıkta ekranı kaplamasın — en değerli/en yakın 14 etiket; sıradan/büyülü eşya yalnız yakındaysa
     const LBL = [...this.drops.values()].filter(o => (o.d.kind === 'item' || o.d.kind === 'jewel' || o.d.kind === 'comp' || o.d.kind === 'lgem') && (rk(o) >= 2 || Math.hypot(o.d.x - this.pos.x, o.d.y - this.pos.y) < 7))
@@ -892,7 +893,7 @@ class Game {
     for (const o of LBL) {
       const p = this.proj(o.d.x, .8, o.d.y); if (!p.ok || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
       const isG = o.d.kind === 'lgem', isC = o.d.kind === 'comp', isJ = o.d.kind === 'jewel' || isC || isG, col = isG ? D.LGEMS[o.d.g].c : isC ? D.COMPS[o.d.c].c : isJ ? D.JEWELS[o.d.j].c : o.d.item.set ? D.SET_COLOR : o.d.item.exc ? D.EXC_COLOR : D.RARITY[o.d.item.rarity].color, rar = isJ ? 3 : o.d.item.exc ? 3 : o.d.item.rarity;
-      const txt = isG ? '💠 ' + D.LGEMS[o.d.g].n : isC ? D.COMPS[o.d.c].n : isJ ? D.JEWELS[o.d.j].n : D.itemTitle(o.d.item), w = c.measureText(txt).width + 12, h = 18; let y = p.y - 12;
+      const txt = isG ? '💠 ' + D.LGEMS[o.d.g].n : isC ? D.COMPS[o.d.c].n : isJ ? D.JEWELS[o.d.j].n : (this.settings.rk ? NOK(rk(o)) : '') + D.itemTitle(o.d.item), w = c.measureText(txt).width + 12, h = 18 * this.ys; let y = p.y - 12;
       for (let k = 0; k < 8; k++) { if (placed.some(r => Math.abs(r.x - p.x) < (r.w + w) / 2 && Math.abs(r.y - y) < h)) y -= h + 1; else break; }
       placed.push({ x: p.x, y, w }); const r = { x: p.x - w / 2, y: y - h / 2, w, h, tg: { kind: 'drop', id: o.d.id } };
       const hov = this.mouse.x >= r.x && this.mouse.x <= r.x + r.w && this.mouse.y >= r.y && this.mouse.y <= r.y + r.h;
@@ -908,7 +909,7 @@ class Game {
       if (b.t > (b.boss ? 4.5 : 3.2) || !alive) { this.bubbles.splice(i, 1); continue; }
       const x = r.x, z = r.k === 'm' ? r.y : r.z, hgt = r.k === 'm' ? 2.3 * (r.info.size || 1) + .9 : 3.1, p = this.proj(x, hgt, z); if (!p.ok) continue;
       // v25: kutu yok — gölgeli sözler, uzunsa iki satır (sahneyi kapatmaz)
-      const a = Math.min(1, (b.boss ? 4.5 : 3.2) - b.t) * Math.min(1, b.t * 6); c.font = `${b.boss ? '600 19' : 'italic ' + (innerHeight < 500 ? 12 : 15)}px Alegreya,BMSimge,Georgia`; c.globalAlpha = a; c.fillStyle = b.boss ? '#ffb37a' : '#e9dcc2'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 3.5; c.lineJoin = 'round';
+      const a = Math.min(1, (b.boss ? 4.5 : 3.2) - b.t) * Math.min(1, b.t * 6); c.font = `${b.boss ? '600 ' + 19 * this.ys : 'italic ' + (innerHeight < 500 ? 12 : 15) * this.ys}px Alegreya,BMSimge,Georgia`; c.globalAlpha = a; c.fillStyle = b.boss ? '#ffb37a' : '#e9dcc2'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 3.5; c.lineJoin = 'round';
       if (!b.ln) { b.ln = [b.text]; if (b.text.length > 34) { const m = b.text.length / 2; let k = -1; for (let j = 0; j < b.text.length; j++) if (b.text[j] === ' ' && (k < 0 || Math.abs(j - m) < Math.abs(k - m))) k = j; if (k > 0) b.ln = [b.text.slice(0, k), b.text.slice(k + 1)]; } }
       const hw = Math.max(...b.ln.map(t => c.measureText(t).width)) / 2 + 8, bx = Math.max(hw, Math.min(innerWidth - hw - (p.y < 150 ? 155 : 0), p.x)), by = Math.max(Math.min(p.y - 10 - (hp.ok && !b.boss && r.k === 'm' && Math.abs(p.x - hp.x) < hw + 26 && p.y > hp.y - 6 && p.y < hp.y + hh + 14 ? p.y - hp.y + 16 : 0), innerHeight - 96), ($('#boss')?.classList.contains('hidden') === false ? 88 : 30) + (b.ln.length - 1) * 21); /* söz ekrandan taşmasın, can çubuğuna binmesin */ b.ln.forEach((t, j) => { const y = by - (b.ln.length - 1 - j) * (b.boss ? 21 : 17); c.strokeText(t, bx, y); c.fillText(t, bx, y); }); c.globalAlpha = 1;
     }
@@ -916,12 +917,12 @@ class Game {
     if (this.inv) { const G = this.zone?.type === 'wilds' ? this.inv.wx && this.goal() : this.goal28(); if (G) { const p = this.proj(G.x, 1.5, G.y), W = innerWidth, H = innerHeight, m = 46, on = p.ok && p.x > m && p.x < W - m && p.y > m && p.y < H - 150, d = Math.round(Math.hypot(G.x - this.pos.x, G.y - this.pos.y));
       if (d > 6) { c.save(); let x = p.x, y = p.y, a; if (!on) { const cx = W / 2, cy = H / 2; let dx = p.ok ? p.x - cx : cx - p.x, dy = p.ok ? p.y - cy : cy - p.y; a = Math.atan2(dy, dx); const k = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-3), (H / 2 - m - 60) / Math.abs(Math.sin(a) || 1e-3)); x = cx + Math.cos(a) * k; y = cy + Math.sin(a) * k; }
         c.globalAlpha = .9; c.fillStyle = '#ffd060'; c.strokeStyle = '#000'; c.lineWidth = 3; c.translate(x, y); if (!on) { c.rotate(a); c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.stroke(); c.fill(); c.rotate(-a); } else { c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -14); c.lineTo(9, -14); c.closePath(); c.stroke(); c.fill(); }
-        c.font = 'bold 12px BMSimge,Alegreya,Georgia'; c.textAlign = 'center'; c.strokeText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.fillText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.restore(); } } }
+        c.font = `bold ${12 * this.ys}px BMSimge,Alegreya,Georgia`; c.textAlign = 'center'; c.strokeText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.fillText(`${G.t} • ${d}m`, 0, on ? -20 : 26); c.restore(); } } }
     // hasar sayıları
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const n = this.nums[i]; n.t += dt; if (n.t > 1) { this.nums.splice(i, 1); continue; }
       const p = this.proj(n.x, n.z + n.t * 1.8, n.y); if (!p.ok) continue; const s = n.size * (n.crit && n.t < .15 ? 1.6 - n.t * 4 : 1);
-      c.globalAlpha = n.t > .7 ? (1 - n.t) / .3 : 1; c.font = `bold ${s}px BMSimge,Alegreya,Georgia`; c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(n.v, p.x, p.y); c.fillStyle = n.c; c.fillText(n.v, p.x, p.y); c.globalAlpha = 1;
+      c.globalAlpha = n.t > .7 ? (1 - n.t) / .3 : 1; c.font = `bold ${s * this.ys}px BMSimge,Alegreya,Georgia`; c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(n.v, p.x, p.y); c.fillStyle = n.c; c.fillText(n.v, p.x, p.y); c.globalAlpha = 1;
     }
   }
   drawMini() {
