@@ -381,3 +381,23 @@ Kural: kaynaktan yalnız ilke alınır, kod ve görünüş alınmaz; karşılı�
 | Marigold (github.com/prs-eth/Marigold) | kod Apache-2.0, ağırlık OpenRAIL++ | resimden normal/pürüz; Poly Haven dokularımızda bunlar hazır, gerek yok |
 | SeedVR2 | bakılmadı | doku büyütme |
 | Three.js 0.188 WebGPU | MIT | bizde r187 WebGL; geçiş tüm gölgelendiricilerin yeniden yazımı demek |
+
+## 24 Aralık 2026 — V30 kıyası: Diablo 4 neden iyi hissettiriyor (rapor: docs/D4_KIYAS_V30.md)
+Yalnız tasarım ilkesi alındı; ses, görsel, metin ve kod alınmadı. Kod okundu, oyun çalıştırılmadı.
+
+| Kaynak | Ne kadarı okundu | Alınan ilke |
+|---|---|---|
+| news.blizzard.com 23731236 (Ekim 2021, ses) | tamamı | rastgele çeşitleme, ses başına kesin sınır, önem sırası, atış + yol + isabet, yaşayan ortam, kırılan parça sesleri |
+| news.blizzard.com 23746639 (Aralık 2021, efekt) | büyük bölümü | önce oynanış okunurluğu, efekt gücü beceri gücüyle orantılı, hasarın silah hareketini izlemesi, beceriye göre ölüm |
+| news.blizzard.com 23788294 (Mart 2022, çevre) | eşleşen bölümler | ayrıntıyı oyun alanına göre artır/azalt, yumuşak ışık, bölgesel hava |
+| news.blizzard.com 24077223 (Sezon 4) | eşleşen bölümler | üstün eşyaya ayrı ses ve simge, üç kademeli tehdit |
+| news.blizzard.com 24243142 (Sezon 11) | eşleşen bölümler | her canavara belirgin rol, daha az yığılan sürü |
+| us.forums.blizzard.com 106390, 221394, 220352, 259106, 7049, 211473, 246766, 169577 | tamamı | kalkan göstergesi, efekt saydamlığı, ölüm nedeni, ödül basamağı, ses sürgüleri, konuşmada kısma, lanet işareti |
+| us.forums.blizzard.com 13290 | tamamına yakını | savuruş çeşidi, kahramanı saklamayan savunma efekti, sisle solmayan karanlık |
+| us.forums.blizzard.com 11146 | eşleşen bölümler | rapora girmedi |
+| us.forums.blizzard.com 204062, 227673; gamingtrend.com sayfası | dizine alındı, okunmadı | — |
+| killscreen, violetrecording, Riviere (Scribd), aigamedev.ai, gamepressure, pcgamer, kotaku, dexerto, mein-mmo, screenrant, nme, GDC 2024 oturum özetleri | yalnız arama özeti | vuruş katmanları, 4–12 çeşit, en önemli iki düşman öne |
+| discourse.threejs.org 84622, electron #9938, forum.babylonjs.com 47791 | yalnız arama özeti | exe kendiliğinden FPS kazandırmaz |
+| www.icy-veins.com | site otomatik erişimi reddetti (403) | zorlanmadı |
+| screenrant.com | ağ izni yok | özet kullanıldı |
+- **Universal Animation Library 2 (Quaternius, CC0)** — https://opengameart.org/content/universal-animation-library-2 , https://quaternius.com/packs/universalanimationlibrary2.html : 11 kılıç/kalkan hareketi KULLANILDI (public/assets/hero/anims2.json ← tools/gt/ual2.py).

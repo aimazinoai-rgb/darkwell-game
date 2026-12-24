@@ -1,0 +1,5 @@
+// Savuruş zinciri: beceri SIRA (varsayılan 0,0,0) art arda, her vuruşta 4 kare. ESKI=<eski game.js> ile kıyas. zincir29.mjs <klasör> <sınıf>
+export default async ({ api: _, ...A }) => { const { sim, p, D, run, cast } = A, K = D.KIT28[p.cls]; await A.zone('d1:0:0'); const [X, Y] = A.open(p.zone), z = p.zone; z.guardT = 1e9; z.mons.clear(); p.god = 1; p.lvl = 30;
+  for (const s of ['weapon', 'helm', 'chest', 'gloves', 'boots']) { let it; for (let i = 0; i < 60; i++) { it = D.genItem(30, 2, s, p.cls, .6, null, K); if (s !== 'weapon' || !process.env.SILAH || it.base === process.env.SILAH) break; } p.eq[s] = it; } for (const k of K) p.skills[k] = 5; p.bar = [...K, '', '', '']; sim._dbg.recalc(p); A.msg({ t: 'dbg_tp', x: X - 1, y: Y }); A.msg({ t: 'dbg_item', slot: 'ring' });
+  const m = sim._dbg.spawnMon(z, 'ghoul', X + .9, Y, 1); m.elite = 0; m.hp = m.mhp = 1e8; m.speed = 0; m.dmg = 0; await A.settle(); await A.freeze(); await run(.3);
+  for (const s of (process.env.SIRA || '0,0,0').split(',').map(Number)) { p.cds = {}; p.atkT = 0; p.w = null; p.res = 999; cast(s, 1.9, 0); await run(.5, [.1, .2, .3, .45]); } };

@@ -97,7 +97,7 @@ export const RACES = {
   human: { name: 'İnsan', desc: '+%10 XP, +%10 altın bulma', mods: { xp: .10, goldFind: 10 }, scale: [1, 1, 1], skin: 0xc8a07a },
   elf:   { name: 'Elf', desc: '+%8 kritik, +%10 hareket, -%10 can', mods: { crit: 8, moveSpeed: 10, hpMul: -.10 }, scale: [.92, 1.08, .92], skin: 0xead6b8 },
   dwarf: { name: 'Cüce', desc: '+%20 can, +25 zırh, +%10 altın, -%5 hareket', mods: { hpMul: .20, armor: 25, goldFind: 10, moveSpeed: -5 }, scale: [1.22, .8, 1.22], skin: 0xb07a58 },
-  orc:   { name: 'Ork', desc: '+%15 hasar, +%2 can çalma', mods: { dmgPct: 15, lifeSteal: 2 }, scale: [1.2, .98, 1.2], skin: 0x6b8a4a },
+  orc:   { name: 'Ork', desc: '+%15 hasar, +%2 can çalma', mods: { dmgPct: 15, lifeSteal: 2 }, scale: [1.1, 1.02, 1.1], skin: 0x6b8a4a },
 };
 
 export const CLASSES = {

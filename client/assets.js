@@ -83,7 +83,7 @@ export async function loadAssets(onProg, R, hd, lean) {
   jobs.push(['k', '', 'assets/props.glb']);
   const HV = A.lowq && !hd ? '_lo' : ''; /* zayıf cihaz: %47 üçgenli sade kahraman (kasabada 16 insan 1M üçgen ediyordu) */
   jobs.push(['h', 'm', `assets/hero/m${HV}.glb`], ['h', 'f', `assets/hero/f${HV}.glb`]);
-  const clipsP = fetch('assets/hero/anims.json').then(r => r.json()).then(a => { for (const c of a) { const cl = THREE.AnimationClip.parse(c); cl.tracks = cl.tracks.filter(t => !t.name.endsWith('.scale')); HCLIPS[c.name] = cl; } } /* ölçek izleri yok: ırk kemik ölçekleri (ork omuz, elf ince) animasyonda kalsın */).catch(e => console.warn('anim', e));
+  const clipsP = Promise.all(['anims', 'anims2'].map(n => fetch(`assets/hero/${n}.json`).then(r => r.json()))).then(L => { const a = L.flat(); for (const c of a) { const cl = THREE.AnimationClip.parse(c); cl.tracks = cl.tracks.filter(t => !t.name.endsWith('.scale')); HCLIPS[c.name] = cl; } } /* ölçek izleri yok: ırk kemik ölçekleri (ork omuz, elf ince) animasyonda kalsın */).catch(e => console.warn('anim', e));
   let done = 0;
   // v18 bellek: ~300 model aynı anda yükleniyordu (günlük 12: telefon yükleme sırasında DÜŞÜK BELLEK) → en çok 6 eşzamanlı
   const pool = (arr, n, fn) => { let i = 0; const w = async () => { while (i < arr.length) { const j = arr[i++]; await fn(j); } }; return Promise.all(Array.from({ length: n }, w)); };
@@ -203,7 +203,7 @@ const BSET = { 'Cübbe': 'robe', 'Plaka Zırh': 'plate', 'Zincir Zırh': 'plate'
 const CPAL = { barb: [0x5a4634, 0x6a2018, 0x8a827a, 0x6a4830], sorc: [0x342c58, 0x4a2c70, 0xa0a0b4, 0x4a3830], hunter: [0x38322c, 0x5a1414, 0x74747c, 0x4a382c], plague: [0x40462f, 0x343a1c, 0x74745e, 0x382e24], necro: [0x26242a, 0x163a30, 0x5c5c62, 0x302826], crusader: [0x7a7060, 0x9a8660, 0xd0ccc2, 0x6a5038], monk: [0x7a4e1c, 0x8a662e, 0xa09070, 0x5a402c], bloodknight: [0x2c181a, 0x700c14, 0x4c4246, 0x342020], alch: [0x5a4a28, 0x38501c, 0x90846a, 0x5a4028], tempest: [0x24444f, 0x2e6476, 0xa4b4be, 0x463e3a], druid: [0x4a522e, 0x5a4226, 0x807a62, 0x5a4430] }, NPAL = [0x6a5e50, 0x5a4638, 0x8a8680, 0x5a402c];
 const TRIM = [0x8a8078, 0x8a9cc0, 0xd8a850, 0xc8844c, 0xe8d0a0], HMUL = { Cloth: 2.6, Cloth2: 2.6, Cape: 2.4, Hair: 1.5, HairCap: .8, Fur: 1.1, Leather: 1.9, Steel: 1.15, trim: 1.25, Chain: 1.2 };
 function heroParts(u, L) {
-  const S = CSET[u.set || u.cls] || LT, k = (slot, base) => BSET[base] || S[slot], P = [], chest = L.cr >= 0, glove = L.gr >= 0, boot = L.br >= 0, helm = L.hr >= 0, b = k('B', L.cb), bare = u.cls === 'barb' && !chest;
+  const S = CSET[u.set || u.cls] || LT, k = (slot, base) => BSET[base] || S[slot], P = [], chest = L.cr >= 0, glove = L.gr >= 0, boot = L.br >= 0, helm = L.hr >= 0, b = S === RB ? 'robe' : k('B', L.cb) /* v29.3: büyücü takımı plaka giyince cübbesi kaybolup taytla kalıyordu; zırh cübbenin üstüne biner */, bare = u.cls === 'barb' && !chest;
   P.push(['Skin_Head', -1], ['Eyes', -1]); if (bare) P.push(['Skin_Torso', -1]);
   P.push(...(chest ? [['Body_' + b, L.cr]] : bare ? [] : [['Body_rag', -1]]));
   if (glove || (chest && b === 'robe')) P.push(['Arms_' + (glove ? k('A', L.gb) : 'robe'), glove ? L.gr : L.cr]); else P.push(['Skin_Arms', -1], ['Skin_Hands', -1], ...(bare ? [] : [['Arms_rag', -1]]));
@@ -224,7 +224,9 @@ const EV = { g: [.16, 3, .8, .75], a: [1.4, 1.4, 1.4], b: [.05, .05, .05] }, /* 
 const W_BOY = { 'Kılıç': 1.14, 'Savaş Baltası': 1.16, 'Asa': 1.04, 'Yay': 1.12, 'Topuz': 1.2, 'Hançer': 1.34, 'Tırpan': 1.06 }, W_EN = 1.32; /* tepeden kamerada gerçek ölçü kıl gibi kalıyordu: boy az, en ve kalınlık daha çok büyür */
 /** ısıtma: eşya zırhı (kabartmalı / kabartmasız) ve iki yüzü çizilen zırh parçası */
 export const warmGear = () => { const P = new THREE.Group(), t = () => new THREE.DataTexture(new Uint8Array(4), 1, 1), g = new THREE.PlaneGeometry(.01, .01), c = g.clone(); c.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).fill(1), 3)); for (const o of [{ map: t() }, { map: t(), normalMap: t() }]) P.add(gearMesh(new THREE.Mesh(g, new THREE.MeshStandardMaterial(o)), 0, 0)); const L = HERO && HERO.m && HERO.m.mats.Leather; if (L) { const m = L.clone(); m.onBeforeCompile = L.onBeforeCompile; m.customProgramCacheKey = L.customProgramCacheKey; m.side = THREE.DoubleSide; P.add(new THREE.Mesh(c, m)); } return P; };
-export function gearMesh(g, v, up) { g.traverse(q => { if (!q.isMesh) return; q.material = charShade(q.material.clone(), { deg: EDEG, dv: EV }) || q.material; q.userData.forged = 0; q.userData.own = 1; q.material.color.setHex(FIN[v & 7]).multiplyScalar(.9); if (up >= 7) { q.material.emissive = new THREE.Color(GLOW_COL(up)); q.material.emissiveIntensity = .05 + (up - 7) * .02; } }); return g; }
+/** +7 ve üstü parıltı (yalnız kenar ve damar) */
+export const parla = (m, lv) => { m.emissive = new THREE.Color(GLOW_COL(lv)); m.emissiveIntensity = .5 + (lv - 7) * .22; if (m.userData.gm) m.userData.gm.value = 1; };
+export function gearMesh(g, v, up) { g.traverse(q => { if (!q.isMesh) return; q.material = charShade(q.material.clone(), { deg: EDEG, dv: EV }) || q.material; q.userData.forged = 0; q.userData.own = 1; q.material.color.setHex(FIN[v & 7]).multiplyScalar(.9); if (up >= 7) { parla(q.material, up); } }); return g; }
 /** parçaları malzeme başına tek ağda birleştirir; renkler köşe renginde (ortam karartması × boya) */
 function heroMerge(src, list, tint) {
   const by = {}; for (const [n, rar, tuck] of list) for (const r of src.parts[n] || []) (by[r.mat] ||= []).push([r, tint(r.mat, rar), tuck]); const out = {};
@@ -246,20 +248,24 @@ let DTL = null; function detailTex() { if (DTL) return DTL; const S = 256, h = n
   const d = new Uint8Array(S * S * 4), at = (x, y) => h[((y + S) % S) * S + (x + S) % S]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = (y * S + x) * 4; d[o] = Math.max(0, Math.min(255, 128 + (at(x + 1, y) - at(x - 1, y)) * 110)); d[o + 1] = Math.max(0, Math.min(255, 128 + (at(x, y + 1) - at(x, y - 1)) * 110)); d[o + 2] = Math.max(0, Math.min(255, m[y * S + x] * 255)); d[o + 3] = 255; }
   DTL = new THREE.DataTexture(d, S, S); DTL.wrapS = DTL.wrapT = THREE.RepeatWrapping; DTL.magFilter = THREE.LinearFilter; DTL.minFilter = THREE.LinearMipmapLinearFilter; DTL.generateMipmaps = true; DTL.anisotropy = 4; DTL.needsUpdate = true; return DTL; }
 export function charShade(mat, o = {}) {
-  if (!mat || !mat.isMeshStandardMaterial || mat.userData.cs) return mat; mat.userData.cs = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), U = { uRim: RIM, uFill: FILL, uDt: { value: detailTex() }, uDk: { value: new THREE.Vector3(o.scale ?? 5, o.bump ?? .5, o.rim ?? 1) } }; if (o.dv) Object.assign(U, { uDg: { value: o.dv.g }, uDa: { value: o.dv.a }, uDb: { value: o.dv.b } }); if (o.vein) Object.assign(U, { uVn: { value: new THREE.Color(o.vein) }, uVt: VT });
+  if (!mat || !mat.isMeshStandardMaterial || mat.userData.cs) return mat; mat.userData.cs = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey.bind(mat), U = { uRim: RIM, uFill: FILL, uGm: mat.userData.gm = { value: 0 }, uVt: VT, uDt: { value: detailTex() }, uDk: { value: new THREE.Vector3(o.scale ?? 5, o.bump ?? .5, o.rim ?? 1) } }; if (o.dv) Object.assign(U, { uDg: { value: o.dv.g }, uDa: { value: o.dv.a }, uDb: { value: o.dv.b } }); if (o.vein) Object.assign(U, { uVn: { value: new THREE.Color(o.vein) }, uVt: VT });
   mat.onBeforeCompile = (sh, r) => { prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP; varying float vCY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP = position;').replace('#include <project_vertex>', '#include <project_vertex>\nvCY = (modelMatrix * vec4(transformed, 1.)).y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vCP; varying float vCY; uniform vec3 uRim, uFill; uniform sampler2D uDt; uniform vec3 uDk; vec3 csD;${o.dv ? ' uniform vec4 uDg; uniform vec3 uDa, uDb;' : ''}
+      varying vec3 vCP; varying float vCY; uniform vec3 uRim, uFill; uniform sampler2D uDt; uniform vec3 uDk; uniform float uGm, uVt; vec3 csD;${o.dv ? ' uniform vec4 uDg; uniform vec3 uDa, uDb;' : ''}
       vec3 csT(vec3 n) { vec3 w = abs(n); w = w * w; w /= w.x + w.y + w.z + 1e-4; vec3 p = vCP * uDk.x; return texture2D(uDt, p.zy).xyz * w.x + texture2D(uDt, p.xz).xyz * w.y + texture2D(uDt, p.xy).xyz * w.z; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       csD = csT(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); diffuseColor.rgb *= (.62 + .76 * csD.z) * (.5 + .5 * smoothstep(-.05, .75, vCY));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat csR = roughnessFactor; roughnessFactor = clamp(roughnessFactor + (csD.z - .5) * .5, .12, 1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec2 g = (csD.xy - .502) * 2. * uDk.y; vec3 T = normalize(dFdx(vViewPosition) + 1e-6); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + T * g.x + cross(normal, T) * g.y); }\n${o.deg || ''}`)
+      /* v29.3 geliştirme parıltısı: metalin tamamı boyanmaz; ışıma aşınmış kenarda ve ince kazıma damarlarda yürür */
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uGm > 0.) { vec3 w = abs(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); w = w * w * w; w /= w.x + w.y + w.z; vec3 p = vCP * uDk.x * .34; float q = texture2D(uDt, p.zy).z * w.x + texture2D(uDt, p.xz).z * w.y + texture2D(uDt, p.xy).z * w.z, d = abs(q - .5), cv = length(fwidth(normalize(vNormal))) / (length(fwidth(vViewPosition)) + 1e-5);
+        totalEmissiveRadiance *= (smoothstep(.03, .004, d) + smoothstep(16., 60., cv) * .5) * (.55 + .45 * sin(uVt - vCY * 5.)); }`)
       .replace('#include <opaque_fragment>', `{ vec3 V = normalize(vViewPosition); float f = min(1. - saturate(dot(normal, V)), .72); vec3 up = (viewMatrix * vec4(0., .55, -.83, 0.)).xyz; float b = saturate(dot(normal, up) * .75 + .25); outgoingLight += uRim * uDk.z * (1. - .88 * smoothstep(.94, .99, csR)) /* tam mat = gerilmiş zar: düz yüzeyin bütünü kenar sayılmasın */ * f * f * f * b * (.5 + diffuseColor.rgb * 1.6) + diffuseColor.rgb * uFill * (.35 + .65 * saturate(dot(normal, up) * .5 + .5)) * (.55 + .45 * (1. - f)); }
       ${o.vein ? `{ vec3 w = abs(normalize(cross(dFdx(vCP), dFdy(vCP)) + 1e-6)); vec3 p = vCP * uDk.x * .42; w = w * w * w; w /= w.x + w.y + w.z; float q = texture2D(uDt, p.zy).z * w.x + texture2D(uDt, p.xz).z * w.y + texture2D(uDt, p.xy).z * w.z; float d = abs(q - .5), a = .75 + .25 * sin(uVt + vCP.y * 4.); outgoingLight = mix(outgoingLight, outgoingLight * .35, smoothstep(.09, .02, d)); outgoingLight += uVn * (smoothstep(.028, .006, d) * 1.7 + smoothstep(.11, .0, d) * .22) * a; }` : ''}
-      #include <opaque_fragment>`); if (o.vein) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVn; uniform float uVt;'); };
+      #include <opaque_fragment>`); if (o.vein) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVn;'); };
   mat.customProgramCacheKey = () => pk() + 'cs' + (o.vein ? 'v' : '') + (o.deg || ''); return mat;
 }
 /** v25 pelerin kumaşı: hızın tersine yatar, dönüşte savrulur, dururken hafif dalgalanır (yay + gölgelendirici; kemik gerekmez) */
@@ -318,7 +324,7 @@ function buildPet(name) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff3010, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .5, transparent: true })); sp.scale.setScalar(.8); g.add(sp); }
   return g;
 }
-const GLOW_COL = l => l >= 13 ? 0xffffff : l >= 11 ? 0xff7a20 : l >= 9 ? 0xffc840 : l >= 7 ? 0x8ab8ff : 0;
+const GLOW_COL = l => l >= 13 ? 0xffb060 : l >= 11 ? 0xff5a18 : l >= 9 ? 0xe0a040 : l >= 7 ? 0x6a9ae0 : 0;
 /** Gerçekçi zırh ikonları için kahraman modelinden tek parça (bind pozunda) */
 export function heroPart(slot, rar, up, base) {
   const src = HERO.m; if (!src) return null; const st = BSET[base] || (base === 'Sandalet' ? 'robe' : 'leather'), rr = Math.max(0, rar);
@@ -381,7 +387,7 @@ let ONE_M = null; function oneMat() {
 }
 const SKIN_REF = new THREE.Color(0xd8a888);
 function heroLook(w, L) {
-  const u = w.userData, root = u.root, src = HERO[u.g]; (u.attached || []).forEach(o => o.parent && o.parent.remove(o)); u.attached = [];
+  const u = w.userData, root = u.root, src = HERO[u.g]; (u.attached || []).forEach(o => o.parent && o.parent.remove(o)); u.attached = []; u.kalkan = 0;
   for (const o of u.skins) { root.remove(o); if (o.userData.own) o.geometry.dispose(); o.material.dispose(); } u.skins = [];
   const RS = RACE_SKIN[u.race], LK = LOOK, SR = new THREE.Color(SKIN_REF), sk = new THREE.Color(L.skinHex ?? (RS ? RS[Math.min(L.s, RS.length - 1)] : LK.skin[L.s]) ?? 0xffffff), skin = L.skinHex || L.s || u.race !== 'human' ? new THREE.Color(Math.min(1, sk.r / SR.r), Math.min(1, sk.g / SR.g), Math.min(1, sk.b / SR.b)) : new THREE.Color(1, 1, 1);
   const pal = (CPAL[u.cls] || NPAL).slice(), dye = (i, hex, k) => { if (hex != null && hex !== 0xffffff) pal[i] = new THREE.Color(pal[i]).lerp(new THREE.Color(hex).multiplyScalar(.45), k).getHex(); }; if (L.clothHex) pal[0] = L.clothHex; else dye(0, LK.cloth[L.c], .55); if (L.capeHex) pal[1] = L.capeHex; else dye(1, LK.cape[L.k], .7); if (L.steelHex) pal[2] = L.steelHex;
@@ -406,14 +412,14 @@ function heroLook(w, L) {
     hold.quaternion.setFromUnitVectors(wdir, sd); hold.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...(HAND_FIX[name] || HAND_FIX[side]))));
     hold.position.copy(fing.multiplyScalar(.55)).add(pn.multiplyScalar(fd.length() * 0 + (side === 'r' ? 1 : -1) * B('middle_01').position.length() * HAND_POS[side][0]));
     hold.scale.setScalar((fw ? fw.userData.len * (W_MUL[L.wb] || .9) * (name === 'Shield' ? 1 : W_BOY[name] || 1) : W_LEN[name] || .9) / len / hs.x); if (name === 'Shield') c.rotation.y = Math.PI; else for (const k of 'xyz') if (k !== ax) c.scale[k] *= W_EN; hold.add(c); b.add(hold); u.attached.push(hold); };
-  if (L.wb) { attach(L.wb, 'r', L.wr, L.wu, forgeWeapon(L.wb, L.wv, L.wr)); if ((u.cls === 'crusader' || u.shield) && ['Kılıç', 'Topuz', 'Hançer'].includes(L.wb)) attach('Shield', 'l', L.wr, L.wu, forgeShield(L.wv, L.wr)); }
+  if (L.wb) { attach(L.wb, 'r', L.wr, L.wu, forgeWeapon(L.wb, L.wv, L.wr)); if ((u.cls === 'crusader' || u.shield) && ['Kılıç', 'Topuz', 'Hançer'].includes(L.wb)) { attach('Shield', 'l', L.wr, L.wu, forgeShield(L.wv, L.wr)); u.kalkan = 1; } }
   // +seviye parıltısı (MU: +7 mavi, +9 altın, +11 alev, +13 gökkuşağı)
   u.glow = [];
-  const lv = Math.max(L.cu, L.gu, L.bu, L.hu) || 0; if (lv >= 7) for (const m of ['trim', 'Steel', 'Leather']) { const q = MT(m); if (q) { q.emissive = new THREE.Color(GLOW_COL(lv)); q.emissiveIntensity = (m === 'trim' ? .12 : .03) + (lv - 7) * .02; u.glow.push({ m: q, lv }); } }
-  for (const h of u.attached) h.traverse(o => { if (o.isMesh && L.wu >= 7) { o.material.emissive = canEm(o.material) && new THREE.Color(GLOW_COL(L.wu)); o.material.emissiveIntensity = .15 + (L.wu - 7) * .05; u.glow.push({ m: o.material, lv: L.wu, wpn: 1 }); } });
+  const lv = Math.max(L.cu, L.gu, L.bu, L.hu) || 0; if (lv >= 7) { const q = MT('trim'); if (q) { q.emissive = new THREE.Color(GLOW_COL(lv)); q.emissiveIntensity = .1 + (lv - 7) * .03; } }
+  for (const h of u.attached) h.traverse(o => { if (o.isMesh && L.wu >= 7) { if (canEm(o.material)) { parla(o.material, L.wu); if (!o.material.userData.gm) o.material.emissiveIntensity *= .1; } } });
   if (L.wr >= 3 && L.wu < 13 && u.attached[0] && !u.mon) { const gc = L.wr === 3 ? 0xff7a20 : 0xe0b860; u.attached[0].traverse(o => { if (o.isMesh && canEm(o.material)) { o.material.emissive = new THREE.Color(gc); o.material.emissiveIntensity = .014; } }); } // v21: efsanevi/eşsiz silah kuşanınca kendi renginde parlar (DI)
   if (L.wu >= 13 && u.attached[0]) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: GLOW_COL(L.wu), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .22 })); sp.scale.setScalar(.9); u.attached[0].children[0]?.add(sp); u.glow.push({ sp, lv: L.wu }); }
-  if (L.wa && u.attached[0]) { const vc = new THREE.Color(0xff4a10).multiplyScalar(.25 + L.wa * .22); u.attached[0].traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial) return; const m = o.material.clone(); m.userData = {}; o.material = charShade(m, { scale: 9, bump: .5, rim: 1.2 + L.wa * .15, vein: vc.getHex() }); o.userData.own = 1; }); // v25: uyanan silahın çeliğinde kor damarlar, aşama arttıkça parlar
+  if (L.wa && u.attached[0]) { const vc = new THREE.Color(0xff4a10).multiplyScalar(.25 + L.wa * .22); u.attached[0].traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial) return; const m = o.material.clone(); m.userData = {}; o.material = charShade(m, { scale: 9, bump: .5, rim: 1.2 + L.wa * .15, vein: vc.getHex() }); if (L.wu >= 7) o.material.userData.gm.value = 1; o.userData.own = 1; }); // v25: uyanan silahın çeliğinde kor damarlar, aşama arttıkça parlar
     if (L.wa >= 3) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff5a18, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .05 + L.wa * .025 })); sp.scale.setScalar(.8); u.attached[0].children[0]?.add(sp); u.glow.push({ sp, lv: 7 }); } }
   // kanatlar: sırt kemiğine, karakter uzayına hizalı
   const bk = u.bones.spine_03 || u.bones.spine_02;
@@ -421,7 +427,7 @@ function heroLook(w, L) {
     const bp = new THREE.Vector3().setFromMatrixPosition(bk.matrixWorld), inv = w.matrixWorld.clone().invert(); bp.applyMatrix4(inv);
     const Wm = new THREE.Matrix4().compose(new THREE.Vector3(0, bp.y + .02, bp.z - .16), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)).premultiply(w.matrixWorld);
     const loc = bk.matrixWorld.clone().invert().multiply(Wm); loc.decompose(wg.position, wg.quaternion, wg.scale); bk.add(wg); u.attached.push(wg); u.wings = wg; } else u.wings = null;
-  if (u.rh && u.bones.Head) { const hg = rh.g; hg.traverse(q => { if (q.isMesh) { q.material = charShade(q.material.clone()); q.userData.forged = 0; q.userData.own = 1; if (L.hu >= 7) { q.material.emissive = new THREE.Color(GLOW_COL(L.hu)); q.material.emissiveIntensity = .05 + (L.hu - 7) * .02; } } }); if (u.g === 'f') hg.scale.setScalar(.93); u.bones.Head.add(hg); u.attached.push(hg); }
+  if (u.rh && u.bones.Head) { const hg = rh.g; hg.traverse(q => { if (q.isMesh) { q.material = charShade(q.material.clone()); q.userData.forged = 0; q.userData.own = 1; if (L.hu >= 7) parla(q.material, L.hu); } }); if (u.g === 'f') hg.scale.setScalar(.93); u.bones.Head.add(hg); u.attached.push(hg); }
   for (const q of u.gear) for (const bn of q.b) { const i = u.skel.bones.findIndex(x => x.name === bn); if (i < 0) continue; const h = bn === q.b[0] ? q.g : realWep(q.n, q.v).g, W = new THREE.Group(); gearMesh(h, q.v, q.u); if (q.s === 'c' && list.some(x => x[0] === 'Cape')) flatBack(h); h.position.y = 1; W.add(h); W.matrixAutoUpdate = false; W.matrix.copy(u.skel.boneInverses[i]); if (q.s === 'c') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, 0, -.001).scale(new THREE.Vector3(1.03, 1, 1.17))); /* alttaki giysinin dışında kalsın */ if (bn.endsWith('_r')) W.matrix.multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); if (u.g === 'f') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, .06, 0).scale(new THREE.Vector3(.92, .955, .95))); u.skel.bones[i].add(W); u.attached.push(W); }
   if (L.pet && !PETS[L.pet]?.mon) { const pt = buildPet(L.pet); pt.position.set(.75, 2.1, -.3); w.add(pt); u.attached.push(pt); u.pet = pt; } else u.pet = null;
   u.lookKey = JSON.stringify(L);
@@ -503,6 +509,14 @@ const SKILL_ANIM = {
 // v18.0.6: kahraman modelinde yalnız ilk becerilerin animasyonu tanımlıydı; sonradan eklenenler 'Sword_Attack'a düşüyordu (okçu kılıç savuruyor gibiydi).
 // Sınıf + beceri türüne göre seç: okçu nişan alıp atar, büyücüler büyü atar, keşiş yumruk atar, yakın dövüşçüler kılıç savurur.
 const H_RANGED = new Set(['hunter']), H_CASTER = new Set(['sorc', 'necro', 'plague', 'tempest', 'druid', 'alch']), H_FIST = new Set(['monk']);
+// v29.3 savuruş zinciri: art arda vuruşlar birbirini sürdüren ayrı hamleler (1,4 sn ara verilirse baştan). [klip, süre]; k: = yalnız kalkan eldeyken
+const Z1 = ['Kilic1', .56], Z2 = ['Kilic2', .66], Z3 = ['Kilic3', .85], AT = ['Firlat', .62];
+const ZINCIR = { cleave: [Z1, Z2, Z3], k_b_rend: [Z1, Z2, Z3], k_b_rift: [Z3], quake: [Z3], whirl: [['Kilic2', .7]], k_b_axe: [AT], k_p_blade: [Z2, Z1], rotblade: [Z2, Z1], k_p_hook: [AT], k_c_seal: [Z1, ['k:KalkanVur', .5], Z3], k_c_shield: [['k:KalkanVur', .5]], shieldbash: [['k:KalkanVur', .5]], k_c_hammer: [Z3],
+  k_k_cut: [Z2, Z1, Z3], k_k_harvest: [['Kilic2', .65]], k_k_spear: [AT], k_t_static: [Z1, Z2], k_a_oil: [AT], k_h_spikes: [AT], k_m_point: [['Punch_Jab', .4], ['Punch_Cross', .45], ['Kanca', .5]], k_m_kick: [['SicraJump', .5]] };
+function heroHamle(u, s) {
+  const Z = ZINCIR[s.sk]; if (!Z) return null; const n = performance.now(), i = u.zk === s.sk && n - u.zt < 1400 ? (u.zi + 1) % Z.length : 0; u.zk = s.sk; u.zt = n; u.zi = i;
+  let [k, d] = Z[i]; if (k.startsWith('k:')) { k = k.slice(2); if (!u.kalkan) [k, d] = Z1; } if (!u.clips[k]) return null; s.animDur = Math.max(s.animDur || 0, d); return k;
+}
 function heroSkAnim(key) {
   const sk = SKILLS[key]; if (!sk) return null; const t = sk.type, c = SKCLS[key] || '';
   if (t === 'dash' || t === 'blink' || t === 'rush') return 'Roll';
@@ -520,11 +534,11 @@ export function animateGltf(w, s, dt, speed = 1) {
   if (u.wings || u.pet || (u.glow && u.glow.length)) { const t = performance.now() / 1000;
     if (u.wings) { const f = u.wings.userData.flap, a = Math.sin(t * (s.mv > .3 ? 5 : 2)) * (s.mv > .3 ? .35 : .15); f[0].rotation.y = a; f[1].rotation.y = -a; if (u.wings.userData.halo) u.wings.userData.halo.material.opacity = .25 + Math.sin(t * 2) * .1; }
     if (u.pet) { u.pet.position.y = 2.1 + Math.sin(t * 2.2) * .12; u.pet.position.x = .75 + Math.sin(t * .9) * .15; if (u.pet.userData.flap) { const a = Math.sin(t * 9) * .5; u.pet.userData.flap[0].rotation.y = a; u.pet.userData.flap[1].rotation.y = -a; } u.pet.userData.mixer?.update(dt); }
-    if (u.glow) for (const gl of u.glow) { if (gl.lv >= 13) { const c = new THREE.Color().setHSL((t * .25) % 1, .9, .6); gl.m ? gl.m.emissive.copy(c) : gl.sp.material.color.copy(c); } else if (gl.lv >= 11 && gl.m) gl.m.emissiveIntensity = (gl.wpn ? .3 : .1) + Math.sin(t * 4) * .06; } }
+    if (u.glow) for (const gl of u.glow) { if (gl.sp && gl.lv >= 13) gl.sp.material.opacity = .16 + Math.sin(t * 2.2) * .06; } }
   if (s.flash > 0) { s.flash -= dt; const f = Math.max(0, s.flash) / .15; u.mats.forEach((m, i) => { m.emissive.setHex(f > 0 ? 0xc8481c : u.emis[i][0]); m.emissiveIntensity = f > 0 ? f * .1 : u.emis[i][1]; /* v25: bembeyaz siluet yerine sıcak parıltı; biçim kaybolmaz */ }); }
   if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, u.um ? (s.boss ? 2.4 : 1.5) : 0, true); } s.dt = (s.dt || 0) + dt; if (u.har) harPre(u); if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; if (u.ag) agPre(u); limbPre(u); u.mixer.update(u.yig ? dt * Math.max(0, Math.min(1, (u.yig + .5 - s.dt) / .5)) : dt); limbPost(u, dt, u.fax || 0, u.faz || 0, 34, 4.5); return; }
   if (s.deadPlayed) { s.deadPlayed = false; u.one = null; u.curName = ''; w.position.y = 0; w.rotation.z = 0; }
-  if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] || (u.hero && heroSkAnim(s.sk)) : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; if (!(s.mv > .12 && !WHOLE.test(nm) && playUpper(w, nm, s.animDur || .55))) playOnce(w, nm, s.animDur || .55); }
+  if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? (u.hero && heroHamle(u, s)) || N.sk[s.sk] || (u.hero && heroSkAnim(s.sk)) : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; if (!(s.mv > .12 && !WHOLE.test(nm) && playUpper(w, nm, s.animDur || .55))) playOnce(w, nm, s.animDur || .55); }
   if (s.hitNew) { s.hitNew = false; if (!u.one && s.mv < .2) playOnce(w, N.hit[Math.random() < .5 ? 0 : 1], .35); }
   if (u.one && !u.one.hold && s.mv > .3 && u.one.t > .12 && !WHOLE.test(u.curName) && playUpper(w, u.curName.slice(1), u.one.t + u.one.a.time / u.one.a.timeScale, u.one.a.time)) { u.one = null; } // dururken başlayan büyü sırasında yürüyünce bacaklar serbest kalır
   upperTick(u, dt);

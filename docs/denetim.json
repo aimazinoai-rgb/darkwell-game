@@ -1,10 +1,10 @@
 {
- "v": "29.1.0",
+ "v": "29.2.0",
  "dk": 3,
  "tick": {
-  "ort": 10.63,
-  "y95": 16,
-  "enUzun": 68
+  "ort": 14.14,
+  "y95": 21,
+  "enUzun": 69
  },
  "bolge": {
   "town": {
@@ -17,18 +17,19 @@
   },
   "d1": {
    "dk": 6,
-   "av": 98,
-   "olum": 0,
-   "neden": {},
+   "av": 62,
+   "olum": 2,
+   "neden": {
+    "butcher": 2
+   },
    "fps": null,
    "takilma": 0
   },
   "d2": {
    "dk": 6,
-   "av": 361,
-   "olum": 2,
+   "av": 596,
+   "olum": 1,
    "neden": {
-    "lichlord": 1,
     "bonequeen": 1
    },
    "fps": null,
@@ -36,66 +37,66 @@
   },
   "d3": {
    "dk": 6,
-   "av": 197,
-   "olum": 3,
+   "av": 240,
+   "olum": 10,
    "neden": {
-    "demon": 2,
-    "hellhound": 1
+    "orcskull": 3,
+    "demon": 1,
+    "cyclops": 1
    },
    "fps": null,
    "takilma": 0
   },
   "d4": {
    "dk": 6,
-   "av": 360,
-   "olum": 2,
-   "neden": {
-    "frostking": 1,
-    "cyclops": 1
-   },
-   "fps": null,
-   "takilma": 0
-  },
-  "d5": {
-   "dk": 6,
-   "av": 579,
+   "av": 650,
    "olum": 0,
    "neden": {},
    "fps": null,
    "takilma": 0
   },
+  "d5": {
+   "dk": 6,
+   "av": 493,
+   "olum": 2,
+   "neden": {
+    "mushking": 1,
+    "brainspider": 1
+   },
+   "fps": null,
+   "takilma": 0
+  },
   "d6": {
    "dk": 6,
-   "av": 508,
-   "olum": 6,
+   "av": 497,
+   "olum": 4,
    "neden": {
-    "dragonling": 2,
-    "imp": 2,
-    "ashdragon": 1
+    "bluedemon": 1,
+    "imp": 1,
+    "worm": 1
    },
    "fps": null,
    "takilma": 0
   },
   "d7": {
    "dk": 6,
-   "av": 312,
-   "olum": 10,
+   "av": 257,
+   "olum": 9,
    "neden": {
+    "minotaur": 3,
     "dragonling": 2,
-    "cultist": 2,
-    "cyclops": 1
+    "demon": 1
    },
    "fps": null,
    "takilma": 0
   },
   "wilds": {
    "dk": 6,
-   "av": 829,
-   "olum": 3,
+   "av": 1220,
+   "olum": 2,
    "neden": {
-    "monkroose": 1,
-    "orc": 1,
-    "skeleton": 1
+    "dino": 1,
+    "orc": 1
    },
    "fps": null,
    "takilma": 0
@@ -110,150 +111,150 @@
   },
   "butcher": {
    "dovus": 1,
-   "yenildi": 1,
-   "sn": 136,
-   "olum": 0
-  },
-  "azgarath": {
-   "dovus": 1,
-   "yenildi": 1,
-   "sn": 163,
-   "olum": 0
+   "yenildi": 0,
+   "sn": 0,
+   "olum": 2
   },
   "frostking": {
    "dovus": 1,
-   "yenildi": 0,
-   "sn": 0,
-   "olum": 1
-  },
-  "mushking": {
-   "dovus": 1,
-   "yenildi": 0,
-   "sn": 0,
+   "yenildi": 1,
+   "sn": 126,
    "olum": 0
-  },
-  "ashdragon": {
-   "dovus": 1,
-   "yenildi": 0,
-   "sn": 0,
-   "olum": 1
   },
   "ashking": {
    "dovus": 1,
    "yenildi": 0,
    "sn": 0,
+   "olum": 0
+  },
+  "mushking": {
+   "dovus": 1,
+   "yenildi": 0,
+   "sn": 0,
    "olum": 1
+  },
+  "azgarath": {
+   "dovus": 1,
+   "yenildi": 0,
+   "sn": 0,
+   "olum": 1
+  },
+  "ashdragon": {
+   "dovus": 1,
+   "yenildi": 0,
+   "sn": 0,
+   "olum": 0
   }
  },
  "sinif": {
   "barb": {
    "dk": 6,
    "beceri": {
-    "k_b_rend": 179,
-    "k_b_axe": 42,
+    "k_b_rend": 200,
+    "k_b_axe": 33,
     "k_b_bull": 25,
-    "k_b_rift": 22,
-    "k_b_howl": 14
+    "k_b_rift": 24,
+    "k_b_howl": 15
    }
   },
   "sorc": {
    "dk": 6,
    "beceri": {
-    "k_s_ember": 334,
-    "k_s_wave": 57,
-    "k_s_grip": 43,
-    "k_s_ash": 43,
-    "k_s_rock": 29
+    "k_s_ember": 321,
+    "k_s_wave": 62,
+    "k_s_grip": 50,
+    "k_s_ash": 50,
+    "k_s_rock": 33
    }
   },
   "hunter": {
    "dk": 6,
    "beceri": {
-    "k_h_arrow": 307,
-    "k_h_rope": 40,
-    "k_h_spikes": 40,
-    "k_h_roll": 40,
-    "k_h_recall": 40
+    "k_h_arrow": 341,
+    "k_h_rope": 43,
+    "k_h_roll": 42,
+    "k_h_spikes": 38,
+    "k_h_recall": 38
    }
   },
   "plague": {
    "dk": 6,
    "beceri": {
-    "k_p_blade": 281,
+    "k_p_blade": 279,
     "k_p_hook": 54,
     "k_p_flies": 43,
-    "k_p_pool": 36,
-    "k_p_pop": 36
+    "k_p_pool": 38,
+    "k_p_pop": 38
    }
   },
   "necro": {
    "dk": 6,
    "beceri": {
-    "k_n_spear": 315,
+    "k_n_spear": 335,
     "k_n_hands": 43,
-    "k_n_raise": 41,
-    "k_n_wall": 33,
+    "k_n_raise": 42,
+    "k_n_wall": 34,
     "k_n_ava": 29
    }
   },
   "crusader": {
    "dk": 3,
    "beceri": {
-    "k_c_seal": 155,
-    "k_c_shield": 26,
-    "k_c_oath": 20,
-    "k_c_ground": 16,
-    "k_c_hammer": 16
+    "k_c_seal": 115,
+    "k_c_shield": 38,
+    "k_c_oath": 26,
+    "k_c_ground": 23,
+    "k_c_hammer": 22
    }
   },
   "monk": {
    "dk": 3,
    "beceri": {
-    "k_m_point": 185,
-    "k_m_kick": 22,
-    "k_m_palm": 22,
-    "k_m_hundred": 17,
-    "k_m_bell": 14
+    "k_m_point": 198,
+    "k_m_kick": 23,
+    "k_m_palm": 23,
+    "k_m_hundred": 14,
+    "k_m_bell": 12
    }
   },
   "bloodknight": {
    "dk": 3,
    "beceri": {
-    "k_k_cut": 155,
+    "k_k_cut": 152,
     "k_k_spear": 41,
-    "k_k_pool": 28,
+    "k_k_pool": 27,
     "k_k_stake": 27,
-    "k_k_harvest": 20
+    "k_k_harvest": 23
    }
   },
   "druid": {
    "dk": 3,
    "beceri": {
-    "k_d_seed": 157,
-    "k_d_roots": 28,
-    "k_d_pack": 21,
-    "k_d_bear": 21,
-    "k_d_forest": 17
+    "k_d_seed": 146,
+    "k_d_roots": 26,
+    "k_d_pack": 20,
+    "k_d_bear": 20,
+    "k_d_forest": 16
    }
   },
   "tempest": {
    "dk": 3,
    "beceri": {
-    "k_t_static": 128,
-    "k_t_rod": 22,
-    "k_t_leap": 22,
-    "k_t_twister": 16,
-    "k_t_sky": 13
+    "k_t_static": 160,
+    "k_t_rod": 21,
+    "k_t_leap": 21,
+    "k_t_twister": 17,
+    "k_t_sky": 14
    }
   },
   "alch": {
    "dk": 3,
    "beceri": {
-    "k_a_oil": 164,
-    "k_a_spark": 29,
-    "k_a_foam": 21,
-    "k_a_keg": 21,
-    "k_a_gold": 14
+    "k_a_oil": 148,
+    "k_a_spark": 26,
+    "k_a_foam": 19,
+    "k_a_keg": 19,
+    "k_a_gold": 13
    }
   }
  },
