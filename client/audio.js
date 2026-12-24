@@ -9,6 +9,10 @@ export const AMB_THEME = { 0: 'amb_crypt', 1: 'amb_crypt', 2: 'amb_lava', 3: 'am
 const DRY = /^(i_|c_|hit|swing|step|v_|crit|metal|bash|pickup|drop|gold|ui|potpick)/; // sık sesler yankısız (yankı kuyrukları üst üste binip uğultu yapıyordu)
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
 export class Sound {
+  /** v29 ses önceliği. 3: kaçırılırsa oyuncunun canı yanar (uyarı, boss, kendi yaran, efsane); 1: kalabalık; 2: geri kalan (beceriler, ganimet) */
+  onem(n) { return /^(uyari|roar|gv_|hurt$|death$|legend|levelup|horn)/.test(n) ? 3 : /^(v_|hit|mdie|mgrowl|rattle|bonedie|step|bash|urnbreak|k_wet$|k_meat|k_bone$)/.test(n) ? 1 : 2; }
+  /** önemli ses çalarken kalabalık kanalı kısılır, sonra geri gelir */
+  acYol(sn = .5) { const t = this.ctx.currentTime, g = this.dol.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.34, t, .03); g.setTargetAtTime(1, t + sn, .22); }
   constructor() { this.ctx = null; this.samples = {}; this.vol = { master: .8, music: .5, sfx: .9 }; this.lx = 0; this.ly = 0; this.combat = 0; this.music = null; this.stepT = 0; }
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -20,6 +24,7 @@ export class Sound {
     const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; const mud = C.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 300; mud.Q.value = 1; mud.gain.value = -4;
     const pres = C.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3500; pres.Q.value = .8; pres.gain.value = 2;
     this.sfx = C.createGain(); this.sfx.gain.value = this.vol.sfx; this.sfx.connect(hp).connect(mud).connect(pres).connect(this.master);
+    this.dol = C.createGain(); this.dol.connect(this.sfx); this.dol.gain.value = 1; this._ca = []; // v29 kalabalık kanalı
     this.mus = C.createGain(); this.mus.gain.value = this.vol.music; this.mus.connect(this.master);
     this.rev = C.createConvolver(); this.rev.buffer = this.ir(1.3, 2.8); this.revG = C.createGain(); this.revG.gain.value = .12;
     this.rev.connect(this.revG).connect(this.master);
@@ -60,10 +65,10 @@ export class Sound {
   setReverb(v) { if (this.revG) this.revG.gain.setTargetAtTime(v, this.ctx.currentTime, .5); }
   // ---------- düşük seviye yardımcılar ----------
   duck(c) { if (!this.ctx) return; this.mus.gain.setTargetAtTime(this.vol.music * (1 - .45 * Math.min(1, c)), this.ctx.currentTime, .6); } // savaşta müzik kısılır
-  out(x, y, vol = 1, dry = false) {
+  out(x, y, vol = 1, dry = false, yol = this.sfx) {
     const C = this.ctx, g = C.createGain(); let v = vol;
-    if (x !== undefined) { const d = Math.hypot(x - this.lx, y - this.ly); v *= Math.max(0, 1 - d / 34) ** 1.5; if (v < .01) return null; const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (x - this.lx) / 18)); g.connect(p).connect(this.sfx); if (!dry) p.connect(this.rev); }
-    else { g.connect(this.sfx); if (!dry) g.connect(this.rev); }
+    if (x !== undefined) { const d = Math.hypot(x - this.lx, y - this.ly); v *= Math.max(0, 1 - d / 34) ** 1.5; if (v < .01) return null; const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (x - this.lx) / 18)); g.connect(p).connect(yol); if (!dry) p.connect(this.rev); }
+    else { g.connect(yol); if (!dry) g.connect(this.rev); }
     g.gain.value = v; return g;
   }
   ns(dest, t, dur, type = 'bandpass', f0 = 1000, f1 = f0, q = 1, peak = 1, a = .005, brown = false) {
@@ -110,11 +115,25 @@ export class Sound {
     N.s = s; N.g = g; this.voDuck(1); s.onended = () => { g.disconnect(); if (N.s !== s) return; N.s = null; const n = N.q.shift(); if (n) this.voPlay(...n); else this.voDuck(0); }; s.start();
   }
   sample(name, x, y, vol = 1) {
-    const arr = this.samples[name]; if (!arr) return false; if ((this._sN || 0) >= 20 && vol < .7) return true; /* aynı anda en çok 20 efekt: kalabalıkta duvar gibi ses olmasın */ const g = this.out(x, y, vol, DRY.test(name)); if (!g) return true;
+    const arr = this.samples[name]; if (!arr) return false; const pr = this.onem(name), kal = this._ca; /* v29: aynı anda en çok 20 efekt; doluysa kalabalık sesi hiç girmez, daha önemlisi en eski kalabalık sesinin yerini alır */ if ((this._sN || 0) >= 20) { if (pr === 1) return true; const e = kal.shift(); if (e) { const t = this.ctx.currentTime; e.g.gain.setTargetAtTime(0, t, .02); try { e.s.stop(t + .09); } catch { } } else if (pr === 2 && vol < .7) return true; } if (pr === 1) vol /= Math.sqrt(1 + kal.length / 7); const g = this.out(x, y, vol, DRY.test(name), pr === 1 ? this.dol : this.sfx); if (!g) return true;
     // aynı anda en çok 9 canavar sesi / aynı ses 60 ms içinde tekrar etmez (kalabalıkta kulak tırmalamasın)
     const now = this.ctx.currentTime, voice = name[0] === 'v' && name[1] === '_'; this._last ||= {}; if (now - (this._last[name] || 0) < .06) { g.disconnect(); return true; } this._last[name] = now;
     if (voice && (this._vN || 0) >= 9) { g.disconnect(); return true; }
-    const si = (Math.random() * arr.length) | 0, s = this.ctx.createBufferSource(); s.buffer = arr[si]; this.renew(name, arr, si); s.playbackRate.value = .94 + Math.random() * .12; s.connect(g); this._sN = (this._sN || 0) + 1; s.addEventListener('ended', () => { this._sN--; g.disconnect(); }); if (voice) { this._vN = (this._vN || 0) + 1; s.onended = () => this._vN--; } s.start(); return true;
+    const si = (Math.random() * arr.length) | 0, s = this.ctx.createBufferSource(); s.buffer = arr[si]; this.renew(name, arr, si); s.playbackRate.value = .94 + Math.random() * .12; s.connect(g); this._sN = (this._sN || 0) + 1; const kay = pr === 1 ? { s, g } : null; if (kay) kal.push(kay); if (pr === 3 && g.gain.value > .12) this.acYol(Math.min(1.1, s.buffer.duration * .6)); s.addEventListener('ended', () => { this._sN--; g.disconnect(); if (kay) { const i = kal.indexOf(kay); if (i >= 0) kal.splice(i, 1); } }); if (voice) { this._vN = (this._vN || 0) + 1; s.onended = () => this._vN--; } s.start(); return true;
+  }
+  /** v29 tehlike işareti: yerdeki halka dolarken yükselen boğuk uğultu, düşmeden hemen önce kesilir. t: süre, w: 0-1 ağırlık */
+  uyari(x, y, sn, w) {
+    if (!this.ctx || this.ctx.state !== 'running') return; const C = this.ctx, t = C.currentTime + .005; if (t - (this._uy || -1) < .16) return; this._uy = t; const d = Math.max(.35, Math.min(2.6, sn)), g = this.out(x, y, .56 + .6 * w, true); if (!g) return;
+    const e = C.createGain(); e.gain.setValueAtTime(.001, t); e.gain.linearRampToValueAtTime(.35, t + d * .3); e.gain.exponentialRampToValueAtTime(1, t + d * .93); e.gain.linearRampToValueAtTime(0, t + d); e.connect(g);
+    const s = C.createBufferSource(), f = C.createBiquadFilter(); s.buffer = this.brown; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(130, t); f.frequency.exponentialRampToValueAtTime(420 + 160 * (1 - w), t + d); const sg = C.createGain(); sg.gain.value = 2.4; s.connect(f).connect(sg).connect(e); s.start(t); s.stop(t + d + .02);
+    for (const [k, v] of [[1, .3], [1.06, .22], [2.02, .09]]) { const o = C.createOscillator(), a = C.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime((92 - 30 * w) * k, t); o.frequency.exponentialRampToValueAtTime((138 - 40 * w) * k, t + d); const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(240, t); lp.frequency.exponentialRampToValueAtTime(1100, t + d); a.gain.value = v; o.connect(lp).connect(a).connect(e); o.start(t); o.stop(t + d + .02); }
+    if (w > .3) this.acYol(d * .9); setTimeout(() => g.disconnect(), (d + .3) * 1000);
+  }
+  /** v29 vuruşun eti: ağırlıkla büyüyen gövde darbesi + ıslak katman (kemikte kuru çatırtı). w: 0-1 */
+  et(x, y, w, tur) {
+    if (!this.ctx || this.ctx.state !== 'running') return; const t = this.ctx.currentTime + .004; if (t - (this._et || -1) < .07) return; this._et = t;
+    const g = this.out(x, y, .3 + .55 * w, true, this.dol); if (g) { this.os(g, t, .1 + .1 * w, 'sine', 150 - 40 * w, 52, .85); this.ns(g, t, .025, 'lowpass', 2600, 700, .8, .35); setTimeout(() => g.disconnect(), 420); }
+    if (tur === 'bone') this.sample('k_bone', x, y, .22 + .35 * w); else if (tur !== 'stone') this.sample(w > .55 ? 'k_meat' : 'k_wet', x, y, .2 + .45 * w);
   }
   /** v25 savaş nabzı: heatT (0-1) hedefi oyundan gelir (yakındaki düşman + kırım hızı + boss); davullar ona göre girer, hızlanır, susar. Vuruşlar gerçek kayıtların (yer darbesi, sarsıntı, zırh) pesleştirilmişi */
   drum(name, t, rate, vol) { const arr = this.samples[name]; if (!arr) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = arr[(Math.random() * arr.length) | 0]; s.playbackRate.value = rate * (.97 + Math.random() * .06); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.1); s.connect(g).connect(this.warLP); s.start(t); s.stop(t + 1.2); s.onended = () => g.disconnect(); }
@@ -129,7 +148,7 @@ export class Sound {
   play(name, x, y, vol = 1) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (this.sample(name, x, y, vol)) return;
-    const g = this.out(x, y, vol); if (!g) return; const t = this.ctx.currentTime + .005, R = Math.random;
+    const g = this.out(x, y, vol, false, this.onem(name) === 1 ? this.dol : this.sfx); if (!g) return; const t = this.ctx.currentTime + .005, R = Math.random;
     switch (name) {
       case 'swing': this.ns(g, t, .2, 'bandpass', 500 + R() * 200, 2600, 1.5, .7, .02); this.ns(g, t, .12, 'lowpass', 300, 120, 1, .2); break;
       case 'whirl': for (let i = 0; i < 3; i++) this.ns(g, t + i * .1, .18, 'bandpass', 600, 2400, 1.5, .6, .02); break;

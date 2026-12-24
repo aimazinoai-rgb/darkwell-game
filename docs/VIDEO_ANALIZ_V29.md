@@ -194,3 +194,8 @@ alch         salgin  0.95  1.04  1.18
 - Maliyet ceset başına ~0,045 ms (bu bilgisayar, ısınmış kod); yerleşince sıfır. Telefonda ölçülmedi.
 - **Hata düzeltildi:** 2,6 sn'lik ölüm klibi 2,5 sn'de kesiliyordu, bazı canavarlar ölü hâlde ayakta donuyordu → klip 1,5 sn (boss 2,4 sn).
 - Film `ceset29.mjs` (`TUR`, `BOL`, `ESKI=1`, `B3=1 ARA=2.2` boss ölümleri), test `test/ceset29.test.mjs`.
+
+## Ses önceliği (24 Aralık)
+- `client/audio.js`: `onem()` (3 uyarı/boss/kendi yaran/efsane, 2 beceri/ganimet, 1 kalabalık), kalabalık kanalı `dol`, `acYol()` önemli seste kısar; 20 ses sınırında önemli ses en eski kalabalık sesinin yerini alır.
+- `uyari()`: yerdeki tehlike halkasının sesi (önceden HİÇ yoktu); `et()`: vuruş ağırlığıyla büyüyen ıslak katman, kemikte kuru çatırtı.
+- Ölçüm `node tools/ses29.cjs`: boss kükremesi kalabalığa göre −6,7 dB → +2,6 dB; tehlike uyarısı sessiz → +2,3 dB. Kulakla dinlenmedi, yalnız ölçüldü.
