@@ -547,7 +547,7 @@ export class FX {
     for (const o of this.lights) { if (o.t > 0) { o.t -= dt; o.l.intensity = Math.max(0, o.t / o.d) * o.base * 4; } else o.l.intensity = 0; }
     this.shake = Math.max(0, this.shake - dt * 3.2);
   }
-  clear() { for (const o of this.objs) this.scene.remove(o.m); this.objs = []; this.decals = []; for (const p of this.projs.values()) this.scene.remove(p.mesh); this.projs.clear(); this.add.p.length = 0; this.alpha.p.length = 0; }
+  clear() { for (const o of this.objs) { this.scene.remove(o.m); if (o.dispose) o.dispose(); } this.objs = []; this.decals = []; for (const p of this.projs.values()) this.scene.remove(p.mesh); this.projs.clear(); this.add.p.length = 0; this.alpha.p.length = 0; }
 }
 export const FX_T = T;
 function lt(c, k) { return new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex(); }

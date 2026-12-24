@@ -13,7 +13,7 @@ export function sirala(g, L) {
     if (t < .02) { hemen.push(f); continue; } if (f.k === 'die') { const E = g.ents.get(f.id); if (E) E._sir = 1; } Q.push({ t, f }); }
   return hemen;
 }
-export function siraTik(g, dt) { const Q = g._sir; if (Q) for (let i = 0; i < Q.length;) { if ((Q[i].t -= dt) > 0) { i++; continue; } const f = Q.splice(i, 1)[0].f, E = g.ents.get(f.id); if (E) E._sir = 0; g.event(f); } if (g._uyT > 0) g._uyT -= dt; }
+export function siraTik(g, dt) { const Q = g._sir; if (Q) for (let i = 0; i < Q.length;) { if ((Q[i].t -= dt) > 0) { i++; continue; } const f = Q.splice(i, 1)[0].f, E = g.ents.get(f.id); if (E && f.k === 'die') E._sir = 0; g.event(f); } if (g._uyT > 0) g._uyT -= dt; }
 export function sonHamle(g, f) { const k = SKILLS[f.s]; if (k && (k.type === 'melee' || k.type === 'cone' || k.type === 'nova')) g._sonHamle = { t: performance.now(), a: f.a ?? 0, halka: k.type === 'nova' || (k.arc || 0) > 5 }; else g._sonHamle = null; }
 /** başkasının becerisi ne kadar görünsün: 1 tam */
 export function pay(g, f) { if (f.k !== 'cast' && f.k !== 'meteor' && f.k !== 'boom' || f.k === 'cast' && f.id === g.myId || f.k !== 'cast' && !g._yabT) return 1; const a = [.25, .55, 1][g.settings.ey ?? 2]; return g._uyT > 0 ? Math.min(a, .35) : a; }

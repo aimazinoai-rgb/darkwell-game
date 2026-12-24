@@ -1212,7 +1212,7 @@ function zoneTick(z, dt) {
     pressTick(p, dt); p.combatT -= dt; p.achT = (p.achT || 0) - dt; if (p.achT <= 0) { p.achT = 5; achCheck(p); }
     // otomatik toplama
     for (const d of [...z.drops.values()]) {
-      if (d.owner !== p.id || d.kind === 'item') continue;
+      if (d.owner !== p.id || d.kind === 'item' || d.w && Date.now() - d.born < d.w * 1000 + 600) continue; // V30: daha cesetten fırlamamış parça alınmaz
       if (Math.hypot(d.x - p.x, d.y - p.y) < 1.8) grabMisc(p, z, d);
     }
   }
@@ -1620,8 +1620,14 @@ function grabMisc(p, z, d) { // altın/küre/taş/parça/mücevher/iksir: üstü
   z.drops.delete(d.id); send(p, { t: 'undrop', id: d.id }); return true;
 }
 
+/** V30: bölgeden çıkarken ya da bağlantı koparken yerde kalan değerli ganimet kaybolmaz: çantaya, doluysa kasaya */
+function ganimetKurtar(p) {
+  const z = p.zone; if (!z) return; const L = [...z.drops.values()].filter(d => d.owner === p.id && (d.kind === 'lgem' || d.kind === 'item' && (d.item.rarity >= 3 || d.item.set || d.item.exc))).sort((a, b) => (b.item?.rarity || 0) - (a.item?.rarity || 0)); let n = 0, kasa = 0;
+  for (const d of L) { if (d.kind === 'lgem') { grabMisc(p, z, d); n++; continue; } if (!d.item.exc && d.item.rarity <= (p.autoSell ?? -1)) continue; if (p.inv.length < D.BAG) p.inv.push(d.item); else if ((p.stash ||= []).length < D.STASH) { p.stash.push(d.item); kasa++; } else continue; if (d.item.set) qProg(p, { k: 'set' }); z.drops.delete(d.id); n++; }
+  if (n) { sendInv(p); send(p, { t: 'msg', text: `Yerde kalan ${n} değerli ganimet ${kasa ? 'çantana ve kasana' : 'çantana'} alındı`, c: '#ffb060' }); env.log(`GANİMET KURTARMA ${p.name}: ${n}`); }
+}
 function enterZone(p, key, pos) {
-  if (p.zone) { p.zone.players.delete(p); for (const d of [...p.zone.drops.values()]) if (d.owner === p.id) p.zone.drops.delete(d.id); }
+  if (p.zone) { ganimetKurtar(p); p.zone.players.delete(p); for (const d of [...p.zone.drops.values()]) if (d.owner === p.id) p.zone.drops.delete(d.id); }
   const z = getZone(key, p); p.zone = z; z.players.add(p); z.emptyT = 0;
   const sp = pos || z.spawn; p.x = sp.x; p.y = sp.y; p.dead = false;
   if (z.def.type === 'wilds') for (const m of [...z.mons.values()]) { if (m.target || m.def.boss || m.noRespawn || Math.hypot(m.x - p.x, m.y - p.y) > 70) continue; const L = Math.min(wildsLevel(z, m.home.x, m.home.y), wildsLevel(z, m.x, m.y)); if (m.lvl > L) { z.mons.delete(m.id); fx(z, { k: 'gone', id: m.id }); spawnMon(z, m.type, m.home.x, m.home.y, L, m.elite, m.aff); } } // v11.1 düşük seviyeli oyuncu girince yakındaki canavarlar ona göre
@@ -2020,7 +2026,7 @@ function message(conn, raw) {
 }
 function close(conn) {
   const p = conns.get(conn); conns.delete(conn); if (!p || !players.has(p.id)) return;
-  trCancel(p, p.name + ' oyundan ayrıldı, takas iptal'); leaveParty(p); savePlayer(p); players.delete(p.id); if (p.zone) p.zone.players.delete(p);
+  trCancel(p, p.name + ' oyundan ayrıldı, takas iptal'); leaveParty(p); ganimetKurtar(p); savePlayer(p); players.delete(p.id); if (p.zone) p.zone.players.delete(p);
   msgAll(`${p.name} ayrıldı.`, '#888'); env.log(`- ${p.name} ayrıldı (${players.size} oyuncu)`);
 }
 const timers = [];

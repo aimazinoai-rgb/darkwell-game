@@ -761,7 +761,7 @@ export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null, bar = null) {
   slot = slot || pick(['weapon', 'weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring']);
   const it = { id: itemId(), slot, ilvl, rarity, up: 0, aff: [] };
   if (rarity === 4) {
-    const uy = u => !cls || (u.cls ? u.cls === cls : u.slot !== 'weapon' || !u.base || u.base === CLS_WB[CLASSES[cls].weapon]), H = UNIQUES.filter(uy), own = H.filter(u => u.cls), HS = H.filter(u => u.slot === slot); // V30: başka sınıfın silahı/gücü eşsiz olarak düşmez
+    const uy = u => !cls || (u.cls ? u.cls === cls : u.slot !== 'weapon' || !u.base || u.base === CLS_WB[CLASSES[cls].weapon]), H = UNIQUES.filter(uy), own = H.filter(u => u.cls && (!slot || u.slot === slot)), HS = H.filter(u => u.slot === slot); // V30: başka sınıfın silahı/gücü eşsiz olarak düşmez
     const u = bu && BOSS_UNIQ[bu] ? BOSS_UNIQ[bu] : pick(own.length && Math.random() < .18 ? own : HS.length ? HS : H);
     it.slot = u.slot; it.name = u.name; it.base = u.base || (u.cls && CLS_WB[CLASSES[u.cls].weapon]) || (bu && u.slot === 'weapon' && cls && CLASSES[cls] && CLS_WB[CLASSES[cls].weapon]) || (cls && smartBase(u.slot, cls)) || pick(BASES[u.slot]); it.leg = u.leg || (k => 'u_' + pick(k))((bar || []).filter(k => KIT28[u.cls].includes(k) && LEGENDS['u_' + k]).length ? bar.filter(k => KIT28[u.cls].includes(k) && LEGENDS['u_' + k]) : KIT28[u.cls].filter(k => LEGENDS['u_' + k]));
     for (const k in u.aff) it.aff.push({ k, v: rollAffix(k, ilvl, 1.3, q) });

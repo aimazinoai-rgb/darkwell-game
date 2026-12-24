@@ -28,6 +28,7 @@ const kemik = (E, ad) => (E._el30 ||= {})[ad] !== undefined ? E._el30[ad] : E._e
 /** f: { s beceri, t süre }. Kendi kahramanımızda süre sunucudaki gerçek kalan süredir (öldürdükçe uzayanlar doğru biter) */
 export function aura30(g, f, E) {
   const sk = SKILLS[f.s]; if (!E || !sk?.buff) return; const b = sk.buff, L = islev(b), fx = g.fx, mine = f.id === g.myId, K = E.au30 ||= {}, s = size(E);
+  if (mine) (g._au30 ||= {})[f.s] = f;
   if (K[f.s]) { K[f.s].son = Math.max(K[f.s].son, K[f.s].t + (f.t || b.dur)); K[f.s].vur = 1; return; }
   const P = new THREE.Group(), S = b.armorPct >= 40 || b.undying ? SAV[f.s] : null, col = sk.color || 0xffffff; let I = null, D = [];
   if (S) { const n = S[2]; I = inst(g, geo(S[0]), S[1] === 'g' ? matOf('g') : S[1] === 'buz' ? iceM() : S[1], n); I.castShadow = S[1] !== 'g'; for (let i = 0; i < n; i++) { D.push([i / n * 6.283, R(1.1, .9), R(.25), R(.12, -.12)]); if (S[1] === 'g') { S[6] ? C.setHex(S[6]) : C.setHSL(i / n, .6, .55); if (S[0] === plaka) C.multiplyScalar(.5); I.setColorAt(i, C); } /* katılarda renk yok: hazır gölgelendirici kullanılır, ilk basışta takılma olmaz */ } P.add(I); }
@@ -44,7 +45,9 @@ export function aura30(g, f, E) {
     if (L.includes('guc') && ac > .07 / m) { ac = 0; for (const ad of ['hand_r', 'hand_l']) { const h = kemik(E, ad); if (h) h.getWorldPosition(v); else v.set(x + R(.3, -.3), .9 * s, z + R(.3, -.3)); fx.emit(v.x + R(.08, -.08), v.y, v.z + R(.08, -.08), { n: 1, f: 6, c: 0xffd890, c2: b.dmgPct ? col : 0xffa040, sp: .25, up: R(1.7, .9), life: R(.7, .4), s: R(.24, .13), drag: 1 }); } fx.emit(x + R(.35, -.35), R(.5), z + R(.35, -.35), { n: 1, f: 6, c: 0xffb060, c2: 0xc03a08, sp: .2, up: R(2.6, 1.6), life: .8, s: .12, drag: .6 }); }
     if (L.includes('hiz') && ah > .06 / m) { ah = 0; const V = Math.hypot(x - (q.px ?? x), z - (q.pz ?? z)) / Math.max(.02, dt); if (V > 2) { const a = Math.atan2(z - q.pz, x - q.px); fx.emit(x - Math.cos(a) * .5 + R(.3, -.3), R(1.3, .2), z - Math.sin(a) * .5 + R(.3, -.3), { n: 1, f: 0, c: 0xdfeef0, c2: 0x8fb8b0, vx: -Math.cos(a) * 3, vz: -Math.sin(a) * 3, sp: .1, up: .1, life: .32, s: .1, drag: 1.5 }); } }
     q.px = x; q.pz = z; aw += dt; if (L.includes('can') && aw > .16 / m) { aw = 0; const a = R(6.28), r = R(1.7, 1.1); fx.emit(x + Math.cos(a) * r, R(1.2, .3), z + Math.sin(a) * r, { n: 1, f: 0, blend: 'alpha', c: 0x9a0a0a, c2: 0x500404, vx: -Math.cos(a) * r * 2.1, vz: -Math.sin(a) * r * 2.1, sp: .05, up: .4, life: .45, s: .13, drag: 0 }); }
-  });
-  const bit = (q, normal) => { q.t = 1e9; yan30 = 0; delete K[f.s]; if (!normal) return; if (I) fx.emit(E.x, .8 * s, E.y, { n: 10, f: 2, blend: 'alpha', c: S[1] === 'g' ? col : 0x5a4a3a, sp: 2.2, up: 1.4, life: .6, s: .14, grav: -8 }); if (mine) g.sound.play(b.armorPct >= 40 ? 'k_shatter' : 'k_steam', E.x, E.y, .4); };
+  }, () => I && I.dispose());
+  const bit = (q, normal) => { q.t = 1e9; yan30 = 0; delete K[f.s]; if (mine && normal && g._au30) delete g._au30[f.s]; /* beden bölge değişince silindiyse kayıt kalır */ if (!normal) return; if (I) fx.emit(E.x, .8 * s, E.y, { n: 10, f: 2, blend: 'alpha', c: S[1] === 'g' ? col : 0x5a4a3a, sp: 2.2, up: 1.4, life: .6, s: .14, grav: -8 }); if (mine) g.sound.play(b.armorPct >= 40 ? 'k_shatter' : 'k_steam', E.x, E.y, .4); };
   e.son = f.t || b.dur; K[f.s] = e;
 }
+/** bölge değişince beden yeniden kurulur: süresi bitmemiş işaretler (kalan süre sunucudan) yeni bedene geri gelir */
+export function auraGeri(g) { const E = g._au30 && g.ents.get(g.myId), B = g.me?.buffs; if (!E || !E.mesh || E.dying || !B) return; const K = E.au30 ||= {}; for (const k in g._au30) { const b = B.find(x => x[0] === k || x[0] === k + '_b'); if (!b) continue; if (!K[k] && b[1] > .3) aura30(g, { ...g._au30[k], t: b[1] }, E); } }

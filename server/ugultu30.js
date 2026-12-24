@@ -10,7 +10,7 @@ function kenar(G, z, p, a, uz) { for (let i = 0; i < 40; i++) { const b = a + (i
 function kusat(G, z, p, u) {
   const n = p.lvl < 8 ? 1 : 2, a = p.face != null ? p.face : 0; let c = 0;
   for (let i = 0; i < n; i++) { const q = kenar(G, z, p, a + Math.PI * (i ? .55 : 1), 12); if (!q) continue; const once = new Set(z.mons.keys()); G.spawnPack(z, q.x, q.y, z.lvlLock || p.lvl, 0); for (const [id, m] of z.mons) if (!once.has(id)) { m.target = p; m.noRespawn = 1; m.ug = 1; c++; } }
-  if (!c) u.v = ESIK[1] - 6; // yer yoksa kademe geri alınır, sonra yeniden dener
+  if (!c) { u.v = ESIK[1] - 6; u.k = 1; } // yer yoksa kademe geri alınır, sonra yeniden dener
   return c;
 }
 function avci(G, z, p, u) {

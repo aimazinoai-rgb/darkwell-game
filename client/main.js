@@ -9,7 +9,7 @@ import { setWingDefs } from './assets.js';
 import { setIconEnv } from './icons.js';
 setWingDefs(D.WINGS);
 import { FX, AYIRT } from './fx.js';
-import { aura30 } from './aura30.js';
+import { aura30, auraGeri } from './aura30.js';
 import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc, NOK } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
@@ -236,11 +236,11 @@ class Game {
     $('#cpass').onkeydown = e => { if (e.key === 'Enter') join(false); };
   }
   // ---------- bölge ----------
-  async enterZone(z) { izSifirla();
+  async enterZone(z) { izSifirla(); this._sir = []; if (this.ug) this.ug.v = this.ug.k = this.ug.nef = 0;
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
     witsClear(this); for (const e of this.ents.values()) { dropForm(this, e); drop28(e); this.freeEnt(e.mesh); } this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
-    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, P = z.pool || Z.pool || [], W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : P.length > 16 ? [] : [...P, Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set([...(town ? W : mt), ...(KMON[this.cls] || [])])], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...phOf(z.props), ...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); this.nums = [];
+    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, P = z.pool || Z.pool || [], W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : P.length > 16 ? [] : [...P, Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set([...(town ? W : mt), ...(KMON[this.cls] || [])])], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...phOf(z.props), ...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); for (const e of this.ents.values()) e.au30 = null; this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); clearShards(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); if (z.type === 'dungeon') { FILL.value.multiplyScalar(1.7); RIM.value.multiplyScalar(2.1); } /* v29: karanlık zeminde karakter kenarı okunur */ this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
@@ -434,7 +434,7 @@ class Game {
       // görüş alanı dışındakiler (kasaba fenerleri, fırın, su…) dahil her şeyi bir kez, gölge geçişiyle birlikte çiz → oyunda hiç yeni derleme kalmasın
       const cull = []; this.scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; cull.push(o); } }); const sh = R.shadowMap.needsUpdate; R.shadowMap.needsUpdate = true;
       if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); cull.forEach(o => o.frustumCulled = true); R.shadowMap.needsUpdate = sh;
-      this.scene.remove(warm); warm.clear(); this.fx.clear();
+      this.scene.remove(warm); warm.clear(); this.fx.clear(); for (const e of this.ents.values()) e.au30 = null;
     } catch (e) { this.log('HATA', 'ön ısıtma: ' + e.message); }
   }
   /** V30 masaüstü: kart adı → başlangıç kalitesi (oyuncu elle seçtiyse dokunulmaz); ekran kartı kullanılmıyorsa nedenini ve çözümünü yaz */
@@ -766,7 +766,7 @@ class Game {
     if (this.fx.shake > 0) { const t = performance.now() / 1000, k = Math.min(.5, this.fx.shake) * .55; this.camera.position.x += Math.sin(t * 47) * k; this.camera.position.y += Math.sin(t * 39 + 1.3) * k * .5; this.camera.position.z += Math.cos(t * 43) * k; } // v15: düzgün (rastgele değil) sarsıntı — dokular titreşip kaymasın
     this.camera.lookAt(this.camPos.x, 1, this.camPos.z - 13.5 * z + .3); this.cull.update(this.camera);
     this.sound.lx = this.pos.x; this.sound.ly = this.pos.y;
-    ortamTik(this, dt); siraTik(this, dt);
+    ortamTik(this, dt); siraTik(this, dt); auraGeri(this);
     // savaş yoğunluğu (müzik)
     let n = 0, boss = false; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) { n++; if (e.info.elite === 3) boss = true; }
     this.combat += ((boss ? 1 : Math.min(1, n / 6)) - this.combat) * Math.min(1, dt * .8); this.sound.combat = this.combat; if ((this._dkT = (this._dkT || 0) + dt) > .5) { this._dkT = 0; this.sound.duck(this.combat); this._kr = (this._kr || 0) * .86; this.sound.heatT = Math.min(1, n / 20 + this._kr * .045 + (boss ? .5 : 0)); if (n >= 5 && Math.random() < n / 22) { const L = []; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) L.push(e); const e = L[Math.random() * L.length | 0]; if (e) this.voice(e, 'atk', .32, 'mgrowl'); } } /* v25: savaş davulu ve sürü uğultusu kalabalığa göre yükselir */
