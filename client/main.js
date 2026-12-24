@@ -19,7 +19,9 @@ import { hamle } from './hamle29.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
 import { Boru, kur } from './goruntu29.js'; import { sakla, isit, liste, kaydet } from './golge29.js'; import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, sise28, ghost28, KMON } from './kit28x.js';
-import { siluet } from './siluet28.js'; import { kademe30 } from './kademe30.js';
+import { siluet } from './siluet28.js'; import { ugMesaj, ortamTik } from './ortam30.js';
+import { sirala, siraTik, pay, uyari } from './sira30.js';
+import { kademe30 } from './kademe30.js';
 import { phOf } from './nesne28.js';
 import { warmGear, propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
@@ -52,7 +54,7 @@ const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: seal
 const buffSes = (k, s) => { const b = s.buff; return /bark|bear|stone|ward|icearmor|bonearmor/.test(k) ? 's_tas' : b.dmgPct >= 25 || b.undying || (b.atkSpd && !b.moveSpeed) ? 's_guc' : b.armorPct >= 40 ? 's_kalkan' : b.lifeSteal ? 'c_blood' : 'shroud'; };
 class Game {
   constructor() {
-    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1, ys: 0, rk: 0 }, lsGet('kul_set', {})); if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
+    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1, ys: 0, rk: 0, ey: 2 }, lsGet('kul_set', {})); if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' }); sakla(R); kur(R.getContext());
     this.gpuSec(); // V30: ilk açılışta karta göre kalite, yazılımla çizimde uyarı
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
@@ -67,7 +69,7 @@ class Game {
     this.fx = new FX(this.scene, this.camera); this.world = new World(this.scene); this.phys = this.fx.phys = new Phys(this.scene, k => A.H.m && A.H.m.mats[k]); this.fx.wallAt = (x, z, r) => this.world.blocked(x, z, r); this.phys.onHit = (K, b) => { if (K.mu > .9) this.fx.decal(b.p.x, b.p.z, .3 + Math.random() * .35, 12, { dur: 7, opacity: .85 }); };
     this.fx.fol = id => { const e = this.ents.get(id); return e ? { x: e.mesh.position.x, z: e.mesh.position.z } : null; };
     this.fx.onDalga = (x, z, r, d) => { itme(x, z, r, d); if (this.settings.shake) this.composer?.dalga?.(x, z, r, d); };
-    this.fx.cam = this.camera; this.fx.onBlast = (x, z, r) => { this.phys.blast(x, z, r * 1.5, 4 + r * 1.4); blastShards(x, z, r * 1.5, 4 + r * 1.4); for (const e of this.ents.values()) if (e.dying && !e.gib && e.dieT < 11 && !e.info.def?.boss) { const dx = e.mesh.position.x - x, dz = e.mesh.position.z - z, d = Math.hypot(dx, dz); if (d < r * 1.3) { const f = (3 + r) * (1 - d / (r * 1.5)) / Math.sqrt(e.info.size || 1); if (e.rag) { if (e.rag.it(x, z, r * 1.4, f * 1.3) && e.dieT > 2) e.dieT = 2; continue; } e.fl = { vx: dx / (d || 1) * f, vz: dz / (d || 1) * f, vy: 2.5 + f * .5, sp: (Math.random() - .5) * 8, tilt: e.fl ? e.fl.tilt : 0 }; if (e.dieT > 2) e.dieT = 2; } } }; this.world.onWeather = on => { this.sound.weather(on); if (on) this.ui.msg('⛈ Fırtına yaklaşıyor…', '#9ab8d8'); }; this.world.onThunder = () => { setTimeout(() => this.sound.play('quake', undefined, undefined, .3), 300 + Math.random() * 900); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .12); }; this.sound = new Sound(); this.ui = new UI(this); this.logs = []; this.party = [];
+    this.fx.cam = this.camera; this.fx.onUyari = (x, y, r, t) => uyari(this, x, y, r, t); this.fx.onBlast = (x, z, r) => { this.phys.blast(x, z, r * 1.5, 4 + r * 1.4); blastShards(x, z, r * 1.5, 4 + r * 1.4); for (const e of this.ents.values()) if (e.dying && !e.gib && e.dieT < 11 && !e.info.def?.boss) { const dx = e.mesh.position.x - x, dz = e.mesh.position.z - z, d = Math.hypot(dx, dz); if (d < r * 1.3) { const f = (3 + r) * (1 - d / (r * 1.5)) / Math.sqrt(e.info.size || 1); if (e.rag) { if (e.rag.it(x, z, r * 1.4, f * 1.3) && e.dieT > 2) e.dieT = 2; continue; } e.fl = { vx: dx / (d || 1) * f, vz: dz / (d || 1) * f, vy: 2.5 + f * .5, sp: (Math.random() - .5) * 8, tilt: e.fl ? e.fl.tilt : 0 }; if (e.dieT > 2) e.dieT = 2; } } }; this.world.onWeather = on => { this.sound.weather(on); if (on) this.ui.msg('⛈ Fırtına yaklaşıyor…', '#9ab8d8'); }; this.world.onThunder = () => { setTimeout(() => this.sound.play('quake', undefined, undefined, .3), 300 + Math.random() * 900); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .12); }; this.sound = new Sound(); this.ui = new UI(this); this.logs = []; this.party = [];
     addEventListener('error', e => { const k = (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno, E = (this._errs ||= {}); E[k] = (E[k] || 0) + 1; if (E[k] <= 2 || E[k] % 500 === 0) this.log('HATA', k + (E[k] > 1 ? ' (x' + E[k] + ')' : '')); });
     this.ov = $('#ov'); this.ctx = this.ov.getContext('2d');
     this.ents = new Map(); this.drops = new Map(); this.nums = []; this.me = null; this.pos = { x: 0, y: 0 }; this.face = 0; this.keys = {}; this.mouse = { x: 0, y: 0, gp: new THREE.Vector3(), down: false };
@@ -155,6 +157,7 @@ class Game {
       case 'lvlup': this.ui.levelUp(m); this.sound.play('levelup'); break;
       case 'inv': this.inv = m; this.ui.setInv(m); this.updateMyModel(); this.zTitle(); this.vilSync(); break;
       case 'vil': { const V = D.VILLAGES[m.v]; this.vilSync(); this.ui.place(V.n, m.burn ? 'Yanıyor' : D.VIL_STAGE[m.s], m.s === 0 ? V.d : m.s >= 1 ? V.svc : ''); break; }
+      case 'ug': ugMesaj(this, m); break;
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
       case 'story': if (m.q) { this.sound.play('legend'); this.ui.scene(m.q, m); break; } this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
@@ -298,8 +301,8 @@ class Game {
       e.hp = a[5]; e.flags = a[6]; if (a[1] === 'p') { e.info.lvl = a[10]; if (e.id !== this.myId) this.setLook(e, a[11]); if (a[6] & 1 && !e.s.dead) e.s.dead = true; if (!(a[6] & 1) && e.s.dead) { e.s.dead = false; e.s.dt = 0; if (e.mesh.userData.body) { e.mesh.userData.body.rotation.x = 0; e.mesh.userData.body.position.y = 0; } } }
     }
     for (const f of m.fx) if (f.k === 'die') seen.add(f.id); // v25: ölen, ölüm olayı işlenmeden silinmesin (eskiden siliniyordu: ceset, savrulma, parçalanma ve ölüm sesi hiç çıkmıyordu)
-    for (const [id, e] of this.ents) if (!seen.has(id) && !e.dying) { dropForm(this, e); drop28(e); this.freeEnt(e.mesh); this.ents.delete(id); }
-    for (const f of m.fx) { if (this._evN) this._evN[f.k] = (this._evN[f.k] || 0) + 1; this.event(f); }
+    for (const [id, e] of this.ents) if (!seen.has(id) && !e.dying && !e._sir) { dropForm(this, e); drop28(e); this.freeEnt(e.mesh); this.ents.delete(id); }
+    for (const f of sirala(this, m.fx)) { if (this._evN) this._evN[f.k] = (this._evN[f.k] || 0) + 1; this.event(f); }
     this.me = m.me; this.ui.hud(m.me); this.ev = m.ev;
     // parti, boss, olay
         if (now - (this._pt || 0) > 500) { this._pt = now; const b = [...this.ents.values()].find(e => e.k === 'm' && e.info.elite === 3 && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 26); this.ui.boss(b ? { name: b.mvN && now < b.mvN[1] ? b.info.name + ' — ' + b.mvN[0] : b.info.name, hp: b.hp, stag: b.stag, hand: this.zone.hand || b.info.type === 'butcher', open: b.openT > now, eat: b.eatT > now ? (b.eatT - now) / b.eatD : 0 } : null); const bm = !!b; if (bm !== !!this.bossMus) { this.bossMus = bm; this.sound.startMusic(bm ? 'boss' : this.zone.music); }
@@ -307,7 +310,8 @@ class Game {
     $('#death').classList.toggle('hidden', !m.me.dead); if (!!m.me.dead !== document.body.classList.contains('olu')) { document.body.classList.toggle('olu', !!m.me.dead); if (m.me.dead) $('#tip').classList.add('hidden'); } if (m.me.dead) $('#death span').textContent = `${Math.ceil(m.me.dead)} sn içinde dirileceksin…`;
     if (m.me.dead && !this.wasDead) { this.sound.play('death'); this.log('ÖLÜM', 'Kahraman düştü'); } this.wasDead = !!m.me.dead;
   }
-  event(f) {
+  event(f) { if (f.k === 'cast') { if (f.id === this.myId) { this._yabT = 0; } else this._yabT = 1; } const p = pay(this, f); if (p === 1) return this.event0(f); const F = this.fx, m = F.mul; F.mul = m * p; F.soluk = p; try { this.event0(f); } finally { F.mul = m; F.soluk = 1; } }
+  event0(f) {
     const S = this.sound, E = this.ents.get(f.id), fx = this.fx;
     switch (f.k) {
       case 'cast': {
@@ -757,6 +761,7 @@ class Game {
     if (this.fx.shake > 0) { const t = performance.now() / 1000, k = Math.min(.5, this.fx.shake) * .55; this.camera.position.x += Math.sin(t * 47) * k; this.camera.position.y += Math.sin(t * 39 + 1.3) * k * .5; this.camera.position.z += Math.cos(t * 43) * k; } // v15: düzgün (rastgele değil) sarsıntı — dokular titreşip kaymasın
     this.camera.lookAt(this.camPos.x, 1, this.camPos.z - 13.5 * z + .3); this.cull.update(this.camera);
     this.sound.lx = this.pos.x; this.sound.ly = this.pos.y;
+    ortamTik(this, dt); siraTik(this, dt);
     // savaş yoğunluğu (müzik)
     let n = 0, boss = false; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) { n++; if (e.info.elite === 3) boss = true; }
     this.combat += ((boss ? 1 : Math.min(1, n / 6)) - this.combat) * Math.min(1, dt * .8); this.sound.combat = this.combat; if ((this._dkT = (this._dkT || 0) + dt) > .5) { this._dkT = 0; this.sound.duck(this.combat); this._kr = (this._kr || 0) * .86; this.sound.heatT = Math.min(1, n / 20 + this._kr * .045 + (boss ? .5 : 0)); if (n >= 5 && Math.random() < n / 22) { const L = []; for (const e of this.ents.values()) if (e.k === 'm' && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 14) L.push(e); const e = L[Math.random() * L.length | 0]; if (e) this.voice(e, 'atk', .32, 'mgrowl'); } } /* v25: savaş davulu ve sürü uğultusu kalabalığa göre yükselir */

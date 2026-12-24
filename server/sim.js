@@ -2,6 +2,7 @@
 import * as D from '../shared/data.js'; import { createDenetci } from './denetci.js';
 import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { azgarath } from './azgarath.js'; import { vorthax } from './vorthax.js'; import { moragh } from './moragh.js'; import { warlord } from './warlord.js'; import { malgor } from './malgor.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
 import { wits, witsDie, witsHit } from './wits.js';
+import { ugOl, ugTik } from './ugultu30.js';
 import { companion, compTick, bond, petOf } from './companion.js';
 import { smash as smashTable, genMahzen, populateMahzen, mahzenTick, tipKazan } from './mahzen.js';
 import { genArena, genTown, genWilds, genDungeon, WALK } from './mapgen.js';
@@ -830,7 +831,7 @@ function killMon(z, m, killer) {
   if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
   if (killer && killer.stats && killer.stats.lp) K28.ustaKill(A27, z, killer, m); if (m.ice || m.fire || m.emb || m.k28) { if (killer && killer.stats && killer.stats.iz) K28.izOlum(A27, z, killer, m); K28.kill(A27, z, m); } if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
-  m.alive = false; m.hp = 0; z.mons.delete(m.id); witsDie(WT, z, m, killer, m.kcr);
+  m.alive = false; m.hp = 0; z.mons.delete(m.id); witsDie(WT, z, m, killer, m.kcr); ugOl(UG, z, m, killer);
   if (m.mush && z.king) mkSprout(MZ, z, z.king.b, m.x, m.y, 3);
   if (!m.gib) { (z.corpses ||= []).push({ x: m.x, y: m.y, t: 25 }); if (z.corpses.length > 40) z.corpses.shift(); }
   if (m.camp != null) campKill(z, m);
@@ -1178,7 +1179,10 @@ const MZ = { mon: (z, t, x, y, lv, el = 0, hot = 0) => { if (!canStand(z, x, y))
   hurtP: (z, p, d, m) => hurtPlayer(z, p, d * (m.bk || 1), m.lvl, m), shove: (z, p, dx, dy) => { const x = p.x, y = p.y; for (let i = 0; i < 6; i++) moveEnt(z, p, dx / 6, dy / 6); if (p.x !== x || p.y !== y) send(p, { t: 'tele', x: p.x, y: p.y }); }, pullTo: (z, p, x, y) => { if (canStand(z, x, y)) { p.x = x; p.y = y; send(p, { t: 'tele', x, y }); } },
   stag: (z, m, v) => { if (m.stagOn > simT) return; m.stag = Math.min(99, (m.stag || 0) + v); bossStagger(z, m, 0); },
   cone: (z, m, a, h, r, t, dmg) => { const x = m.x, y = m.y; fx(z, { k: 'shp', q: { s: 'w', x, y, r, a, h }, t, c: 0xc02410 }); later(t, () => { if (!m.alive || m.stagOn > simT) return; fx(z, { k: 'swipe', id: m.id, x, y, a, r, h }); for (const p of [...z.players]) { if (p.dead) continue; const d = Math.hypot(p.x - x, p.y - y), q = Math.atan2(p.y - y, p.x - x) - a; if (d < r + .3 && (d < 1.2 || Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < h)) hurtPlayer(z, p, dmg, m.lvl, m); } }); } };
+/* V30 Uğultu araçları. yol: noktaya oyuncudan yürünebilir mi (duvar arkasında doğmasın) */
+const UG = { D, send: (...a) => send(...a), later: (...a) => later(...a), spawnMon: (...a) => spawnMon(...a), spawnPack: (...a) => spawnPack(...a), canStand: (...a) => canStand(...a), yol: (z, x, y) => z.flow[Math.floor(y / TILE) * z.w + Math.floor(x / TILE)] < 60 };
 function zoneTick(z, dt) {
+  ugTik(UG, z, dt);
   if (z.scn) mahzenTick(MZ, z, dt);
   packBrain(z, dt);
   for (const p of z.players) if (p.comp || petOf(p)) companion(CP, z, p);

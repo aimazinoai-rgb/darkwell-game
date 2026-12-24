@@ -56,7 +56,16 @@ export class Sound {
   }
   setReverb(v) { if (this.revG) this.revG.gain.setTargetAtTime(v, this.ctx.currentTime, .5); }
   // ---------- düşük seviye yardımcılar ----------
-  duck(c) { if (!this.ctx || this._vo?.s) return; this.mus.gain.setTargetAtTime(this.vol.music * (1 - .45 * Math.min(1, c)), this.ctx.currentTime, .6); } // savaşta müzik kısılır
+  /** V30 uzaktan gelen ses: duvarların ardından boğuk ve uzun yankılı; yönü var, yeri yok */
+  uzak(name, vol = .3, pan = Math.random() * 1.6 - .8, hz = 900, hiz = 1) {
+    const C = this.ctx, A = this.samples[name]; if (!C || C.state !== 'running' || !A || !A.length || this._sus30 > C.currentTime) return false;
+    if (!this._uzR) { this._uzR = C.createConvolver(); this._uzR.buffer = this.ir(3.6, 1.7); this._uzR.connect(this.sfx); }
+    const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(), p = C.createStereoPanner(), k = C.createGain(); s.buffer = A[Math.random() * A.length | 0]; s.playbackRate.value = hiz * (.9 + Math.random() * .16); f.type = 'lowpass'; f.frequency.value = hz; g.gain.value = vol; p.pan.value = pan; k.gain.value = .3;
+    s.connect(f).connect(g).connect(p); p.connect(this._uzR); p.connect(k).connect(this.sfx); s.start(); s.onended = () => { p.disconnect(); k.disconnect(); }; return true;
+  }
+  /** V30 sessizlik: müzik, ortam ve savaş yatağı sn boyunca susar (boss kapısı, Avcı'nın ardından) */
+  sus(sn) { const C = this.ctx; if (!C) return; const t = C.currentTime, o = this.amb?.o; this._sus30 = t + sn; this.heatT = 0; this.mus.gain.cancelScheduledValues(t); this.mus.gain.setTargetAtTime(0, t, .22); this.mus.gain.setTargetAtTime(this.vol.music, t + sn, .9); if (o) { const v = o.g.gain.value || .9; o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, .25); o.g.gain.setTargetAtTime(v, t + sn, 1.2); } }
+  duck(c) { if (!this.ctx || this._vo?.s || this._sus30 > this.ctx.currentTime) return; this.mus.gain.setTargetAtTime(this.vol.music * (1 - .45 * Math.min(1, c)), this.ctx.currentTime, .6); } // savaşta müzik kısılır
   out(x, y, vol = 1, dry = false, yol = this.sfx) {
     const C = this.ctx, g = C.createGain(); let v = vol;
     if (x !== undefined) { const d = Math.hypot(x - this.lx, y - this.ly); v *= Math.max(0, 1 - d / 34) ** 1.5; if (v < .01) return null; const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (x - this.lx) / 18)); g.connect(p).connect(yol); if (!dry) p.connect(this.rev); }

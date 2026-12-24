@@ -133,7 +133,7 @@ export class FX {
       S.p.push({ x: x + (Math.random() - .5) * (o.spread || 0), y: y + (Math.random() - .5) * (o.spreadY || 0), z: z + (Math.random() - .5) * (o.spread || 0),
         vx: Math.cos(a) * sp + (o.vx || 0), vy: (Math.random() * up) + (o.vy || 0), vz: Math.sin(a) * sp + (o.vz || 0),
         life: (o.life || .6) * (.6 + Math.random() * .6), t: 0, s: (o.s || .3) * (.6 + Math.random() * .8) * (o.f === T.smoke || o.f === T.flame ? 2.2 : o.f === T.spark ? 1.6 : 1.5), r: c.r, g: c.g, b: c.b, r2: c2.r, g2: c2.g, b2: c2.b,
-        grav: o.grav ?? (o.g ? -o.g : 0), /* V30: g, 22 yerde yazılıp hiç okunmuyordu: parçalar düşmüyordu */ drag: o.drag ?? 1.5, a: o.a ?? 1, f: o.f ?? T.glow, rot: o.rot ?? Math.random() * 6.28, spin: o.spin ?? (Math.random() - .5) * 2, grow: o.grow ?? (o.f === T.smoke ? 2.2 : .5), fo: o.fo ?? 1, fin: o.fin || 0 });
+        grav: o.grav ?? (o.g ? -o.g : 0), /* V30: g, 22 yerde yazılıp hiç okunmuyordu: parçalar düşmüyordu */ drag: o.drag ?? 1.5, a: (o.a ?? 1) * (this.soluk ?? 1), f: o.f ?? T.glow, rot: o.rot ?? Math.random() * 6.28, spin: o.spin ?? (Math.random() - .5) * 2, grow: o.grow ?? (o.f === T.smoke ? 2.2 : .5), fo: o.fo ?? 1, fin: o.fin || 0 });
     }
   }
   // hazır karışımlar
@@ -205,13 +205,13 @@ export class FX {
   /** V30 oyuncunun kendi yer becerisi: düşman tehlikesiyle karışmasın diye ince, kesik, becerinin renginde halka (kor kenar yalnız düşmanın) */
   dost(x, z, r, dur, color) { this.ringWarn(x, z, 0, r, dur, color, 1); }
   ringWarn(x, z, r0, r, dur, color = 0xff2200, dost = 0) {
-    const mt = this.dangerMat(color, r0 / r, 0, r); if (dost) { mt.uniforms.sf.value = 2; mt.uniforms.col.value.set(color); } const m = new THREE.Mesh(this.plane, mt); m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); m.scale.setScalar(r * 2 / this.plane.parameters.width); this.scene.add(m);
+    const mt = this.dangerMat(color, r0 / r, 0, r); if (!dost) this.onUyari?.(x, z, r, dur); if (dost) { mt.uniforms.sf.value = 2; mt.uniforms.col.value.set(color); } const m = new THREE.Mesh(this.plane, mt); m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); m.scale.setScalar(r * 2 / this.plane.parameters.width); this.scene.add(m);
     this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mt.uniforms.k.value = k; } });
   }
   /** v25 boss hamlesi: daire/halka/dilim/şerit, güvenli delikli daire; stay: vuruştan sonra yanan zemin */
   shape(q, dur, c, stay) {
     if (q.s === 'l') return this.line(q.x, q.y, q.a, q.l, dur, q.w, c);
-    const mt = this.dangerMat(c, (q.r0 || 0) / q.r, 0, q.r, q.s === 'w' ? q.h : 4, (q.ho || []).map(([x, y, r]) => [(x - q.x) / q.r, -(y - q.y) / q.r, r / q.r])), m = new THREE.Mesh(this.plane, mt);
+    this.onUyari?.(q.x, q.y, q.r, dur); const mt = this.dangerMat(c, (q.r0 || 0) / q.r, 0, q.r, q.s === 'w' ? q.h : 4, (q.ho || []).map(([x, y, r]) => [(x - q.x) / q.r, -(y - q.y) / q.r, r / q.r])), m = new THREE.Mesh(this.plane, mt);
     m.rotation.x = -Math.PI / 2; if (q.s === 'w') m.rotation.z = -q.a; m.position.set(q.x, .065, q.y); m.scale.setScalar(q.r * 2 / this.plane.parameters.width); this.scene.add(m);
     this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mt.uniforms.k.value = stay ? 1 - k * .6 : k; } });
   }
@@ -233,7 +233,7 @@ export class FX {
   hook(x, z, a, l) { const n = Math.max(6, l * 2.2 | 0), im = new THREE.InstancedMesh(new THREE.TorusGeometry(.17, .05, 6, 10), new THREE.MeshStandardMaterial({ color: 0x4a4440, metalness: .85, roughness: .5 }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1.5, 1, 1); im.frustumCulled = false; im.userData.ownGeo = 1; this.scene.add(im);
     this.objs.push({ m: im, t: 0, d: .55, upd: (o, k) => { const R = l * (k < .3 ? k / .3 : 1 - (k - .3) / .7); for (let i = 0; i < n; i++) { const r = Math.min(R, i / n * l); P.set(x + Math.cos(a) * r, 1.2 + Math.sin(i * .7 + k * 9) * .06, z + Math.sin(a) * r); Q.setFromEuler(E.set(i % 2 ? 1.57 : 0, -a, 0)); M.compose(P, Q, S1); im.setMatrixAt(i, M); } im.instanceMatrix.needsUpdate = true; } }); this.emit(x + Math.cos(a) * l, 1, z + Math.sin(a) * l, { n: 14, f: T.spark, c: 0xffd8a0, c2: 0xaa3010, sp: 5, up: 3, life: .35, s: .3, grav: -12 }); }
   line(x, z, a, l, dur, w = 1.1, c = 0xff2200) {
-    const mt = this.dangerMat(c, 0, l / 2, w), m = new THREE.Mesh(new THREE.PlaneGeometry(l, w * 2), mt); m.userData.ownGeo = 1;
+    this.onUyari?.(x, z, l, dur); const mt = this.dangerMat(c, 0, l / 2, w), m = new THREE.Mesh(new THREE.PlaneGeometry(l, w * 2), mt); m.userData.ownGeo = 1;
     m.rotation.x = -Math.PI / 2; m.rotation.z = -a; m.position.set(x + Math.cos(a) * l / 2, .07, z + Math.sin(a) * l / 2); this.scene.add(m);
     this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mt.uniforms.k.value = k; } });
   }
