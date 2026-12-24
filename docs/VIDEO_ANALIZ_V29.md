@@ -109,3 +109,8 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - `b29_vorthax` (31 bin üçgen): iskelet de bizim (`Kend` sınıfı, vorthax.py: 40 kemik, bağ duruşunda bütün dönüşler birim). Kendine sunulan altını eritip göğsüne, omzuna ve boynuzlarına dökmüş ejder; boynunda bilezikler, göğsünde kibir mührü.
 - Kanat: üç parmak + dört parça zar, yön vektörleriyle pozlanır (KAT/PEL/AC/IN). Klipler Uc, Kuyruk (tam dönüş), Kanat (şaha kalkar), Tapin, Kibir, Nefes, Sersem, Roar, Death; hepsi `hz` ile zamana bağlı. Heykelleri de aynı modelden.
 - Kenar ışığı düz ve geniş zarın tamamını beyazlatıyordu → `charShade`: pürüz haritası 1,0 olan yüzeyde (gerilmiş zar) kenar ışığı kısılır. Yeni zar malzemesinde r=1 ver.
+
+## Malgor sıfırdan (24 Aralık)
+- `b29_malgor` (26 bin üçgen): asıl ağzı gövdesi. Kaburgaları iki kapak gibi açılır (`ac` derecesi), içinde yuttuğu ruhların közü; derisinden beş yüz bastırır, sırtından üç yutulmuş el uzanır. Eski model örümcek-iskeletti, masaldaki "Doymaz" kimliğini anlatmıyordu; `ry/oz` düzeltmesi de kalktı.
+- Klipler: Cek (3,78 sn: .8'de açılır, 3,4'te kapanır, sunucudaki çekimle aynı), Kus, Golge, Pence (iki vuruş .75 / 1.65), Bogul, Roar, Death. `belly` kemiği `swell` ile şişer: yuttuğu her ruhta karnı büyür.
+- Bastıran yüzler heykelde küçük kalıp kayboluyordu → çukurlar doku olarak boyanıp kabartmaya yazıldı (`YUZ` listesi).
