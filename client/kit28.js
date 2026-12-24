@@ -1,4 +1,5 @@
 // v28 başlangıç takımının görünüşü (sunucu: server/kit28.js 'k28' olayları). İlke: iz düşmanın ÜSTÜNDE ya da yerde durur; ekrana bakan ne olduğunu yazı okumadan anlar.
+import { damga } from './izler29.js';
 import { ghostHand } from './el28.js';
 import { play28x, drop28x, warm28x, spirit } from './kit28x.js';
 import * as THREE from 'three';
@@ -67,7 +68,7 @@ export function play28(g, f) {
       E.k28f = add(g, new THREE.Group(), f.t, (o, k, dt) => { if (!alive(g, E)) { o.t = 1e9; return; } ac += dt; lt += dt; if (lt > .5) { lt = 0; fx.light(E.x, E.y, 0xff6a18, 3.5, 6, .6); } while (ac > .1) { ac -= .1; fx.emit(E.x + R(.8, -.4), R(1.6 * s, .3), E.y + R(.8, -.4), { n: 1, f: T.ember, c: 0xff9a40, sp: .7, up: 2.4, life: .8, s: .13 }); } }, () => { for (const q of F0) q && q.stop(); }); break; }
     case 'douse': if (E) { kill(E.k28f); E.k28f = null; fx.emit(x, 1, z, { n: 6, f: T.smoke, blend: 'alpha', c: 0x888888, sp: .8, up: 1.6, life: .7, s: .6, a: .4 }); } break;
     case 'wave': { pose(f.s); const ca = Math.cos(f.d), sa = Math.sin(f.d), L = []; for (let i = 0; i < f.n; i++) { const d = 1.2 + i * f.st, w = f.w + i * .32, n = 4 + (i >> 1); for (let j = 0; j < n; j++) { const v = (j / (n - 1) - .5) * 2 * w + R(.4, -.2), q = d + R(.7, -.35), mid = 1 - Math.abs(v) / w; L.push([x + ca * q - sa * v, z + sa * q + ca * v, .55 + mid * 1.15 + R(.4), .55 + mid * .5, f.d + R(.6, -.3), .28 + R(.3), .06 + i * .075 + R(.03)]); } }
-      grow(g, L, 2.4); for (let i = 0; i < f.n; i++) { const d = 1.2 + i * f.st, px = x + ca * d, pz = z + sa * d; add(g, new THREE.Group(), .07 + i * .075, () => { }, () => { if (i % 2) gaz(fx, 'buzsis', px, .2, pz, { s: f.w * 2.6, d: 1.1, o: .7 }); fx.emit(px, .5, pz, { n: 4, f: T.shard, c: 0xd8f0ff, sp: 4, up: 4, g: 9, life: .6, s: .16 }); fx.decal(px, pz, f.w * 1.1, T.crack, { dur: 4, color: 0x9ed4f0, add: true, opacity: .35 }); }); }
+      grow(g, L, 2.4); for (let i = 0; i < f.n; i++) { const d = 1.2 + i * f.st, px = x + ca * d, pz = z + sa * d; add(g, new THREE.Group(), .07 + i * .075, () => { }, () => { damga('buz', px, pz, f.w * 1.15 + i * .3, .8); if (i % 2) gaz(fx, 'buzsis', px, .2, pz, { s: f.w * 2.6, d: 1.1, o: .7 }); fx.emit(px, .5, pz, { n: 4, f: T.shard, c: 0xd8f0ff, sp: 4, up: 4, g: 9, life: .6, s: .16 }); fx.decal(px, pz, f.w * 1.1, T.crack, { dur: 4, color: 0x9ed4f0, add: true, opacity: .35 }); }); }
       S.play('k_icerow', x, z, vol); if (mine) fx.shake = Math.max(fx.shake, .16); break; }
     case 'ice': { if (!E) break; const s = size(E); kill(E.k28i); if (!f.b) { skin(E, iceM()); E.frz = 1; } const L = []; for (let i = 0; i < (f.b ? 9 : 7); i++) { const a = i * (f.b ? .7 : .9) + E.id, r = (.42 + R(.16)) * s; L.push([Math.cos(a) * r, Math.sin(a) * r, (f.b ? .6 : .5 + R(.55)) * s, .55 * s, a, .35 + R(.2), R(.06)]); }
       E.k28i = grow(g, L, f.t, () => alive(g, E) ? E : null); fx.emit(x, 1, z, { n: 6, f: T.shard, c: 0xdff4ff, sp: 2.5, up: 2, g: 6, life: .5, s: .15 }); break; }

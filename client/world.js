@@ -12,6 +12,7 @@ import { buildHall, HALL_TH } from './hall.js';
 import { buildVillage, setCut } from './village.js'; setTimeout(() => setCut(CUT.value));
 import { fuse } from './forge.js';
 import { pillar } from './king28.js'; import { grave as kidGrave } from './ysolde28.js'; import { stake } from './azgarath28.js'; import { buildAtmo, updateAtmo, zoneEnv, skyEnv } from './atmo.js';
+import { IZ, IZ_GLSL, IZ_ZEMIN, izAl, izAlHepsi } from './izler29.js';
 import { A, gltfNpc, animateGltf, propClone, propInstances, pbrSet, propFit, texEvict, texNeed, glowTex } from './assets.js';
 // Poly Haven PBR doku seçenekleri (bölge türüne göre; her bölge kendi tohumuna göre birini seçer)
 const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08', 'old_wood_floor', 'patterned_cobblestone', 'cobblestone_01', 'cobblestone_color', 'cobblestone_floor_04', 'grass_path_2', 'weathered_planks'], wilds: ['withered_grass', 'rocky_trail_02', 'forest_ground_04', 'dirt_floor', 'rocks_ground_05', 'forrest_ground_01', 'rocky_terrain_02', 'aerial_grass_rock', 'rocks_ground_02', 'gravelly_sand', 'forest_leaves_04'],
@@ -21,7 +22,7 @@ const PBR_WALL = { d0: ['granite_wall', 'rock_wall_10', 'rough_block_wall', 'cas
 const CUT = { value: new THREE.Vector3(0, -999, 0) };
 export const CUTB = { value: new THREE.Vector3() }; // dövüşülen boss: x, yarı genişlik (0 = yok), z
 function addCut(mat, rock) {
-  if (!mat || mat.userData.cut) return; mat.userData.cut = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  if (!mat || mat.userData.cut) return; izAl(mat); /* v29: büyü izi alır */ mat.userData.cut = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r); sh.uniforms.uCut = CUT; sh.uniforms.uCutB = CUTB;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCutW;').replace('#include <project_vertex>', `#include <project_vertex>
       vec4 cw = vec4(transformed, 1.0);
@@ -41,7 +42,7 @@ function addCut(mat, rock) {
 { const C = THREE.ShaderChunk, a = C.lights_fragment_begin, i = a.indexOf('RE_Direct( directLight', a.indexOf('getPointLightInfo( pointLight')); if (i > 0) C.lights_fragment_begin = a.slice(0, i) + 'if ( directLight.visible ) ' + a.slice(i); }
 const LOD = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 /** 32x32 hücreli tekrarlı değer gürültüsü, bir kez hesaplanır (zemin gölgelendiricisi piksel başına ~11 kez okur; eskiden her biri 4 karma hesabıydı) */
-let VN = null; function vnTex() {
+let VN = null; export function vnTex() {
   if (VN) return VN; const S = 256, G = 32, K = S / G, L = Float32Array.from({ length: G * G * 4 }, Math.random), d = new Uint8Array(S * S * 4), g = (x, y, c) => L[((y % G) * G + x % G) * 4 + c], w = t => t * t * (3 - 2 * t);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x / K | 0, Y = y / K | 0, u = w(x / K - X), v = w(y / K - Y); for (let c = 0; c < 4; c++) d[(y * S + x) * 4 + c] = 255 * ((g(X, Y, c) * (1 - u) + g(X + 1, Y, c) * u) * (1 - v) + (g(X, Y + 1, c) * (1 - u) + g(X + 1, Y + 1, c) * u) * v); }
   VN = new THREE.DataTexture(d, S, S); VN.wrapS = VN.wrapT = THREE.RepeatWrapping; VN.magFilter = THREE.LinearFilter; VN.minFilter = THREE.LinearMipmapLinearFilter; VN.generateMipmaps = true; VN.needsUpdate = true; return VN;
@@ -49,11 +50,11 @@ let VN = null; function vnTex() {
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
 function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0) { // tile: 0 kaydırmalı (kasaba), 1 altıgen (doğal zemin: tekrar yok), 2 düz (desenli zindan karosu)
   for (const k of ['map', 'normalMap', 'roughnessMap']) if (t2[k]) t2[k].repeat.set(2, 2);
-  const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, rmap2: { value: t2.roughnessMap || mat.roughnessMap }, uEd: { value: ed && ed.tex }, uVN: { value: vnTex() }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) } };
+  const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, rmap2: { value: t2.roughnessMap || mat.roughnessMap }, uEd: { value: ed && ed.tex }, uVN: { value: vnTex() }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) }, uIz: IZ.uIz, uIzC: IZ.uIzC }; mat.userData.iz = 1;
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
     const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} uniform sampler2D uVN; \n#define VN4(p) texture2D(uVN, (p) * .03125)\n';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; uniform sampler2D rmap2; vec3 gO; float gP = 0.; float gW = 0.; ' + nz)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; uniform sampler2D rmap2; vec3 gO; float gP = 0.; float gW = 0.; ' + nz + IZ_GLSL + IZ_ZEMIN.on)
       // v25: rastgele kaydırmalı doku (karo tekrarı görünmez); her noktada yalnız gereken katman okunur → ortalama okuma sayısı eskisinden az
       .replace('#include <map_fragment>', `
 #ifdef USE_MAP
@@ -80,9 +81,11 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0
         gW *= smoothstep(.75, .35, gO.b); if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else gc = mix(ST(map).rgb, ST(map2).rgb, sF); gc *= mix(.35, 1., gO.r) * (.8 + .4 * gO.b); // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
         float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (n3.a - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * texture2D(uVN, vSW * .14).b), gP * .88); // çiğnenmiş patika
         gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; gc *= 1. - gW * .5; diffuseColor.rgb *= gc;
+        ${IZ_ZEMIN.renk}
 #endif`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += izE;')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (sF < .02 ? ST(normalMap).xyz : sF > .98 ? ST(nmap2).xyz : mix(ST(normalMap).xyz, ST(nmap2).xyz, sF)) * 2.0 - 1.0; mapN.xy *= (1. - gP * .45) * (1. - gW * .9);'))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= mix(gO.g, .72, gP * .5);\n#endif\n roughnessFactor = mix(roughnessFactor, .07, gW);'); };
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n roughnessFactor *= mix(gO.g, .72, gP * .5);\n#endif\n roughnessFactor = mix(roughnessFactor, .07, gW);' + IZ_ZEMIN.puruz); };
   mat.customProgramCacheKey = () => 'splat' + sat + tint + !!ed + tile + wet; mat.needsUpdate = true;
 }
 /** Dünya koordinatından üç yönlü (triplanar) doku: UV'si olmayan/atlas UV'li kit duvarlarına gerçek taş dokusu giydirir */
@@ -524,7 +527,7 @@ export class World {
     const P = [], C = [], N = [], c0 = new THREE.Color(0x2a2418), cc = cols.map(c => new THREE.Color(c).multiplyScalar(1.5)); for (let i = 0; i < 13; i++) { const a = Math.random() * 6.28, r = Math.random() * .22, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .3 + Math.random() * .5, b = .08 + Math.random() * .3, dx = Math.cos(a) * b, dz = Math.sin(a) * b, w = .016 + Math.random() * .014, px = -Math.sin(a) * w, pz = Math.cos(a) * w, tip = cc[i % cc.length], mid = c0.clone().lerp(tip, .55), V = (f, t) => [x + dx * t * t + px * f, h * t * (1 - .12 * t), z + dz * t * t + pz * f];
       const q = [[V(-1, 0), c0], [V(1, 0), c0], [V(-.75, .55), mid], [V(.75, .55), mid], [V(0, 1), tip]]; for (const j of [0, 1, 2, 1, 3, 2, 2, 3, 4]) { P.push(...q[j][0]); C.push(q[j][1].r, q[j][1].g, q[j][1].b); N.push(Math.cos(a) * .35, .93, Math.sin(a) * .35); } }
     const geo = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['color', C], ['normal', N]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, 3));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), path = this.ed ? this.ed.path : [];
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), path = this.ed ? this.ed.path : []; izAl(mat, true);
     const pts = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (tiles[y * W + x] === 1 && ((x * 2654435761 ^ y * 40503 ^ seed) >>> 0) % every === 0 && !(this.z.type === 'town' && Math.hypot(x - W / 2, y - H / 2) < 5.2 && (x * 7 + y) % 5) && !path[y * W + x]) for (let k = 0, kn = 3 + 3 * (Math.sin(x * .31 + y * .17) + Math.sin(y * .27 - x * .11) > .5); k < kn; k++) pts.push([x * TILE + Math.random() * TILE - TILE / 2, y * TILE + Math.random() * TILE - TILE / 2]);
     if (!pts.length) return; const n = Math.min(pts.length, 6000), im = new THREE.InstancedMesh(geo, mat, n), d = new THREE.Object3D();
     for (let i = 0; i < n; i++) { const [x, z] = pts[i]; d.position.set(x, 0, z); d.rotation.y = Math.random() * 3.14; const sc = .5 + Math.random() * .55; d.scale.set(sc * 1.3, sc, sc * 1.3); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
@@ -536,7 +539,7 @@ export class World {
     const buckets = sel.map(() => []), up = new THREE.Vector3(0, 1, 0);
     list.forEach(p => { const k = (Math.random() * sel.length) | 0, h = h0 + Math.random() * (h1 - h0), sc = propFit(sel[k], h);
       buckets[k].push(new THREE.Matrix4().compose(new THREE.Vector3(p[0] + (Math.random() - .5) * jitter, -A.propBox[sel[k]].min.y * sc + (this.hAt ? this.hAt(p[0], p[1]) * .85 : 0), p[1] + (Math.random() - .5) * jitter), new THREE.Quaternion().setFromAxisAngle(up, Math.random() * 6.28), new THREE.Vector3(sc * (.85 + Math.random() * .3), sc, sc * (.85 + Math.random() * .3)))); });
-    sel.forEach((k, i) => { const g = propInstances(k, buckets[i], { shadow, matte: /rock|stone|boulder|cliff/.test(k) }); if (g) this.root.add(g); });
+    sel.forEach((k, i) => { const g = propInstances(k, buckets[i], { shadow, matte: /rock|stone|boulder|cliff/.test(k) }); if (g) this.root.add(izAlHepsi(g)); });
   }
   kitProp(p, g) {
     const put = (k, s = .5, y = 0, sy) => { const o = propClone(k, s); if (!o) return null; if (sy) o.scale.y = sy; o.position.y = y; g.add(o); return o; };

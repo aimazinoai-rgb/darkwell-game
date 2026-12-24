@@ -39,6 +39,6 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 ## Emre Bey'in 24 Aralık istekleri (sıranın başında)
 | # | İş | Kanıt |
 |---|---|---|
-| A | Denetim ajanı: sunucunun içinden ölçen kayıt + "denetle" ajanı, "araştır" ajanına konu devreder | ajan gerçek sunucuda bir tur atıp rapor yazar |
-| B | Büyü ve dövüş zemini/çevreyi değiştirir: yanık, buz, çatlak, zehir, kan; eşya/bitki de tepki verir | aynı kadrajda önce/sonra, kare süresi artmaz |
+| A (BİTTİ) | Denetim ajanı: sunucunun içinden ölçen kayıt + "denetle" ajanı, "araştır" ajanına konu devreder | ajan gerçek sunucuda bir tur atıp rapor yazar |
+| B (BİTTİ) | Büyü ve dövüş zemini/çevreyi değiştirir: yanık, buz, çatlak, zehir, kan; eşya/bitki de tepki verir | aynı kadrajda önce/sonra, kare süresi artmaz |
 | C | Koşu, yürüme, dönüş, durma hareketleri güzel görünür | 11 sınıf + canavar filmi, ayak kayması ölçümü |

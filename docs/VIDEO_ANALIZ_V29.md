@@ -114,3 +114,12 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - `b29_malgor` (26 bin üçgen): asıl ağzı gövdesi. Kaburgaları iki kapak gibi açılır (`ac` derecesi), içinde yuttuğu ruhların közü; derisinden beş yüz bastırır, sırtından üç yutulmuş el uzanır. Eski model örümcek-iskeletti, masaldaki "Doymaz" kimliğini anlatmıyordu; `ry/oz` düzeltmesi de kalktı.
 - Klipler: Cek (3,78 sn: .8'de açılır, 3,4'te kapanır, sunucudaki çekimle aynı), Kus, Golge, Pence (iki vuruş .75 / 1.65), Bogul, Roar, Death. `belly` kemiği `swell` ile şişer: yuttuğu her ruhta karnı büyür.
 - Bastıran yüzler heykelde küçük kalıp kayboluyordu → çukurlar doku olarak boyanıp kabartmaya yazıldı (`YUZ` listesi).
+
+## Zemin hafızası (24 Aralık)
+- `client/izler29.js`: oyuncunun çevresinde 64×64 birimlik tek hedef; sekiz kanal (kömür, kor, kırağı, kan, zehir, çatlak, su, ayak izi), her birinin ömrü ayrı. Ateş gazı kor bırakır, kor kabuk damarı gibi sönüp kömüre döner; buz dikeni/dalgası kırağı; kan ve zehir taş aralarına oturur; toprak vuruşu karoyu çatlatır. Ot yanınca çöker ve kararır, buzda sertleşir, şok dalgasında dışa yatıp doğrulur.
+- Eski yapıştırma lekeler (scorch) çizilmiyor, yerine damga: iz başına ek çizim yok. Yeni efekt `damga(tür, x, z, yarıçap, güç)` çağırır; `gaz()` alev/patlama/buzsis için kendisi basar.
+- Ölçüm (`izolc29.mjs`, yazılımsal çizim): izsiz/dolu 1929/1483 ms (d1), 1703/1987 ms (ova): fark gürültü içinde. Telefonda ÖLÇÜLMEDİ.
+- Kar: `snow_01/04/05` dokularında hazır bot/lastik izi var, `snow_floor` koyu çakıl gibi; `snow_02` kaldı.
+
+## Denetim aracı düzeltmesi (24 Aralık)
+- Boss olmayan katta `dbg_tp {boss:1}` konumu NaN yapıp botu donduruyordu; bot seviyesi olmayan `lvl` alanından hep 12 çıkıyordu; tek katlı bölgelerin bossu hiç ölçülmüyordu. Üçü de düzeldi (d2 5 → 321 av).

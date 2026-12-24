@@ -1,0 +1,4 @@
+// v29 zemin hafızası denetimi: BOLGE=d1:0:0|wilds|d3:0:0 ; 1. sıra: altı iz türü yan yana, sonra 6 sn ve 16 sn sonrası (kor soğur, kırağı erir)
+export default async ({ api: _, ...A }) => { const { sim, p, run, js } = A; await A.zone(process.env.BOLGE || 'd1:0:0'); const z = p.zone, [X, Y] = A.open(z); z.guardT = 1e9; p.god = 1; p.x = X; p.y = Y; A.msg({ t: 'dbg_tp', x: X, y: Y }); z.mons.clear(); await run(.5); await A.settle(); await A.freeze(); await run(.2, [.1]);
+  const D = (t, x, y, r, k = 1) => js(`KA.test.damga('${t}', ${X + x}, ${Y + y}, ${r}, ${k})`); const T = ['kor', 'buz', 'kan', 'zehir', 'toprak', 'is'];
+  for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * 4.2, y = (i / 3 | 0) * 3.4 - .6; await D(T[i], x, y, 2.3); await D(T[i], x + 1.1, y + .6, 1.3, .8); } await run(.4, [.2]); await run(4, [3.8]); await run(9, [8.8]); };

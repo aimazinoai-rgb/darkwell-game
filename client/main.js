@@ -1,4 +1,5 @@
 // KÜL DİYARI — istemci ana dosyası
+import { izGuncelle, izSifirla, ayakIzi, damga, itme } from './izler29.js'; import { vnTex } from './world.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as D from '../shared/data.js';
@@ -58,7 +59,7 @@ class Game {
     const pm = new THREE.PMREMGenerator(R); this.scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; this.scene.environmentIntensity = .3; initIcons(R); setIconEnv(this.scene.environment);
     this.fx = new FX(this.scene, this.camera); this.world = new World(this.scene); this.phys = this.fx.phys = new Phys(this.scene, k => A.H.m && A.H.m.mats[k]); this.fx.wallAt = (x, z, r) => this.world.blocked(x, z, r); this.phys.onHit = (K, b) => { if (K.mu > .9) this.fx.decal(b.p.x, b.p.z, .3 + Math.random() * .35, 12, { dur: 7, opacity: .85 }); };
     this.fx.fol = id => { const e = this.ents.get(id); return e ? { x: e.mesh.position.x, z: e.mesh.position.z } : null; };
-    this.fx.onDalga = (x, z, r, d) => { if (this.settings.shake) this.composer?.dalga?.(x, z, r, d); };
+    this.fx.onDalga = (x, z, r, d) => { itme(x, z, r, d); if (this.settings.shake) this.composer?.dalga?.(x, z, r, d); };
     this.fx.onBlast = (x, z, r) => { this.phys.blast(x, z, r * 1.5, 4 + r * 1.4); blastShards(x, z, r * 1.5, 4 + r * 1.4); for (const e of this.ents.values()) if (e.dying && !e.gib && e.dieT < 11 && !e.info.def?.boss) { const dx = e.mesh.position.x - x, dz = e.mesh.position.z - z, d = Math.hypot(dx, dz); if (d < r * 1.3) { const f = (3 + r) * (1 - d / (r * 1.5)) / Math.sqrt(e.info.size || 1); e.fl = { vx: dx / (d || 1) * f, vz: dz / (d || 1) * f, vy: 2.5 + f * .5, sp: (Math.random() - .5) * 8, tilt: e.fl ? e.fl.tilt : 0 }; if (e.dieT > 2) e.dieT = 2; } } }; this.world.onWeather = on => { this.sound.weather(on); if (on) this.ui.msg('⛈ Fırtına yaklaşıyor…', '#9ab8d8'); }; this.world.onThunder = () => { setTimeout(() => this.sound.play('quake', undefined, undefined, .3), 300 + Math.random() * 900); if (this.settings.shake) this.fx.shake = Math.max(this.fx.shake, .12); }; this.sound = new Sound(); this.ui = new UI(this); this.logs = []; this.party = [];
     addEventListener('error', e => { const k = (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno, E = (this._errs ||= {}); E[k] = (E[k] || 0) + 1; if (E[k] <= 2 || E[k] % 500 === 0) this.log('HATA', k + (E[k] > 1 ? ' (x' + E[k] + ')' : '')); });
     this.ov = $('#ov'); this.ctx = this.ov.getContext('2d');
@@ -219,7 +220,7 @@ class Game {
     $('#cpass').onkeydown = e => { if (e.key === 'Enter') join(false); };
   }
   // ---------- bölge ----------
-  async enterZone(z) {
+  async enterZone(z) { izSifirla();
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
     witsClear(this); for (const e of this.ents.values()) { dropForm(this, e); drop28(e); this.freeEnt(e.mesh); } this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
@@ -740,6 +741,7 @@ class Game {
     else if (this.renderer.shadowMap.enabled) { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; } // v25: ortam gölgesi geçişi gölge haritasını aynı karede ikinci kez çiziyordu
     /* v25: yükleme perdesi (siyah) açıkken çizim atlanır; yarım sahneyi çizmek yüklemeyi uzatıyor ve gölgelendiricileri eşzamanlı derletiyordu */ const c1 = performance.now(); if (this._shown !== 0) this.renderer.info.reset(); if (this.grade) { const cv = this.renderer.domElement, iq = this.iq || 1; this.grade.uniforms.px.value.set(1 / (cv.width * iq), 1 / (cv.height * iq)); this.grade.uniforms.shp.value = .1 + (1 - iq) * .3; this.grade.uniforms.t.value = (performance.now() % 1e4) * .001; this.grade.uniforms.shd.value.fromArray(this.world.th && this.world.th.shd || [.8, .92, 1.1]); this.grade.uniforms.lf.value.fromArray(this.world.th && this.world.th.lf || [.026, .028, .032]).multiplyScalar(.2); } if (this.composer) { const B = this.composer, L = B._L ||= []; L.length = 0; B.sun = this.world.sun; if (this._LLw !== this.world.fireLights) { this._LLw = this.world.fireLights; this._LL = [...this._LLw, ...this.fx.lights.map(q => q.l)]; } B.isik(this._LL, this.world.ztype === 'dungeon' ? .0009 : .0006); B.mMX.uniforms.mist.value = (this.world.th?.mist ?? .2) * .35; if (B._z !== this.zone) { B.rs = 1; B._z = this.zone; } /* hareket eden varlıkların hızı: kenar yumuşatma ve hareket bulanıklığı için */
       for (const e of this.ents.values()) { const m = e.mesh; if (!m || !m.visible) continue; const q = m.position, o = e._pp; if (o) { const dx = q.x - o.x, dz = q.z - o.z, d = dx * dx + dz * dz; if (d > 1e-5 && d < 4) { const s = e.info?.size || 1; L.push([q.x, q.z, dx, dz, .75 * s, 2.5 * s, e.id === this.myId ? 9 : d]); } o.x = q.x; o.z = q.z; } else e._pp = { x: q.x, z: q.z }; } if (L.length > 12) L.sort((a, b) => b[6] - a[6]); B.hareket(L); }
+    if (this._shown !== 0 && this.pos) { const Y = this.zone.type === 'dungeon' ? [0, 0, 0, 1, .7, .35][this.zone.theme] || 0 : this.zone.type === 'wilds' ? .35 : 0; if (Y) for (const e of this.ents.values()) { const m = e.mesh; if (m && m.visible && !(e.s && e.s.dead)) ayakIzi(e, m.position.x, m.position.z, e.info?.size || 1, Y); } izGuncelle(this.renderer, vnTex(), rdt, this.pos.x, this.pos.y); }
     if (this._shown !== 0) try { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); this._rErr = 0; } catch (err) { this.renderHeal(err); }
     const c2 = performance.now(); this.drawOverlay(dt); const c3 = performance.now(); this._cpuE = (this._cpuE || 8) * .96 + (c3 - c0) * .04; const P = this.perf; P.cu = (P.cu || 0) + c1 - c0; P.cr = (P.cr || 0) + c2 - c1; P.co = (P.co || 0) + c3 - c2; P.cn = (P.cn || 0) + 1;
     if (t - (this._mmT || 0) > 120) { this._mmT = t; this.drawMini(); }
@@ -928,4 +930,4 @@ class Game {
   }
 }
 window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
-window.KA = A; A.kaydet = kaydet; A.test = { MON_DEF, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer };
+window.KA = A; A.kaydet = kaydet; A.test = { damga, MON_DEF, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer };

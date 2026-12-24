@@ -2,6 +2,7 @@
 // yer izleri (yanık, çatlak, kan), yıldırım, buz dikenleri, ışık sütunları, mermiler ve ışık patlamaları.
 // Mobil için: tek çizim çağrılı iki parçacık sistemi (toplamalı + saydam), dokular bir kez kanvasta üretilir.
 import { WALKU } from './ground.js';
+import { damga, renkIz, ELIZ } from './izler29.js';
 import * as THREE from 'three';
 import { CLASSES } from '../shared/data.js';
 import { skillArt } from './skillfx.js';
@@ -143,6 +144,7 @@ export class FX {
   }
   // yere yatay doku (yanık, çatlak, kan, rün) — kalıcı izler yavaşça kaybolur
   decal(x, z, r, tile, { dur = 6, color = 0xffffff, add = false, opacity = 1, spin = 0, grow = 0, y = .03 } = {}) {
+    if (!add) { const gr = renkIz(color); if (tile === T.scorch) { damga(gr === 'zehir' || gr === 'buz' ? gr : 'kor', x, z, r * .95, .5 + .4 * opacity); return new THREE.Object3D(); } /* v29: çıkartma değil, zemin yanar */ if (tile === T.blood) damga(gr === 'zehir' ? gr : 'kan', x, z, r * .8, .6 * opacity); if (tile === T.crack) damga(gr === 'buz' ? gr : 'toprak', x, z, r * .85, .7 * opacity); }
     if (tile === T.rune && add) { const q = new THREE.Color(color), h = q.getHSL({}); color = q.setHSL(h.s < .12 ? .6 : h.h, Math.max(.72, h.s), Math.min(.3, h.l)); opacity *= .6; } // mühür: beyaz damga değil, elementin koyu közü
     const bl = tile === T.blood && !add; if (bl) { color = new THREE.Color(color).multiply(new THREE.Color(.34, .2, .16)); opacity *= .86; } // v27: ışıksız kırmızı pembe boya gibi duruyordu → kurumuş koyu kan
     const m = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.tile(tile), color, fog: !bl, transparent: true, opacity, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
@@ -152,7 +154,7 @@ export class FX {
   }
   /** v11 hacimli şok dalgası: yerden yükselen, dışa genişleyen ışık duvarı (nova/deprem/patlama) */
   shockwave(x, z, r, color, dur = .5, h = 1.6) {
-    if (this.dup('sw', x, z, r * .25, 120)) return; if (r >= 4) this.onDalga?.(x, z, r, dur); // v29: hava bükülmesi (goruntu29)
+    if (this.dup('sw', x, z, r * .25, 120)) return; damga(renkIz(color), x, z, r * .8, .5); if (r >= 4) this.onDalga?.(x, z, r, dur); // v29: hava bükülmesi (goruntu29)
     if (this.objs.reduce((a, o) => a + !!o.sw, 0) >= [4, 6, 8, 10][this.q ?? 2]) return; // sürü patlamasında ekran halka dolmasın
     this.swGeo ||= new THREE.CylinderGeometry(1.16, .96, 1, 56, 1, true).translate(0, .5, 0);
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, uniforms: { c: { value: (q => { const h = q.getHSL({}); return q.setHSL(h.s < .12 ? .075 : h.h, Math.max(.7, h.s), Math.min(.3, h.l)); })(new THREE.Color(color)) }, o: { value: 1 }, k: { value: 0 }, nt: { value: noiseTex() }, sd: { value: Math.random() * 9 } },
@@ -244,6 +246,7 @@ export class FX {
     this.objs.push({ m, pil: 1, t: 0, d: dur, upd: (o, k) => { mat.uniforms.uO.value = (1 - k) * Math.min(1, k * 8) * dim; m.scale.set(r * (1 - k * .5), h * (.6 + k * .4), r * (1 - k * .5)); } });
   }
   iceSpikes(x, z, r, n = 12) {
+    damga('buz', x, z, r * .9, .85);
     for (let i = 0; i < n * Math.max(.6, this.mul); i++) {
       const a = i / n * 6.28 + Math.random() * .3, rr = r * (.55 + Math.random() * .45), m = new THREE.Mesh(this.cone, this.iceMat);
       m.position.set(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr); m.rotation.set(Math.sin(a) * (.25 + Math.random() * .35), Math.random() * 6.28, -Math.cos(a) * (.25 + Math.random() * .35)); const h = .5 + Math.random() * 1.1; m.scale.set(1, .01, 1); this.scene.add(m);
@@ -311,6 +314,7 @@ export class FX {
   /** v25: aynı anda aynı yerde doğan eş süs efekti gözle ayırt edilmez ama GPU'da tam maliyetlidir → teke iner; toplam süs efekti kaliteye göre sınırlı. Uyarı işaretleri buradan geçmez */
   dup(key, x, z, R, ms) { const now = performance.now(), L = this._dup ||= []; while (L.length && now - L[0].t > 250) L.shift(); if (this.objs.length > [30, 60, 110, 160][this.q ?? 2]) return true; for (const e of L) if (e.key === key && now - e.t < ms && Math.hypot(e.x - x, e.z - z) < R) return true; L.push({ key, x, z, t: now }); return false; }
   flip(name, x, y, z, size, dur, o = {}) {
+    if (name === 'boom' && y < 2.2) damga('kor', x, z, size * .5, .6);
     if (this.dup(name, x, z, size * .22, 110)) return;
     if (name === 'boom' && o.color != null) { const q = new THREE.Color(o.color), h = q.getHSL({}); if (h.l > .6 || h.s < .35) o = { ...o, color: q.setHSL(h.s < .12 ? .07 : h.h, Math.min(.75, h.s + .15), Math.min(h.l, .46)).getHex() }; } // soluk renkler krem bulut değil kor/toz olur
     const ov = this.vols = (this.vols || []).filter(v => v.e > performance.now()), near = ov.filter(v => Math.hypot(v.x - x, v.z - z) < (v.s + size) * .4).length; if (near >= 4) return; ov.push({ x, z, s: size, e: performance.now() + dur * 700 }); o = { ...o, opacity: (o.opacity ?? 1) * Math.min(1, Math.max(.5, 4.2 / size)) * [1, .8, .62, .5][near] }; // okunurluk: üst üste binen alev/duman canavarı ve uyarı işaretini örtemez
@@ -390,6 +394,7 @@ export class FX {
       for (let i = 0; i < 3; i++) { const aa = o.t * 7 + i * 2.1, rr = r * (.3 + Math.random() * .7); this.emit(x + Math.cos(aa) * rr, .3 + Math.random() * 2.2, z + Math.sin(aa) * rr, { n: 1, f: el === 'fire' ? T.flame : T.smoke, blend: el === 'fire' ? undefined : 'alpha', c: lt(c, .2), c2: c, sp: .5, up: 2, life: .6, s: .6, a: .55 }); }
       if (Math.random() < .3) this.elemFx(x, .8, z, el, .4); } }); }
   elemFx(x, y, z, el, k = 1) {
+    damga(ELIZ[el], x, z, .7 + .5 * k, .42);
     const EC = { earth: 0xc09060, fire: 0xff6a20, cold: 0x8ad0ff, lightning: 0xa8c8ff, poison: 0x8adf3a, blood: 0xc01020, death: 0x4aff8a, holy: 0xffd870 }[el];
     if (EC) this.emit(x, y, z, { n: 1, f: T.glow, c: EC, sp: 0, up: 0, life: .2, s: 1.6 * Math.min(2, k + .4), grow: 1.5, spin: 0, a: .85 }); // kısa element parlaması (en parlak an)
     k *= 1.5;
