@@ -193,12 +193,12 @@ function lavaMat(mask, W, H) {
 const THEMES = {
   town:   { fog: 0x2a2620, fogD: .016, amb: 0x7a7266, ambI: .85, sun: 0xd8c0a0, sunI: 1.15, floor: 'dirt', tint: [.95, .92, .86], bg: 0x1c1915 },
   wilds:  { fog: 0x191b1e, fogD: .023, amb: 0x545a64, ambI: .8, sun: 0xcfc4b8, sunI: 1.15, floor: 'ash', tint: [.95, .9, .88], bg: 0x140c08, ash: 1 },
-  d0:     { fog: 0x121816, fogD: .03, amb: 0x5f7f86, ambI: .95, sun: 0xaab6b0, sunI: .6, floor: 'flag', tint: [.8, .86, .84], bg: 0x0a0e0d, shd: [.88, 1, 1], lf: [.034, .042, .039], tor: [0xe6c096, 15], fr: 1.15 },
+  d0:     { fog: 0x121816, fogD: .03, amb: 0x688084, ambI: 1.75, sun: 0xaab6b0, sunI: .66, floor: 'flag', tint: [.8, .86, .84], bg: 0x0a0e0d, shd: [.88, 1, 1], lf: [.034, .042, .039], tor: [0xe6c096, 15], fr: 1.15 },
   d1:     { fog: 0x0a0c12, fogD: .022, amb: 0x646e84, ambI: 1.5, sun: 0x9098b0, sunI: .7, floor: 'flag', tint: [.86, .9, .98], bg: 0x05060a, shd: [.84, .94, 1.1] },
-  d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1, sun: 0xbfe0ff, sunI: .7, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
-  d4:     { fog: 0x0e140a, fogD: .024, amb: 0x626a50, ambI: .95, sun: 0xb4c090, sunI: .55, floor: 'flag', tint: [.8, .82, .66], bg: 0x070a05, shd: [.92, 1.02, .9] },
-  d5:     { fog: 0x100b0b, fogD: .018, amb: 0x666c78, ambI: 1.4, sun: 0xa89a90, sunI: .6, floor: 'flag', tint: [.95, .86, .8], bg: 0x080404, ash: 1, shd: [1, .96, .96], mist: .1 },
-  d2:     { fog: 0x120a0a, fogD: .018, amb: 0x687082, ambI: 1.45, sun: 0xa09088, sunI: .55, floor: 'flag', tint: [.9, .84, .82], bg: 0x090303, ash: 1, shd: [1, .95, .97], mist: .1 },
+  d3:     { fog: 0x0c1418, fogD: .02, amb: 0x7090b0, ambI: 1.6, sun: 0xbfe0ff, sunI: .86, floor: 'flag', tint: [.85, .95, 1.15], bg: 0x060a0e },
+  d4:     { fog: 0x0e140a, fogD: .024, amb: 0x6a7456, ambI: 1.65, sun: 0xb4c090, sunI: .64, floor: 'flag', tint: [.8, .82, .66], bg: 0x070a05, shd: [.92, 1.02, .9] },
+  d5:     { fog: 0x150b08, fogD: .018, amb: 0x84685c, ambI: 1.9, sun: 0xc09474, sunI: .7, floor: 'flag', tint: [1.08, .87, .74], bg: 0x0a0403, ash: 1, shd: [1.06, .93, .87], mist: .1 },
+  d2:     { fog: 0x170907, fogD: .018, amb: 0x86625a, ambI: 1.95, sun: 0xb67a64, sunI: .64, floor: 'flag', tint: [.98, .82, .75], bg: 0x0b0302, ash: 1, shd: [1.07, .91, .85], mist: .1 },
 };
 
 /** v25 alevler: bölgedeki en yakın 40 ateş tek çizimde; gürültüyle yalpalayan, tabanı parlak ucu kopuk alev dili */

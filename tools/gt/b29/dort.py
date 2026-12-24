@@ -5,8 +5,8 @@ from skimage.measure import marching_cubes
 C3=np.array([[1.,0,0],[0,0,1],[0,-1,0]])  # kaynak ağ Z yukarı, burun −Y → Y yukarı, burun +Z
 class Isk(anim.Rig):
     """kaynak iskelet: bağ duruşu + klipler (oyundaki adlarla; kök 'pelvis')"""
-    def __init__(s,ad,kok,sil=''):
-        j=json.load(open(f'/tmp/claude-0/x/b29/kaynak/{ad}.json')); s.j=j; nd=j['nodes']; f=lambda i:'pelvis' if nd[i]['n']==kok else nd[i]['n'].replace(sil,''); s.J=j['joints']; s.n=[f(i) for i in s.J]; s.ib=[np.array(b).reshape(4,4).T for b in j['ib']]; m=j['mesh'][0]; P=np.array(m['P'],float); lo=P[:,2].min(); s.par={}
+    def __init__(s,ad,kok,sil='',C3=C3):  # C3: kaynak ağın eksenleri (ejder zaten Y yukarı, burun +Z → np.eye(3))
+        j=json.load(open(f'/tmp/claude-0/x/b29/kaynak/{ad}.json')); s.j=j; nd=j['nodes']; f=lambda i:'pelvis' if nd[i]['n']==kok else nd[i]['n'].replace(sil,'').replace('.','_'); s.J=j['joints']; s.n=[f(i) for i in s.J]; s.ib=[np.array(b).reshape(4,4).T for b in j['ib']]; m=j['mesh'][0]; P=np.array(m['P'],float); lo=(P@C3.T)[:,1].min(); s.par={}
         for i in s.J:
             p=nd[i]['p']
             while p>=0 and p not in s.J: p=nd[p]['p']
@@ -55,6 +55,10 @@ class Isk(anim.Rig):
             for i in range(1,n):
                 if v[i]@v[i-1]<0: v[i]*=-1
         return dict(name=ad,t=t*d,q=q,p=np.stack([k[1] for k in K]))
+    def bas(s,L,pp,ust,alt,ayak,X,Ra):
+        """ayağı X noktasına, Ra dönüşüne bas (iki kemik çözümü; dizin büküldüğü yön korunur)"""
+        R,T=s.fk(L,pp); h,k,f=T[ust],T[alt],T[ayak]; a,b=np.linalg.norm(k-h),np.linalg.norm(f-k); e=X-h; d=np.clip(np.linalg.norm(e),abs(a-b)+.01,(a+b)*.995); e=e/np.linalg.norm(e); u=(k-h)-e*((k-h)@e); u/=np.linalg.norm(u)+1e-9; c=(a*a+d*d-b*b)/(2*a*d); K=h+e*a*c+u*a*np.sqrt(max(0,1-c*c))
+        s.rot(L,pp,ust,anim.ali(k-h,K-h)); R,T=s.fk(L,pp); s.rot(L,pp,alt,anim.ali(T[ayak]-T[alt],h+e*d-T[alt])); R,T=s.fk(L,pp); L[ayak]=R[alt].T@Ra
 class Dort(Boss):
     def apose(s):
         for p in s.P: p['V0']=p['V']

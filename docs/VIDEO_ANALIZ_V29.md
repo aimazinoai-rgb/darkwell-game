@@ -68,3 +68,12 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - `tools/gt/silah_sayfa.mjs`: bütün silah/zırh modelleri tek tabloda. Tona uymayan 6 model çıkarıldı: 30272 (yeşil disk), 739 (çivili beyzbol sopası), 45112 (dokusu siyah), 49855 (pembe plaka zırh), 51706 (porselen eldiven), 44851 (sarı haçlı miğfer). Turuncu tırpan 11116 koyu bronza, bembeyaz ağızlı 2633 çeliğe çekildi (`forge.js` `tn`).
 - Test düzeneği: `bosslar28` ve `skills27` ara sıra düşüyordu; oyun hatası değil, sabit tohum sunucuya işlemiyordu (`R = Math.random` içe aktarımda yakalanıyor). `test/seed.mjs` artık bütün testlerde ilk sırada.
 - Yan yana bakılan: Barbar (7 tür × 2 kademe), Haçlı (3 tür), Nekromant dövüşte. Bakılmadı: diğer 8 sınıf, düşük kalite.
+
+## Kor Yiyen (yol haritası 4)
+- `tools/gt/b29/ejder.py`: sıfırdan yontuldu (kambur kabuk, gerdanda/sırtta kor, yırtık kanat). Kaynak iskelette koşu yoktu; sıçramalı koşu elle kuruldu (`Isk.bas` iki kemik çözümü), yer hızı 2.37 ayak kemiğinden. Paket boyu 768, `h` 1.4.
+- Kor önce yalnız gerdandaydı → oyun kamerası yukarıdan baktığı için görünmüyordu; sırta ve plaka diplerine taşındı. Kural: canavarın kimliği TEPEDEN okunmalı.
+
+## Bölge ışığı: 28.0.0'dan karanlık ve griydi
+- `tools/film/kiyas29.mjs`: iki sürüm aynı tohum, aynı noktalar, canavarsız. Bulgu: v29'da lavlı temaların ortam ışığı mavi-griye çevrilmişti, kontrast eğrisi koyu orta tonu ~%25 bastırıyordu, göz uyumu tavanı 1.18 telafi edemiyordu.
+- Düzeltme: `world.js` d0/d2/d3/d4/d5 tema ışığı, `goruntu29.js` göz uyumu tavanı 1.5, mahzendeki karartma .78 → .62.
+- Ölçüm (orta ton, eski→yeni): d2 46→47, d3 30→31, d5 35→30, d6 52→42, d7 30→32, d4 112→91, d1 56→43. Son üçü bilerek biraz koyu; kar ve taşın dokusu görünür oldu. Bakılmadı: ova, kasaba, Kanlı Kuyu, düşük kalite.

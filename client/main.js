@@ -700,7 +700,7 @@ class Game {
     this._prgN = this.renderer.info.programs?.length || 0; this._mkLast = this._mkN || 0; this._evN = {};
     this.frames++; this.fpsT += Math.min(1, rdt); if (this.fpsT >= .5) { const f = Math.round(this.frames / this.fpsT); $('#fps').textContent = `FPS ${f} • ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]}`; this.frames = 0; this.fpsT = 0; if (this.zone) this.perfTick(f); }
     if (!this.zone || !this.me) { this.renderer.render(this.scene, this.camera); return; }
-    { const d = this._dark ? (this._dark - performance.now()) / 1e3 : 0, w = d > 0 ? Math.min(1, d / .6) : 0; if (w || this._dk) { this._dk = w; this.renderer.toneMappingExposure = 1.1 * (1 - .78 * w * (.85 + Math.random() * .15)); } if (d <= 0) this._dark = 0; }
+    { const d = this._dark ? (this._dark - performance.now()) / 1e3 : 0, w = d > 0 ? Math.min(1, d / .6) : 0; if (w || this._dk) { this._dk = w; this.renderer.toneMappingExposure = 1.1 * (1 - .62 * w * (.85 + Math.random() * .15)); } if (d <= 0) this._dark = 0; }
     this._mkN = 0; this._mkMs = 0; const c0 = performance.now(); if (!TOUCH) this.updateGround();
     this.autoHunt(dt); this.updateSelf(dt);
     if (this.world.urns && this.world.urns.length) { const now = performance.now(); for (const u of this.world.urns) if (Math.hypot(u.x - this.pos.x, u.y - this.pos.y) < 1.15 && now - (u._s || 0) > 800) { u._s = now; this.send({ t: 'use', i: u.i }); } }
