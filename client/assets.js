@@ -1,6 +1,6 @@
 // Gerçek 3D model kütüphanesi (KayKit CC0 paketleri): animasyonlu karakterler + zindan/mezarlık objeleri
 import { arma } from './pelerin29.js';
-import { agPre, agPost } from './agirlik29.js'; import { harPre, harPost } from './hareket29.js';
+import { agPre, agPost } from './agirlik29.js'; import { harPre, harPost, harCan } from './hareket29.js';
 import { ADIM } from './adim28.js';
 import { tightenRun } from './kosu28.js'; import { hood, flatBack } from './kukuleta28.js';
 import * as THREE from 'three';
@@ -539,6 +539,7 @@ export function animateGltf(w, s, dt, speed = 1) {
   if (u.ag) agPre(u); if (u.har) harPre(u); if (u.limbE) limbPre(u);
   u.macc = (u.macc || 0) + dt; u.fc = (u.fc || 0) + 1; if (u.fc % (s.lod || 1) === 0 || u.one) { u.mixer.update(u.macc); u.macc = 0; }
   if (u.hero && (s.aimT > 0 || Math.abs(u.tw || 0) > .02)) twist(u, s, dt);
+  if (u.um && s.yy != null && !(s.lod > 1) && !u.def.wraith) harCan(w, u, s, dt, !!u.one || s.stun || s.frz || w.position.y > .05);
   if (u.hero && !u.mon && !u.npc && s.yy != null && !(s.lod > 1)) harPost(w, u, s, dt, !!u.one || s.stun || w.position.y > .05);
   if (u.limbE) limbPost(u, dt); if (u.um && !(s.lod > 1)) agPost(w, u, s, dt);
   if (u.capeU) capeSway(w, u, dt);
