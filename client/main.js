@@ -1,4 +1,5 @@
 // KÜL DİYARI — istemci ana dosyası
+import { yon, huyOf } from './hareket29.js';
 import { izGuncelle, izSifirla, ayakIzi, damga, itme } from './izler29.js'; import { vnTex } from './world.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -781,8 +782,8 @@ class Game {
         this.face = Math.atan2(vy, vx); this.sound.step(this.pos.x, this.pos.y);
       }
     }
-    e.x = this.pos.x; e.y = this.pos.y; e.f = this.face; e.s.mv += ((vx || vy ? 1 : 0) - e.s.mv) * Math.min(1, dt * 12); e.s.vel = (this.me?.ms || 5) * e.s.mv; if (e.s.aimT > 0) e.s.aim = -(((e.s.aimA - this.face + 9.4248) % 6.2832) - 3.1416);
-    e.mesh.position.x = this.pos.x; e.mesh.position.z = this.pos.y; e.mesh.rotation.y = Math.PI / 2 - this.face;
+    e.x = this.pos.x; e.y = this.pos.y; e.f = this.face; e.s.dur = !(vx || vy); e.s.mv += ((vx || vy ? 1 : 0) - e.s.mv) * Math.min(1, dt * 12); e.s.vel = (this.me?.ms || 5) * e.s.mv; if (e.s.aimT > 0) e.s.aim = -(((e.s.aimA - this.face + 9.4248) % 6.2832) - 3.1416);
+    e.mesh.position.x = this.pos.x; e.mesh.position.z = this.pos.y; e.mesh.rotation.y = yon(e, Math.PI / 2 - this.face, dt, huyOf(this.cls).w);
     if (performance.now() - this.lastSend > 50) { this.lastSend = performance.now(); this.send({ t: 'pos', x: +this.pos.x.toFixed(2), y: +this.pos.y.toFixed(2), f: +this.face.toFixed(2), mv: !!(vx || vy) }); }
     // dokunmatik etkileşim butonu
     if (TOUCH) { const it = this.nearestDrop(3), p = !it && this.propNear(this.pos.x, this.pos.y, 3.5), ub = $('#usebtn'); const txt = it ? 'Al: ' + it.d.item.name : p ? ({ waypoint: 'Yol Taşı', chaosmachine: 'Kaos Makinesi', evportal: 'Şeytan Meydanı', bcportal: 'Kan Kalesi', bcstatue: 'Başmelek Heykeli', chest: 'Sandığı Aç', portal: 'Portala Gir', exitportal: 'Kasabaya Dön', stairs: 'Aşağı İn', kazan: 'Kazanı Devir', shrine: 'Dokun', urn: 'Kır', lore: 'Oku', board: 'İlan Tahtası' }[p.k] || (p.name ? 'Konuş: ' + p.name : '')) : ''; ub.classList.toggle('hidden', !txt); ub.classList.toggle('act', !!(p && p.k === 'kazan')); if (txt && ub.textContent !== txt) ub.textContent = txt; }
@@ -819,7 +820,7 @@ class Game {
       const mv = Math.hypot(x - e.x, y - e.y) / Math.max(dt, .001);
       e.s.mv += (Math.min(1, mv / 4) - e.s.mv) * Math.min(1, dt * 10); e.s.vel = (e.s.vel || 0) + (Math.min(mv, 14) - (e.s.vel || 0)) * Math.min(1, dt * 8);
       e.x = x; e.y = y; if (e.s.atk < 0) e.f = f;
-      if (e.info.type === 'butcher') { e.wk = (e.wk || 0) + Math.min(.5, Math.hypot(x - (e.wx ?? x), y - (e.wy ?? y))); e.wx = x; e.wy = y; if (e.wk > 2) { e.wk = 0; this.sound.play('gv_step', x, y, .7); this.fx.dust(x, y, .7, 3); const q = Math.hypot(x - this.pos.x, y - this.pos.y); if (this.settings.shake && q < 12) this.fx.shake = Math.max(this.fx.shake, .1 * (1 - q / 14)); } } e.mesh.position.x = x; e.mesh.position.z = y; if (e.lift) e.mesh.position.y = liftY(e, dt); if (e.dn > 0 && e.dnA) { const k = e.dnA * e.dn / e.dn0; e.mesh.position.x += Math.sin(performance.now() * .11) * k; e.mesh.position.z += Math.cos(performance.now() * .13) * k * .6; } /* donarken sönen titreme */ if (e.kb && e.kb.t > 0) { e.kb.t -= dt; const k = Math.max(0, e.kb.t / .14); e.mesh.position.x += e.kb.x * k; e.mesh.position.z += e.kb.z * k; } if (e.pop != null && !e.dying) { e.pop -= dt; const k = Math.max(0, e.pop / .13), sz = e.info.size || 1; e.mesh.scale.set(sz * (1 + .1 * k), sz * (1 - .16 * k), sz * (1 + .1 * k)); if (e.pop <= 0) e.pop = null; } /* v19.1 isabette ezilip açılma */ e.mesh.rotation.y = Math.PI / 2 - e.f;
+      if (e.info.type === 'butcher') { e.wk = (e.wk || 0) + Math.min(.5, Math.hypot(x - (e.wx ?? x), y - (e.wy ?? y))); e.wx = x; e.wy = y; if (e.wk > 2) { e.wk = 0; this.sound.play('gv_step', x, y, .7); this.fx.dust(x, y, .7, 3); const q = Math.hypot(x - this.pos.x, y - this.pos.y); if (this.settings.shake && q < 12) this.fx.shake = Math.max(this.fx.shake, .1 * (1 - q / 14)); } } e.mesh.position.x = x; e.mesh.position.z = y; if (e.lift) e.mesh.position.y = liftY(e, dt); if (e.dn > 0 && e.dnA) { const k = e.dnA * e.dn / e.dn0; e.mesh.position.x += Math.sin(performance.now() * .11) * k; e.mesh.position.z += Math.cos(performance.now() * .13) * k * .6; } /* donarken sönen titreme */ if (e.kb && e.kb.t > 0) { e.kb.t -= dt; const k = Math.max(0, e.kb.t / .14); e.mesh.position.x += e.kb.x * k; e.mesh.position.z += e.kb.z * k; } if (e.pop != null && !e.dying) { e.pop -= dt; const k = Math.max(0, e.pop / .13), sz = e.info.size || 1; e.mesh.scale.set(sz * (1 + .1 * k), sz * (1 - .16 * k), sz * (1 + .1 * k)); if (e.pop <= 0) e.pop = null; } /* v19.1 isabette ezilip açılma */ e.mesh.rotation.y = yon(e, Math.PI / 2 - e.f, dt, e.info.cls ? huyOf(e.info.cls).w : Math.max(8, 19 / Math.sqrt(e.info.size || 1)));
       e.s.stun = !!(e.flags & 2);
       if (e.flags & 16 && Math.random() < .15) this.fx.emit(x, 1, y, { n: 1, c: 0x66ff22, sp: .3, up: 1, life: .6, s: .25 });
       if (e.flags & 4 && Math.random() < .1) this.fx.emit(x, 1, y, { n: 1, c: 0x88ccff, sp: .3, up: .5, life: .6, s: .2 });

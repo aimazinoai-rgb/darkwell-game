@@ -123,3 +123,9 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 
 ## Denetim aracı düzeltmesi (24 Aralık)
 - Boss olmayan katta `dbg_tp {boss:1}` konumu NaN yapıp botu donduruyordu; bot seviyesi olmayan `lvl` alanından hep 12 çıkıyordu; tek katlı bölgelerin bossu hiç ölçülmüyordu. Üçü de düzeldi (d2 5 → 321 av).
+
+## Hareket motoru (24 Aralık)
+- `client/hareket29.js`: `yon()` görünen yönü yayla döndürür (ağır sınıf 17, orta 21, çevik 26; canavar boyuna göre; vuruşta en az 34, nişan gecikmez). Oyun konumu, hızı, sunucuya giden yön DEĞİŞMEZ.
+- `harPost()` yalnız oyuncu kahramanlarında: dönüşte içe yatma, kalkışta öne, frende geriye; baş ve göğüs kalçadan önce döner; basan ayak ters kinematikle yere kilitlenir, durunca açık kalan bacak adım atıp toplanır. Eklenen dönüşler karıştırıcıdan önce geri alınır (`harPre`), yoksa sabit izlerde birikir.
+- Ölçüm (`OLC=1 hareket29.mjs`, dönüşlü parkur, eski → yeni): dururken kayma .64–.88 m → 0–.12 m; tek adımda dönüş 180° → 24°; koşuda basan ayak kayması %55–63 → %29–54 (düz koşuda ayak sabit, kalan kayma keskin dönüşlerde; en kötüsü druid %54).
+- Canavarlarda ayak kilidi YOK (yalnız yumuşak dönüş). Telefonda kare bedeli ÖLÇÜLMEDİ.

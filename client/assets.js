@@ -1,6 +1,6 @@
 // Gerçek 3D model kütüphanesi (KayKit CC0 paketleri): animasyonlu karakterler + zindan/mezarlık objeleri
 import { arma } from './pelerin29.js';
-import { agPre, agPost } from './agirlik29.js';
+import { agPre, agPost } from './agirlik29.js'; import { harPre, harPost } from './hareket29.js';
 import { ADIM } from './adim28.js';
 import { tightenRun } from './kosu28.js'; import { hood, flatBack } from './kukuleta28.js';
 import * as THREE from 'three';
@@ -522,7 +522,7 @@ export function animateGltf(w, s, dt, speed = 1) {
     if (u.pet) { u.pet.position.y = 2.1 + Math.sin(t * 2.2) * .12; u.pet.position.x = .75 + Math.sin(t * .9) * .15; if (u.pet.userData.flap) { const a = Math.sin(t * 9) * .5; u.pet.userData.flap[0].rotation.y = a; u.pet.userData.flap[1].rotation.y = -a; } u.pet.userData.mixer?.update(dt); }
     if (u.glow) for (const gl of u.glow) { if (gl.lv >= 13) { const c = new THREE.Color().setHSL((t * .25) % 1, .9, .6); gl.m ? gl.m.emissive.copy(c) : gl.sp.material.color.copy(c); } else if (gl.lv >= 11 && gl.m) gl.m.emissiveIntensity = (gl.wpn ? .3 : .1) + Math.sin(t * 4) * .06; } }
   if (s.flash > 0) { s.flash -= dt; const f = Math.max(0, s.flash) / .15; u.mats.forEach((m, i) => { m.emissive.setHex(f > 0 ? 0xc8481c : u.emis[i][0]); m.emissiveIntensity = f > 0 ? f * .1 : u.emis[i][1]; /* v25: bembeyaz siluet yerine sıcak parıltı; biçim kaybolmaz */ }); }
-  if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; if (u.ag) agPre(u); limbPre(u); u.mixer.update(dt); limbPost(u, dt, u.fax || 0, u.faz || 0, 34, 4.5); return; }
+  if (s.dead) { if (!s.deadPlayed) { s.deadPlayed = true; u.tip = !act(w, N.death); playOnce(w, N.death, 0, true); } s.dt = (s.dt || 0) + dt; if (u.har) harPre(u); if (u.tip) w.rotation.z = Math.min(1.45, s.dt * 4); if (s.dt > 2.6) w.position.y = -(s.dt - 2.6) * .5; if (u.ag) agPre(u); limbPre(u); u.mixer.update(dt); limbPost(u, dt, u.fax || 0, u.faz || 0, 34, 4.5); return; }
   if (s.deadPlayed) { s.deadPlayed = false; u.one = null; u.curName = ''; w.position.y = 0; w.rotation.z = 0; }
   if (s.atkNew) { s.atkNew = false; const nm = (N.sk ? N.sk[s.sk] || (u.hero && heroSkAnim(s.sk)) : s.anim || SKILL_ANIM[s.sk]) || u.def.atk || N.atk; if (!(s.mv > .12 && !WHOLE.test(nm) && playUpper(w, nm, s.animDur || .55))) playOnce(w, nm, s.animDur || .55); }
   if (s.hitNew) { s.hitNew = false; if (!u.one && s.mv < .2) playOnce(w, N.hit[Math.random() < .5 ? 0 : 1], .35); }
@@ -531,14 +531,15 @@ export function animateGltf(w, s, dt, speed = 1) {
   if (u.one) { u.one.t -= dt; if (u.one.t <= 0 && !u.one.hold) { u.one = null; u.curName = ''; } }
   if (!u.one) {
     const vel = s.vel ?? speed * s.mv, wn = u.clips[u.def.walk] ? u.def.walk : N.walk;
-    if (s.mv > .12) { const gw = u.gW ??= gaitOf(w, wn), gr = u.gR ??= u.clips[N.run] ? gaitOf(w, N.run) : 0; let run;
+    if (s.mv > .12 && !s.dur) { const gw = u.gW ??= gaitOf(w, wn), gr = u.gR ??= u.clips[N.run] ? gaitOf(w, N.run) : 0; let run;
       if (u.um) { const T = g => g ? vel / g : 0, tw = T(gw), tr = T(gr), dev = t => t ? Math.abs(Math.log(t)) : 9; run = !!u.clips[N.run] && (tw && tr ? dev(tr) < dev(tw) : tr || !tw); const c = u.clips[run ? N.run : wn], t = run ? tr : tw; playLoop(w, run ? N.run : wn, t ? Math.max(.6, Math.min(3, c.duration / .3, t)) : Math.max(.8, Math.min(1.4, vel / 3))); }
       else { run = gr && (vel > gw * 1.7 || vel > gr * .75); playLoop(w, run ? N.run : wn, Math.max(.5, Math.min(3, vel / (run ? gr : gw)))); } }
     else { if (s.atk >= 0) u.fgt = performance.now(); playLoop(w, s.stun ? N.stun : u.hero && !u.mon && performance.now() - (u.fgt || -9e9) > 5000 ? 'Idle_Loop' : (u.def.idle || N.idle), 1); } // v25: savaş duruşu yalnız dövüşte, sonra dik durur
   }
-  if (u.ag) agPre(u); if (u.limbE) limbPre(u);
+  if (u.ag) agPre(u); if (u.har) harPre(u); if (u.limbE) limbPre(u);
   u.macc = (u.macc || 0) + dt; u.fc = (u.fc || 0) + 1; if (u.fc % (s.lod || 1) === 0 || u.one) { u.mixer.update(u.macc); u.macc = 0; }
   if (u.hero && (s.aimT > 0 || Math.abs(u.tw || 0) > .02)) twist(u, s, dt);
+  if (u.hero && !u.mon && !u.npc && s.yy != null && !(s.lod > 1)) harPost(w, u, s, dt, !!u.one || s.stun || w.position.y > .05);
   if (u.limbE) limbPost(u, dt); if (u.um && !(s.lod > 1)) agPost(w, u, s, dt);
   if (u.capeU) capeSway(w, u, dt);
   if (u.hero && u.one && SKCLS[s.sk] === 'hunter' && u.curName === '#Pistol_Shoot') bowPose(u, 1 - Math.max(0, u.one.t) / (u.one.a.getClip().duration / u.one.a.timeScale));

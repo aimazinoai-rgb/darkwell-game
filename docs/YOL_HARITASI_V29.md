@@ -41,4 +41,4 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 |---|---|---|
 | A (BİTTİ) | Denetim ajanı: sunucunun içinden ölçen kayıt + "denetle" ajanı, "araştır" ajanına konu devreder | ajan gerçek sunucuda bir tur atıp rapor yazar |
 | B (BİTTİ) | Büyü ve dövüş zemini/çevreyi değiştirir: yanık, buz, çatlak, zehir, kan; eşya/bitki de tepki verir | aynı kadrajda önce/sonra, kare süresi artmaz |
-| C | Koşu, yürüme, dönüş, durma hareketleri güzel görünür | 11 sınıf + canavar filmi, ayak kayması ölçümü |
+| C (kahraman BİTTİ; canavarda dönüş bitti, ayak kilidi yok) | Koşu, yürüme, dönüş, durma hareketleri güzel görünür | 11 sınıf + canavar filmi, ayak kayması ölçümü |
