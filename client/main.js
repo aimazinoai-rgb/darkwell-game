@@ -19,7 +19,7 @@ import { hamle } from './hamle29.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
 import { Boru, kur } from './goruntu29.js'; import { sakla, isit, liste, kaydet } from './golge29.js'; import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, sise28, ghost28, KMON } from './kit28x.js';
-import { siluet } from './siluet28.js';
+import { siluet } from './siluet28.js'; import { kademe30 } from './kademe30.js';
 import { phOf } from './nesne28.js';
 import { warmGear, propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
@@ -304,7 +304,7 @@ class Game {
     // parti, boss, olay
         if (now - (this._pt || 0) > 500) { this._pt = now; const b = [...this.ents.values()].find(e => e.k === 'm' && e.info.elite === 3 && !e.dying && Math.hypot(e.x - this.pos.x, e.y - this.pos.y) < 26); this.ui.boss(b ? { name: b.mvN && now < b.mvN[1] ? b.info.name + ' — ' + b.mvN[0] : b.info.name, hp: b.hp, stag: b.stag, hand: this.zone.hand || b.info.type === 'butcher', open: b.openT > now, eat: b.eatT > now ? (b.eatT - now) / b.eatD : 0 } : null); const bm = !!b; if (bm !== !!this.bossMus) { this.bossMus = bm; this.sound.startMusic(bm ? 'boss' : this.zone.music); }
       const eb = $('#evbox'); if (m.rf) { const r = m.rf; eb.classList.remove('hidden'); eb.innerHTML = `🌀 Kırık Diyar ${r.L} — ${r.s === 'run' ? `İlerleme %${r.p}` : r.s === 'boss' ? '<b style="color:#e6f">BEKÇİYİ ÖLDÜR!</b>' : r.s === 'fail' ? 'Süre doldu' : 'Tamamlandı ✔'} • ⌛ ${Math.floor(r.t / 60)}:${String(r.t % 60).padStart(2, '0')}<div style="height:5px;background:#301838;margin-top:3px;border-radius:3px"><div style="height:100%;width:${r.p}%;background:linear-gradient(90deg,#8030c0,#f070ff);border-radius:3px"></div></div>`; } else if (m.ev) { eb.classList.remove('hidden'); const E2 = m.ev, dm = Math.round(Math.hypot(E2.x - this.pos.x, E2.y - this.pos.y)), NM = { curse: '☠ Lanet Olayı', goblin: '💰 Hazine Goblini', hero: '👑 ' + (E2.n || 'Kahraman'), ritual: '🕯 Ritüel', wboss: E2.n || '☠ Dünya Bossu' }[E2.ty] || '☠ Olay'; eb.textContent = E2.s === 'wait' ? `${NM} — haritadaki kırmızı işarete git (${dm} m)` : E2.ty === 'goblin' ? `${NM} kaçıyor! ⌛ ${E2.t} sn (${dm} m)` : E2.ty === 'ritual' ? `${NM} — totemler ${E2.w}/3 • ⌛ ${E2.t} sn` : E2.ty === 'hero' || E2.ty === 'wboss' ? `${NM} — onu yen! ⌛ ${E2.t} sn (${dm} m)` : `${NM} — Dalga ${E2.w}/4: dayan!`; } else eb.classList.add('hidden'); }
-    $('#death').classList.toggle('hidden', !m.me.dead); if (m.me.dead) $('#death span').textContent = `${Math.ceil(m.me.dead)} sn içinde dirileceksin…`;
+    $('#death').classList.toggle('hidden', !m.me.dead); if (!!m.me.dead !== document.body.classList.contains('olu')) { document.body.classList.toggle('olu', !!m.me.dead); if (m.me.dead) $('#tip').classList.add('hidden'); } if (m.me.dead) $('#death span').textContent = `${Math.ceil(m.me.dead)} sn içinde dirileceksin…`;
     if (m.me.dead && !this.wasDead) { this.sound.play('death'); this.log('ÖLÜM', 'Kahraman düştü'); } this.wasDead = !!m.me.dead;
   }
   event(f) {
@@ -317,7 +317,7 @@ class Game {
           if (sk.type === 'buff' && sk.buff) S.play(buffSes(f.s, sk), f.x, f.y, mine ? .95 : .5); else if (sk.k28) { if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? .8 : .5); } else if (sk.basic && mine && performance.now() - (this._bcT || 0) < 140) { } /* temel saldırı seri: her atışta ses yok */ else if (sk.type === 'melee' || sk.basic && !cs) { if (sk.basic) this._bcT = performance.now(); if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); if (cs && se !== 'phys') S.play('c_' + se, f.x, f.y, mine ? .45 : .25); }
           else if (cs) { if (sk.basic) this._bcT = performance.now(); S.play('c_' + se, f.x, f.y, (mine ? 1 : .55) * (sk.basic ? .5 : 1)); if (['nova', 'ground', 'leap', 'summon', 'buff', 'orbit', 'totem', 'turret', 'wall', 'barrage', 'mark', 'cone', 'rush'].includes(sk.type) && sk.snd) S.play(sk.snd, f.x, f.y, mine ? .55 : .3); }
           else if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); }
-        fx.skillCast(f.s, sk, f); if (sk.type === 'dash' || sk.type === 'leap') fx.dust(f.x, f.y, 1, 8);
+        fx.skillCast(f.s, sk, f); if (f.kd) kademe30(this, sk, f); if (sk.type === 'dash' || sk.type === 'leap') fx.dust(f.x, f.y, 1, 8);
         break;
       }
       case 'proj': fx.proj(f.id, f.x, f.y, f.vx, f.vy, f.c, f.s, f.l, f.sk, f.el); if (f.sk === 'k_s_ember') ember28(this, f.id); else proj28(this, f.id, f.sk); break;
@@ -743,11 +743,11 @@ class Game {
     this.fx.update(vdt * Math.min(.3, rdt) / Math.max(dt, .001)); /* efektler gerçek zamanda söner: kare düşünce birikip kareyi daha da düşürüyordu */ VT.value = (performance.now() * .0024) % 6.2832; this.physN = this.phys.update(vdt, this.fx.wallAt); tickShards(this.phys, vdt, this.fx.wallAt);
     // cehennem zinciri: iki oyuncu arasında titreşen kırmızı bağ (uzaklaşırlarsa ikisi de yanar)
     if (this.tethers && this.tethers.length) { for (const T of this.tethers) { T.t -= vdt; const A = this.ents.get(T.a), B = this.ents.get(T.b); // uçlardan biri oyuncu da olabilir
-        if (!T.mesh) { T.mesh = new THREE.InstancedMesh(new THREE.TorusGeometry(.13, .036, 6, 12).scale(1, .72, 1), new THREE.MeshStandardMaterial({ color: 0x3a2c26, roughness: .55, metalness: .85, emissive: T.c, emissiveIntensity: .7 }), 48); T.mesh.frustumCulled = false; T.mesh.castShadow = true; this.scene.add(T.mesh); } // V30: düz ışık çubuğu yerine sarkan, gerildikçe kızaran gerçek zincir
+        if (!T.mesh) { T.mesh = new THREE.InstancedMesh(new THREE.TorusGeometry(.13, .036, 6, 12).scale(1, .72, 1), new THREE.MeshStandardMaterial({ color: 0x4a3a32, roughness: .5, metalness: .8, emissive: 0xb02408, emissiveIntensity: .2 }), 48); T.mesh.frustumCulled = false; T.mesh.castShadow = true; this.scene.add(T.mesh); } // V30: düz ışık çubuğu yerine sarkan, gerildikçe kızaran gerçek zincir
         if (!A || !B || A.dying || B.dying || T.t <= 0) { T.mesh.visible = false; if (A?.dying || B?.dying) T.t = 0; continue; }
         const a = A.mesh.position, b = B.mesh.position, d = a.distanceTo(b), n = Math.min(48, Math.max(4, Math.ceil(d / .2))), sk = Math.max(0, .9 - d * .09), O = this._zo ||= new THREE.Object3D(), t0 = performance.now() / 90, y = i => 1.15 - Math.sin(i * Math.PI) * sk + Math.sin(i * 19 + t0) * .025; T.mesh.visible = true; T.mesh.count = n;
         for (let i = 0; i < n; i++) { const k = (i + .5) / n, e = .01; O.position.set(a.x + (b.x - a.x) * k, y(k), a.z + (b.z - a.z) * k); O.lookAt(a.x + (b.x - a.x) * (k + e), y(k + e), a.z + (b.z - a.z) * (k + e)); O.rotateY(Math.PI / 2); O.rotateX(i & 1 ? .78 : -.78); O.updateMatrix(); T.mesh.setMatrixAt(i, O.matrix); }
-        T.mesh.instanceMatrix.needsUpdate = true; T.mesh.material.emissiveIntensity = .5 + Math.max(0, d - 4) * .35; }
+        T.mesh.instanceMatrix.needsUpdate = true; T.mesh.material.emissiveIntensity = .12 + Math.max(0, d - 4) * .4; }
       this.tethers = this.tethers.filter(T => { if (T.t > 0) return true; if (T.mesh) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); T.mesh.material.dispose(); T.mesh.dispose(); } return false; }); }
     // kamera
     const bz = this.bossFrame(dt), z = (.54 + this.settings.zoom * .72) * (1 + bz.k), target = new THREE.Vector3(this.pos.x + bz.x, 0, this.pos.y + bz.y);
@@ -777,7 +777,7 @@ class Game {
     const me = this.me; let e = this.ents.get(this.myId);
     if (!e && this.inv) { const mesh = this.mkPlayer(this.cls, this.race, this.myLook()); this.scene.add(mesh); e = { id: this.myId, k: 'p', mesh, info: { name: this.name, cls: this.cls }, s: { mv: 0, atk: -1, t: 0, flash: 0 }, buf: [], x: this.pos.x, y: this.pos.y, wr: this.myLook() }; this.ents.set(this.myId, e); }
     if (!e) return;
-    { let on = false; for (const q of this.ents.values()) if (q.k === 'm' && q.info.elite === 3 && !q.dying && q.info.size > 1.9 && q.y > this.pos.y - 2 && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < q.info.size * 2.6) { on = true; break; } if (on || e.mesh.userData.sil) siluet(e.mesh, on); }
+    { let on = false, on5 = 0; for (const q of this.ents.values()) if (q.k === 'm' && !q.dying && q.y > this.pos.y - .3 && q.y < this.pos.y + 3 && Math.abs(q.x - this.pos.x) < 1.3 && ++on5 > 2) { on = true; break; } /* V30: önünde 3+ düşman varsa kalabalıkta kaybolmasın */ if (!on) for (const q of this.ents.values()) if (q.k === 'm' && q.info.elite === 3 && !q.dying && q.info.size > 1.9 && q.y > this.pos.y - 2 && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < q.info.size * 2.6) { on = true; break; } if (on || e.mesh.userData.sil) siluet(e.mesh, on); }
     let vx = 0, vy = 0; const spd = me.ms || 5;
     if (this.jump) {
       const j = this.jump; j.t += dt; const k = Math.min(1, j.t / j.d);
@@ -924,6 +924,7 @@ class Game {
     if (this._tipD && !this.labelRects.some(r => r.tg.id === this._tipD && this.mouse.x >= r.x && this.mouse.x <= r.x + r.w && this.mouse.y >= r.y && this.mouse.y <= r.y + r.h)) { this._tipD = null; this.ui.hideTip(); }
     // konuşma balonları
     const hp = this.proj(this.pos.x, 2.3, this.pos.y), hh = this.proj(this.pos.x, 0, this.pos.y).y - hp.y; /* sıradan düşman sözü kahramanın üstüne yazılmaz, başının üstüne kayar */
+    if (this.bubbles?.length && (this._mrT = (this._mrT || 0) - dt) <= 0) { this._mrT = .25; this._mR = $('#mini').getBoundingClientRect(); const q = $('#msgs'); this._sR = q.children.length ? q.getBoundingClientRect() : null; } // V30: söz haritanın ve ortadaki yazıların üstüne binmesin
     if (this.bubbles) for (let i = this.bubbles.length - 1; i >= 0; i--) {
       const b = this.bubbles[i]; b.t += dt; const r = b.ref, alive = r.k === 'm' ? this.ents.get(r.id) === r && !r.dying : true;
       if (b.t > (b.boss ? 4.5 : 3.2) || !alive) { this.bubbles.splice(i, 1); continue; }
@@ -931,7 +932,7 @@ class Game {
       // v25: kutu yok — gölgeli sözler, uzunsa iki satır (sahneyi kapatmaz)
       const a = Math.min(1, (b.boss ? 4.5 : 3.2) - b.t) * Math.min(1, b.t * 6); c.font = `${b.boss ? '600 ' + 19 * this.ys : 'italic ' + (innerHeight < 500 ? 12 : 15) * this.ys}px Alegreya,BMSimge,Georgia`; c.globalAlpha = a; c.fillStyle = b.boss ? '#ffb37a' : '#e9dcc2'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 3.5; c.lineJoin = 'round';
       if (!b.ln) { b.ln = [b.text]; if (b.text.length > 34) { const m = b.text.length / 2; let k = -1; for (let j = 0; j < b.text.length; j++) if (b.text[j] === ' ' && (k < 0 || Math.abs(j - m) < Math.abs(k - m))) k = j; if (k > 0) b.ln = [b.text.slice(0, k), b.text.slice(k + 1)]; } }
-      const hw = Math.max(...b.ln.map(t => c.measureText(t).width)) / 2 + 8, bx = Math.max(hw, Math.min(innerWidth - hw - (p.y < 150 ? 155 : 0), p.x)), by = Math.max(Math.min(p.y - 10 - (hp.ok && !b.boss && r.k === 'm' && Math.abs(p.x - hp.x) < hw + 26 && p.y > hp.y - 6 && p.y < hp.y + hh + 14 ? p.y - hp.y + 16 : 0), innerHeight - 96), ($('#boss')?.classList.contains('hidden') === false ? 88 : 30) + (b.ln.length - 1) * 21); /* söz ekrandan taşmasın, can çubuğuna binmesin */ b.ln.forEach((t, j) => { const y = by - (b.ln.length - 1 - j) * (b.boss ? 21 : 17); c.strokeText(t, bx, y); c.fillText(t, bx, y); }); c.globalAlpha = 1;
+      const hw = Math.max(...b.ln.map(t => c.measureText(t).width)) / 2 + 8, bx = Math.max(hw, Math.min(innerWidth - hw - (p.y < (this._mR?.bottom ?? 150) + 24 ? innerWidth - (this._mR?.left ?? innerWidth - 155) + 6 : 0), p.x)), by0 = Math.max(Math.min(p.y - 10 - (hp.ok && !b.boss && r.k === 'm' && Math.abs(p.x - hp.x) < hw + 26 && p.y > hp.y - 6 && p.y < hp.y + hh + 14 ? p.y - hp.y + 16 : 0), innerHeight - 96), ($('#boss')?.classList.contains('hidden') === false ? 88 : 30) + (b.ln.length - 1) * 21), sR = this._sR, by = sR && Math.abs(bx - innerWidth / 2) < hw + 170 && by0 > sR.top - 6 && by0 - b.ln.length * 21 < sR.bottom ? sR.bottom + b.ln.length * 21 + 2 : by0; /* söz ekrandan taşmasın, can çubuğuna binmesin */ b.ln.forEach((t, j) => { const y = by - (b.ln.length - 1 - j) * (b.boss ? 21 : 17); c.strokeText(t, bx, y); c.fillText(t, bx, y); }); c.globalAlpha = 1;
     }
     // v14.1 hedef oku (Diablo IV: özgürlük + "nereye gideyim" yönlendirmesi): aktif yan görev / keşfedilmemiş bölge
     if (this.inv) { const G = this.zone?.type === 'wilds' ? this.inv.wx && this.goal() : this.goal28(); if (G) { const p = this.proj(G.x, 1.5, G.y), W = innerWidth, H = innerHeight, m = 46, on = p.ok && p.x > m && p.x < W - m && p.y > m && p.y < H - 150, d = Math.round(Math.hypot(G.x - this.pos.x, G.y - this.pos.y));

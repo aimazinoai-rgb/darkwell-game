@@ -86,5 +86,6 @@ export function islak(mat, film = .3) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .38 + vec3(.012, .015, .019), su); roughnessFactor = mix(roughnessFactor, .05, su);
         vec2 r = vec2(0.); if (uYa > .02 && su > .05) r = (hlk(vIs * 1.5, uYt * 1.1) + hlk(vIs * 2.3 + 7.7, uYt * 1.4) + hlk(vIs.yx * 1.9 + 3.1, uYt * 1.25)) * min(1., uYa * 1.5) * .3;
         r += (texture2D(uVn, vIs * .5 + uYt * vec2(.05, .03)).rg - texture2D(uVn, vIs * .5 - uYt * vec2(.03, .05)).ba) * .03; normal = normalize(mix(normal, (viewMatrix * vec4(normalize(vec3(r.x, 1., r.y)), 0.)).xyz, su * .97)); }
-      #include <lights_physical_fragment>`); });
+      #include <lights_physical_fragment>`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { vec3 ds = reflectedLight.directSpecular; reflectedLight.directSpecular = ds / (1. + max(ds.r, max(ds.g, ds.b)) * mix(.6, 9., smoothstep(.08, .3, roughnessFactor))); } /* V30: meşale pürüzlü ıslak zeminde "parlak kum lekesi" yapıyordu; parıltı yumuşakça sınırlı, düz su birikintisi parlak kalır */`); });
 }

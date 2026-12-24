@@ -25,7 +25,7 @@ const FRZ = new WeakMap(); const frzM = (m, sc) => { if (!m.map || !m.normalMap 
 export const iceM = () => ICE ||= body('ice', { color: 0x7fb4d8, roughness: .16, metalness: .05, envMapIntensity: 1.4 });
 const ashM = () => ASH ||= body('ash', { color: 0x1c1917, roughness: 1 });
 const embM = () => EMB ||= (() => { const m = body('lava', { color: 0x30160c, roughness: 1 }); m.userData.U.heat.value = 2.6; return m; })();
-const rockM = () => { ROCK ||= body('lava', { color: 0x8d8078, roughness: 1 }); /* v28: pbrSet söz döndürür; doku bölge değişince boşaltılabildiği için her kullanımda yeniden istenir */
+export const rockM = () => { ROCK ||= body('lava', { color: 0x8d8078, roughness: 1 }); /* v28: pbrSet söz döndürür; doku bölge değişince boşaltılabildiği için her kullanımda yeniden istenir */
   Promise.resolve(pbrSet('rock_boulder_dry', 1)).then(p => { if (!p || !p.map || ROCK.map === p.map) return; const yeni = !ROCK.map; ROCK.map = p.map; ROCK.normalMap = p.normalMap || null; if (yeni) ROCK.needsUpdate = true; }).catch(() => { }); return ROCK; };
 /** kırık kristal: altı yüzlü, ucu eğri, tabanı geniş */
 export const crystal = () => G.c ||= (() => { const g = new THREE.CylinderGeometry(.05, .3, 1, 6, 3).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + .5, a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .25 * Math.sin(a * 3 + y * 4); p.setXYZ(i, p.getX(i) * k + y * y * .12, y, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();

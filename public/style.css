@@ -367,3 +367,6 @@ body.touch #streak b{font-size:calc(27px*var(--ys,1));display:inline-block;margi
 /* V30 ölüm nedeni */
 #death p{margin:6px 16px 14px;text-align:center;font-size:calc(19px*var(--ys,1));color:#f0d8c0;text-shadow:0 2px 6px #000}#death p b{color:#ff8a5a}#death p small{display:block;margin-top:6px;font-size:.78em;color:#d8b8a8}#death p i{display:block;margin-top:8px;font-size:.84em;color:#ffe2a8}
 .cmp b{color:#d8c49a;font-weight:600}.cmp span{white-space:nowrap}
+body.olu #msgs,body.olu #lorecard,body.olu #tip,body.olu #btip{opacity:0;transition:opacity .2s}
+/* V30 yazı çakışmaları: kart boss adının altına iner, bölge adı ekrandayken uyarılar aşağıda durur */
+body:has(#boss:not(.hidden)) #lorecard:not(.side){top:78px!important}body:has(#place) #msgs{top:52%}

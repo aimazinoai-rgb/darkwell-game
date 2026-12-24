@@ -1005,7 +1005,8 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   const ca = Math.cos(a), sa = Math.sin(a); let gx = p.x + ca * d, gy = p.y + sa * d;
   // kombo (Diablo Immortal / Grim Dawn Cadence): temel saldırının her 3. vuruşu %60 daha güçlü ve görsel olarak ayrı
   let fin = 0; if (slot === 0 && sk.basic) { p.combo = ((p.comboT > 0 ? p.combo : 0) || 0) + 1; p.comboT = 2; if (p.combo >= 3) { fin = 1; p.combo = 0; } }
-  fx(z, { k: 'cast', id: p.id, s: vk, x: p.x, y: p.y, tx: gx, ty: gy, a, fin, el: sk.el, ...(p._sh ? { sh: 1 } : {}) });
+  const rk30 = (p.skills[key] || 1) + (s.allSkills || 0), kd30 = echo || p._sh ? 0 : rk30 >= 12 ? 3 : rk30 >= 9 ? 2 : rk30 >= 5 ? 1 : 0; // V30 kademe: görüntü beceriyle büyür
+  fx(z, { k: 'cast', id: p.id, s: vk, x: p.x, y: p.y, tx: gx, ty: gy, a, fin, el: sk.el, ...(kd30 ? { kd: kd30 } : {}), ...(p._sh ? { sh: 1 } : {}) });
   if (!echo && !['dash', 'blink', 'leap', 'buff', 'summon', 'rush'].includes(sk.type) && !V27.T.has(sk.type)) { const S = V27.shadowOf(p, key); if (S) later(.18, () => { if (p.zone !== z || p.dead) return; const o = [p.x, p.y, p.face]; p.x = S.x; p.y = S.y; p._sh = 1; try { castSkill(p, slot, tx, ty, S.sk.echo); } finally { [p.x, p.y, p.face] = o; p._sh = 0; } }); } // v27 gölge
   let mul = (sk.dmg || 0) * (fin ? 1.6 : 1) * (echo || 1) * D.linkMul(key, D.CLASSES[p.cls].tree, SKILLS, p.skills) * (p.flow && p.flow.t > simT ? 1 + p.flow.n * D.FLOW.pct / 100 : 1); // v25 kök bağları + akış
   // v14 Nekromant ceset ustalığı (Diablo/Grim Dawn): ölen canavarlar ceset bırakır; ceset tüketen beceriler güçlenir

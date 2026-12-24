@@ -67,7 +67,7 @@ const ZIS = { 0: .42, 1: .26, 3: .36, 4: .5 };
 function wetMats(W, k) { const ms = [].concat(W.ground ? W.ground.material : [], W.sinir || []); for (const m of ms) { if (!m || !m.isMeshStandardMaterial) continue; if (!m.userData.isl) { islak(m, .12); m.needsUpdate = true; } m.userData.wb ||= { r: m.roughness, c: m.color.clone() }; const b = m.userData.wb; m.roughness = b.r * (1 - k * .6); m.color.copy(b.c).multiplyScalar(1 - k * .28); } }
 
 export function updateAtmo(W, dt, px, pz, fx, Wd, Hd) {
-  const A = W.atmo; if (!A) return; A.t += dt; YZ.uYt.value = A.t; YZ.uYa.value = W.ztype === 'wilds' ? W.rain || 0 : 0; const zl = W.ztype === 'dungeon' ? ZIS[W.theme ?? W.zone?.theme] || 0 : 0; YZ.uWet.value = W.ztype === 'wilds' ? A.wet : zl; if (zl && !A.zis) { A.zis = 1; wetMats(W, zl); }
+  const A = W.atmo; if (!A) return; A.t += dt; YZ.uYt.value = A.t; YZ.uYa.value = W.ztype === 'wilds' ? W.rain || 0 : 0; const zl = W.ztype === 'dungeon' ? ZIS[W.theme ?? W.zone?.theme] || 0 : 0; YZ.uWet.value = W.ztype === 'wilds' ? A.wet : zl; if (W.ztype === 'dungeon' && !A.zis) { A.zis = 1; wetMats(W, zl); }
   if (A.shaftMat) A.shaftMat.uniforms.uT.value = A.t;
   if (A.pondMat && A.pondMat.normalMap) A.pondMat.normalMap.offset.set(A.t * .02, A.t * .013);
   if (W.ztype !== 'wilds') return;

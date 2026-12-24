@@ -133,7 +133,7 @@ export class FX {
       S.p.push({ x: x + (Math.random() - .5) * (o.spread || 0), y: y + (Math.random() - .5) * (o.spreadY || 0), z: z + (Math.random() - .5) * (o.spread || 0),
         vx: Math.cos(a) * sp + (o.vx || 0), vy: (Math.random() * up) + (o.vy || 0), vz: Math.sin(a) * sp + (o.vz || 0),
         life: (o.life || .6) * (.6 + Math.random() * .6), t: 0, s: (o.s || .3) * (.6 + Math.random() * .8) * (o.f === T.smoke || o.f === T.flame ? 2.2 : o.f === T.spark ? 1.6 : 1.5), r: c.r, g: c.g, b: c.b, r2: c2.r, g2: c2.g, b2: c2.b,
-        grav: o.grav ?? 0, drag: o.drag ?? 1.5, a: o.a ?? 1, f: o.f ?? T.glow, rot: o.rot ?? Math.random() * 6.28, spin: o.spin ?? (Math.random() - .5) * 2, grow: o.grow ?? (o.f === T.smoke ? 2.2 : .5), fo: o.fo ?? 1, fin: o.fin || 0 });
+        grav: o.grav ?? (o.g ? -o.g : 0), /* V30: g, 22 yerde yazılıp hiç okunmuyordu: parçalar düşmüyordu */ drag: o.drag ?? 1.5, a: o.a ?? 1, f: o.f ?? T.glow, rot: o.rot ?? Math.random() * 6.28, spin: o.spin ?? (Math.random() - .5) * 2, grow: o.grow ?? (o.f === T.smoke ? 2.2 : .5), fo: o.fo ?? 1, fin: o.fin || 0 });
     }
   }
   // hazır karışımlar
