@@ -19,8 +19,8 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | Görsel kalite | HDR görüntü hattı (`goruntu29.js`), 22 heykel model (`b29_*`), sınıf armalı pelerin (`pelerin29.js`) | kahraman, silahlar, 5 boss, 20'den çok tür eski |
 | Oynanış dinamikleri | iri canavar ağır kaldırır, yönü kilitlenir, yana adım kurtarır, boşa savuran açık kalır; roller, çevre kullanımı | bekleyen canavarların aldatma hamlesi yok |
 | Eşya | 1207 efsane, 5 takım, 55 usta efsanesi | özellikler beceriye bağlı değil |
-| Beceri ağacı | sınıf başına 48–50 düğüm, 5'li takımlar, biçim ve rünler | tek beceriden puan geri alma ve kayıtlı dizilim yok |
-| Karakter gelişimi | Kader Yolu, 169 düğümlü Paragon, yoldaş bağı | dizilim olmadığı için ikinci oyun tarzı denemek pahalı |
+| Beceri ağacı | sınıf başına 48–50 düğüm, 5'li takımlar, biçim ve rünler | — (v29: tek puan geri alma ve 4 kayıtlı dizilim, `server/dizilim.js`) |
+| Karakter gelişimi | Kader Yolu, 169 düğümlü Paragon, yoldaş bağı | — (dizilim Kader ve Paragon'u da taşır) |
 
 ## Yol haritası (sıra = oyuncunun ekranda görme ve hissetme süresi)
 | # | İş | Bitti sayılması için |
@@ -31,7 +31,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | 4 | Sürü modelleri: Kül Tazısı ve Kül (oyunda), Buz Ayısı, Kor Yiyen, Veba Sıçanı, Kan Şamanı, Tepegöz, Kor Adam, Goblin Şaman (oyunda). Kalan 13 eski model yakından bakıldı, yeterli bulundu | önce/sonra + yürüyüş ölçümü |
 | 5 | (BİTTİ: beşi de oyunda) Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
 | 6 | Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
-| 7 | Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |
+| 7 | (BİTTİ) Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |
 | 8 | Eklemli ceset: yere, duvara ve yamaca göre çöken gövde | aynı ölüm iki kez aynı görünmez; kare süresi artmaz |
 | 9 | Ses dengesi: önemli ses öne çıkar, ıslak vuruş katmanı | kalabalıkta boss uyarısı duyulur |
 | 10 | Bütün bölgeleri gezerek son denetim, qa, 29.0.0 paketi | HATA yok, altı ölçüt raporu |

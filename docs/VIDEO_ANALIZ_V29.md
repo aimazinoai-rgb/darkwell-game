@@ -131,3 +131,7 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - Canavarlar: `harCan()` aynı iskelet adını kullanan iki ayaklı b29 modellerinde ayak kilidi + dönüşte yatma, kare başına en çok 12 canavar, yalnız yakındakiler. Kurt, sıçan, ayı, ejder ve hayaletlerde YOK. Ölçüm (`cankayma29.mjs`): basan ayak kayması %88–152 → %18–56; bedel canavar başına ~.007 ms (bu makinede).
 - Kilit sınırı .34 → .5 bacak boyu: druid %54 → %27, büyücü %45 → %40, barbar %27, haçlı %10. Telefonda kare bedeli ÖLÇÜLMEDİ.
 - **Koşarken bütün ekranın bulanması (v29'da eklenmişti, düzeldi):** hareket bulanıklığı kameranın takip kaymasını da hız sayıyordu. `goruntu29.js` `pn`: kamera kayması çıkarılır; koşuda zemin ve kahraman net, yalnız savuruş, mermi ve atılma (11 birim/sn üstü) bulanır. Güç kare süresine bağlı, düşük FPS'te artmaz.
+
+## Kayıtlı dizilim (24 Aralık)
+- `server/dizilim.js`: 4 yuva; beceri, çubuk, dönüşüm, güçlendirme, mühür, Kader, Paragon ve kuşanılan eşya (kimlikle, çanta + depo) birlikte değişir. Yalnız kasabada giyilir, kaydetmek her yerde. Puan/eşya çoğalmaz (`test/dizilim29.test.mjs`). İstatistik puanları (`st`) ve adanmışlık (`dev`) dizilime DAHİL DEĞİL.
+- `skilldown`: tek sıra geri alma, savaş dışında ücretsiz. Arayüz: beceri panelinde "Dizilimler" sekmesi ve − düğmesi; film `dizilim29.mjs`.
