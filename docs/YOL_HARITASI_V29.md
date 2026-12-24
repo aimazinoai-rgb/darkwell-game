@@ -15,8 +15,8 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 ## Altı ölçüt: bugünkü durum
 | Ölçüt | Bizde (kanıt) | Eksik |
 |---|---|---|
-| Fizik motoru | uzuv yayları, savrulma, kırılan nesne (`client/phys.js`, `kirik28.js`); darbe ağırlığı cana oranlı, ceset arkadakini devirir (`sim.js` damageMon/killMon, `test/dovus29.test.mjs`) | ceset klip oynatıyor; eklemleri yere ve duvara göre çökmüyor |
-| Görsel kalite | HDR görüntü hattı (`goruntu29.js`), 22 heykel model (`b29_*`), sınıf armalı pelerin (`pelerin29.js`) | kahraman, silahlar, 5 boss, 20'den çok tür eski |
+| Fizik motoru | uzuv yayları, savrulma, kırılan nesne (`client/phys.js`, `kirik28.js`); darbe ağırlığı cana oranlı, ceset arkadakini devirir (`sim.js` damageMon/killMon, `test/dovus29.test.mjs`) | — (v29: eklemli ceset `client/ceset29.js`, zemin izi `toprak29.js`; bosslar bilerek klip oynatır) |
+| Görsel kalite | HDR görüntü hattı (`goruntu29.js`), 22 heykel model (`b29_*`), sınıf armalı pelerin (`pelerin29.js`) | telefonda FPS ölçülmedi; çevre parçalarının çoğu hazır tarama (Poly Haven), kendi heykelimiz değil |
 | Oynanış dinamikleri | iri canavar ağır kaldırır, yönü kilitlenir, yana adım kurtarır, boşa savuran açık kalır; roller, çevre kullanımı | bekleyen canavarların aldatma hamlesi yok |
 | Eşya | 1207 efsane, 5 takım, 55 usta efsanesi | — (v29: 7 iz özelliği `shared/iz29.js`, yönlü dökme) |
 | Beceri ağacı | sınıf başına 48–50 düğüm, 5'li takımlar, biçim ve rünler | — (v29: tek puan geri alma ve 4 kayıtlı dizilim, `server/dizilim.js`) |
@@ -34,7 +34,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | 7 | (BİTTİ) Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |
 | 8 | (BİTTİ) Eklemli ceset: yere, duvara ve yamaca göre çöken gövde | aynı ölüm iki kez aynı görünmez; kare süresi artmaz |
 | 9 | (BİTTİ) Ses dengesi: önemli ses öne çıkar, ıslak vuruş katmanı | kalabalıkta boss uyarısı duyulur |
-| 10 | Bütün bölgeleri gezerek son denetim, qa, 29.0.0 paketi | HATA yok, altı ölçüt raporu |
+| 10 | (BÖLGE GEZİSİ BİTTİ) Bütün bölgeleri gezerek son denetim, qa, 29.0.0 paketi | HATA yok, altı ölçüt raporu |
 
 ## Emre Bey'in 24 Aralık istekleri (sıranın başında)
 | # | İş | Kanıt |
