@@ -401,3 +401,4 @@ Yalnız tasarım ilkesi alındı; ses, görsel, metin ve kod alınmadı. Kod oku
 | www.icy-veins.com | site otomatik erişimi reddetti (403) | zorlanmadı |
 | screenrant.com | ağ izni yok | özet kullanıldı |
 - **Universal Animation Library 2 (Quaternius, CC0)** — https://opengameart.org/content/universal-animation-library-2 , https://quaternius.com/packs/universalanimationlibrary2.html : 11 kılıç/kalkan hareketi KULLANILDI (public/assets/hero/anims2.json ← tools/gt/ual2.py).
+- **FSD50K, ikinci kullanım (V30)**: başlık/etiketle türü doğrulanmış 526 kayıt KATMANLANDI → public/assets/snd3 (648 dosya; atıf snd3/CREDITS.md; araçlar tools/gt/ses30_al.py → ses30_olc.py → ses30.py). snd2 havuzundan yalnız türü uyan 1.058 kayıt kullanılıyor (pool30.json); kalan ~3.950 kayıt tınıya göre seçilmişti, artık çalınmıyor. Oyun içi kıyas: tools/ses30.cjs.
