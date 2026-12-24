@@ -211,3 +211,7 @@ alch         salgin  0.95  1.04  1.18
 - 14 bölge (kasaba, açık dünya, d1–d7, mağara, yarık, ds, bc, baskın) 28.0.0 ile yan yana gezildi (`bolge28.mjs`, ADET=2): geride kalan bölge yok (bc, ds ve baskından birer kare).
 - **Düzeltildi:** ışınlanma/bölge geçişi karesinde eski yansıma dokusu (`sr`) temizlenmiyordu; kamp ateşinin yansıması yeni sahneye leke olarak geçiyordu. Kenar yumuşatma ve göz uyumu bozuk piksele (NaN) karşı da korunuyor.
 - **Çekim aracı düzeltildi:** `film.cjs` yalnız fotoğraf anında çiziyordu; kenar yumuşatma birikmediği için v29 kareleri oyundakinden basamaklı çıkıyordu. Şimdi fotoğraftan önce aynı an 8 kez çizilir (`ISIN`).
+- **Düzeltildi:** yansımada tek piksellik kan/su parıltısı soluk lekeye dönüşüyordu (baskın havuzu); örnek komşularının en koyusuyla sınırlı. Kan artık gri değil kırmızı.
+- **Düzeltildi:** boss ölümü 2,4 sn olması gerekirken 1,5 sn oynuyordu (`u.def.boss` hiç dolmuyordu → `s.boss`). 9 boss ölümü tek tek çekildi (`ceset29.mjs TUR=<boss> B3=1`): önce diz, sonra yıkılış. Mantar Kral yatmaz, kendi şapkasının altına yığılır (`yig`).
+- Düşük kalite (Q0) kasaba + d3 eskiyle yan yana: yeni sürüm daha net, silah okunuyor.
+- Kalan küçük kusur: Gorvan ve Savaş Ağası yüzüstü yatınca silahları zemine gömülüyor.
