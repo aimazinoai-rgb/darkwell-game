@@ -98,8 +98,18 @@ const LAY = new Set(['sword', 'spear', 'arrow', 'knife']);
 const DUR = { rise: 1.25, jut: .8, fall: 1.1, orbit: 1.5, fly: .75, out: .8, spiral: 1.2, up: 1.2, pop: .7, stand: 1.6, slam: .75, swarm: 1.3, cage: 1.5, spin: .9, roll: .9 };
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P3 = V(), S3 = V(), KC = new THREE.Color(), ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3), back = t => { t = Math.min(1, Math.max(0, t)); return 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2); };
 
+/** V30: "bolt" parçası katı çubuk değil, dallanan gerçek şimşek (33 yıldırım görüntüsü tek yerden) */
+function simsek(fx, L, o) {
+  const [, , col, pat, n0, mot, size = 1, hold = 1] = L, n = Math.min(9, Math.max(1, Math.round(n0 * Math.max(.6, Math.min(1, fx.mul))))), c = C[col] ?? o.c, H = size * 1.75, sonra = (t, f) => { if (t <= 0) return f(); const m = new THREE.Group(); fx.scene.add(m); fx.objs.push({ m, t: 0, d: t, keepMat: 1, upd() { }, dispose: f }); };
+  for (let i = 0; i < n; i++) { let a = o.a + i / n * 6.283, r = pat === 'ring' ? o.r * .88 : pat === 'disk' ? o.r * Math.sqrt(rnd(1, .04)) : pat === 'line' ? o.len * (i + .7) / n : pat === 'far' ? o.len * .8 : pat === 'cone' ? o.len * rnd(1, .55) : pat === 'front' ? 1.7 : 0, dl = pat === 'line' ? i / n * .28 : pat === 'disk' ? rnd(.4) : pat === 'cone' ? rnd(.08) : i * .03; if (pat === 'line' || pat === 'far' || pat === 'front') a = o.a; if (pat === 'disk') a = rnd(6.283); if (pat === 'cone') a = o.a + (n > 1 ? i / (n - 1) - .5 : 0) * o.arc;
+    const x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r, d = .3 * Math.sqrt(hold);
+    if (mot === 'orbit') { for (let k = 0; k < 4; k++) sonra(dl + k * .32, () => { const q = fx.fol && o.id != null && fx.fol(o.id), X = q ? q.x : o.x, Z = q ? q.z : o.z, b = a + k * 1.3; fx.arcLine(X + Math.cos(b), Z + Math.sin(b), X + Math.cos(b + 1.1), Z + Math.sin(b + 1.1), c, rnd(1.7, .4), .35, .035, .24, rnd(1.7, .4)); }); continue; }
+    sonra(dl, () => { if (mot === 'jut') { fx.arcLine(o.x + Math.cos(a) * .5, o.z + Math.sin(a) * .5, x, z, c, 1.25, .5, .06, d, .35); fx.emit(x, .35, z, { n: 4, f: 3, c, sp: 4, up: 3, life: .25, s: .2, grav: -12 }); } else { fx.arcLine(x + rnd(.8, -.4), z + rnd(.8, -.4), x, z, c, H, .5, .07, d, .05); const b = rnd(6.283); fx.arcLine(x, z, x + Math.cos(b) * .9, z + Math.sin(b) * .9, c, .08, .35, .03, d * .8); fx.emit(x, .15, z, { n: 4, f: 3, c, sp: 4, up: 3, life: .25, s: .2, grav: -12 }); if (i < 3) fx.light(x, z, c, 5, 7, .16); } });
+  }
+}
 /** bir satırı sahneye koy */
 function put(fx, L, o) {
+  if (L[0] === 'bolt') return simsek(fx, L, o);
   const [part, mat, col, pat, n0, mot, size = 1, hold = 1] = L, gh = mat === 'g', cm = part === 'comet', cnt = Math.max(1, Math.round(n0 > 4 ? n0 * Math.max(.5, Math.min(1, fx.mul)) : n0)), g = geo(part), m = new THREE.InstancedMesh(g, gh ? ghost() : mat === 'w' ? wet() : mat === 'm' ? molten() : solid(), cnt);
   m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.renderOrder = gh ? 4 : 0; const base = new THREE.Color(C[col] ?? o.c), D = DUR[mot] * hold, I = [];
   for (let i = 0; i < cnt; i++) { let a = o.a + i / cnt * 6.283, r = 0, x = o.x, z = o.z, ry = 0, dl = 0;

@@ -198,11 +198,14 @@ export class FX {
             for (int i = 0; i < 3; i++) if (ho[i].z > 0.) { float q = distance(v, ho[i].xy) - ho[i].z; if (q < 0.) discard; e = min(e, q * box.y); } }
           vec2 cw = w * 1.15 + .26 * sin(w.yx * 2.7 + sd) + .12 * sin(w.yx * 6.1 + sd * 1.7) + .05 * sin(w.yx * 14.3); float c = 1. - smoothstep(.0, .05 + .07 * (.5 + .5 * sin(w.x * 1.9 + w.y * 2.3 + sd)), cr(cw + sd)), /* v27: petek köşeleri yerine kıvrımlı, kalınlığı değişen çatlak */ rim = exp(-e * 9.), in2 = exp(-e * 1.4);
           float a = rim * .95 + in2 * .2 + c * (.18 + .75 * g * (.4 + k)) + .16 + g * .1; vec3 q = col * (rim * .5 + c * g * 1.8 + .22 + in2 * .35); q += vec3(1.25, .30, .07) * rim + vec3(1., .55, .2) * c * g * k * .5; if (sf > .5) { float ak = smoothstep(.72, 1., sin(d * box.y * 5. + k * 46.)); a = rim * .95 + ak * .30 + .07; q = col * (rim * 1.5 + ak * .9 + .25); }
+          if (sf > 1.5) { float ks = smoothstep(.35, .5, sin(atan(v.y, v.x) * 14. + sd)); a = exp(-e * 16.) * (.25 + .45 * ks) + in2 * .1 * g + .03; q = mix(col, vec3(1.), .15) * .9; }
           if (rk > .5) { float cz = step(.5, fract((w.x + w.y) * 1.1)), bk = step(e, .13), sk = step(e, .24) * (1. - bk); q = mix(mix(vec3(.02), vec3(1., .78, .05), cz), vec3(1.6), bk); q = mix(q, vec3(0.), sk); a = max(max(bk, sk) * .95, g * .62 + .16); } gl_FragColor = vec4(q, min(a, .95) * smoothstep(0., .08, k)); }` });
   }
   warn(x, z, r, dur, color = 0xff2200) { this.ringWarn(x, z, 0, r, dur, color); }
-  ringWarn(x, z, r0, r, dur, color = 0xff2200) {
-    const mt = this.dangerMat(color, r0 / r, 0, r), m = new THREE.Mesh(this.plane, mt); m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); m.scale.setScalar(r * 2 / this.plane.parameters.width); this.scene.add(m);
+  /** V30 oyuncunun kendi yer becerisi: düşman tehlikesiyle karışmasın diye ince, kesik, becerinin renginde halka (kor kenar yalnız düşmanın) */
+  dost(x, z, r, dur, color) { this.ringWarn(x, z, 0, r, dur, color, 1); }
+  ringWarn(x, z, r0, r, dur, color = 0xff2200, dost = 0) {
+    const mt = this.dangerMat(color, r0 / r, 0, r); if (dost) { mt.uniforms.sf.value = 2; mt.uniforms.col.value.set(color); } const m = new THREE.Mesh(this.plane, mt); m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); m.scale.setScalar(r * 2 / this.plane.parameters.width); this.scene.add(m);
     this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { mt.uniforms.k.value = k; } });
   }
   /** v25 boss hamlesi: daire/halka/dilim/şerit, güvenli delikli daire; stay: vuruştan sonra yanan zemin */
@@ -273,17 +276,8 @@ export class FX {
       } } });
   }
   bolt(x, z, color = 0xaaccff) {
-    const mk = (x0, y0, z0, x1, z1, depth) => {
-      const pts = []; let px = x0, py = y0, pz = z0; const steps = 10;
-      for (let i = 0; i <= steps; i++) { const t = i / steps; pts.push(new THREE.Vector3(px + (x1 - x0) * t + (i && i < steps ? (Math.random() - .5) * 1.2 : 0), py * (1 - t), pz + (z1 - z0) * t + (i && i < steps ? (Math.random() - .5) * 1.2 : 0))); }
-      const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, depth ? .04 : .09, 5, false);
-      const m = new THREE.Mesh(tube, new THREE.MeshBasicMaterial({ color: depth ? color : 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(m);
-      this.objs.push({ m, t: 0, d: .3, upd: (o, k) => { m.material.opacity = (1 - k) * (Math.random() < .3 ? .3 : 1); }, dispose: () => tube.dispose() });
-      if (!depth) for (let b = 0; b < 2; b++) { const p = pts[2 + ((Math.random() * 6) | 0)]; mk(p.x, p.y, p.z, p.x + (Math.random() - .5) * 4, p.z + (Math.random() - .5) * 4, 1); }
-      return pts;
-    };
-    const pts = mk(x + (Math.random() - .5) * 3, 14, z, x, z, 0);
-    for (const p of pts) this.emit(p.x, p.y, p.z, { n: 1, f: T.glow, c: color, sp: 0, up: 0, life: .25, s: 1.4, grow: 1 });
+    const X = x + (Math.random() - .5) * 3, pts = this.arcLine(X, z, x, z, color, 14, .9, .11, .34, .05); this.arcLine(X, z, x, z, color, 14, 1.3, .05, .2, .05); for (let b = 0; b < 3; b++) { const a = Math.random() * 6.283, r = 1.2 + Math.random() * 1.2; this.arcLine(x, z, x + Math.cos(a) * r, z + Math.sin(a) * r, color, .12, .5, .04, .26); }
+    for (let i = 0; i < pts.length; i += 6) { const p = pts[i]; this.emit(p.x, p.y, p.z, { n: 1, f: T.glow, c: color, sp: 0, up: 0, life: .22, s: 1.1, grow: 1, a: .5 }); }
     this.light(x, z, 0xaaccff, 10, 18, .3, 4); this.sparks(x, .3, z, color, 18, 6); this.decal(x, z, 1.6, T.scorch, { dur: 5, opacity: .8 }); this.ring(x, z, 2.5, color, .3);
   }
   meteor(x, z, delay, r) {
@@ -359,12 +353,17 @@ export class FX {
   }
   /** v16 element imzası (League VFX rehberi: element bir bakışta tanınsın; en parlak an yalnız darbe anı, sönüş düşük kontrast) */
   // ---- v18 yeni beceri görselleri ----
-  arcLine(x0, z0, x1, z1, c, y = 1.2, jag = .5, w = .07, dur = .28) { // iki nokta arası titrek enerji yayı (zincir/ışın)
-    const L = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(4, Math.min(16, L * 1.5 | 0)), pts = [];
-    for (let i = 0; i <= steps; i++) { const t = i / steps, j = i && i < steps ? jag : 0; pts.push(new THREE.Vector3(x0 + (x1 - x0) * t + (Math.random() - .5) * j, y + (Math.random() - .5) * j * .6, z0 + (z1 - z0) * t + (Math.random() - .5) * j)); }
-    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps * 2, w, 5, false), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: lt(c, .55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(m);
-    this.objs.push({ m, t: 0, d: dur, upd: (o, k) => { m.material.opacity = (1 - k) * (Math.random() < .25 ? .4 : 1); }, dispose: () => g.dispose() });
-    return pts;
+  /** V30 gerçek şimşek: orta noktadan bölünerek kırılan ince beyaz çekirdek + yumuşak renkli hale + yan dallar; ömrü boyunca iki kez yeniden çakar (eskisi katlanmış kâğıt şerit gibiydi) */
+  arcLine(x0, z0, x1, z1, c, y = 1.2, jag = .5, w = .07, dur = .28, y1 = y) {
+    const kir = (a, b, j, n) => { let L = [a, b]; for (let k = 0; k < n; k++, j *= .52) { const M = [L[0]]; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i]; M.push([(p[0] + q[0]) / 2 + (Math.random() - .5) * j, (p[1] + q[1]) / 2 + (Math.random() - .5) * j * .8, (p[2] + q[2]) / 2 + (Math.random() - .5) * j], q); } L = M; } return L; };
+    const len = Math.hypot(x1 - x0, y1 - y, z1 - z0), J = Math.min(len * .42, .35 + jag * 1.1), N = len > 6 ? 6 : len > 3 ? 5 : 4, cam = this.cam, W = Math.min(.055, Math.max(.014, w * .5)), P = [], CC = lt(c, .12), G = new THREE.BufferGeometry();
+    const kur = () => { P.length = 0; const A = kir([x0, y, z0], [x1, y1, z1], J, N); P.push([A, 1]); for (let i = 0; i < 1 + (len > 2 ? 2 : 0); i++) { const k = 2 + (Math.random() * (A.length - 4) | 0), a = A[k], u = Math.random() * 6.283, l = Math.min(1.3, len * .3) * (.5 + Math.random() * .6); P.push([kir(a, [a[0] + Math.cos(u) * l, Math.max(.05, a[1] + (Math.random() - .6) * l), a[2] + Math.sin(u) * l], l * .5, 3), .5]); }
+      const v = [], uv = [], ix = [], C = cam ? cam.position : { x: x0, y: 14, z: z0 + 10 }; for (const [L, m] of P) for (let i = 0; i < L.length; i++) { const p = L[Math.max(0, i - 1)], q = L[Math.min(L.length - 1, i + 1)], a = L[i], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], ex = C.x - a[0], ey = C.y - a[1], ez = C.z - a[2]; let nx = dy * ez - dz * ey, ny = dz * ex - dx * ez, nz = dx * ey - dy * ex; const h = Math.hypot(nx, ny, nz) || 1, r = W * 7 * m * (m < 1 ? 1 - i / L.length * .8 : 1); nx *= r / h; ny *= r / h; nz *= r / h; const b = v.length / 3; v.push(a[0] + nx, a[1] + ny, a[2] + nz, a[0] - nx, a[1] - ny, a[2] - nz); uv.push(0, m, 1, m); if (i) ix.push(b - 2, b - 1, b, b - 1, b + 1, b); }
+      G.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(ix); }; kur();
+    const mt = (this._smk ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color() }, o: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; uniform vec3 c; uniform float o; void main(){ float d = abs(u.x - .5) * 2.; float e = exp(-d * d * 90.), h = exp(-d * d * 7.) * (1. - d); gl_FragColor = vec4(mix(vec3(1.), c, .3) * 2.1 * e * u.y + c * (e * 1.2 + h * .7) * (.5 + .5 * u.y), o); }' })).clone(); mt.uniforms.c.value.set(CC);
+    const m = new THREE.Mesh(G, mt); m.frustumCulled = false; m.renderOrder = 5; this.scene.add(m); let ck = 0;
+    this.objs.push({ m, t: 0, d: dur, keepMat: 1, upd: (o, k) => { const q = k > .6 ? 2 : k > .3 ? 1 : 0; if (q !== ck) { ck = q; kur(); } mt.uniforms.o.value = (1 - k * k) * (Math.random() < .2 ? .45 : 1); }, dispose: () => { G.dispose(); mt.dispose(); } });
+    return P[0][0].map(p => new THREE.Vector3(p[0], p[1], p[2]));
   }
   chain(pts, c, el) { for (let i = 1; i < pts.length; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i]; const ps = this.arcLine(x0, z0, x1, z1, c, 1.2, el === 'lightning' ? .9 : .4, .06); this.arcLine(x0, z0, x1, z1, c, 1.2, .3, .03, .2); this.elemFx(x1, 1, z1, el, .8); this.emit(x1, 1.1, z1, { n: 1, f: T.glow, c, sp: 0, up: 0, life: .2, s: 1.8, grow: 1.3 }); if (i === 1) this.light(x0, z0, c, 4, 8, .2); } }
   /** v27 ışın gövdesi: düz boru yerine akan, kenarı titreyen, uçta sönen güç hattı (çapraz iki düzlem, havuzlu) */
@@ -438,7 +437,7 @@ export class FX {
         { const g = { fire: [T.crack, 0xff5a10, true], cold: [T.crack, 0x4a90c0, true], lightning: [T.scorch, 0x0c0e16, false] }[sk.el]; this.decal(px, pz, g ? 2.1 : 1.8, g ? g[0] : T.rune, { dur: g ? 1.6 : .7, color: g ? g[1] : c, add: g ? g[2] : true, spin: g ? 0 : 3, opacity: .85 }); } this.emit(x, 1.4, z, { n: 14 + v * 10, f: T.star, c: 0xffffff, c2: c, sp: 2.5, up: 2.5, life: .6, s: .2, drag: 2 });
         this.emit(px, 1, pz, { n: 1, f: T.glow, c: lt(c, .4), sp: 0, up: 0, life: .25, s: 2.6, grow: 1.5, spin: 0, a: .8 }); break;
       case 'hunter': // v24 isabet: rüzgâr çizgisi + yaprak/toz
-        for (let i = 0; i < 3; i++) this.emit(x + Math.cos(a) * (1 + i), 1.2, z + Math.sin(a) * (1 + i), { n: 1, f: T.wave, c: 0xe8f0e0, sp: 0, up: 0, life: .18 + i * .04, s: 1.1 - i * .2, grow: 1.6, spin: 0, a: .55 });
+        for (let i = 0; i < 3; i++) this.emit(x + Math.cos(a) * (1 + i), 1.1, z + Math.sin(a) * (1 + i), { n: 1, f: T.smoke, blend: 'alpha', c: 0xc8ccc0, c2: 0x6a6c62, sp: .8, up: .2, life: .3 + i * .08, s: .6 - i * .1, grow: 2, a: .3 });
         this.emit(x, .3, z, { n: 8, f: T.shard, c: 0xa0b070, c2: 0x5a6a30, sp: 2.5, up: 2, life: .8, s: .14, grav: -4, drag: 1.5 }); break;
       case 'plague': // v24 çürüme: yeşil sinek bulutu + zehir damlası
         this.emit(px, .5, pz, { n: 16 + v * 10, f: T.smoke, blend: 'alpha', c: 0x4a6a18, c2: 0x101a04, sp: 1.6, up: 1.2, life: 1.4, s: 1, a: .5, spread: r * .45 });
@@ -455,12 +454,12 @@ export class FX {
         this.emit(px, 1.2, pz, { n: 1, f: T.star, c: 0xffffff, sp: 0, up: 0, life: .2, s: 3, grow: 1.6, spin: 0, a: .9 }); this.emit(px, 3, pz, { n: 18, f: T.spark, c: 0xffffff, c2: 0xffd060, sp: 2, up: -3, life: .7, s: .25, spread: r * .4 }); this.light(px, pz, 0xffe0a0, 6, 10, .4); break;
       case 'monk': // ardışık chi dalgaları + avuç izi
         for (let i = 0; i < 2 + v * 2; i++) setTimeout(() => this.ring(px, pz, r * (.5 + i * .3), i % 2 ? 0xffffff : 0xffc040, .3), i * 70);
-        this.emit(fx, 1.1, fz, { n: 1, f: T.wave, c: 0xffe080, sp: 0, up: 0, life: .25, s: 2.4, grow: 1.8, spin: 0, a: .9 }); this.emit(px, .2, pz, { n: 16, f: T.ember, c: 0xffe8a0, c2: 0xff9020, sp: 3, up: 4, life: .6, s: .12 }); break;
+        this.emit(fx, 1.1, fz, { n: 5, f: T.smoke, blend: 'alpha', c: 0xd8c8a0, c2: 0x6a5c44, sp: 3, up: .4, life: .35, s: .7, grow: 2, a: .4, drag: 3 }); this.emit(px, .2, pz, { n: 16, f: T.ember, c: 0xffe8a0, c2: 0xff9020, sp: 3, up: 4, life: .6, s: .12 }); break;
       case 'bloodknight': // kan sıçraması + cana dönen kırmızı damlalar
         this.emit(fx, 1, fz, { n: 16 + v * 10, f: T.blood, blend: 'alpha', c: 0x9a0a0a, c2: 0x300202, sp: 5, up: 3, life: .6, s: .3, grav: -14 }); this.decal(px, pz, r * .5, T.blood, { dur: 5, opacity: .85 });
         for (let i = 0; i < 6; i++) { const q = i * 1.05; this.emit(px + Math.cos(q) * r * .6, 1, pz + Math.sin(q) * r * .6, { n: 1, f: T.ember, c: 0xff2020, sp: 0, up: 1, life: .5, s: .18, vx: (x - px - Math.cos(q) * r * .6) * 2, vz: (z - pz - Math.sin(q) * r * .6) * 2 }); } break;
       case 'tempest': // su spreyi + şimşek
-        this.emit(px, .6, pz, { n: 20, f: T.wave, c: 0xbfe8ff, c2: 0x2a70c0, sp: 4 + r * .6, up: 2, life: .6, s: .5, a: .7, drag: 2 }); this.emit(px, 1, pz, { n: 14, f: T.spark, c: 0xffffff, c2: 0x80c0ff, sp: 6, up: 3, life: .4, s: .2, grav: -8 });
+        this.emit(px, .5, pz, { n: 7, f: T.smoke, blend: 'alpha', c: 0xb4cad6, c2: 0x5a7484, sp: 2.4 + r * .4, up: .9, life: .7, s: .7, grow: 1.6, a: .3, drag: 2 }); this.emit(px, .7, pz, { n: 18, f: T.glow, c: 0xd4ecf8, c2: 0x5a90b8, sp: 4.5 + r * .5, up: 3.4, life: .6, s: .1, a: .8, grav: -13 }); /* V30: su = damla + ince sis (eskiden sabun köpüğü gibi halkalar) */ this.emit(px, 1, pz, { n: 14, f: T.spark, c: 0xffffff, c2: 0x80c0ff, sp: 6, up: 3, life: .4, s: .2, grav: -8 });
         if (v > .3) this.bolt(px + (v - .5) * 2, pz, 0xa8d8ff); break;
       case 'druid': // yaprak girdabı + toprak çatlağı
         this.emit(px, .5, pz, { n: 18 + v * 10, f: T.shard, c: 0x9ad860, c2: 0x3a6a1a, sp: 3, up: 3, life: 1.1, s: .2, grav: -3, drag: 1.5, spread: r * .4 });

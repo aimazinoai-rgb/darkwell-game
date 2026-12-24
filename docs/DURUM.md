@@ -11,7 +11,8 @@ Telefondaki sürüm: 29.2.0 · Hazırlanan: 30.0.0 · Güncelleme: 2026-12-24
 - İki yüzüklü tam eşya kıyası, haritada efsanevi işareti, zarar/sığınak renk ayrımı, yazı çakışmaları, kalabalıkta kahraman silüeti, köpük hızı. Kod yazıldı, oyunda henüz bakılmadı.
 
 ## Süren
-- Beceri kademesi (beceri güçlendikçe görüntüsü büyür): ateş ve buzda oyunda görüldü, yıldırım/kutsal/fiziksel zayıf kaldı.
+- Beceri kademesi (beceri güçlendikçe görüntüsü büyür): ateş, buz ve yıldırımda oyunda görüldü (şimşek baştan yapıldı), kutsal/fiziksel zayıf kaldı.
+- Kendi yer beceriniz artık ince, kendi renginde halka; kor kenar yalnız düşmanın. Kalkanlı kahraman büyüyü kalkanın yüzüyle itiyor. Oyunda görüldü.
 - Masaüstü takılma ve kapanma: piksel sınırı, kendiliğinden kalite düşürme, yazılımla çizim uyarısı, tek hatada kapanmayan sunucu yazıldı. Gerçek Windows + GTX 1080'de denenmedi.
 - Ultra'da 60 FPS bandı: cihazdan ölçüm yok.
 
