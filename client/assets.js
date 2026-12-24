@@ -574,21 +574,32 @@ function joinParts(src, parts, mm) {
   }
   JOIN.set(src, R); return R;
 }
+/** v29.2: Poly Haven modellerinin çoğu katalog dizilişidir (3 ağaç, 12 yosun yan yana). Ayrı duran parçaların kutularını verir; tek parçaysa bütün kutu */
+const PVAR = new Map(), merkezde = (o, b) => { o.geometry.boundingBox || o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld); return c.x >= b.min.x && c.x <= b.max.x && c.z >= b.min.z && c.z <= b.max.z; };
+export function propVar(name) {
+  let R = PVAR.get(name); if (R) return R; const p = A.props[name]; if (!p) return []; R = []; p.updateMatrixWorld(true);
+  p.traverse(o => { if (o.isMesh) R.push(new THREE.Box3().setFromObject(o)); });
+  for (let d = 1; d;) { d = 0; for (let i = 0; i < R.length && !d; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j], ex = Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x), ez = Math.min(a.max.z, b.max.z) - Math.max(a.min.z, b.min.z), w = .12 * Math.min(a.max.x - a.min.x + a.max.z - a.min.z, b.max.x - b.min.x + b.max.z - b.min.z); if (ex > w && ez > w || ex > 0 && ez > 0 && ex * ez > .3 * Math.min((a.max.x - a.min.x) * (a.max.z - a.min.z), (b.max.x - b.min.x) * (b.max.z - b.min.z))) { a.union(b); R.splice(j, 1); d = 1; break; } } }
+  PVAR.set(name, R); return R;
+}
+const VKEY = new WeakMap(), vkey = (src, i) => { let m = VKEY.get(src); if (!m) VKEY.set(src, m = []); return m[i] ||= {}; };
 export function propInstances(name, mats, opts = {}) {
   const p = A.props[name]; if (!p || !mats.length) return null; texNeed(name.startsWith('phvl_') && A.props['ph_' + name.slice(5)] || p); const g = new THREE.Group(); const parts = [];
   // Ultra: çok kopyalı (uçurum, kaya duvarı, çalı) ph modellerinde yüksek poligonlu sürüm milyonlarca üçgen ediyordu → orta sürüm
   const mid = name.startsWith('ph_') && (mats.length > 24 || A.lowq) && (A.props['phvl_' + name.slice(3)] || A.props['phlo_' + name.slice(3)]);
   (mid || p).updateMatrixWorld(true); (mid || p).traverse(o => { if (o.isMesh) parts.push(o); });
+  const VB = opts.box, tut = VB ? parts.map(o => merkezde(o, VB)) : null; if (VB && !tut.some(Boolean)) return null;
   const lo = !mid && opts.shadow !== false && name.startsWith('ph_') && A.props['phlo_' + name.slice(3)];
   // sadeleştirilmiş kopyada doku yok: malzemeyi asıl modelden al (aynı doku, ek bellek yok)
   const ms = name.startsWith('phvl_') ? A.props['ph_' + name.slice(5)] : mid ? p : null, mm = []; if (ms) ms.traverse(o => { if (o.isMesh) mm.push(o.material); });
-  for (const o of joinParts(mid || p, parts, mm)) {
+  const sec = L => VB ? L.filter((_, i) => tut[i]) : L; if (VB && mm.length) while (mm.length < parts.length) mm.push(mm[mm.length - 1]);
+  for (const o of joinParts(VB ? vkey(mid || p, opts.vi) : mid || p, sec(parts), sec(mm))) {
     let mat = o.material; if (opts.tint || opts.rough || opts.matte) { mat = mat.clone(); if (opts.matte) { mat.roughnessMap = mat.metalnessMap = null; mat.metalness = 0; mat.roughness = .96; mat.color.multiply(new THREE.Color(0x9a9690)); } if (opts.tint) mat.color.multiply(new THREE.Color(opts.tint)); if (opts.rough) { mat.roughness = 1; mat.metalness = 0; } }
     const im = new THREE.InstancedMesh(o.geometry, mat, mats.length), m = new THREE.Matrix4();
     mats.forEach((pm, i) => { m.multiplyMatrices(pm, o.matrixWorld); im.setMatrixAt(i, m); });
     im.castShadow = opts.shadow !== false && !lo; if (mid) im.userData.mid = 1; im.receiveShadow = true; im.userData.local = o.matrixWorld.clone(); im.computeBoundingSphere(); g.add(im);
   }
-  if (lo) { lo.updateMatrixWorld(true); const lp = []; lo.traverse(o => { if (o.isMesh) lp.push(o); }); joinParts(lo, lp, [SHADOW_MAT]).forEach(o => { const im = new THREE.InstancedMesh(o.geometry, SHADOW_MAT, mats.length), m = new THREE.Matrix4();
+  if (lo) { lo.updateMatrixWorld(true); const lp = []; lo.traverse(o => { if (o.isMesh && (!VB || merkezde(o, VB))) lp.push(o); }); if (!lp.length) g.children.forEach(o => { o.castShadow = true; }); joinParts(VB ? vkey(lo, opts.vi) : lo, lp, [SHADOW_MAT]).forEach(o => { const im = new THREE.InstancedMesh(o.geometry, SHADOW_MAT, mats.length), m = new THREE.Matrix4();
     mats.forEach((pm, i) => { m.multiplyMatrices(pm, o.matrixWorld); im.setMatrixAt(i, m); }); im.castShadow = true; im.receiveShadow = false; im.layers.set(1); im.userData.shadowProxy = 1; im.computeBoundingSphere(); g.add(im); }); }
   g.userData.base = mats; return g;
 }

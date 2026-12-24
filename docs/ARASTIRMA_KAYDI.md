@@ -371,3 +371,13 @@ Kural: kaynaktan yalnız ilke alınır, kod ve görünüş alınmaz; karşılı�
 | blender-mcp · animasyon ve bölüm kılavuzları | kuyruk ve yele gövdeden geç gelir | `tools/gt/b29/dort.py` klip `gec` | v29'da eklendi |
 
 **Okunmadı:** yukarıdaki dosyaların kalan kısımları; The-Ninth-Vigil Loot/Director/Encounters/Shrines/Bestiary/Trails; last-stand ragdoll/enemyAI/strikes/models; exilum ai.js. Genesis, supersplat, motion-canvas, rive ve remotion'ın kodu da okunmadı, yalnız tanıtım ve klasör yapısı görüldü.
+
+## 24 Aralık — Emre Bey'in görseli: Three.js + WebGPU + yapay zekâ modelli dövüş sahnesi (Portekizce yazı; proje adı görselde yok, sahnenin kendisi görülmedi)
+| Kaynak | Lisans | Sonuç |
+|---|---|---|
+| opengameart.org/content/universal-animation-library-2 (Quaternius; paket indirildi, UAL2_Standard.glb içi okundu) | CC0 | ADAY 1: 43 hareket; Sword_Regular_A/B/C + toparlanma, Sword_Dash, Sword_Block, Shield_OneShot/Dash, Melee_Hook, Hit_Knockback. Uygulanmadı, onay bekliyor |
+| TRELLIS.2 (github.com/microsoft/TRELLIS.2) | MIT; nvdiffrast ve DINOv3 koşulu ayrı | yalnız arama özeti okundu; bu makinede ekran kartı yok (RTX 5090'da ~100 sn/model, topluluk ölçümü) |
+| MOSS-Image (github.com/OpenMOSS/MOSS-Image) | Apache-2.0 olduğu ikinci elden, doğrulanmadı | aynı engel; resimlerimizi zaten yerelde üretiyoruz |
+| Marigold (github.com/prs-eth/Marigold) | kod Apache-2.0, ağırlık OpenRAIL++ | resimden normal/pürüz; Poly Haven dokularımızda bunlar hazır, gerek yok |
+| SeedVR2 | bakılmadı | doku büyütme |
+| Three.js 0.188 WebGPU | MIT | bizde r187 WebGL; geçiş tüm gölgelendiricilerin yeniden yazımı demek |

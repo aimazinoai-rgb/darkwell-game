@@ -1,0 +1,6 @@
+// Köy yüzeyi denetimi: aynı köy, aynı yerler; kuru → yağmurlu. KOY=0,1,… YER=0,1,2 (meydan, kuyu, ev önü). ZOOM küçükse yakın. node film.cjs koy29.mjs <klasör> sorc
+export default async ({ api: _, ...A }) => { const { sim, p, run, js } = A; await A.zone('wilds'); const z = p.zone; p.lvl = 40; p.god = 1; let ilk = 1; const YR = (process.env.YER || '0,1,2').split(',').map(Number);
+  for (const r of (process.env.KOY || '0').split(',')) { const V = z.vil[+r], vp = z.props.find(q => q.k === 'vil' && q.v === +r), e = vp.h[3] || [0, 8]; z.guardT = 1e9;
+    for (const k of YR) { const [dx, dy] = [[0, 3], [-2.5, 1.5], [vp.h[0][0] * .55, vp.h[0][1] * .55 + 1], [e[0] * .5, e[1] * .5], [vp.h[1][0] * .6, vp.h[1][1] * .6 + 2], [0, 8.4]][k]; sim.message(1, JSON.stringify({ t: 'dbg_tp', x: V.x + dx, y: V.y + dy })); for (const q of [...z.mons.values()]) if (Math.hypot(q.x - V.x, q.y - V.y) < 26) z.mons.delete(q.id); await run(1); if (ilk) { await A.settle(); await A.freeze(); ilk = 0; }
+      if (process.env.EVRE) await js(`game.world.vils.forEach(v=>{v.set(${+process.env.EVRE},0);v.set=()=>{}})`);
+      for (const y of [0, 1]) { await js(`(()=>{const w=game.world;w.raining=${!!y};w.rainT=999;w.rain=${y};if(w.atmo)w.atmo.wet=${y};})()`); await run(.6, [.5]); } } } };

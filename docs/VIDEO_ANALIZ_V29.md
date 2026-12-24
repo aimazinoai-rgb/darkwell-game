@@ -242,3 +242,11 @@ Sınıflar arası en iyi/en zayıf oranı (başka 6 eşya tohumuyla, `SEC=`, son
 "Önce" sütunu uyum kuralı kapalıyken, 3 tohumla ölçüldü. Uyumlu eşyanın kazancı her sınıfta 1,4–3,4 kat. Boss düellosu (5 boss × 16 tohum, sıradan eşya, kaçan bot): 57–76/80.
 Kalan: sürüde uyumlu takımda Nekromanser yüksek (2,27M), Avcı düşük (1,0M; Avcı'nın klasik dizilişi 2,16M). Uzak ve orta dövüşçüler bossta yakıncılardan 10–15 düello geride.
 **Oynayış payı (dürüst kayıt):** izi biriktirip harcamak hasarı ortalama değiştirmiyor (0,85–1,12 kat). "Tam İz" kuralı (iz doluyken büyük beceri +%60) denendi: usta/acemi ortancası 1,03 kaldı, geri alındı. Neden: beceriler beklerken iz zaten doluyor. Oynayış farkı bugün kaçınmadan geliyor: 5 boss × 16 tohumda kaçan bot 733/880 (%83), durup vuran 634/880 (%72).
+
+## v29.2 çevre: yaşanmış yüzey
+- `client/yuzey29.js`: `yipran` (kenar aşınması `aB/aH` özniteliğinden, yerden yükselen kir, saçak akıntısı, yosun, yağmurda ıslanma), `islak` (zeminde ince film → çukurda su + damla halkası), `halka` (birikinti/gölcük), `ruzgar` (ot, çalı, ağaç). Ortak girdiler `YZ`; hava `atmo.updateAtmo` içinden gelir. Yeni doku yok.
+- `client/koy29.js`: kiremit/saz sırası (`sira`), taş taş kuyu, ilan tahtası + yazılı kâğıt dokusu, tarikat taşı (eskiden dokusuz beyaz silindirdi).
+- **Eski kusur:** Poly Haven modellerinin çoğu katalog dizilişi (3 köknar, 12 yosun yan yana tek dosya); oyun bütün sırayı tek bitki diye koyuyordu. `assets.propVar` parçaları ayırır, `phScatter` tek tek serper. Yeni serpme modeli eklerken parça sayısına bak.
+- Köy fenerleri (`U.lamps`, aşama 2+) artık gerçek ışık kaynağı; cam ve fener de kesitte silinir.
+- Denge düzeltmeleri: Eşitler Meydanı'nda uyum sayılmaz; köpük kabuk 9 sn'de bir; "takarsan +%X" yerinden çıkacak efsaneyi düşer (testleri kit28x.test.mjs).
+- Film: `EVRE=3 KOY=0,1 YER=1,2 film.cjs koy29.mjs`; `ESKI=<eski game.js>` aynı sahneyi önceki derlemeyle çeker.

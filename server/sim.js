@@ -732,7 +732,7 @@ function rollDmg(p, mul, target) {
   const crit = R() * 100 < s.crit + buffSum(p, 'crit'); if (crit) { d *= 1 + s.critDmg / 100; if (p.seal && target) FO.onCrit(A27, p, target); } else if (s.excRate && R() * 100 < s.excRate) d *= 1.35;
   return [d, crit];
 }
-function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkills; return D.skillRankBonus(rank) * (1 + (p.stats.uy ? D.uyum(p.stats.uy[key], p.cls, key) : 0)); }
+function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkills; return D.skillRankBonus(rank) * (1 + (p.stats.uy && !p.zone?.def?.equal /* Eşitler Meydanı: eşya sayılmaz */ ? D.uyum(p.stats.uy[key], p.cls, key) : 0)); }
 
 function lone(z, m) { if (m._lnT !== simT) { m._lnT = simT; let n = 0; for (const q of z.mons.values()) if (q !== m && q.alive && !q.def.plant && Math.abs(q.x - m.x) < 6 && Math.abs(q.y - m.y) < 6 && ++n > 1) break; m._ln = n < 2; } return m._ln; }
 function hitMon(z, p, m, mul, sk, opts = {}) {

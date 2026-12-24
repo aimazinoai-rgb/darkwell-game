@@ -2,6 +2,7 @@
 // Telefon maliyeti düşük: tek çizimlik örneklenmiş birikintiler, gölcükler ve huzmeler; ekstra render geçişi yok. Kalite 0'da huzme/gölcük kapalı.
 import * as THREE from 'three';
 import { TILE } from '../shared/data.js';
+import { YZ, halka, islak } from './yuzey29.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 
@@ -47,12 +48,12 @@ export function buildAtmo(W, z, tiles, Wd, Hd, root, q, renderer, walk) {
     const pm = new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: .04, metalness: .85, envMap: env, envMapIntensity: 2.2, alphaMap: softTex(), transparent: true, opacity: bog ? .62 : 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, normalMap: rippleTex(), normalScale: new THREE.Vector2(.25, .25) });
     const im = new THREE.InstancedMesh(geo, pm, n), d = new THREE.Object3D(), swamp = []; im.renderOrder = 1; im.receiveShadow = false;
     for (let i = 0; i < n; i++) { const [x, zz] = floor[(rnd() * floor.length) | 0], r = .6 + rnd() * 1.6; d.position.set(x + rnd() - .5, .025, zz + rnd() - .5); d.scale.set(r, 1, r * (.5 + rnd() * .5)); d.rotation.set(0, rnd() * 6.28, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); if (regionAt(x, zz, Wd, Hd) === 3) swamp.push(i); }
-    root.add(im); A.puddles = im; A.puddleMat = pm;
+    root.add(im); A.puddles = im; A.puddleMat = pm; halka(pm);
     // Leş Çukuru gölcükleri: gökyüzünü yansıtan sığ su (dalgacıklı)
     if (q >= 1 && !bog) { const wm = new THREE.MeshStandardMaterial({ color: 0x2a3a30, roughness: .03, metalness: .7, envMap: env, envMapIntensity: 2.4, alphaMap: softTex(), transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, normalMap: rippleTex(), normalScale: new THREE.Vector2(.35, .35) });
       const sw = floor.filter(([x, zz]) => regionAt(x, zz, Wd, Hd) === 3); for (let i = 0; i < 5 && sw.length; i++) { const [x, zz] = sw[(rnd() * sw.length) | 0], r = 2.2 + rnd() * 2.2;
         const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), wm); m.position.set(x, .03, zz); m.scale.z = .6 + rnd() * .4; m.renderOrder = 1; root.add(m); A.ponds.push(m); }
-      A.pondMat = wm; } }
+      A.pondMat = wm; halka(wm); } }
   if (z.type === 'dungeon' && q >= 1) { // ışık huzmeleri: tavan çatlaklarından süzülen ışık (D4 zindan girişleri)
     const n = Math.min(q >= 3 ? 10 : 6, floor.length), geo = new THREE.PlaneGeometry(2.2, 9).translate(0, 4.5, 0), geo2 = geo.clone().rotateY(Math.PI / 2), merged = mergeGeometries([geo, geo2]); const mat = shaftMat(), im = new THREE.InstancedMesh(merged, mat, n), d = new THREE.Object3D(); im.frustumCulled = false; im.renderOrder = 3;
     for (let i = 0; i < n; i++) { const [x, zz] = floor[(rnd() * floor.length) | 0]; d.position.set(x, 0, zz); d.rotation.set(.18 * (rnd() - .5), rnd() * 3.14, .22); d.scale.set(.8 + rnd() * .6, 1, .8 + rnd() * .6); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
@@ -61,10 +62,10 @@ export function buildAtmo(W, z, tiles, Wd, Hd, root, q, renderer, walk) {
 }
 
 // ıslak zemin: yağmurda pürüzlülük düşer ve renk koyulaşır (malzemeler bir kez kaydedilir)
-function wetMats(W, k) { const ms = [].concat(W.ground ? W.ground.material : []); for (const m of ms) { if (!m || !m.isMeshStandardMaterial) continue; m.userData.wb ||= { r: m.roughness, c: m.color.clone() }; const b = m.userData.wb; m.roughness = b.r * (1 - k * .6); m.color.copy(b.c).multiplyScalar(1 - k * .28); } }
+function wetMats(W, k) { const ms = [].concat(W.ground ? W.ground.material : []); for (const m of ms) { if (!m || !m.isMeshStandardMaterial) continue; if (!m.userData.isl) { islak(m, .12); m.needsUpdate = true; } m.userData.wb ||= { r: m.roughness, c: m.color.clone() }; const b = m.userData.wb; m.roughness = b.r * (1 - k * .6); m.color.copy(b.c).multiplyScalar(1 - k * .28); } }
 
 export function updateAtmo(W, dt, px, pz, fx, Wd, Hd) {
-  const A = W.atmo; if (!A) return; A.t += dt;
+  const A = W.atmo; if (!A) return; A.t += dt; YZ.uYt.value = A.t; YZ.uYa.value = W.ztype === 'wilds' ? W.rain || 0 : 0; YZ.uWet.value = W.ztype === 'wilds' ? A.wet : 0;
   if (A.shaftMat) A.shaftMat.uniforms.uT.value = A.t;
   if (A.pondMat && A.pondMat.normalMap) A.pondMat.normalMap.offset.set(A.t * .02, A.t * .013);
   if (W.ztype !== 'wilds') return;

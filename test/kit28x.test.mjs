@@ -51,3 +51,7 @@ test('istemcinin çaldığı her sabit ses adı ya dosya ya da üretilen sestir 
   for (const f of fs.readdirSync(new URL('../client', import.meta.url)).filter(f => f.endsWith('.js'))) for (const m of rd('client/' + f).matchAll(/(?:sound\??|\bS|\bA)\.play\(\s*'(\w+)'\s*[,)]/g)) if (!have.has(m[1])) bad.push(f + ':' + m[1]);
   assert.deepEqual(bad, []);
 });
+
+test('v29.2: Eşitler Meydanı kuralında eşya uyumu sayılmaz, dışında sayılır', () => { const vur = (uy, esit) => { const a = arena('hunter'); a.p.stats.uy = uy ? { [D.KIT28.hunter[0]]: 1 } : undefined; if (esit) a.z.def = { ...a.z.def, equal: 1 }; for (let i = 0; i < 6; i++) { a.press(0); a.run(.5); } return a.M.reduce((t, m) => t + a.lost(m), 0); };
+  assert.equal(vur(1, 1), vur(0, 1)); assert.ok(vur(1, 0) > vur(0, 0) * 1.1); });
+test('v29.2: köpük kabuk bekleme azaltmayla kesintisiz olamaz (9 sn\'de bir)', () => { const a = arena('alch'), i = D.KIT28.alch.indexOf('k_a_foam'), say = []; for (let t = 0; t < 18; t += .5) { a.press(i); a.run(.5); say.push((a.p.buffs || []).some(b => b.foam && (b.t ?? 1) > 0) ? 1 : 0); } const oran = say.reduce((x, y) => x + y, 0) / say.length; assert.ok(oran > .3 && oran < .65, 'kabuk oranı ' + oran); });
