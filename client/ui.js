@@ -622,10 +622,15 @@ export class UI {
     h += `<div class="v">Değer: ${D.itemValue(it)} 💰</div>`;
     if (compare && this.inv) {
       const g = this.g, base = { cls: g.cls, race: g.race, lvl: this.inv.lvl, para: this.inv.para, eq: this.inv.eq, st: this.inv.st, skills: this.inv.skills }, s0 = D.computeStats(base);
-      let sl = it.slot; if (sl === 'ring') sl = !this.inv.eq.ring1 ? 'ring1' : !this.inv.eq.ring2 ? 'ring2' : 'ring1';
-      const s1 = D.computeStats({ ...base, eq: { ...this.inv.eq, [sl]: it } });
-      const df = (n, a, b) => { const d = Math.round(b - a); return d ? `<span class="${d > 0 ? 'up1' : 'dn1'}">${d > 0 ? '▲ +' : '▼ '}${d} ${n}</span> ` : ''; };
-      h += `<div class="cmp">Kuşanılırsa: ${df('Güç', s0.power, s1.power)}${df('Can', s0.maxHp, s1.maxHp)}${df('Zırh', s0.armor, s1.armor)}` + (s0.power === s1.power && s0.maxHp === s1.maxHp ? 'değişiklik yok' : '') + '</div>';
+      // V30: özellik özellik fark; iki yüzük yuvası ayrı ayrı; efsanevi güç en üstte
+      const E = this.inv.eq, YS = it.slot !== 'ring' ? [it.slot] : !E.ring1 ? ['ring1'] : !E.ring2 ? ['ring2'] : ['ring1', 'ring2'], hz = o => o && o.leg && D.LEGENDS[o.leg] ? D.LEGENDS[o.leg].n : '';
+      for (const sl of YS) {
+        const s1 = D.computeStats({ ...base, eq: { ...E, [sl]: it } }), L = [], df = (n, a, b, y) => { const d = y ? Math.round((b - a) * 10) / 10 : Math.round(b - a); if (d) L.push([Math.abs(d) / Math.max(1, Math.abs(a)), `<span class="${d > 0 ? 'up1' : 'dn1'}">${d > 0 ? '▲ +' : '▼ '}${String(d).replace('.', ',')} ${n}</span>`, d > 0]); };
+        df('Güç', s0.power, s1.power); df('Can', s0.maxHp, s1.maxHp); df('Zırh', s0.armor, s1.armor); const T = L.splice(0);
+        for (const k in D.AFFIXES) { if (k === 'hp' || k === 'armor' || typeof s0[k] !== 'number' || typeof s1[k] !== 'number') continue; df(D.AFFIXES[k].n.replace(/^[+%\-]*\{v\}%?\s*/, '').replace(/\{v\}/g, '').trim(), s0[k], s1[k], !D.AFFIXES[k].int); }
+        const g0 = hz(E[sl]), g1 = hz(it); L.sort((x, y) => y[2] - x[2] || y[0] - x[0]);
+        h += `<div class="cmp"><b>${YS.length > 1 ? (sl === 'ring1' ? '1. yüzüğün' : '2. yüzüğün') + ' yerine' : 'Kuşanılırsa'}:</b> ${g0 !== g1 ? (g1 ? `<span class="up1">▲ Güç: ${g1}</span> ` : '') + (g0 ? `<span class="dn1">▼ Güç gider: ${g0}</span> ` : '') : ''}${T.concat(L.slice(0, 8)).map(q => q[1]).join(' ') || 'değişiklik yok'}</div>`;
+      }
     }
     return h;
   }

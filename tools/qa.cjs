@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const BUDGET = { calls: 1100, tris: 2.0e6, loadMs: 60000 }; // Poco F8 Ultra 60 FPS sınırı (günlük 15: 823 çizim / 1,29M üçgen ≈ 53 FPS)
 (async () => {
-  const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1280, height: 640 } }), errs = [], out = [];
+  const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1280, height: 640 } }), errs = [], out = []; await pg.addInitScript(() => { if (!localStorage.getItem('kul_set')) localStorage.setItem('kul_set', JSON.stringify({ q: 2 })); }); /* V30: yazılımla çizimde kalite kendiliğinden Düşük açılır; denetim Yüksek'te yapılır */
   let bad = 0; const fail = s => { bad++; out.push('HATA  ' + s); }, warn = s => out.push('UYARI ' + s), ok = s => out.push('TAMAM ' + s);
   pg.on('pageerror', e => errs.push(String(e).slice(0, 220))); pg.on('console', m => { if (m.type() === 'error') errs.push('konsol: ' + m.text().slice(0, 220)); });
   await pg.goto('http://localhost:7777'); await pg.waitForSelector('#lgo', { state: 'visible', timeout: 120000 });

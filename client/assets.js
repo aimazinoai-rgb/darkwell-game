@@ -1,4 +1,5 @@
 // Gerçek 3D model kütüphanesi (KayKit CC0 paketleri): animasyonlu karakterler + zindan/mezarlık objeleri
+import { initEsya } from './esya30.js';
 import { arma } from './pelerin29.js';
 import { agPre, agPost } from './agirlik29.js'; import { harPre, harPost, harCan } from './hareket29.js';
 import { ADIM } from './adim28.js';
@@ -65,17 +66,19 @@ THREE.ShaderChunk.map_fragment = THREE.ShaderChunk.map_fragment.replace('diffuse
 THREE.ShaderChunk.roughnessmap_fragment = THREE.ShaderChunk.roughnessmap_fragment.replace('roughnessFactor *= texelRoughness.g;', 'roughnessFactor *= texelRoughness.g > .004 ? texelRoughness.g : 1.;');
 const TEXU = {}; let TEXG = 0;
 /** v18 bellek: her bölge girişinde çağrılır; son iki bölgede kullanılmayan doku setlerini GPU'dan atar (48 yeni setle bellek birikmesin) */
-export function texEvict() { TEXG++; for (const [t, S] of LZS) if (S.g < TEXG - 1) { LZS.delete(t); t.dispose(); t.version = 0; t.mipmaps = []; } for (const id in TEXC) if ((TEXU[id] ?? -9) < TEXG - 1) { const p = TEXC[id]; delete TEXC[id]; p.then(t => { if (t) for (const k in t) t[k] && t[k].dispose && t[k].dispose(); }); } }
+/** V30 bayt sınırı: tahmini doku belleği (sıkışık biçim ≈ 1 bayt/piksel + alt katmanlar) sınırı aşınca önceki bölgenin dokusu da bekletilmez */
+export const texMB = () => { let n = 0; for (const [t] of LZS) n += (t.image?.width || 0) * (t.image?.height || 0); for (const id in TEXS) if (TEXC[id]) n += TEXS[id]; return n * 1.34 / 1048576; }; const TEXS = {};
+export function texEvict() { TEXG++; const SG = texMB() > (A.lowq ? 150 : A.hd ? 420 : 280) ? TEXG : TEXG - 1; for (const [t, S] of LZS) if (S.g < SG) { LZS.delete(t); t.dispose(); t.version = 0; t.mipmaps = []; } for (const id in TEXC) if ((TEXU[id] ?? -9) < SG) { const p = TEXC[id]; delete TEXC[id]; p.then(t => { if (t) for (const k in t) t[k] && t[k].dispose && t[k].dispose(); }); } }
 export function pbrSet(id, rep = 1) {
   if (!KTX) return Promise.resolve(null); TEXU[id] = TEXG;
   return TEXC[id] ||= Promise.all(['diff', 'nor', 'rough'].map(k => (A.hd ? KTX.loadAsync(`assets/tex2k/${id}_${k}.ktx2`).catch(() => KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) : KTX.loadAsync(`assets/tex/${id}_${k}.ktx2`)) /* 2K yoksa 1K'ya düş: normal/pürüz eksik kalmasın */.then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = A.hd ? 8 : 4; if (k !== 'diff') t.colorSpace = THREE.NoColorSpace; return freeMips(t); }).catch(() => null)))
-    .then(([map, normalMap, roughnessMap]) => map ? { map, normalMap, roughnessMap } : null);
+    .then(([map, normalMap, roughnessMap]) => { TEXS[id] = [map, normalMap, roughnessMap].reduce((a, t) => a + (t ? t.image.width * t.image.height : 0), 0); return map ? { map, normalMap, roughnessMap } : null; });
 }
 export async function loadAssets(onProg, R, hd, lean) {
   if (A.ok || A.loading) return A.loading;
   initLoaders(R); A.hd = !!hd; // Ultra: 2K dokular, HD kahraman, sadeleştirilmemiş eşyalar
   const HD = A.hd ? '_hd' : '', PHD = A.hd && !lean ? '_hd' : ''; // telefon: eşya/kale modelleri 1K (bellek ~1 GB → ~0,3 GB); zemin 2K ve kahraman HD kalır
-  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX); LZL = L; LZD = PHD; const wl = initWep(L, A.lowq); loadArt(L); const lazyL = url => { if (!KTX) return L; const q = new GLTFLoader(); q.setMeshoptDecoder(MeshoptDecoder); q.setKTX2Loader(KTX); q.register(lazyTex(url)); return q; }; LZF = lazyL;
+  const L = new GLTFLoader(), jobs = []; L.setMeshoptDecoder(MeshoptDecoder); if (KTX) L.setKTX2Loader(KTX); LZL = L; LZD = PHD; const wl = initWep(L, A.lowq); initEsya(L, A.lowq); loadArt(L); const lazyL = url => { if (!KTX) return L; const q = new GLTFLoader(); q.setMeshoptDecoder(MeshoptDecoder); q.setKTX2Loader(KTX); q.register(lazyTex(url)); return q; }; LZF = lazyL;
   for (const n of PH) jobs.push(['p', 'ph_' + n, `assets/ph${PHD}/${n}.glb`]);
   if (A.hd && !lean) for (const n of PH) jobs.push(['p', 'phlo_' + n, `assets/ph/${n}.glb`]); // telefonda yok: HD model gölgeyi de çizer (bellek)
   for (const n of PH_VL) jobs.push(['p', 'phvl_' + n, `assets/ph_lo/${n}.glb`]); // çok kopyalı dağıtım için sadeleştirilmiş (%20 üçgen) sürüm // Ultra: gölge için hafif kopya (gölge geçişi 3-4 kat ucuz)

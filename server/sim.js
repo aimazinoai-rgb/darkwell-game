@@ -268,7 +268,7 @@ function bossLine(z, m, key) { let L = D.BOSS_LINES[m.type]; if (key === 'intro'
 function warn(z, x, y, r, t, fn, c = 0xff2200) { const B = z.mindM; if (B && B.alive && t < 2.5) for (const p of z.players) if (!p.dead && p.hab && Math.hypot(p.x - x, p.y - y) < r + .3) { const X = p.x, Y = p.y; later(t, () => p.hab.learn(X - B.x, Y - B.y, p.x - X, p.y - Y)); }
   z.areas.push({ kind: 'warn', x, y, r, t, fn }); fx(z, { k: 'warn', x, y, r, t, c }); }
 function hurtPlayersIn(z, x, y, r, dmg, lvl, src, extra = {}) {
-  for (const p of z.players) if (!p.dead && Math.hypot(p.x - x, p.y - y) <= r + .4) hurtPlayer(z, p, dmg, lvl, src, extra);
+  for (const p of z.players) if (!p.dead && Math.hypot(p.x - x, p.y - y) <= r + .4) hurtPlayer(z, p, dmg, lvl, src, { ...extra, y: 'alan saldırısı' });
 }
 
 // canavar karakter özellikleri (YZ)
@@ -319,7 +319,7 @@ function monsterTick(z, m, dt) {
   }
   if (m.charge) { // boss hücumu
     const cx = m.x, cy = m.y, C = m.charge; C.t -= dt; moveEnt(z, m, C.vx * dt, C.vy * dt, .6); if (C.by && wallSlam(z, m, C, cx, cy, dt)) return;
-    if (!m.charge.soft) for (const p of z.players) if (!p.dead && !m.charge.hit.has(p) && dist(m, p) < m.size * .6 + .6) { m.charge.hit.add(p); hurtPlayer(z, p, m.dmg * (m.charge.mul || 1.6), m.lvl, m); if (m.charge.push) knock(z, p, m.x, m.y, m.charge.push); }
+    if (!m.charge.soft) for (const p of z.players) if (!p.dead && !m.charge.hit.has(p) && dist(m, p) < m.size * .6 + .6) { m.charge.hit.add(p); hurtPlayer(z, p, m.dmg * (m.charge.mul || 1.6), m.lvl, m, { y: 'hamle' }); if (m.charge.push) knock(z, p, m.x, m.y, m.charge.push); }
     if (m.charge.t <= 0) m.charge = null; return;
   }
   if (!tgt) { // eve dön / dolaş
@@ -686,6 +686,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god && !(p.v && p.v
   fx(z, { k: 'dmg', x: p.x, y: p.y, v: d, p: p.id });
   if (extra.slow) { p.slowT = 2; p.slowP = extra.slow; }
   if (src && src.aff && src.aff.includes('vampire')) src.hp = Math.min(src.mhp, src.hp + d * .3);
+  { const S = p.son5 ||= []; S.push({ t: simT, a: src ? src.name || src.def?.name || 'Bir oyuncu' : 'Zemin', y: extra.y || (src ? 'yakın vuruş' : 'tehlikeli alan'), d: Math.round(d) }); if (S.length > 40) S.shift(); } // V30: "beni ne öldürdü?"
   if (p.hp <= 0) killPlayer(z, p, src);
 }
 function killPlayer(z, p, src) {
@@ -693,6 +694,7 @@ function killPlayer(z, p, src) {
   if (src && src.mind) { src.mind.mem.w++; src.mind.hurt(.3); }
   if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
   if (z.def.pvp) { pvpDown(z, p, src && src.stats ? src : null); return; } // v18.6 PvP'de ölüm altın/XP kaybettirmez
+  { const G = new Map(), S = p.son5 || []; for (const q of S) if (simT - q.t < 5) { const k = q.a + '|' + q.y, g = G.get(k) || { a: q.a, y: q.y, d: 0, n: 0 }; g.d += q.d; g.n++; G.set(k, g); } const v = S[S.length - 1]; send(p, { t: 'oldu', son: v && { a: v.a, y: v.y, d: v.d }, L: [...G.values()].sort((a, b) => b.d - a.d).slice(0, 3), hp: Math.round(p.stats.maxHp) }); p.son5 = []; }
   p.hp = 0; p.dead = true; if (p.press > 1) p.press = Math.max(1, p.press / 1.6); p.deathT = 5; if (p.lvl < 30 && !p.zone.def.pvp) p.adapt = +Math.max(D.ADAPT.min, (p.adapt || 1) / D.ADAPT.step).toFixed(3); /* v25: acemi peş peşe ölmesin */ p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
   env.log(`ÖLÜM ${p.name} (${z.def.name})`); const killer = arguments[2]; DN.olum(z, p, killer); if (killer && killer.alive) { if (killer.def.boss) bossLine(z, killer, 'kill'); else bark(z, killer, 'kill', .8); } fx(z, { k: 'pdie', id: p.id }); msgZone(z, `${p.name} düştü!` + (lost ? ` (-${lost} altın)` : ''), '#ff5050'); sendInv(p);
 }
@@ -917,30 +919,34 @@ function giveXp(p, xp) {
 function dropLoot(z, p, m) {
   const s = p.stats, boss = !!m.def.boss, el = m.elite;
   const gold = () => Math.round((4 + m.lvl * 2.2) * D.rnd(.6, 1.4) * (1 + s.goldFind / 100) * (1 + z.tier * .3) * (m.rw || 1));
+  const L = boss || el === 2 ? [] : null, put = d => L ? L.push(d) : addDrop(z, p, { ...d, f: [m.x, m.y] }); // V30: boss ve elit ganimeti sırayla fırlar, en değerlisi en son
   const at = () => ({ x: m.x + D.rnd(-1.6, 1.6), y: m.y + D.rnd(-1.6, 1.6) });
-  if (R() < (el ? 1 : .42)) addDrop(z, p, { kind: 'gold', amt: gold() * (boss ? 12 : el ? 3 : 1), ...at() });
-  if (R() < .1) addDrop(z, p, { kind: 'orb', ...at() });
-  if (R() < .04 || boss) addDrop(z, p, { kind: 'pot', ...at() });
+  if (R() < (el ? 1 : .42)) put({ kind: 'gold', amt: gold() * (boss ? 12 : el ? 3 : 1), ...at() });
+  if (R() < .1) put({ kind: 'orb', ...at() });
+  if (R() < .04 || boss) put({ kind: 'pot', ...at() });
   const n = boss ? 3 + ((R() * 2) | 0) + (z.tier ? 1 : 0) : el === 2 ? 2 : el === 1 ? (R() < .6 ? 1 : 0) : (R() < .085 ? 1 : 0);
   for (let i = 0; i < n; i++) { let r = D.rollRarity(s.magicFind, z.tier, boss || el === 2);
     if (boss) { const x = R() - Math.min(z.tier, 10) * .015 - Math.min(s.magicFind, 200) / 2000; r = Math.max(r, x < .05 ? 4 : x < .45 ? 3 : 2); } // v20.1: boss sıradan/büyülü düşürmez — en az Nadir, %40 efsanevi, %5 eşsiz
     else if (el === 2) r = Math.max(r, 2); else if (el === 1) r = Math.max(r, 1);
     if (r === 0 && (m.lvl >= 10 || R() < .6)) continue; /* Loot 2.0: Sv10 üstü özelliksiz eşya düşmez */
-    addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + (boss ? 2 : 0), r, undefined, boss || r >= 2 || R() < .75 ? p.cls : null, boss ? .5 : el === 2 ? .25 : 0, null, D.barOf(p, p.cls)), ...at() }); }
+    put({ kind: 'item', item: D.genItem(m.lvl + (boss ? 2 : 0), r, undefined, boss || r >= 2 || R() < .75 ? p.cls : null, boss ? .5 : el === 2 ? .25 : 0, null, D.barOf(p, p.cls)), ...at() }); }
   // v15 boss garantisi (Diablo IV): her boss en az bir efsanevi (%20 eşsiz), %25 Kadim (+%25 özellik), seviyesinin 2 üstü
-  if (boss) { const own = D.BOSS_UNIQ[m.type] && R() < .16 + Math.min(z.tier, 10) * .02, it = D.genItem(m.lvl + 2, own || R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls, .6, own ? m.type : null, D.barOf(p, p.cls)); ustaGift(p, it, m.type); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); if (it.ow == null) it.name = 'Kadim ' + it.name; } addDrop(z, p, { kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
-  if (el === 2 && R() < .25) addDrop(z, p, { kind: 'item', item: D.genItem(m.lvl + 1, Math.max(2, D.rollRarity(s.magicFind, z.tier, true)), undefined, p.cls), ...at() });
+  if (boss) { const own = D.BOSS_UNIQ[m.type] && R() < .16 + Math.min(z.tier, 10) * .02, it = D.genItem(m.lvl + 2, own || R() < .2 + Math.min(z.tier, 10) * .02 ? 4 : 3, undefined, p.cls, .6, own ? m.type : null, D.barOf(p, p.cls)); ustaGift(p, it, m.type); if (R() < .25 + Math.min(z.tier, 10) * .03) { it.anc = 1; it.aff.forEach(a => { if (typeof a.v === 'number') a.v = Math.round(a.v * 1.25 * 10) / 10; }); if (it.ow == null) it.name = 'Kadim ' + it.name; } put({ kind: 'item', item: it, ...at() }); if (it.anc) send(p, { t: 'msg', text: '✦ Kadim eşya düştü: ' + it.name, c: '#ffb040', big: 1 }); }
+  if (el === 2 && R() < .25) put({ kind: 'item', item: D.genItem(m.lvl + 1, Math.max(2, D.rollRarity(s.magicFind, z.tier, true)), undefined, p.cls), ...at() });
   // MU: mücevherler ve mükemmel eşyalar
   const jm = (boss ? 25 : el === 2 ? 6 : el === 1 ? 3 : 1) * (m.golden ? 8 : 1) * (1 + z.tier * .15) * (1 + Math.min(1, m.lvl / 40));
-  for (const j in D.JEWELS) if (R() < D.JEWELS[j].rate * jm) addDrop(z, p, { kind: 'jewel', j, ...at() });
-  for (const c in D.COMPS) if (R() < D.COMPS[c].rate * jm) addDrop(z, p, { kind: 'comp', c, ...at() });
-  if (boss) for (let i = 0; i < 2 + z.tier; i++) addDrop(z, p, { kind: 'jewel', j: D.pick(['bless', 'bless', 'soul', 'chaos', 'life']), ...at() });
-  if ((boss && !z.def.rift) || (el === 2 && R() < .08)) addDrop(z, p, { kind: 'jewel', j: 'rift', ...at() });
+  for (const j in D.JEWELS) if (R() < D.JEWELS[j].rate * jm) put({ kind: 'jewel', j, ...at() });
+  for (const c in D.COMPS) if (R() < D.COMPS[c].rate * jm) put({ kind: 'comp', c, ...at() });
+  if (boss) for (let i = 0; i < 2 + z.tier; i++) put({ kind: 'jewel', j: D.pick(['bless', 'bless', 'soul', 'chaos', 'life']), ...at() });
+  if ((boss && !z.def.rift) || (el === 2 && R() < .08)) put({ kind: 'jewel', j: 'rift', ...at() });
   const sc = (m.riftG ? .8 : boss ? .22 : m.golden ? .08 : el === 2 ? .015 : el === 1 ? .004 : .0006) * (1 + z.tier * .05) * (1 + s.magicFind / 300);
-  if (m.lvl >= 8 && R() < sc) addDrop(z, p, { kind: 'item', item: D.genSet(m.lvl + 1), ...at() });
-  { const lgc = (m.riftG ? .35 : boss ? .12 : m.golden ? .05 : el === 2 ? .006 : el === 1 ? .002 : 0) * (1 + Math.min(z.tier, 10) * .06); if (m.lvl >= 10 && R() < lgc) addDrop(z, p, { kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); }
+  if (m.lvl >= 8 && R() < sc) put({ kind: 'item', item: D.genSet(m.lvl + 1), ...at() });
+  { const lgc = (m.riftG ? .35 : boss ? .12 : m.golden ? .05 : el === 2 ? .006 : el === 1 ? .002 : 0) * (1 + Math.min(z.tier, 10) * .06); if (m.lvl >= 10 && R() < lgc) put({ kind: 'lgem', g: D.pick(Object.keys(D.LGEMS)), ...at() }); }
   const ex = boss ? .3 : m.golden ? .35 : el === 2 ? .06 : el === 1 ? .02 : .0035;
-  if (R() < ex * (1 + s.magicFind / 200)) { const it = D.genItem(m.lvl + 2, D.pick([0, 1, 1, 2])); if (['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'].includes(it.slot)) { D.addExc(it, R() < .15 ? 3 : R() < .45 ? 2 : 1); if (R() < .3) it.up = 1 + ((R() * 4) | 0); addDrop(z, p, { kind: 'item', item: it, ...at() }); } }
+  if (R() < ex * (1 + s.magicFind / 200)) { const it = D.genItem(m.lvl + 2, D.pick([0, 1, 1, 2])); if (['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'].includes(it.slot)) { D.addExc(it, R() < .15 ? 3 : R() < .45 ? 2 : 1); if (R() < .3) it.up = 1 + ((R() * 4) | 0); put({ kind: 'item', item: it, ...at() }); } }
+  if (L) { const deg = d => d.kind === 'item' ? 10 + (d.item.set ? 40 : 0) + (d.item.rarity || 0) * 10 + (d.item.anc ? 5 : 0) + (d.item.exc ? 25 : 0) : d.kind === 'lgem' ? 36 : d.kind === 'jewel' ? 5 : d.kind === 'comp' ? 4 : d.kind === 'gold' ? 0 : 1;
+    L.sort((a, b) => deg(a) - deg(b)); const n = L.length, a0 = R() * 6.28; let w = boss ? .7 : .25;
+    L.forEach((d, i) => { const son = boss && i === n - 1, a = a0 + i * 2.4, r = son ? 1.5 : 1.7 + 1.5 * Math.sqrt((i + 1) / n), b = son ? Math.atan2(p.y - m.y, p.x - m.x) : a; w += son ? .75 : boss ? Math.min(.16, 2.2 / n) : .1; d.x = m.x + Math.cos(b) * r; d.y = m.y + Math.sin(b) * r; if (!canStand(z, d.x, d.y, .2)) { d.x = m.x + Math.cos(b) * .9; d.y = m.y + Math.sin(b) * .9; } addDrop(z, p, { ...d, f: [m.x, m.y], w: Math.round(w * 100) / 100 }); }); }
 }
 function addDrop(z, p, d) {
   if (!canStand(z, d.x, d.y, .2)) { d.x = p.x + D.rnd(-1, 1); d.y = p.y + D.rnd(-1, 1); }
@@ -1239,7 +1245,7 @@ function zoneTick(z, dt) {
       if (dead && pr.sk.radius) explode2(z, pr);
     } else if (!dead && pr.from === 'm') {
       for (const p of z.players) if (!p.dead && segDist(p.x, p.y, ox, oy, pr.x, pr.y) < pr.size + .45) {
-        if (pr.aoe) { dead = true; break; } hurtPlayer(z, p, pr.dmg, pr.lvl, pr.src, { slow: pr.slow }); dead = true; break;
+        if (pr.aoe) { dead = true; break; } hurtPlayer(z, p, pr.dmg, pr.lvl, pr.src, { slow: pr.slow, y: 'mermi' }); dead = true; break;
       }
       if (dead && pr.aoe) { hurtPlayersIn(z, pr.x, pr.y, pr.aoe, pr.dmg, pr.lvl, pr.src); fx(z, { k: 'boom', x: pr.x, y: pr.y, r: pr.aoe, c: pr.c }); }
     }

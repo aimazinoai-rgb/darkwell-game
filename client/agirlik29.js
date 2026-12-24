@@ -11,7 +11,7 @@ function bul(u, w) {
 }
 export function agPre(u) { const A = u.ag; if (A) for (const l of A.L) if (l.on) { l.o.quaternion.copy(l.b); l.on = 0; } }
 export function agPost(w, u, s, dt) {
-  const A = u.ag === undefined ? bul(u, w) : u.ag; if (!A || dt <= 0) return; const n = performance.now() / 1000 + A.f, sz = Math.max(.7, Math.min(2.6, w.scale.y || 1)), at = s.atk;
+  const A = u.ag === undefined ? bul(u, w) : u.ag; if (!A || dt <= 0) return; const n = performance.now() / 1000 + A.f, sz = Math.max(.7, Math.min(2.6, w.scale.y || 1)), at = s.dead ? -1 : s.atk; /* V30: vuruş ortasında ölünce iki hareket üst üste binip gövdeyi havaya yatırıyordu */
   const hz = (s.mv - A.m) / Math.max(dt, .008); A.m = s.mv; // hızlanma → öne/arkaya savrulma
   let h = s.mv * .1 + Math.max(-.3, Math.min(.3, hz * .035)), st = 60 / sz; if (at >= 0) { h += at < .34 ? -.34 * Math.sin(at / .34 * 1.57) : at < .56 ? .42 : .42 * (1 - (at - .56) / .44); st = at < .34 ? 90 : 260; } if (s.stun) h += .22 + Math.sin(n * 2.4) * .07;
   A.v += ((h - A.p) * st - A.v * 2 * Math.sqrt(st) * .62) * Math.min(dt, .033); A.p += A.v * Math.min(dt, .033); // az sönümlü yay: ağır gövde geç kalkar, taşar, oturur

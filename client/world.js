@@ -325,7 +325,7 @@ export class World {
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(W * TILE, H * TILE).rotateX(-Math.PI / 2), fm); fp.position.set(W * TILE / 2, .1, H * TILE / 2); fp.renderOrder = 2; root.add(fp); this.fogLayer = fp; }
     this._W = W; this._H = H; setWalk(tiles, W, H, TILE, WALK); try { buildAtmo(this, z, tiles, W, H, root, q, renderer, WALK); } catch (e) { console.warn('atmo', e); }
     try { zoneEnv(this.scene, z, renderer, q); } catch (e) { console.warn('env', e); }
-    this.ashOn = !!th.ash || z.type === 'wilds'; this.ztype = z.type; this.fogBase = th.fogD; this.sunBase = this.sun.intensity; this.hemiBase = this.hemi.intensity; this.rain = 0; this.rainT = 60 + Math.random() * 120; this.raining = false;
+    this.ashOn = !!th.ash || z.type === 'wilds'; this.ztype = z.type; this.theme = z.theme; this.fogBase = th.fogD; this.sunBase = this.sun.intensity; this.hemiBase = this.hemi.intensity; this.rain = 0; this.rainT = 60 + Math.random() * 120; this.raining = false;
     // mini harita
     const mc = this.mini = document.createElement('canvas'); mc.width = W * 3; mc.height = H * 3; const mg = mc.getContext('2d');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = tiles[y * W + x]; mg.fillStyle = WALK(t) ? (t === 2 ? '#4a4038' : '#554a40') : t === 3 ? '#a03010' : t === 0 ? '#111' : '#2a2420'; mg.fillRect(x * 3, y * 3, 3, 3); }

@@ -164,7 +164,7 @@ class Boss:
         for o,p in zip(s.L,s.P):
             if p['uvk']!=1: u=o.data.uv_layers[0].data; a=np.empty(len(u)*2,np.float32); u.foreach_get('uv',a); u.foreach_set('uv',a*p['uvk']**.5)
         for o in s.L: o.select_set(True)
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0025,rotate=True); bpy.ops.object.mode_set(mode='OBJECT'); say('uv')
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=getattr(s,'pm',.0025),rotate=True); bpy.ops.object.mode_set(mode='OBJECT'); say('uv')
     def bake(s,out,res=2048,ext=.03):
         sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=1; sc.render.threads_mode='FIXED'; sc.render.threads=4; os.makedirs(out,exist_ok=True); s.out=out
         for i,(l,h) in enumerate(zip(s.L,s.H)): l.location.y=h.location.y=i*9.   # parçalar ayrık: birbirine pişmesin
@@ -172,7 +172,7 @@ class Boss:
         for h in s.H: h.data.materials.clear(); h.data.materials.append(hm)
         lm=bpy.data.materials.new('lo'); lm.use_nodes=True; N=lm.node_tree.nodes; tx=N.new('ShaderNodeTexImage'); N.active=tx; s.im={}
         for l in s.L: l.data.materials.clear(); l.data.materials.append(lm)
-        bk=sc.render.bake; bk.use_selected_to_active=True; bk.cage_extrusion=ext; bk.max_ray_distance=ext*2.4; bk.margin=10; bk.use_clear=False
+        bk=sc.render.bake; bk.use_selected_to_active=True; bk.cage_extrusion=ext; bk.max_ray_distance=ext*2.4; bk.margin=getattr(s,'mar',10); bk.use_clear=False
         for k in 'nceo':
             im=bpy.data.images.new(k,res,res,float_buffer=False,is_data=k!='c'); im.colorspace_settings.name='sRGB' if k=='c' else 'Non-Color'; im.generated_color=(.5,.5,1,1) if k=='n' else (0,0,0,1); tx.image=im; s.im[k]=im; at.attribute_name=k if k!='n' else 'c'
             for l,h in zip(s.L,s.H):

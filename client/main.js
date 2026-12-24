@@ -23,6 +23,8 @@ import { siluet } from './siluet28.js';
 import { phOf } from './nesne28.js';
 import { warmGear, propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
+import { esyaBirak, dropAd } from './esya30.js';
+import { yerModel, kademe, ucus, inisSes } from './ganimet30.js';
 import { fuse, forgeWeapon, forgeJewel, wepReady } from './forge.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 // Grim Dawn tarzı renk: hafif soluk, sıcak orta tonlar, soğuk-yeşilimsi gölgeler, film eğrisi, ince gren, belirgin vinyet
@@ -52,8 +54,9 @@ class Game {
   constructor() {
     this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1, ys: 0, rk: 0 }, lsGet('kul_set', {})); if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' }); sakla(R); kur(R.getContext());
+    this.gpuSec(); // V30: ilk açılışta karta göre kalite, yazılımla çizimde uyarı
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
-    $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.log('GRAFİK', 'WebGL bağlamı kayboldu → yeniden yükleme'); this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
+    $('#gl').addEventListener('webglcontextlost', e => { e.preventDefault(); this.log('GRAFİK', 'WebGL bağlamı kayboldu → yeniden yükleme • ' + this.gpuName() + ' • doku ' + this.renderer.info.memory.textures); if (this.settings.q > 0 && !document.hidden) { this.settings.q--; lsSet('kul_set', this.settings); sessionStorage.setItem('kul_ctx', '1'); } /* V30: aynı kaliteyle açılınca aynı yerde yine kapanıyordu */ this.ui?.msg?.('Grafik bağlamı kayboldu, yeniden yükleniyor…'); if (this.me) sessionStorage.setItem('kul_auto', '1'); setTimeout(() => location.reload(), 1500); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.sound?.ctx) this.sound.ctx.resume(); }); // iOS PWA: geri dönünce ses
     addEventListener('pageshow', () => this.sound?.ctx?.resume());
     // gölgelendirici derleme hatası: günlüğe yaz, özel duvar dokusunu kapatıp standart malzemeye dön (duvarlar görünmez kalmasın)
@@ -155,6 +158,8 @@ class Game {
       case 'tide': { const b = $('#tidebox') || (() => { const d = document.createElement('div'); d.id = 'tidebox'; d.style.cssText = 'margin-top:6px;background:rgba(70,8,0,.75);border:1px solid #c03010;padding:5px 8px;border-radius:4px;font-size:13px;color:#ffc0a0'; $('#tl').appendChild(d); return d; })();
         clearTimeout(this._tdT); this._tdT = setTimeout(() => b.remove(), 2500); b.innerHTML = `🔥 <b>Kanlı Gelgit</b> — ${esc(m.r)} ${Math.floor(m.sec / 60)}:${String(m.sec % 60).padStart(2, '0')}<br>Kor: <b style="color:#ffb040">${m.kor}</b> • Tehdit <span style="display:inline-block;width:60px;height:6px;background:#300;vertical-align:middle"><span style="display:block;height:100%;width:${Math.min(100, m.thr)}%;background:#f30"></span></span> • Kin Kalbi ${m.h}`; break; }
       case 'story': if (m.q) { this.sound.play('legend'); this.ui.scene(m.q, m); break; } this.ui.msg(`📖 ${m.who}: “${m.text}”`, '#e0c080', 1); this.sound.play('legend'); break;
+      case 'oldu': { const e = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), IP = { 'alan saldırısı': 'Yerdeki kızıl işareti görünce kaçın; işaret dolunca vurur.', mermi: 'Mermi düz gider: yana adım atmak ya da kaçınma yeter.', hamle: 'Hamleden önce gerilir; o an yana kaçının.', 'yakın vuruş': 'Etrafınız sarılınca kaçınmayla halkadan çıkın.', 'tehlikeli alan': 'Yanan, zehirli ya da donmuş zeminde beklemeyin.' };
+        if (m.son) $('#death p').innerHTML = `<b>${e(m.son.a)}</b> · ${e(m.son.y)} · ${m.son.d} hasar` + (m.L.length > 1 || m.L[0]?.n > 1 ? `<small>Son 5 saniye: ${m.L.map(q => `${e(q.a)} (${e(q.y)}${q.n > 1 ? ' ×' + q.n : ''}) ${Math.round(q.d / m.hp * 100)}%`).join(' · ')}</small>` : '') + `<i>${IP[(m.L[0] || m.son).y] || ''}</i>`; break; }
       case 'msg': this.log('MESAJ', m.text); if (/^\S+ (Şeytan Meydanı|ŞEYTAN MEYDANI|Kan Kalesi|KAN KALESİ)/.test(m.text) && $('#boss')?.classList.contains('hidden') === false) break; /* boss dövüşünde etkinlik duyurusu sahneyi bölmesin */ this.ui.msg(m.text, m.c, m.big); this.sound.vo(m.text); if (m.big) this.sound.play('levelup'); break;
       case 'duelinv': if (confirm(`${m.from} seni düelloya çağırıyor. Kabul ediyor musun?`)) this.send({ t: 'duel_ok' }); break;
       case 'clinv': if (confirm(`${m.from} seni «${m.clan}» klanına davet ediyor. Katılmak ister misin?`)) this.send({ t: 'cl_accept' }); break;
@@ -425,6 +430,13 @@ class Game {
       this.scene.remove(warm); warm.clear(); this.fx.clear();
     } catch (e) { this.log('HATA', 'ön ısıtma: ' + e.message); }
   }
+  /** V30 masaüstü: kart adı → başlangıç kalitesi (oyuncu elle seçtiyse dokunulmaz); ekran kartı kullanılmıyorsa nedenini ve çözümünü yaz */
+  gpuSec() {
+    const g = this.gpuName(), saf = /swiftshader|llvmpipe|basic render|software/i.test(g), S = lsGet('kul_set', {}); this.zayifGpu = saf;
+    if (!TOUCH && !IOS && S.q == null) this.settings.q = saf ? 0 : /RTX|GTX (10[678]|16|9[78]0)|RX (5[6-9]|6|7|9)\d|Arc|Apple M/i.test(g) ? 3 : /Intel|UHD|Iris|Vega \d\b|Radeon\(TM\) Graphics/i.test(g) ? 1 : 2;
+    if (sessionStorage.getItem('kul_ctx')) { sessionStorage.removeItem('kul_ctx'); setTimeout(() => this.ui?.msg?.(`Ekran kartının belleği yetmediği için kalite "${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]}" yapıldı. Ayarlar'dan geri açabilirsiniz.`, '#ffcc66', 1), 4000); }
+    if (saf) setTimeout(() => this.ui?.msg?.('Tarayıcı ekran kartını kullanmıyor, oyun bu yüzden takılır. Tarayıcı ayarları → Sistem → "Donanım hızlandırmayı kullan" seçeneğini açın.', '#ff8060', 1), 5000);
+  }
   gpuName() { try { const gl = this.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch { return '?'; } }
   /** MU tarzı Oto Av: bulunduğun noktayı merkez alır, yakındaki canavarlara saldırır, beceri/iksir kullanır, ganimet toplar */
   toggleAuto(force) {
@@ -502,35 +514,35 @@ class Game {
   addDrop(d) {
     const g = new THREE.Group(); g.position.set(d.x, 0, d.y);
     if (d.kind === 'item') {
-      const c = d.item.set ? 0x3cdc8c : d.item.exc ? 0x3cff6a : RCOL[d.item.rarity], sl0 = d.item.slot;
+      const c = d.item.set ? 0x3cdc8c : d.item.exc ? 0x3cff6a : RCOL[d.item.rarity], sl0 = d.item.slot; g.userData.hex = c; let yk = null;
       if (A.ok && d.item.slot === 'weapon') { const m = new THREE.Group(), wk = 'fw' + d.item.base + ':' + D.itemVar(d.item) + ':' + d.item.rarity, w = keep(dc(wk, () => { const f = keep(forgeWeapon(d.item.base, D.itemVar(d.item), d.item.rarity, d.item.rarity >= 2)); f.userData.wait?.then(() => DC.delete(wk)); return f; })).clone(true); if (w.userData.real) DC.delete(wk); /* gerçek model kendi önbelleğinde */ w.rotation.z = Math.PI / 2; w.position.x = -(w.userData.len || 1) * .35; m.add(w); m.position.y = .12; g.add(m); g.userData.gem = m; }
+      else if (A.ok && (yk = yerModel(d))) { g.add(yk); g.userData.gem = yk; }
       else if (A.ok && ['helm', 'chest', 'gloves', 'boots'].includes(sl0)) { const m = keep(dc('ar' + d.item.base + d.item.rarity, () => { const o = heroPart(sl0, d.item.rarity, 0, d.item.base), bx = new THREE.Box3().setFromObject(o), c0 = bx.getCenter(new THREE.Vector3()), h = new THREE.Group(); for (const q of o.children) { q.position.copy(c0).negate(); q.castShadow = true; } h.add(o); o.rotation.x = sl0 === 'chest' ? -1.25 : sl0 === 'helm' ? -.35 : -.1; h.scale.setScalar(sl0 === 'chest' ? .85 : 1.25); return keep(h); }).clone(true)); m.position.y = sl0 === 'chest' ? .16 : .17; m.rotation.y = d.id * 1.7 % 6.28; g.add(m); g.userData.gem = m; } // v25: yerde duran gerçek zırh parçası
       else if (['ring', 'amulet'].includes(sl0)) { const m = keep(dc('jw' + d.item.base + D.itemVar(d.item) + d.item.rarity, () => { const o = forgeJewel(sl0, d.item.base, D.itemVar(d.item), d.item.rarity); o.scale.multiplyScalar(.32); const h = new THREE.Group(); h.add(o); fuse(h); /* zincir halkaları tek tek çiziliyordu: kolye başına ~15 çizim */ return keep(h); }).clone(true)); m.position.y = .2; g.add(m); g.userData.gem = m; }
       else { const m = keep(new THREE.Mesh(dc('oct', () => new THREE.OctahedronGeometry(.22)), dc('octm' + c, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .8, metalness: .6, roughness: .3 })))); m.position.y = .3; g.add(m); g.userData.gem = m; }
-      if (d.item.rarity >= 2 || d.item.exc) { const h = d.item.rarity >= 3 || d.item.exc ? 8 : 3; const hi = d.item.rarity >= 3 || d.item.exc, beam = lootBeam(c, h, hi ? 1 : .6); g.add(beam); }
-      { const sl = d.item.slot, k = sl === 'weapon' ? 'drop_weapon' : ['amulet', 'ring'].includes(sl) ? 'drop_jewel' : ['helm', 'chest', 'gloves', 'boots'].includes(sl) ? 'drop_armor' : 'drop'; this.sound.play(this.sound.samples?.[k] ? k : 'drop', d.x, d.y, .8); if (d.item.rarity >= 3) this.sound.play('legend', d.x, d.y); else if (d.item.rarity === 2) this.sound.play('rare', d.x, d.y, .7); }
+      if (d.item.rarity >= 2 || d.item.exc) { const h = d.item.rarity >= 3 || d.item.exc ? 8 : 3; const hi = d.item.rarity >= 3 || d.item.exc, K30 = kademe(d), beam = lootBeam(c, K30 === 5 ? 13 : K30 === 4 ? 10 : h, hi ? 1 : .6); beam.userData.h0 = beam.scale.y; g.userData.isin = beam; g.add(beam); }
+      g.userData.soz = () => {
       if (d.item.rarity >= 2) this.log('GANİMET', `${D.RARITY[d.item.rarity].name}: ${d.item.name}`);
-      if (d.item.set) { this.ui.msg(`◆ Antik set eşyası düştü: ${d.item.name}`, D.SET_COLOR); this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.log('GANİMET', 'Antik: ' + d.item.name); }
-      if (d.item.exc) { this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.ui.msg(`Mükemmel eşya düştü: ${D.itemTitle(d.item)}`, D.EXC_COLOR); this.sound.play('legend', d.x, d.y); }
-      else if (d.item.rarity >= 3) { this.fx.light(d.x, d.y, c, 6, 10, 1.2); this.ui.msg(`${D.RARITY[d.item.rarity].name} eşya düştü!`, D.RARITY[d.item.rarity].color); }
+      if (d.item.set) { this.ui.msg(`◆ Antik set eşyası düştü: ${d.item.name}`, D.SET_COLOR); this.log('GANİMET', 'Antik: ' + d.item.name); }
+      if (d.item.exc) { this.ui.msg(`Mükemmel eşya düştü: ${D.itemTitle(d.item)}`, D.EXC_COLOR); }
+      else if (d.item.rarity >= 3) { this.ui.msg(`${D.RARITY[d.item.rarity].name} eşya düştü!`, D.RARITY[d.item.rarity].color); }
+      };
     } else if (d.kind === 'gold') { const n = d.amt > 120 ? 26 : 14; g.add(dc('gold' + n, () => { // v25: dağılmış eski sikkeler, tek çizim (eskiden 3-7 iri parlak sarı pul, her biri ayrı çizim)
       const L = []; for (let i = 0; i < n; i++) { const c = new THREE.CylinderGeometry(.062, .062, .014, 9), h = Math.random() < .55 ? 0 : 1, r = (h ? .12 : .3) * Math.sqrt(Math.random()), a = Math.random() * 6.28; c.rotateX((Math.random() - .5) * (h ? 1.1 : .3)); c.rotateZ((Math.random() - .5) * (h ? 1.1 : .3)); c.translate(Math.cos(a) * r, .012 + h * (.03 + Math.random() * .05), Math.sin(a) * r); L.push(c); }
       return keep(new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ color: 0xa67c34, metalness: .8, roughness: .42, emissive: 0x2c1a04 }))); }).clone()); }
-    else if (d.kind === 'jewel') { const J = D.JEWELS[d.j], m = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), new THREE.MeshStandardMaterial({ color: J.hex, emissive: J.hex, emissiveIntensity: .55, metalness: .1, roughness: .12, flatShading: true })); m.scale.y = 1.4; m.position.y = .4; g.add(m); g.userData.gem = m;
-      g.add(lootBeam(J.hex, 4, .7)); this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, J.hex, 4, 8, .8); }
-    else if (d.kind === 'lgem') { const hx = parseInt(D.LGEMS[d.g].c.slice(1), 16), m = new THREE.Mesh(new THREE.OctahedronGeometry(.17, 0).scale(.8, 1.35, .8), new THREE.MeshStandardMaterial({ color: hx, emissive: hx, emissiveIntensity: .55, metalness: .3, roughness: .12, flatShading: true })); m.position.y = .45; g.add(m); g.userData.gem = m; g.add(lootBeam(hx, 6, 1)); this.sound.play('legend', d.x, d.y); this.fx.light(d.x, d.y, hx, 6, 10, 1.2); this.ui.msg('💠 Efsanevi Mücevher düştü!', D.LGEMS[d.g].c); }
-    else if (d.kind === 'comp') { const hx = parseInt(D.COMPS[d.c].c.slice(1), 16), m = new THREE.Mesh(new THREE.DodecahedronGeometry(.16, 0), new THREE.MeshStandardMaterial({ color: hx, emissive: hx, emissiveIntensity: 1.1, metalness: .5, roughness: .35 })); m.position.y = .35; g.add(m); g.userData.gem = m; this.sound.play('rare', d.x, d.y); this.fx.light(d.x, d.y, hx, 3, 6, .6); }
+    else if (dropAd(d)) { const hx = d.kind === 'jewel' ? D.JEWELS[d.j].hex : parseInt((d.kind === 'lgem' ? D.LGEMS[d.g] : D.COMPS[d.c]).c.slice(1), 16), m = yerModel(d) || new THREE.Group(); g.add(m); g.userData.gem = m; g.userData.hex = hx;
+      if (d.kind !== 'comp') { const b = lootBeam(hx, d.kind === 'lgem' ? 7 : 3, d.kind === 'lgem' ? 1 : .5); b.userData.h0 = b.scale.y; g.userData.isin = b; g.add(b); } if (d.kind === 'lgem') g.userData.soz = () => this.ui.msg('💠 Efsanevi Mücevher düştü!', D.LGEMS[d.g].c); }
     else if (d.kind === 'orb') { /* Diablo can küresi: koyu kırmızı cam, içte parlayan çekirdek (düz turuncu top değil) */ const o = new THREE.Mesh(new THREE.SphereGeometry(.17, 18, 14), new THREE.MeshStandardMaterial({ color: 0x5a0606, emissive: 0x8a0a0a, emissiveIntensity: .6, roughness: .08, metalness: .2, transparent: true, opacity: .85 })); const core = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3020, toneMapped: true })); o.add(core); o.position.y = .5; g.add(o); g.userData.gem = o; }
     else { g.add(dc('pot', () => { const p = new THREE.Group(), V = L => L.map(q => new THREE.Vector2(...q)); // mantar tıpalı cam şişe
       p.add(new THREE.Mesh(new THREE.LatheGeometry(V([[0, 0], [.085, 0], [.115, .03], [.12, .09], [.1, .15], [.045, .2], [.036, .26], [.05, .27], [.05, .285], [.03, .285]]), 14), new THREE.MeshStandardMaterial({ color: 0x4a0808, emissive: 0x5a0404, emissiveIntensity: .7, roughness: .08, metalness: .15 })), new THREE.Mesh(new THREE.CylinderGeometry(.03, .026, .06, 8).translate(0, .3, 0), new THREE.MeshStandardMaterial({ color: 0x4a3420, roughness: .95 })));
       p.rotation.z = .16; p.position.y = .02; p.traverse(o => o.castShadow = true); return keep(p); }).clone(true)); }
-    g.userData.t = 0; this.scene.add(g); this.drops.set(d.id, { d, mesh: g });
+    g.userData.t = 0; if (d.w || d.f) g.visible = false; this.scene.add(g); this.drops.set(d.id, { d, mesh: g });
   }
   removeDrop(id) { const o = this.drops.get(id); if (o) { this.freeDrop(o.mesh); this.drops.delete(id); } }
   // ganimet modelinin kendi geometri/malzemesini GPU'dan sil (silah kopyalarının geometrisi paylaşımlı: dokunma)
   // varlık modelini sahneden çıkar: iskelet doku (her kopyada ayrı GPU dokusu) ve varlığa özel halka bellekten silinir; paylaşılan model geometrisi/malzemesi kalır
   freeEnt(g) { if (g) { g.userData.gone = 1; g.userData.rag?.sil(); } this.scene.remove(g); g.traverse(o => { if (o.skeleton) o.skeleton.dispose(); if (o.userData.own) { o.geometry.dispose(); o.material.dispose(); } }); }
-  freeDrop(g) { this.scene.remove(g); g.traverse(c => { if (c.material && !c.userData.forged) for (const m of [].concat(c.material)) m.dispose(); if (c.geometry && !c.userData.shared) c.geometry.dispose(); }); }
+  freeDrop(g) { g.traverse(c => { if (c.userData.esya && c.userData.boy) esyaBirak(c); }); if (g.userData.gem) g.userData.gem.userData.yok = 1; this.scene.remove(g); g.traverse(c => { if (c.material && !c.userData.forged) for (const m of [].concat(c.material)) m.dispose(); if (c.geometry && !c.userData.shared) c.geometry.dispose(); }); }
   // ---------- girdi ----------
   initInput() {
     const cv = $('#gl');
@@ -694,13 +706,13 @@ class Game {
       const nd = (v, h, z) => { let fy = 1 - 13 * z, fz = .3 - 13.5 * z; const L = Math.hypot(fy, fz), y = h - 13 * z, q = v - 13.5 * z; fy /= L; fz /= L; return (-y * fz + q * fy) / ((y * fy + q * fz) * T); };
       tx = c((b.x - this.pos.x) * (S ? .5 : .38)); const s0 = c(by * .38); ty = s0; m = 1 + (S ? .14 : .1); for (; m < 1.75; m += .05) { const z = zz * m; let best = 9; for (let s = -7; s <= 5; s += .25) if (nd(-s, 0, z) > bot && nd(by - s, H, z) < top && Math.abs(s - s0) < Math.abs(best - s0)) best = s; if (best < 9) { ty = best; break; } } }
     F.k += ((m - 1) * w - F.k) * f; F.x += (tx * w - F.x) * f; F.y += (ty * w - F.y) * f; return F; }
-  applyRes(now) { if (!now && this.zone) { this._resQ = 1; return; } this._resQ = 0; const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); this.renderer.setPixelRatio(pr * (this.dyn || 1)); this.resize(); }
+  applyRes(now) { if (!now && this.zone) { this._resQ = 1; return; } this._resQ = 0; const q = this.settings.q, pr = Math.min(devicePixelRatio * [.5, .75, 1, 1.25][q], (IOS ? [.7, 1, 1.25, 1.5] : TOUCH ? [.75, 1.25, 1.5, 1.75] : [.75, 1.25, 1.75, 2.25])[q]); const mp = TOUCH ? 9 : [1, 1.7, 2.7, 4.2][q] * 1e6, px = innerWidth * innerHeight * pr * pr, lim = TOUCH ? 1 : Math.min(1, Math.sqrt(mp / px)); /* V30: 4K ekranda ara tamponlar 300 MB'ı geçip kartı boğuyordu; piksel sayısı sınırlı */ this.renderer.setPixelRatio(pr * lim * (this.dyn || 1)); this.resize(); }
   /** v25 uyarlanır iç çözünürlük: tuval sabit kalır (yanıp sönme yok), 3B görüntü GPU'nun yetiştiği ölçekte çizilip keskinleştirilerek büyütülür. Yazı ve arayüz hep tam çözünürlük */
   autoRes(ms) {
     if (!this.composer || !this.zoneReady || !this._shown || document.hidden) { this._arN = this._arS = 0; return; } const L = [1, .87, .76, .66, .58]; this._arS = (this._arS || 0) + ms; this._arN = (this._arN || 0) + 1; if (this._arS < 1500) return;
     const f = this._arS / this._arN, now = performance.now(); this._arS = this._arN = 0; if (this._arZ !== this.zone) { this._arZ = this.zone; this._arT = now + 3000; } if (now < (this._arT || 0)) return;
     let i = Math.max(0, L.indexOf(this.iq || 1)); const i0 = i; if (f > 19.5 && i < L.length - 1) { i += f > 30 && i < L.length - 2 ? 2 : 1; this._arUp = now + (this._arR && now - this._arR < 9000 ? 90000 : 12000); } else if (f < 17.2 && i > 0 && now > (this._arUp || 0)) { i--; this._arR = now; }
-    if (i > 2 && i > i0 && this._cpuE > f * .7) i = Math.max(i0, 2); /* v25: darboğaz işlemciyse çözünürlük düşürmek hız kazandırmaz, yalnız bulanıklaştırır */ if (i === i0) return; this.iq = L[i]; this._arT = now + 2500; this._rsz = 1; try { localStorage.setItem('kul_iq', this.iq); } catch { } this.log('GRAFİK', `iç çözünürlük %${Math.round(this.iq * 100)} (kare ${f.toFixed(1)}ms)`);
+    if (i > 2 && i > i0 && this._cpuE > f * .7) i = Math.max(i0, 2); /* v25: darboğaz işlemciyse çözünürlük düşürmek hız kazandırmaz, yalnız bulanıklaştırır */ if (i === L.length - 1 && i === i0 && f > 30 && !(this._cpuE > f * .7) && this.settings.q > 0) { if ((this._dusN = (this._dusN || 0) + 1) >= 6) { this._dusN = 0; this.setSetting('q', this.settings.q - 1); this.ui.msg(`Akıcı kalması için kalite "${['Düşük', 'Optimum', 'Yüksek'][this.settings.q]}" yapıldı (Ayarlar'dan değiştirilebilir).`, '#ffcc66', 1); this.log('GRAFİK', 'kalite kendiliğinden düştü: ' + this.settings.q); } } else this._dusN = 0; if (i === i0) return; this.iq = L[i]; this._arT = now + 2500; this._rsz = 1; try { localStorage.setItem('kul_iq', this.iq); } catch { } this.log('GRAFİK', `iç çözünürlük %${Math.round(this.iq * 100)} (kare ${f.toFixed(1)}ms)`);
   }
   // ---------- döngü ----------
   loop(t) {
@@ -724,16 +736,19 @@ class Game {
     this.updateEnts(vdt);
     // v14.1 otomatik toplama (Diablo Immortal): filtreyi geçen eşyalar yakındaysa kendiliğinden alınır
     if (this.settings.ap && this.inv && this.inv.inv.length < D.BAG && performance.now() - (this._apT || 0) > 300) { this._apT = performance.now(); const lf = this.settings.lf || 0;
-      for (const o of this.drops.values()) { const d = o.d; if (d.kind !== 'item' && d.kind !== 'lgem' && d.kind !== 'comp' && d.kind !== 'jewel') continue; const r = d.kind === 'item' ? (d.item.set || d.item.exc ? 5 : d.item.rarity || 0) : 3;
+      for (const o of this.drops.values()) { if (!o.mesh.userData.in) continue; const d = o.d; if (d.kind !== 'item' && d.kind !== 'lgem' && d.kind !== 'comp' && d.kind !== 'jewel') continue; const r = d.kind === 'item' ? (d.item.set || d.item.exc ? 5 : d.item.rarity || 0) : 3;
         if (r >= Math.max(1, lf) && Math.hypot(d.x - this.pos.x, d.y - this.pos.y) < 3.5) { this.send({ t: 'pick', id: d.id }); break; } } }
-    for (const o of this.drops.values()) { const u = o.mesh.userData; u.t += dt; if (u.t < .4) o.mesh.position.y = Math.sin(u.t / .4 * Math.PI) * 1.2; else o.mesh.position.y = 0;  }
+    for (const o of this.drops.values()) ucus(o, dt, q => { inisSes(this, q); q.mesh.userData.soz?.(); });
     this.world.update(dt, this.pos.x, this.pos.y, this.fx); golTick(this, dt); this.npcBrain(dt); if (this.world.vils) { if (this.world._vs !== this.world.vils.length) { this.world._vs = this.world.vils.length; this.vilB = {}; this.vilSync(); } for (const v of this.world.vils) if (Math.hypot(v.x - this.pos.x, v.y - this.pos.y) < 34) v.tick(dt, this.fx); }
     this.fx.update(vdt * Math.min(.3, rdt) / Math.max(dt, .001)); /* efektler gerçek zamanda söner: kare düşünce birikip kareyi daha da düşürüyordu */ VT.value = (performance.now() * .0024) % 6.2832; this.physN = this.phys.update(vdt, this.fx.wallAt); tickShards(this.phys, vdt, this.fx.wallAt);
     // cehennem zinciri: iki oyuncu arasında titreşen kırmızı bağ (uzaklaşırlarsa ikisi de yanar)
     if (this.tethers && this.tethers.length) { for (const T of this.tethers) { T.t -= vdt; const A = this.ents.get(T.a), B = this.ents.get(T.b); // uçlardan biri oyuncu da olabilir
-        if (!T.mesh) { T.mesh = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: T.c, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false })); this.scene.add(T.mesh); }
-        if (!A || !B || T.t <= 0) { T.mesh.visible = false; continue; } const a = A.mesh.position, b = B.mesh.position, d = a.distanceTo(b); T.mesh.visible = true; T.mesh.position.set((a.x + b.x) / 2, 1.2, (a.z + b.z) / 2); T.mesh.scale.set(1 + Math.sin(performance.now() / 60) * .3, d, 1); T.mesh.lookAt(b.x, 1.2, b.z); T.mesh.rotateX(Math.PI / 2); T.mesh.material.color.setHex(d > 8 ? 0xff2010 : 0xff9040); }
-      this.tethers = this.tethers.filter(T => { if (T.t > 0) return true; if (T.mesh) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); T.mesh.material.dispose(); } return false; }); }
+        if (!T.mesh) { T.mesh = new THREE.InstancedMesh(new THREE.TorusGeometry(.13, .036, 6, 12).scale(1, .72, 1), new THREE.MeshStandardMaterial({ color: 0x3a2c26, roughness: .55, metalness: .85, emissive: T.c, emissiveIntensity: .7 }), 48); T.mesh.frustumCulled = false; T.mesh.castShadow = true; this.scene.add(T.mesh); } // V30: düz ışık çubuğu yerine sarkan, gerildikçe kızaran gerçek zincir
+        if (!A || !B || A.dying || B.dying || T.t <= 0) { T.mesh.visible = false; if (A?.dying || B?.dying) T.t = 0; continue; }
+        const a = A.mesh.position, b = B.mesh.position, d = a.distanceTo(b), n = Math.min(48, Math.max(4, Math.ceil(d / .2))), sk = Math.max(0, .9 - d * .09), O = this._zo ||= new THREE.Object3D(), t0 = performance.now() / 90, y = i => 1.15 - Math.sin(i * Math.PI) * sk + Math.sin(i * 19 + t0) * .025; T.mesh.visible = true; T.mesh.count = n;
+        for (let i = 0; i < n; i++) { const k = (i + .5) / n, e = .01; O.position.set(a.x + (b.x - a.x) * k, y(k), a.z + (b.z - a.z) * k); O.lookAt(a.x + (b.x - a.x) * (k + e), y(k + e), a.z + (b.z - a.z) * (k + e)); O.rotateY(Math.PI / 2); O.rotateX(i & 1 ? .78 : -.78); O.updateMatrix(); T.mesh.setMatrixAt(i, O.matrix); }
+        T.mesh.instanceMatrix.needsUpdate = true; T.mesh.material.emissiveIntensity = .5 + Math.max(0, d - 4) * .35; }
+      this.tethers = this.tethers.filter(T => { if (T.t > 0) return true; if (T.mesh) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); T.mesh.material.dispose(); T.mesh.dispose(); } return false; }); }
     // kamera
     const bz = this.bossFrame(dt), z = (.54 + this.settings.zoom * .72) * (1 + bz.k), target = new THREE.Vector3(this.pos.x + bz.x, 0, this.pos.y + bz.y);
     const want = target.clone().add(new THREE.Vector3(0, 13 * z, 13.5 * z));
@@ -893,7 +908,7 @@ class Game {
     this.labelRects = []; c.font = `${12 * this.ys}px BMSimge,Alegreya,Georgia`;
     const placed = [], rk = o => o.d.kind === 'item' ? (o.d.item.set || o.d.item.exc ? 5 : o.d.item.rarity || 0) : 3, lf = this.settings.lf || 0; // v14.1 ganimet filtresi (Last Epoch)
     // v14: kalabalıkta ekranı kaplamasın — en değerli/en yakın 14 etiket; sıradan/büyülü eşya yalnız yakındaysa
-    const LBL = [...this.drops.values()].filter(o => (o.d.kind === 'item' || o.d.kind === 'jewel' || o.d.kind === 'comp' || o.d.kind === 'lgem') && (rk(o) >= 2 || Math.hypot(o.d.x - this.pos.x, o.d.y - this.pos.y) < 7))
+    const LBL = [...this.drops.values()].filter(o => o.mesh.userData.in && (o.d.kind === 'item' || o.d.kind === 'jewel' || o.d.kind === 'comp' || o.d.kind === 'lgem') && (rk(o) >= 2 || Math.hypot(o.d.x - this.pos.x, o.d.y - this.pos.y) < 7))
       .filter(o => rk(o) >= lf && (o.d.kind === 'item' || !this.inFight() && Math.hypot(o.d.x - this.pos.x, o.d.y - this.pos.y) < 6)).sort((a, b) => rk(b) - rk(a) || Math.hypot(a.d.x - this.pos.x, a.d.y - this.pos.y) - Math.hypot(b.d.x - this.pos.x, b.d.y - this.pos.y)).slice(0, this.inFight() ? 4 : TOUCH ? 8 : 14);
     for (const o of LBL) {
       const p = this.proj(o.d.x, .8, o.d.y); if (!p.ok || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
@@ -937,10 +952,11 @@ class Game {
     c.translate(S / 2, S / 2); c.scale(zoom, zoom); c.translate(-cx, -cy); c.globalAlpha = .9; c.drawImage(w.mini, 0, 0); c.globalAlpha = 1;
     for (const o of Object.values(w.props || {})) { const p = o.p, col = { waypoint: '#4af', portal: '#4af', exitportal: '#f62', chest: p.open ? null : '#fc4', note: '#ffe0a0', campfire: '#f64' }[p.k] || (p.k.startsWith('npc_') ? '#fd8' : null); if (!col) continue; c.fillStyle = col; c.fillRect(p.x * scale - 2, p.y * scale - 2, 4, 4); }
     for (const e of this.ents.values()) { if (e.dying) continue; c.fillStyle = e.k === 'p' ? (e.id === this.myId ? '#fff' : this.party.some(q => q.id === e.id) ? '#4f8' : '#4cf') : e.info.elite === 3 ? '#f20' : e.info.elite ? '#fc2' : '#c33'; const r = e.k === 'p' ? 2.5 : e.info.elite === 3 ? 4 : 1.6; c.beginPath(); c.arc(e.x * scale, e.y * scale, r, 0, 7); c.fill(); }
+    for (const o of this.drops.values()) { if (!o.mesh.userData.in && (o.d.w || o.d.f)) continue; const n = kademe(o.d); if (n < 3) continue; const x = o.d.x * scale, y = o.d.y * scale, r = 3.4 + Math.sin(performance.now() * .005) * .7; c.fillStyle = n === 5 ? '#ff5a28' : n === 4 ? '#3fdc7a' : '#ffa032'; c.strokeStyle = '#140a04'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill(); c.stroke(); } // V30: efsanevi ve üstü ganimet haritada baklava işareti
     if (this.ev) { c.strokeStyle = '#f33'; c.lineWidth = 1.5; c.beginPath(); c.arc(this.ev.x * scale, this.ev.y * scale, 4 + Math.sin(performance.now() * .006) * 1.5, 0, 7); c.stroke(); }
     c.restore();
     if (this.ev) { const dx = this.ev.x * scale - cx, dy = this.ev.y * scale - cy, d = Math.hypot(dx, dy) * zoom; if (d > S / 2 - 6) { const a = Math.atan2(dy, dx); c.fillStyle = '#f33'; c.beginPath(); c.arc(S / 2 + Math.cos(a) * (S / 2 - 7), S / 2 + Math.sin(a) * (S / 2 - 7), 4, 0, 7); c.fill(); } }
   }
 }
 window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
-window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer };
+window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, itemIconURL, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer };

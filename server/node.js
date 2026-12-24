@@ -34,7 +34,7 @@ function openGame(url) {
   const pf = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
   const cands = []; for (const b of pf) cands.push(path.join(b, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), path.join(b, 'Google', 'Chrome', 'Application', 'chrome.exe'));
   const br = cands.find(f => { try { return fs.existsSync(f); } catch { return false; } });
-  if (br) { try { spawn(br, [`--app=${url}`, '--window-size=1400,850'], { detached: true, stdio: 'ignore' }).unref(); return; } catch { } }
+  if (br) { try { spawn(br, [`--app=${url}`, '--start-maximized', '--force_high_performance_gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', `--user-data-dir=${path.join(ROOT, 'tarayici')}`], { detached: true, stdio: 'ignore' }).unref(); return; } catch { } }
   exec(`start "" "${url}"`);
 }
 
@@ -101,7 +101,7 @@ async function host() {
     if (e.code === 'EADDRINUSE') { console.log(`  Oyun zaten bu bilgisayarda açık görünüyor. Tarayıcı açılıyor…`); openGame(`http://localhost:${PORT}`); setTimeout(() => process.exit(0), 3000); }
     else console.log('  Sunucu hatası:', e.message);
   });
-  server.listen(PORT, '0.0.0.0', () => {
+  server.listen(PORT, '0.0.0.0', () => { global.oyunAcik = 1;
     console.log(`  Oyun bu bilgisayarda kuruldu.\n\n  Bu bilgisayardan:  http://localhost:${PORT}`);
     const ips = lanIPs(); for (const ip of ips) console.log(`  Diğer cihazlar:    http://${ip}:${PORT}`);
     console.log('\n  Telefonlar "Baba Masalları" uygulamasında oyunu otomatik görür.');
@@ -129,9 +129,11 @@ async function scan() {
 }
 const LAST = path.join(ROOT, 'son_sunucu.txt');
 function pause() { if (!process.stdin.isTTY) return Promise.resolve(); return ask('\n  Kapatmak için Enter tuşuna basın…'); }
+let hataN = 0, hataT = 0;
 process.on('uncaughtException', async e => {
   const t = `${new Date().toLocaleString('tr-TR')}  HATA: ${e && e.stack || e}\n`;
   try { fs.appendFileSync(path.join(ROOT, 'hata_kaydi.txt'), t); } catch { }
+  if (global.oyunAcik && e?.code !== 'EADDRINUSE') { const n = Date.now(); if (n - hataT > 60000) { hataT = n; hataN = 0; } if (++hataN < 30) return; } // V30: tek hata bütün oyunu kapatmasın; dakikada 30'u aşarsa kapan
   console.log('\n  Bir hata oluştu:\n  ' + (e && e.message || e) + '\n  Ayrıntı: hata_kaydi.txt'); await pause(); process.exit(1);
 });
 

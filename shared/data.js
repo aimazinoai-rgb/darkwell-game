@@ -525,6 +525,18 @@ export const UNIQUES = [
   { name: 'Yıldırım Muskası', slot: 'amulet', aff: { allSkills: 1, atkSpd: 1, cdr: 1 }, leg: 'stormcall' },
   { name: 'Veba Kalbi Zırhı', slot: 'chest', aff: { armor: 1, hp: 1, hpRegen: 1 }, leg: 'soulshield' },
   { name: 'Dev Avcısı Eldivenleri', slot: 'gloves', aff: { eliteDmg: 1, atkSpd: 1, critDmg: 1 }, leg: 'giantslayer' },
+  // V30 sınıf eşsizleri: gücü, oyuncunun çubuğundaki usta becerisinden gelir
+  { name: 'Atalar Yarığı', slot: 'weapon', cls: 'barb', aff: { dmgPct: 1, critDmg: 1, lifeSteal: 1 } },
+  { name: 'Kıvılcımın Anası', slot: 'weapon', cls: 'sorc', aff: { allSkills: 2, cdr: 1, crit: 1 } },
+  { name: 'Sessiz Sürek', slot: 'weapon', cls: 'hunter', aff: { crit: 1, critDmg: 1, atkSpd: 1 } },
+  { name: 'Kara Hasat', slot: 'weapon', cls: 'plague', aff: { dmgPct: 1, cdr: 1, hp: 1 } },
+  { name: 'Mezar Çağrısı', slot: 'weapon', cls: 'necro', aff: { allSkills: 2, dmgPct: 1, cdr: 1 } },
+  { name: 'Yemin Bekçisi', slot: 'weapon', cls: 'crusader', aff: { armor: 1, dmgPct: 1, hp: 1 } },
+  { name: 'Bin Adımın Sonu', slot: 'weapon', cls: 'monk', aff: { atkSpd: 1, crit: 1, critDmg: 1 } },
+  { name: 'Son Damla', slot: 'weapon', cls: 'bloodknight', aff: { lifeSteal: 1, dmgPct: 1, hp: 1 } },
+  { name: 'Fırtına Omurgası', slot: 'weapon', cls: 'tempest', aff: { allSkills: 2, atkSpd: 1, crit: 1 } },
+  { name: 'Kök Tutan', slot: 'weapon', cls: 'druid', aff: { hp: 1, allSkills: 2, armor: 1 } },
+  { name: 'Yedinci Damıtma', slot: 'weapon', cls: 'alch', aff: { cdr: 1, dmgPct: 1, allSkills: 2 } },
 ];
 
 const RARE_A = ['Kan', 'Kül', 'Gölge', 'Ölüm', 'Kemik', 'Fırtına', 'Kıyamet', 'Lanet', 'Ruh', 'Demir', 'Ateş', 'Kuzgun'];
@@ -749,8 +761,9 @@ export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null, bar = null) {
   slot = slot || pick(['weapon', 'weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring']);
   const it = { id: itemId(), slot, ilvl, rarity, up: 0, aff: [] };
   if (rarity === 4) {
-    const u = bu && BOSS_UNIQ[bu] ? BOSS_UNIQ[bu] : pick(UNIQUES.filter(u => u.slot === slot).length ? UNIQUES.filter(u => u.slot === slot) : UNIQUES);
-    it.slot = u.slot; it.name = u.name; it.base = u.base || (bu && u.slot === 'weapon' && cls && CLASSES[cls] && CLS_WB[CLASSES[cls].weapon]) || pick(BASES[u.slot]); it.leg = u.leg;
+    const uy = u => !cls || (u.cls ? u.cls === cls : u.slot !== 'weapon' || !u.base || u.base === CLS_WB[CLASSES[cls].weapon]), H = UNIQUES.filter(uy), own = H.filter(u => u.cls), HS = H.filter(u => u.slot === slot); // V30: başka sınıfın silahı/gücü eşsiz olarak düşmez
+    const u = bu && BOSS_UNIQ[bu] ? BOSS_UNIQ[bu] : pick(own.length && Math.random() < .18 ? own : HS.length ? HS : H);
+    it.slot = u.slot; it.name = u.name; it.base = u.base || (u.cls && CLS_WB[CLASSES[u.cls].weapon]) || (bu && u.slot === 'weapon' && cls && CLASSES[cls] && CLS_WB[CLASSES[cls].weapon]) || (cls && smartBase(u.slot, cls)) || pick(BASES[u.slot]); it.leg = u.leg || (k => 'u_' + pick(k))((bar || []).filter(k => KIT28[u.cls].includes(k) && LEGENDS['u_' + k]).length ? bar.filter(k => KIT28[u.cls].includes(k) && LEGENDS['u_' + k]) : KIT28[u.cls].filter(k => LEGENDS['u_' + k]));
     for (const k in u.aff) it.aff.push({ k, v: rollAffix(k, ilvl, 1.3, q) });
   } else {
     it.base = (cls && smartBase(slot, cls)) || pick(BASES[slot]);
@@ -758,7 +771,7 @@ export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null, bar = null) {
     let pool = affixPoolFor(slot).sort(() => Math.random() - .5); if (cls && rarity >= 2) { const good = pool.filter(k => GOOD_AFF.includes(k)), rest = pool.filter(k => !GOOD_AFF.includes(k)); pool = [...good.slice(0, q ? 3 : 2), ...[...good.slice(q ? 3 : 2), ...rest].sort(() => Math.random() - .5)]; } // v20.1: en az 2 (boss: 3) iyi özellik
     for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1, q) });
     if (cls && KIT28[cls] && rarity >= 2 && (!bar || bar.some(k => KIT28[cls].includes(k))) && Math.random() < .6) { const I = affixPoolFor(slot, 1).filter(k => IZ_AFF[k]); if (I.length && it.aff.length) { const k = pick(I); it.aff[it.aff.length - 1] = { k, v: rollAffix(k, ilvl, rarity === 3 ? 1.15 : 1, q) }; } } // v29: takım becerisi kullanana iz özelliği
-    if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && !LEGENDS[k].bu && k !== 'goldpurse'); const r = Math.random(); const use = bar ? own.filter(k => bar.includes(LEGENDS[k].sk)) : []; it.leg = use.length && r < .65 ? pick(use) : own.length && r < .85 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
+    if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && !LEGENDS[k].bu && k !== 'goldpurse'); const r = Math.random(); const use = bar ? own.filter(k => bar.includes(LEGENDS[k].sk)) : []; it.leg = use.length && r < .78 ? pick(use) : own.length && r < .85 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
     else if (rarity === 2) it.name = pick(RARE_A) + ' ' + pick(RARE_B);
