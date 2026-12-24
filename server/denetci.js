@@ -3,11 +3,11 @@
 //   PC sunucusunda /denetim adresinden okunur; `node tools/denetle.mjs` ve .claude/agents/denetle.md bunu kullanır.
 const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
 export function createDenetci(env, version) {
-  let T = 0, son = 0, n = 0, topMs = 0, enUzun = 0; const K = new Uint32Array(200), Z = {}, B = {}, S = {}, H = {}, C = {};
+  let T = 0, son = 0, n = 0, topMs = 0, enUzun = 0, uz = 0; const K = new Uint32Array(200), Z = {}, B = {}, S = {}, H = {}, C = {};
   const zo = z => Z[z.key.split(':')[0]] ||= { sn: 0, av: 0, olum: 0, neden: {}, fps: 0, fpsN: 0, takilma: 0 };
   const log0 = env.log; env.log = s => { if (/hata|Error/.test(s) && !/^İSTEMCİ|^DENETİM/.test(s)) { const k = String(s).slice(0, 90); if (H[k] || Object.keys(H).length < 20) H[k] = (H[k] || 0) + 1; } log0(s); };
   const A = {
-    tick(dt, ms, players) { T += dt; n++; topMs += ms; if (ms > enUzun) enUzun = ms; K[Math.min(199, ms | 0)]++;
+    tick(dt, ms, players) { T += dt; n++; topMs += ms; if (ms > enUzun) enUzun = ms; if (ms > 100 && uz++ < 40) log0(`UZUN ADIM ${Math.round(ms)} ms · ${Math.round(T)}. sn · ${[...new Set([...players.values()].map(p => p.zone && p.zone.key + ' ' + p.zone.mons.size + ' canavar'))].join(', ')}`); /* v29: donmanın nerede olduğu telefon günlüğünde kalsın */ K[Math.min(199, ms | 0)]++;
       for (const p of players.values()) { if (!p.zone) continue; zo(p.zone).sn += dt; (C[p.cls] ||= { sn: 0, k: {} }).sn += p.zone.def.safe ? 0 : dt; }
       if (T - son > 600) { son = T; if (players.size) log0('DENETİM ' + JSON.stringify(A.rapor())); } },
     kill(z, m) { zo(z).av++; if (m.def.boss && m.dnT) { const b = B[m.type] ||= { dovus: 0, yenildi: 0, sure: 0, olum: 0 }; b.yenildi++; b.sure += T - m.dnT; m.dnT = 0; } },

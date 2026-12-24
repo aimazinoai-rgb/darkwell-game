@@ -215,3 +215,9 @@ alch         salgin  0.95  1.04  1.18
 - **Düzeltildi:** boss ölümü 2,4 sn olması gerekirken 1,5 sn oynuyordu (`u.def.boss` hiç dolmuyordu → `s.boss`). 9 boss ölümü tek tek çekildi (`ceset29.mjs TUR=<boss> B3=1`): önce diz, sonra yıkılış. Mantar Kral yatmaz, kendi şapkasının altına yığılır (`yig`).
 - Düşük kalite (Q0) kasaba + d3 eskiyle yan yana: yeni sürüm daha net, silah okunuyor.
 - Kalan küçük kusur: Gorvan ve Savaş Ağası yüzüstü yatınca silahları zemine gömülüyor.
+
+## Denetim ajanı (29.0.0, 16 bot, 180 sn): UYARI, paketi durduran hata yok
+- Tek sefer 679 ms sunucu adımı; 5 ek turda tekrarlanmadı, neden doğrulanmadı. 100 ms üstü adım artık bölgesiyle günlüğe yazılıyor (`UZUN ADIM`, `server/denetci.js`).
+- Simyacı boss dövüşünde zayıf: 4 bossta 22/64 kazanma (v28'de 31/64; botla, sıradan eşya). Neden doğrulanmadı. **Sıradaki iş.**
+- Tek hedefte sınıf farkı 1,45 → 1,63 (Büyücü en zayıf 191k, Okçu en iyi 311k); sürüde 1,51 → 1,24.
+- Denetçi boss dövüşünü eksik sayıyor (`dnT` yalnız boss ölünce sıfırlanır); oyunu etkilemez.
