@@ -1,7 +1,7 @@
 import { SK_BAL, CLS_BAL } from './bal26.js'; import { EARLY28 } from './early28.js';
 import { SK18, TREE18 } from './skills18.js';
 import { SK19, ALCH_CLASS } from './alch19.js';
-import { SK28, KIT28 } from './kit28.js'; export { KIT28 }; import { SK27, TREE27, MODS27, ACT27 } from './skills27.js'; export { T27 } from './skills27.js';
+import { IZ_AFF, YON, IZ_KIM, izMetin } from './iz29.js'; export { YON, IZ_KIM, IZ_AFF }; export { IZ_AD } from './iz29.js'; import { SK28, KIT28 } from './kit28.js'; export { KIT28 }; import { SK27, TREE27, MODS27, ACT27 } from './skills27.js'; export { T27 } from './skills27.js';
 import { paragonBonus } from './endgame18.js';
 export * from './endgame18.js';
 export * from './social18.js';
@@ -483,6 +483,8 @@ export const AFFIXES = {
   eliteDmg:  { n: '+%{v} Elit/Boss Hasarı', r: l => [8, 20 + l * .4], int: 1 },
 };
 
+Object.assign(AFFIXES, IZ_AFF); // v29 iz özellikleri
+
 export const LEGENDS = {
   flametrail:  { n: 'Alev İzi', d: 'Vuruşların %15 şansla patlama yaratır (%120 hasar).' },
   vampfang:    { n: 'Vampir Dişi', d: '+%4 can çalma.' },
@@ -612,18 +614,20 @@ function rollAffix(k, ilvl, mul = 1, q = 0) { // q: kalite tabanı (0-1) — v20
   const a = AFFIXES[k]; const [mn, mx] = a.r(ilvl); let v = (mn + (mx - mn) * (q + (1 - q) * Math.random())) * mul;
   return a.int ? Math.max(1, Math.round(v)) : Math.round(v * 10) / 10;
 }
-function affixPoolFor(slot) {
+function affixPoolFor(slot, iz) { // iz: iz özellikleri de çıkabilir mi (sınıfı bilinen eşya)
   const s = slot === 'ring1' || slot === 'ring2' ? 'ring' : slot;
-  return Object.keys(AFFIXES).filter(k => !AFFIXES[k].slots || AFFIXES[k].slots.includes(s));
+  return Object.keys(AFFIXES).filter(k => (iz || !IZ_AFF[k]) && (!AFFIXES[k].slots || AFFIXES[k].slots.includes(s)));
 }
 
 // ================= v18.4 zanaat (D4 büyüleme + MU mücevher) =================
 // Yeniden dök: bir özellik rastgele başka bir özellikle değişir (eşyada yalnız ilk seçilen özellik dökülebilir). Güçlendir: değer +%10 (%65 şans, eşya başına 5)
 export const CRAFT = { refMax: 5, refCh: 65, refMul: 1.1 };
-export const craftCost = (it, op) => op === 'reroll' ? { gold: Math.round((400 + it.ilvl * 40) * (1 + (it.rrN || 0) * .5)), jw: { chaos: 1 } } : { gold: Math.round(300 + it.ilvl * 25), jw: { bless: 2 } };
+/* yon = yönlü dök: aileyi oyuncu seçer (Saldırı / Savunma / Akış / İz), bedeli iki kat */
+export const craftCost = (it, op) => op === 'yon' ? { gold: Math.round((400 + it.ilvl * 40) * (1 + (it.rrN || 0) * .5) * 2), jw: { chaos: 2 } } : op === 'reroll' ? { gold: Math.round((400 + it.ilvl * 40) * (1 + (it.rrN || 0) * .5)), jw: { chaos: 1 } } : { gold: Math.round(300 + it.ilvl * 25), jw: { bless: 2 } };
 export function craftOk(it, op, a) { if (!it || !it.aff || !it.aff[a] || it.rarity < 1 || it.rarity > 3 || it.slot === 'pet' || it.slot === 'wings') return false;
-  return op === 'reroll' ? it.rr == null || it.rr === a : (it.ref || 0) < CRAFT.refMax; }
-export function rerollAffix(it, a) { const have = new Set(it.aff.map(x => x.k)), pool = affixPoolFor(it.slot).filter(k => !have.has(k)); if (!pool.length) return null;
+  return op !== 'refine' ? it.rr == null || it.rr === a : (it.ref || 0) < CRAFT.refMax && it.aff[a].k !== 'izCok'; }
+export const dokHavuz = (it, a, yon) => { const have = new Set(it.aff.map(x => x.k)); return affixPoolFor(it.slot, 1).filter(k => !have.has(k) && (!yon || YON[yon].k.includes(k))); };
+export function rerollAffix(it, a, yon) { const pool = dokHavuz(it, a, yon); if (!pool.length) return null;
   const k = pick(pool); it.aff[a] = { k, v: rollAffix(k, it.ilvl, it.rarity === 3 ? 1.15 : 1) }; it.rr = a; it.rrN = (it.rrN || 0) + 1; return it.aff[a]; }
 export function refineAffix(it, a) { const x = it.aff[a], A = AFFIXES[x.k]; const v = x.v * CRAFT.refMul; x.v = A.int ? Math.max(x.v + 1, Math.round(v)) : Math.round(v * 10) / 10; it.ref = (it.ref || 0) + 1; return x; }
 
@@ -750,6 +754,7 @@ export function genItem(ilvl, rarity, slot, cls, q = 0, bu = null, bar = null) {
     const n = [0, 1 + (Math.random() < .5 ? 1 : 0), 3 + (Math.random() < .4 ? 1 : 0), 4][rarity];
     let pool = affixPoolFor(slot).sort(() => Math.random() - .5); if (cls && rarity >= 2) { const good = pool.filter(k => GOOD_AFF.includes(k)), rest = pool.filter(k => !GOOD_AFF.includes(k)); pool = [...good.slice(0, q ? 3 : 2), ...[...good.slice(q ? 3 : 2), ...rest].sort(() => Math.random() - .5)]; } // v20.1: en az 2 (boss: 3) iyi özellik
     for (let i = 0; i < n && i < pool.length; i++) it.aff.push({ k: pool[i], v: rollAffix(pool[i], ilvl, rarity === 3 ? 1.15 : 1, q) });
+    if (cls && KIT28[cls] && rarity >= 2 && (!bar || bar.some(k => KIT28[cls].includes(k))) && Math.random() < .6) { const I = affixPoolFor(slot, 1).filter(k => IZ_AFF[k]); if (I.length && it.aff.length) { const k = pick(I); it.aff[it.aff.length - 1] = { k, v: rollAffix(k, ilvl, rarity === 3 ? 1.15 : 1, q) }; } } // v29: takım becerisi kullanana iz özelliği
     if (rarity === 3) { const K = Object.keys(LEGENDS), own = cls ? K.filter(k => LEGENDS[k].cls === cls) : [], gen = K.filter(k => !LEGENDS[k].cls && !LEGENDS[k].bu && k !== 'goldpurse'); const r = Math.random(); const use = bar ? own.filter(k => bar.includes(LEGENDS[k].sk)) : []; it.leg = use.length && r < .65 ? pick(use) : own.length && r < .85 ? pick(own) : r < .98 || !cls ? pick(cls ? gen : K) : 'goldpurse'; } // v20.1: %80 kendi sınıfının beceri efsanevisi, başka sınıfın gücü asla // v15: efsanevi güç çoğunlukla sınıfına uygun
     if (rarity === 0) it.name = it.base;
     else if (rarity === 1) it.name = 'Büyülü ' + it.base;
@@ -768,7 +773,7 @@ export function upMul(it) { return UP_MUL[Math.min(MAX_UP, it.up || 0)]; }
 export function itemValue(it) { return Math.round((it.set ? 2.5 : 1) * 6 * it.ilvl * (1 + it.rarity * it.rarity) * (1 + (it.up || 0) * .3) * (it.exc ? 3 : 1) * (it.slot === 'wings' ? 20 : 1)); }
 export function upgradeCost(it) { return Math.round(80 * it.ilvl * ((it.up || 0) + 1) * (1 + it.rarity)); }
 export function gambleCost(lvl) { return 250 + lvl * 70; }
-export function affixText(a) { const s = AFFIXES[a.k].n; return s.replace('{v}', a.v); }
+export function affixText(a, cls) { return (IZ_AFF[a.k] ? izMetin(a.k, cls) : AFFIXES[a.k].n).replaceAll('{v}', a.v); }
 
 export function rollRarity(mf, tier = 0, boss = false) {
   const m = 1 + Math.min(mf, 200) / 100 * .5 + Math.min(tier, 12) * .08; // v10.3: tavanlı (eskiden MF+kabus ile boss %60 efsanevi düşürüyordu)
@@ -808,6 +813,7 @@ export function computeStats(ch) {
       if (k === 'excRate') s.excRate += v; else if (k === 'excDmgLvl') s.statDmg += ch.lvl / 20 * 4; else if (k === 'excDmgPct') s.dmgPct += v; else if (k === 'excAtk') asPct += v; else if (k === 'excLifeKill') s.lifeKill += v; else if (k === 'excResKill') s.resKill += v;
       else if (k === 'excHp') hpMul += v / 100; else if (k === 'excRes') resPct += v; else if (k === 'excRed') s.dmgRed += v; else if (k === 'excRefl') s.refl += v; else if (k === 'excDef') s.dodge += v; else if (k === 'excGold') s.goldFind += v; }
     for (const a of it.aff) {
+      if (IZ_AFF[a.k]) { (s.iz ||= {})[a.k] = (s.iz[a.k] || 0) + a.v * (IZ_AFF[a.k].flat ? 1 : um); continue; }
       const v = a.v * um;
       if (a.k === 'hp') s.maxHp += v; else if (a.k === 'moveSpeed') msPct += v; else if (a.k === 'atkSpd') asPct += v; else s[a.k] += v;
     }

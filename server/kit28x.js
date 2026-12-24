@@ -5,8 +5,8 @@ let OID = 1; const TAU = Math.PI * 2, r2 = v => +v.toFixed(2);
 const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mk = (m, kd) => m.k28 && m.k28.mk && m.k28.mk[kd] ? m.k28.mk[kd].n : 0;
 const stun = (m, t) => { if (!big(m)) m.stunT = Math.max(m.stunT, t); };
-export function mark(A, z, p, m, kd, n, max, t) { if (!m.alive) return 0; const K = (m.k28 ||= {}).mk ||= {}, q = K[kd] ||= { n: 0 }; const o = q.n; q.n = Math.min(max, q.n + n); q.t = t; q.p = p; if (q.n !== o || kd === 'ok') say(A, z, 'mk', { id: m.id, o: p.id, kd, n: q.n, t }); return q.n; }
-function unmark(A, z, m, kd) { const n = mk(m, kd); if (n) { delete m.k28.mk[kd]; say(A, z, 'mk', { id: m.id, kd, n: 0 }); } return n; }
+export function mark(A, z, p, m, kd, n, max, t) { if (!m.alive) return 0; const K = (m.k28 ||= {}).mk ||= {}, q = K[kd] ||= { n: 0 }, I = p.stats && p.stats.iz; if (I) { if (I.izBol && Math.random() * 100 < I.izBol) n++; max += I.izCok || 0; t *= 1 + (I.izUzat || 0) / 100; } const o = q.n; q.n = Math.min(max, q.n + n); q.t = t; q.p = p; if (q.n !== o || kd === 'ok') say(A, z, 'mk', { id: m.id, o: p.id, kd, n: q.n, t }); return q.n; }
+function unmark(A, z, m, kd) { let n = mk(m, kd); if (n) { const p = m.k28.mk[kd].p, I = p && p.stats && p.stats.iz; delete m.k28.mk[kd]; say(A, z, 'mk', { id: m.id, kd, n: 0 }); if (I) n += I.izCok || 0; } return n; }
 /** usta efsanesi takılı mı (shared/legs28.js) */
 export const usta = (p, k) => !!(p && p.stats && p.stats.lp && p.stats.lp[k] && p.stats.lp[k].usta);
 /** takımdaki başka bir becerinin izini bırakmak için: aynı güç, o becerinin kuralı */
@@ -22,8 +22,10 @@ const H = (C, m, k = 1, o = {}) => { if (m.alive) C.A.hitMon(C.z, C.p, m, C.mul 
 const ok = C => C.p.zone === C.z && !C.p.dead;
 const later = (C, t, f) => C.A.later(t, () => { if (ok(C)) f(); });
 const line = (C, x, y, tx, ty, w) => [...C.z.mons.values()].filter(m => m.alive && C.A.segDist(m.x, m.y, x, y, tx, ty) < w + m.size * .4);
+/** ömrü uzayabilen nesneler: fitilliler, yuvarlananlar ve koşanlar hariç */
+const KALIR = new Set(['balta', 'yarik', 'kan', 'civi', 'sinek', 'irin', 'eller', 'duvar', 'zemin', 'can', 'mizrak', 'direk', 'hortum', 'kok', 'agac', 'kopuk', 'yag', 'alev']);
 /** yere kalıcı nesne koy. max: aynı türden en çok kaç tane */
-function obj(C, kd, x, y, t, o = {}, max = 1) { const L = C.p.o28 ||= [], same = L.filter(q => q.kd === kd); C.p.w ||= {}; while (same.length >= max) drop(C, same.shift(), 'eski'); const q = { id: OID++, kd, key: C.key, x, y, t, T: t, age: 0, k: 0, C, r: C.sk.radius || 1, seen: new Set(), ...o }; L.push(q); say(C.A, C.z, 'ob', { oid: q.id, id: C.p.id, kd, x: r2(x), y: r2(y), r: q.r, t, ...(o.ev || {}) }); return q; }
+function obj(C, kd, x, y, t, o = {}, max = 1) { const L = C.p.o28 ||= [], same = L.filter(q => q.kd === kd); C.p.w ||= {}; while (same.length >= max) drop(C, same.shift(), 'eski'); const q = { id: OID++, kd, key: C.key, x, y, t, T: t, age: 0, k: 0, C, r: C.sk.radius || 1, seen: new Set(), ...o }; { const I = C.p.stats.iz; if (I) { if (KALIR.has(kd)) { q.t = q.T = t = +(t * (1 + (I.izUzat || 0) / 100)).toFixed(2); } if (kd !== 'can' && kd !== 'agac') q.r = r2(q.r * (1 + (I.izYer || 0) / 100)); } } L.push(q); say(C.A, C.z, 'ob', { oid: q.id, id: C.p.id, kd, x: r2(x), y: r2(y), r: q.r, t, ...(o.ev || {}) }); return q; }
 function drop(C, o, how = 'bitti') { const L = C.p.o28; const i = L ? L.indexOf(o) : -1; if (i < 0) return; L.splice(i, 1); say(C.A, C.z, 'obx', { oid: o.id, id: C.p.id, kd: o.kd, x: r2(o.x), y: r2(o.y), how }); }
 const objs = (p, kd) => (p.o28 || []).filter(o => o.kd === kd);
 const every = (o, dt, T) => { if ((o.k -= dt) > 0) return false; o.k += T; return true; };
@@ -188,6 +190,8 @@ export function mon(A, z, m, dt) { const K = m.k28; let any = 0;
   if (K.gold) { any = 1; if ((K.gold.t -= dt) <= 0) shardGold(A, z, m, 0); }
   const T = K.tie; if (T) { any = 1; const L = T.L.filter(q => q.alive); if ((T.t -= dt) <= 0 || L.length < 2) { K.tie = null; say(A, z, 'cozul', { id: m.id }); } else if (!big(m) && !m.charge) { const c = L.reduce((s, q) => ({ x: s.x + q.x / L.length, y: s.y + q.y / L.length }), { x: 0, y: 0 }), d = dist(m, c); if (d > 2) { const a = ang(m, c); A.moveEnt(z, m, Math.cos(a) * Math.min(d - 2, 9 * dt), Math.sin(a) * Math.min(d - 2, 9 * dt), .5); } } }
   if (K.rift > A.now()) any = 1; if (!any && !(K.okT > A.now() - 1)) m.k28 = null; }
+/** v29: ölenin izi en yakın iki düşmana geçer (yarısı, en az bir) */
+export function izGec(A, z, p, m) { const K = m.k28 && m.k28.mk; if (!K) return; for (const kd in K) { const S = Object.values(SKT).find(s => s[0] === kd); if (!S || K[kd].p !== p) continue; const L = near(z, m.x, m.y, 6).filter(q => q !== m).sort((a, b) => dist(a, m) - dist(b, m)).slice(0, 2); for (const q of L) { arc(A, z, [m, q], 0xc8a070); mark(A, z, p, q, kd, Math.ceil(K[kd].n / 2), S[1], S[2]); } } }
 export function kill(A, z, m) { if (m.k28.gold) shardGold(A, z, m, 1); m.k28 = null; }
 export function tick(A, z, p, dt) { for (const o of [...p.o28]) { if (!p.o28 || !p.o28.includes(o)) continue; o.age += dt; o.t -= dt; const f = TICK[o.kd]; if (f && f(o, dt) || o.t <= 0) { if (!p.o28 || !p.o28.includes(o)) continue; const e = END[o.kd]; drop(o.C, o, o.kd === 'balta' ? 'geri' : 'bitti'); if (e) e(o); } } }
 export const hud = p => { const o = []; for (const q of p.o28 || []) if (['balta', 'duvar', 'fici'].includes(q.kd) && !q.roll) o.push([q.key, q.kd, r2(q.t / q.T), 0]); return o; };

@@ -6,7 +6,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 |---|---|---|---|
 | Görseller zayıf, çizgi film gibi | 12 | v21–v25'te hazır model boyandı; temel aynı kaldı | kendi heykel hattımız (v29), sırası ekranda görünme süresine göre |
 | Beceri/skill: aynı, ne olduğu belirsiz | 16 | önce sayı ve efekt eklendi, işlev v27–v28'de geldi | iz bırakan beceri takımları (v28) + eşya ve ağaçla bağ (aşağıda 6–7) |
-| Eşya sıradan | 8 | 1207 efsane gücü var ama düz özellik yalnız 16 çeşit ve hepsi genel (can, hasar, kritik) | becerilerin izine bağlı özellikler (6) |
+| Eşya sıradan | 8 | 1207 efsane gücü var ama düz özellik 16 genel + 7 iz özelliği (v29) | — |
 | Boss ve canavar birbirine benziyor | 7 | işleyiş v28'de ayrıldı; 5 boss ve 20'den çok tür hâlâ eski modelde | 4–5 |
 | Takılma, kayma | 7 | masaüstünde ölçülüp telefonda ölçülmedi | 3: telefonun kendi kaydıyla ölçüm |
 
@@ -18,7 +18,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | Fizik motoru | uzuv yayları, savrulma, kırılan nesne (`client/phys.js`, `kirik28.js`); darbe ağırlığı cana oranlı, ceset arkadakini devirir (`sim.js` damageMon/killMon, `test/dovus29.test.mjs`) | ceset klip oynatıyor; eklemleri yere ve duvara göre çökmüyor |
 | Görsel kalite | HDR görüntü hattı (`goruntu29.js`), 22 heykel model (`b29_*`), sınıf armalı pelerin (`pelerin29.js`) | kahraman, silahlar, 5 boss, 20'den çok tür eski |
 | Oynanış dinamikleri | iri canavar ağır kaldırır, yönü kilitlenir, yana adım kurtarır, boşa savuran açık kalır; roller, çevre kullanımı | bekleyen canavarların aldatma hamlesi yok |
-| Eşya | 1207 efsane, 5 takım, 55 usta efsanesi | özellikler beceriye bağlı değil |
+| Eşya | 1207 efsane, 5 takım, 55 usta efsanesi | — (v29: 7 iz özelliği `shared/iz29.js`, yönlü dökme) |
 | Beceri ağacı | sınıf başına 48–50 düğüm, 5'li takımlar, biçim ve rünler | — (v29: tek puan geri alma ve 4 kayıtlı dizilim, `server/dizilim.js`) |
 | Karakter gelişimi | Kader Yolu, 169 düğümlü Paragon, yoldaş bağı | — (dizilim Kader ve Paragon'u da taşır) |
 
@@ -30,7 +30,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | 3 | Telefon: kalabalık dövüş açılışı, ekran sadeliği | masaüstünde kare süresi ölçümü; son söz telefon kaydında |
 | 4 | Sürü modelleri: Kül Tazısı ve Kül (oyunda), Buz Ayısı, Kor Yiyen, Veba Sıçanı, Kan Şamanı, Tepegöz, Kor Adam, Goblin Şaman (oyunda). Kalan 13 eski model yakından bakıldı, yeterli bulundu | önce/sonra + yürüyüş ölçümü |
 | 5 | (BİTTİ: beşi de oyunda) Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
-| 6 | Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
+| 6 | (BİTTİ) Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
 | 7 | (BİTTİ) Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |
 | 8 | Eklemli ceset: yere, duvara ve yamaca göre çöken gövde | aynı ölüm iki kez aynı görünmez; kare süresi artmaz |
 | 9 | Ses dengesi: önemli ses öne çıkar, ıslak vuruş katmanı | kalabalıkta boss uyarısı duyulur |

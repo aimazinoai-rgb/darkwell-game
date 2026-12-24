@@ -1,0 +1,4 @@
+// demirci: iz özellikli eşya kartı + yönlü dökme (telefon: DOKUN=1 HUD=1 W=915 H=412 S=2)
+export default async ({ api: _, ...A }) => { const { sim, p, D, run, js } = A; await A.zone('town'); p.lvl = 45; p.gold = 9e6; p.jw.chaos = 12; p.jw.bless = 12; const it = D.genItem(45, 3, 'gloves', p.cls, .6, null, D.KIT28[p.cls]); it.aff = [{ k: 'dmgPct', v: 24 }, { k: 'crit', v: 6.2 }, { k: 'izCok', v: 1 }, { k: 'izYay', v: 34 }]; for (const k in p.st) p.st[k] = 300; p.inv.length = 0; p.inv.push(it); sim._dbg.recalc(p); A.msg({ t: 'dbg_item', slot: 'ring' }); await A.settle();
+  await js(`(()=>{document.querySelectorAll('#lore,#lorecard,#scene').forEach(e=>e.remove());const u=game.ui;u.open('smith');u.sel='i0';u.render()})()`); await run(.2, [.15]);
+  await js(`(()=>{const e=document.querySelector('.dk');e&&e.scrollIntoView({block:'start'})})()`); await run(.2, [.15]); };

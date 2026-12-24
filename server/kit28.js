@@ -16,25 +16,33 @@ function freeze(A, z, p, m, sk, key, mul) {
 /** heykel kırılır: kırıklar çevreyi deler; değdiği başka heykel de kırılır (zincir) */
 function shatter(A, z, m, x = m.x, y = m.y, dead = 0) {
   const I = m.ice; if (!I) return; m.ice = null; say(A, z, 'shatter', { id: m.id, x, y, r: 3.2, b: I.big ? 1 : 0, dead }); const { p, sk, key, mul } = I; if (!p || p.zone !== z || p.dead) return; if (!I.big) m.stunT = Math.min(m.stunT, .5);
-  for (const q of near(z, x, y, 3.2)) if (q !== m) { const had = q.ice && !q.ice.big; A.hitMon(z, p, q, mul * sk.shard / sk.dmg, { ...sk, noIce: 1 }, { key, noProc: 1 }); if (had && q.ice) A.later(.12, () => q.ice && shatter(A, z, q)); }
+  for (const q of near(z, x, y, 3.2)) if (q !== m) { const had = q.ice && !q.ice.big; A.hitMon(z, p, q, mul * sk.shard / sk.dmg * (1 + .3 * (p.stats.iz && p.stats.iz.izCok || 0)), { ...sk, noIce: 1 }, { key, noProc: 1 }); if (had && q.ice) A.later(.12, () => q.ice && shatter(A, z, q)); }
 }
 /** tutuştur: yanar, panikle koşar, değdiğini (en çok iki kuşak) yakar */
-export function ignite(A, z, p, m, gen, mul, key) { m.emb = 0; const T = big(m) ? 5 : 3.6; m.fire = { t: T, k: .5, gen, p, mul, key, seen: new Set() }; if (!big(m)) { m.fleeT = Math.max(m.fleeT || 0, T * .6); m.stunT = Math.min(m.stunT, .15); } say(A, z, 'fire', { id: m.id, t: T }); }
+export function ignite(A, z, p, m, gen, mul, key) { m.emb = 0; const T = (big(m) ? 5 : 3.6) * (1 + (p.stats.iz && p.stats.iz.izUzat || 0) / 100); m.fire = { t: T, k: .5, gen, p, mul, key, seen: new Set() }; if (!big(m)) { m.fleeT = Math.max(m.fleeT || 0, T * .6); m.stunT = Math.min(m.stunT, .15); } say(A, z, 'fire', { id: m.id, t: T }); }
 
 /** hitMon'dan sonra: kor sayımı, buz kırılması */
 export function hit(A, z, p, m, sk, opts, mul) {
   if (m.k28 || sk.mk || opts && opts.key === 'k_d_pack') { X.hit(A, z, p, m, sk, opts || {}, mul); if (!m.alive) return; }
   if (m.ice && !sk.noIce && opts && opts.key && !opts.noProc && sk.el !== 'cold' && !(opts && opts.dot)) { const I = m.ice; if (I.big) { if (sk.el === 'fire') { say(A, z, 'crack', { id: m.id }); shatter(A, z, m); if (m.alive) A.hitMon(z, p, m, mul * .6, { color: 0xffffff, el: 'cold', noIce: 1 }, { key: opts && opts.key, noProc: 1 }); } } else if (!(m.lifted > A.now())) shatter(A, z, m); }
-  if (sk.ember && m.alive && !m.fire) { m.emb = (m.emb || 0) + 1; m.embT = 6; say(A, z, 'ember', { id: m.id, n: m.emb }); if (m.emb >= 3) ignite(A, z, p, m, 0, mul * 1.1, opts && opts.key); }
+  if (sk.ember && m.alive && !m.fire) { m.emb = (m.emb || 0) + 1 + (p.stats.iz && Math.random() * 100 < p.stats.iz.izBol ? 1 : 0); m.embT = 6; say(A, z, 'ember', { id: m.id, n: m.emb }); if (m.emb >= 3) ignite(A, z, p, m, 0, mul * 1.1, opts && opts.key); }
 }
 /** Görünmez El ile fırlatılan yere indi: yanan düşman çevresini tutuşturur (buz heykeli zaten hitMon'da patlar) */
 export function land(A, z, p, m, s, key) { if (X.usta(p, key)) { A.fx(z, { k: 'nova', x: m.x, y: m.y, r: 6, c: 0xb08aff, s: 'pull' }); A.later(.04, () => { for (const q of near(z, m.x, m.y, 6)) if (q !== m && !big(q)) { const d = Math.hypot(q.x - m.x, q.y - m.y); if (d > 1.3) throwOff(q, Math.atan2(m.y - q.y, m.x - q.x), (d - 1) / .22, .22, p); } }); } if (m.fire) for (const q of near(z, m.x, m.y, s.sk.radius)) if (q !== m && !q.fire && !q.ice) ignite(A, z, p, q, 1, s.mul * .3, key); }
 export function ustaKill(A, z, p, m) { X.ustaKill(A, z, p, m);
   if ((m.fire && m.fire.p === p || m.emb) && X.usta(p, 'k_s_ember')) for (const q of near(z, m.x, m.y, 7).filter(q => q !== m && !q.fire).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)).slice(0, 3)) { A.fx(z, { k: 'chain', pts: [[m.x, m.y], [q.x, q.y]], c: 0xff7a2a, el: 'fire' }); q.emb = Math.min(2, (q.emb || 0) + 1); q.embT = 6; say(A, z, 'ember', { id: q.id, n: q.emb }); } }
+/** v29 iz özellikleri (shared/iz29.js): bu düşman bu oyuncunun izini taşıyor mu */
+export const izli = (m, p) => { if (m.fire && m.fire.p === p || m.ice && m.ice.p === p || m.emb && p.cls === 'sorc') return true; const K = m.k28 && m.k28.mk; if (K) for (const k in K) if (K[k].p === p) return true; return false; };
+/** düşmandaki iz sayısı (en çok 5); yanan ya da donmuş 3 sayılır */
+export const izSay = (m, p) => { if (!izli(m, p)) return 0; let n = m.fire || m.ice ? 3 : p.cls === 'sorc' ? m.emb || 0 : 0; const K = m.k28 && m.k28.mk; if (K) for (const k in K) if (K[k].p === p) n += K[k].n; return Math.min(5, n); };
+export function izOlum(A, z, p, m) { const I = p.stats.iz; if (!I.izYay && !I.izCd || !izli(m, p)) return;
+  if (I.izCd && (p.izT || 0) <= A.now()) { p.izT = A.now() + 1; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] = Math.max(0, p.cds[k] - I.izCd); }
+  if (I.izYay && Math.random() * 100 < I.izYay) { X.izGec(A, z, p, m); if (m.fire || m.ice || m.emb) for (const q of near(z, m.x, m.y, 6).filter(q => q !== m && !q.fire && !q.ice).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)).slice(0, 2)) { A.fx(z, { k: 'chain', pts: [[m.x, m.y], [q.x, q.y]], c: m.ice ? 0x9fd8ff : 0xff7a2a, el: m.ice ? 'cold' : 'fire' }); if (m.ice) freeze(A, z, p, q, m.ice.sk, m.ice.key, m.ice.mul); else if (m.fire) ignite(A, z, p, q, 1, m.fire.mul * .7, m.fire.key); else { q.emb = Math.min(2, (q.emb || 0) + 1); q.embT = 6; say(A, z, 'ember', { id: q.id, n: q.emb }); } } } }
 export function kill(A, z, m) { if (m.k28) X.kill(A, z, m); if (m.ice) shatter(A, z, m, m.x, m.y, 1); m.fire = null; m.emb = 0; }
 
 export function cast(A, z, p, sk, key, mul, a, gx, gy) {
   if (sk.type === 'x28') return X.cast(A, z, p, sk, key, mul, a, gx, gy);
+  if (p.stats.iz) { const y = 1 + (p.stats.iz.izYer || 0) / 100, u = 1 + (p.stats.iz.izUzat || 0) / 100; sk = { ...sk }; for (const k of ['radius', 'width']) if (sk[k]) sk[k] *= y; for (const k of ['ice', 'trail', 'stay']) if (sk[k]) sk[k] *= u; }
   const W = p.w ||= {}, ca = Math.cos(a), sa = Math.sin(a);
   if (sk.type === 'icewave') { const seen = new Set(), x0 = p.x, y0 = p.y, n = sk.rows, st = sk.range / n; for (const da of X.usta(p, key) ? [-.55, 0, .55] : [0]) { const ca = Math.cos(a + da), sa = Math.sin(a + da); let L = n; for (let i = 0; i < n; i++) if (A.blocked(z, x0 + ca * (1.2 + i * st), y0 + sa * (1.2 + i * st))) { L = i; break; } if (!L) L = 1;
     say(A, z, 'wave', { id: p.id, x: x0, y: y0, d: +(a + da).toFixed(3), n: L, st: +st.toFixed(2), w: sk.width, c: sk.color, s: key });
@@ -65,7 +73,7 @@ export function mon(A, z, m, dt) {
   if (m.k28) X.mon(A, z, m, dt); if (!m.alive) return true;
   if (m.ice && (m.ice.t -= dt) <= 0) { m.ice = null; say(A, z, 'thaw', { id: m.id }); }
   if (m.emb && (m.embT -= dt) <= 0) { m.emb = 0; say(A, z, 'ember', { id: m.id, n: 0 }); }
-  const F = m.fire; if (F) { F.t -= dt; if ((F.k -= dt) <= 0) { F.k = .5; const p = F.p; if (p && p.zone === z && !p.dead) { A.hitMon(z, p, m, F.mul * .55, { color: 0xff7a2a, el: 'fire' }, { key: F.key, noProc: 1, dot: 1 }); if (m.alive && F.gen < 2) for (const q of near(z, m.x, m.y, 1.5)) if (q !== m && !q.fire && !F.seen.has(q)) { F.seen.add(q); if (q.ice) shatter(A, z, q); else ignite(A, z, p, q, F.gen + 1, F.mul * .7, F.key); } } } if (F.t <= 0 && m.fire) { m.fire = null; say(A, z, 'douse', { id: m.id }); } }
+  const F = m.fire; if (F) { F.t -= dt; if ((F.k -= dt) <= 0) { F.k = .5; const p = F.p; if (p && p.zone === z && !p.dead) { A.hitMon(z, p, m, F.mul * .55, { color: 0xff7a2a, el: 'fire' }, { key: F.key, noProc: 1, dot: 1 }); if (m.alive && F.gen < 2 + (p.stats.iz && p.stats.iz.izCok || 0)) for (const q of near(z, m.x, m.y, 1.5)) if (q !== m && !q.fire && !F.seen.has(q)) { F.seen.add(q); if (q.ice) shatter(A, z, q); else ignite(A, z, p, q, F.gen + 1, F.mul * .7, F.key); } } } if (F.t <= 0 && m.fire) { m.fire = null; say(A, z, 'douse', { id: m.id }); } }
   const L = m.lure; if (L && m.alive) { if ((L.t -= dt) <= 0) m.lure = null; else if (!(m.stunT > 0)) { const d = Math.hypot(L.x - m.x, L.y - m.y), a = Math.atan2(L.y - m.y, L.x - m.x); m.face = a; if (d > 1.2 + m.size * .3) A.moveEnt(z, m, Math.cos(a) * m.speed * dt, Math.sin(a) * m.speed * dt, .5); else if ((L.k = (L.k || 0) - dt) <= 0) { L.k = 1.1; A.fx(z, { k: 'atk', id: m.id }); } return true; } }
   return false;
 }

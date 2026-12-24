@@ -135,3 +135,56 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 ## Kayıtlı dizilim (24 Aralık)
 - `server/dizilim.js`: 4 yuva; beceri, çubuk, dönüşüm, güçlendirme, mühür, Kader, Paragon ve kuşanılan eşya (kimlikle, çanta + depo) birlikte değişir. Yalnız kasabada giyilir, kaydetmek her yerde. Puan/eşya çoğalmaz (`test/dizilim29.test.mjs`). İstatistik puanları (`st`) ve adanmışlık (`dev`) dizilime DAHİL DEĞİL.
 - `skilldown`: tek sıra geri alma, savaş dışında ücretsiz. Arayüz: beceri panelinde "Dizilimler" sekmesi ve − düğmesi; film `dizilim29.mjs`.
+
+## İz özellikleri ve yönlü dökme (24 Aralık)
+- `shared/iz29.js`: 7 özellik, metni oyuncunun sınıfına göre yazılır (açık yara, saplı ok, çıban…). Kural `server/kit28x.js` (`mark`, `unmark`, `obj`, `izGec`), `server/kit28.js` (`izSay`, `izOlum`), hasar `sim.hitMon`. Takım becerisi kullananın nadir+ eşyasında %60 çıkar; sınıfsız eşyada çıkmaz.
+- Demirci: "Yönlü" dökme (Saldırı / Savunma / Akış / İz ailesi), bedel iki kat; uymayan aile para almaz.
+- İlk değerlerde iz özelliği iyi düz eşyanın çok gerisindeydi (tuzak seçim) → `node test/izler29.mjs` ile ayarlandı. Ölçüm kukla karşısında; gerçek oyuncu elinde doğrulanmadı. Sayılar izsiz en iyi eşyaya oran:
+
+```
+sınıf        yön      tek  sürü dalga   (izsiz iyi eşya = 1,00)
+barb         hiz     1.07  0.80  1.08
+barb         derin   1.00  1.07  0.99
+barb         yer     1.16  0.87  0.92
+barb         salgin  0.91  1.03  1.11
+sorc         hiz     0.78  0.71  0.74
+sorc         derin   0.81  1.03  0.91
+sorc         yer     0.83  0.92  0.91
+sorc         salgin  0.84  0.78  1.19
+hunter       hiz     0.86  0.65  0.75
+hunter       derin   0.94  0.75  0.75
+hunter       yer     1.09  1.17  1.25
+hunter       salgin  0.94  0.74  1.16
+plague       hiz     0.73  0.75  0.85
+plague       derin   0.88  0.76  0.82
+plague       yer     0.78  0.96  1.00
+plague       salgin  0.82  0.69  1.21
+necro        hiz     0.82  0.68  0.61
+necro        derin   1.16  0.91  0.78
+necro        yer     1.00  1.12  0.92
+necro        salgin  1.06  0.90  1.08
+crusader     hiz     1.15  1.18  1.26
+crusader     derin   1.12  1.03  0.87
+crusader     yer     0.79  0.70  0.75
+crusader     salgin  0.86  0.82  0.86
+monk         hiz     1.02  0.87  0.97
+monk         derin   1.09  1.10  0.88
+monk         yer     0.83  0.92  0.84
+monk         salgin  1.05  1.10  1.01
+bloodknight  hiz     0.83  0.99  0.92
+bloodknight  derin   0.96  0.91  0.82
+bloodknight  yer     0.95  1.08  1.05
+bloodknight  salgin  0.85  0.78  1.01
+tempest      hiz     0.84  0.70  0.82
+tempest      derin   0.92  0.96  0.98
+tempest      yer     0.99  0.99  0.79
+tempest      salgin  0.86  0.95  1.23
+druid        hiz     0.79  0.66  0.63
+druid        derin   1.04  0.84  0.67
+druid        yer     0.91  0.88  0.79
+druid        salgin  0.90  0.77  1.17
+alch         hiz     0.74  0.85  0.80
+alch         derin   1.01  1.04  0.92
+alch         yer     0.88  1.10  1.03
+alch         salgin  0.95  1.04  1.18
+```

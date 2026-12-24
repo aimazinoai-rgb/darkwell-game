@@ -739,6 +739,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   if (p.cls === 'hunter') { const dd = Math.hypot(m.x - p.x, m.y - p.y); mul *= dd < 3 ? D.HUNT_NEAR : dd > 7 ? D.HUNT_FAR : 1; } // v18.1 okçu kimliği: uzaktan güçlü, dibinde zayıf
   if (sk.k28 && !sk.basic && !m.pvp && lone(z, m)) mul *= D.LONE; // v28 yalnız av: yanında en çok bir düşmanı olan hedefe izler daha ağır işler (boss dövüşü)
   if (sk.exec && m.hp < m.mhp * sk.exec.hp) mul *= sk.exec.mul; // v18 infaz: düşük canlıya ağır vuruş
+  if (p.stats.iz && !m.pvp && p.stats.iz.izGuc) mul *= 1 + p.stats.iz.izGuc * K28.izSay(m, p) / 100; // v29 iz özelliği
   if (opts.key) m.lastK = opts.key; const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
   if (m.bnd || m.tet) V27.hit(A27, z, p, m, d, simT);
@@ -824,7 +825,7 @@ function killMon(z, m, killer) {
   if (m.pvp) return; DN.kill(z, m); if (m.def.plant) { m.alive = false; m.hp = 0; z.mons.delete(m.id); (z.king && z.king.cut || mkCut)(MZ, z, m); return; }
   if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
   if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
-  if (killer && killer.stats && killer.stats.lp) K28.ustaKill(A27, z, killer, m); if (m.ice || m.fire || m.k28) K28.kill(A27, z, m); if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
+  if (killer && killer.stats && killer.stats.lp) K28.ustaKill(A27, z, killer, m); if (m.ice || m.fire || m.emb || m.k28) { if (killer && killer.stats && killer.stats.iz) K28.izOlum(A27, z, killer, m); K28.kill(A27, z, m); } if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
   if (killer && killer.cls === 'bloodknight' && killer.stats) killer.res = Math.min(killer.stats.maxRes, killer.res + 6); // v18.1 kan: her öldürme doldurur
   m.alive = false; m.hp = 0; z.mons.delete(m.id); witsDie(WT, z, m, killer, m.kcr);
   if (m.mush && z.king) mkSprout(MZ, z, z.king.b, m.x, m.y, 3);
@@ -1675,12 +1676,13 @@ function onMessage(p, m) {
     }
     case 'craft': { // v18.4 zanaat: demircide (kasaba) özellik yeniden dök / güçlendir
       if (!z || !z.def.safe) return send(p, { t: 'msg', text: 'Zanaat kasabadaki demircide yapılır', c: '#f88' });
-      const it = m.eq ? (okSlot(m.eq) ? p.eq[m.eq] : null) : at(p.inv, m.i), a = m.a | 0, op = m.op === 'reroll' ? 'reroll' : 'refine';
-      if (!D.craftOk(it, op, a)) return send(p, { t: 'msg', text: op === 'reroll' ? 'Bu eşyada yalnız daha önce dökülen özellik yeniden dökülebilir' : 'Bu eşya en fazla güçlendirildi', c: '#f88' });
+      const it = m.eq ? (okSlot(m.eq) ? p.eq[m.eq] : null) : at(p.inv, m.i), a = m.a | 0, op = m.op === 'reroll' || m.op === 'yon' ? m.op : 'refine', yon = op === 'yon' && Object.hasOwn(D.YON, m.f) ? m.f : null; if (op === 'yon' && !yon) return;
+      if (!D.craftOk(it, op, a)) return send(p, { t: 'msg', text: op !== 'refine' ? 'Bu eşyada yalnız daha önce dökülen özellik yeniden dökülebilir' : 'Bu eşya en fazla güçlendirildi', c: '#f88' });
+      if (op !== 'refine' && !D.dokHavuz(it, a, yon).length) return send(p, { t: 'msg', text: 'Bu eşyaya o türden yeni özellik dökülemez', c: '#f88' });
       const c = D.craftCost(it, op); if (p.gold < c.gold || Object.entries(c.jw).some(([j, n]) => (p.jw[j] || 0) < n)) return send(p, { t: 'msg', text: 'Yeterli altın ya da mücevher yok', c: '#f88' });
       p.gold -= c.gold; for (const [j, n] of Object.entries(c.jw)) p.jw[j] -= n;
-      if (op === 'reroll') { const x = D.rerollAffix(it, a); send(p, { t: 'msg', text: x ? `🔁 Yeni özellik: ${D.AFFIXES[x.k].n.replace('{v}', x.v)}` : 'Dökülecek yeni özellik kalmadı', c: '#ffcc66' }); }
-      else if (R() * 100 < D.CRAFT.refCh) { const x = D.refineAffix(it, a); send(p, { t: 'msg', text: `⬆ Güçlendi: ${D.AFFIXES[x.k].n.replace('{v}', x.v)} (${it.ref}/${D.CRAFT.refMax})`, c: '#8f8' }); }
+      if (op !== 'refine') { const x = D.rerollAffix(it, a, yon); send(p, { t: 'msg', text: `Yeni özellik: ${D.affixText(x, p.cls)}`, c: '#ffcc66' }); }
+      else if (R() * 100 < D.CRAFT.refCh) { const x = D.refineAffix(it, a); send(p, { t: 'msg', text: `⬆ Güçlendi: ${D.affixText(x, p.cls)} (${it.ref}/${D.CRAFT.refMax})`, c: '#8f8' }); }
       else { it.ref = (it.ref || 0) + 1; send(p, { t: 'msg', text: `Güçlendirme başarısız (${it.ref}/${D.CRAFT.refMax})`, c: '#f88' }); }
       send(p, { t: 'sfx', n: 'anvil' }); afterGear(p); break;
     }
@@ -2151,6 +2153,6 @@ function adminMsg(p, m) {
   if (m.t !== 'adm_list') adminMsg(p, { t: 'adm_list' });
 }
 function notifyUpdate(ver, notes) { env.log(`GÜNCELLEME ${ver} yayınlandı`); saveAll(); for (const q of players.values()) send(q, { t: 'update', ver, notes: notes || '' }); }
-return { _dbg: env.debug ? { golTouch: (...a) => GL.touch(GLA, ...a), players, recalc, spawnMon, enterZone, hurtPlayer, damageMon, killMon, giveXp, zones, MZ } : undefined, open, message, close, tick, denetim: DN.rapor, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
+return { _dbg: env.debug ? { golTouch: (...a) => GL.touch(GLA, ...a), players, recalc, spawnMon, enterZone, hurtPlayer, hitMon, damageMon, killMon, giveXp, zones, MZ } : undefined, open, message, close, tick, denetim: DN.rapor, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
 
 }
