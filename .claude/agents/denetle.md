@@ -24,3 +24,5 @@ Baba Masalları'nın (yerel ağda çok oyunculu karanlık ARPG) oyun denetçisis
 - Önceki tura göre değişen sayılar.
 - Araştır'a devredilecek konular.
 - Ölçülemeyenler (telefon FPS'i yalnız telefon günlüğünden gelir).
+
+**Token bütçesi:** dosyaları baştan sona okuma, `grep -n` ve satır aralığı kullan; bağımsız komutları tek çağrıda birleştir; büyük çıktıyı süzüp yalnız sonucu yazdır.

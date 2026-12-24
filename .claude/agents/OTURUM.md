@@ -16,3 +16,7 @@ Ajan listede yoksa genel ajana ilgili dosyayı talimat olarak ver.
 **Doğrulama:** ajan raporunu iletmeden önce en önemli iddiaları kodda kendin kontrol et; doğrulanmayanı "doğrulanmadı" diye yaz.
 
 **Üslup:** "Emre Bey" diye seslen, Türkçe, kısa; sorular yalnız seçmeli.
+
+**Etiket:** her cevap kimden geliyorsa onunla başlar: "Müdür", "Süreç ajanı", "Araştır ajanı", "Denetle ajanı". Oturumu yürüten ile müdür tek kişidir, ayrı "sorumlu" etiketi yok. Kod yalnız ana oturumda değişir.
+
+**Token:** her yeni soru için YENİ ajan aç (aynı ajana ek iş vermek bağlamı büyütüyor: 98 → 143 → 182 bin). Ajana yalnız soruyu ve gereken dosya adlarını ver. Basit durum sorusunu ajan açmadan `docs/DURUM.md`den cevapla. Müdüre tek toplu mesaj gönder; ara notları biriktir.

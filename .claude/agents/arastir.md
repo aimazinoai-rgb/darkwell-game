@@ -20,3 +20,5 @@ Baba Masalları'nın (karanlık, özgün, yerel ağda çok oyunculu ARPG; Three.
 - Elenenler: tek satır neden.
 - Açılamayan ya da doğrulanamayanlar.
 - `ARASTIRMA_KAYDI.md` için hazır tablo satırları.
+
+**Token bütçesi:** dosyaları baştan sona okuma, `grep -n` ve satır aralığı kullan; bağımsız komutları tek çağrıda birleştir; büyük çıktıyı süzüp yalnız sonucu yazdır.

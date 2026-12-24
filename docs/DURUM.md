@@ -24,3 +24,17 @@ Telefondaki sürüm: 29.2.0 · Gönderilen: 30.0.0 (Emre Bey henüz denemedi) ·
 
 ## Sırada
 - Windows başlatıcısının Emre Bey'in bilgisayarında denenmesi.
+
+## Takip listesi (süreç ajanının 2026-12-24 analizi; ajan oturumundan geldi)
+İşaret: ✔ bitti · ◐ yarım · ○ açık. "K" = ana oturum kodda doğruladı, "?" = yalnız ajanın bulgusu, işe başlamadan doğrulanır.
+- ✔ S1 yaşayan ortam sesi, S2 iri canavar adımı, H1 boss kapısında sessizlik, H3 Uğultu, E3 V30 testleri (268) ve denetimi. K. Sesler dinlenmedi.
+- ✔ V1 tepki savuruş yönünde sırayla. K. Risk: temas gecikmesi .1 sn ağ gecikmesine biner; telefonda geç hissediliyor mu, sorulacak.
+- ◐ B1 beceri kademesi alanlı ve menzilli takım becerilerinde artık hedefte (K), ötekiler kahramanın önünde · B2 kutsal ve fiziksele kalıcı biçim geldi, yıldırım izi kısa · V3 elemente göre ölüm var, malzeme türü az (?) · E2 kod var, ikinci oyuncuyla görülmedi · S3 temas sesi 70 ms sınırlı (?).
+- ○ G1 ateş gölgesi, G2 telefonda su yansıması, G3 zindan imza heykelleri, V2 vuruş donması sınırı, B3 Keşiş'e görünüş anahtarı, H2 boss ölümünden sonra sessizlik, K1 denetim botu işaretten kaçsın, K2 Moragh'ta Büyücü/Veba, K3 yardımcılı düello ölçümü, E1 GTX 1080'de gerçek ölçüm.
+- ○ Görüntülü kıyastan: R1 zemin karosu tekrarı, R2 cesetlerin yerde kalması, R3 beden gölgesi, R4 buz dikeni kalabalığı, R5 canavar silueti, R6 dev bakır tava, R7 kamera uzaklığı, R8 köyün sönüklüğü (hepsi ?).
+- Düzeltme: ajan "tek telefon kaydı v25 öncesi" dedi; yanlış. 29.2.0'dan Kırık Diyar 20, Ultra 70–75 FPS ortalama kaydı var (günlük 21).
+
+## Reçete (Emre Bey'in ONAYI BEKLENİYOR, başlanmadı)
+1. dalga: zemin + gölge + ceset · Büyücü'nün 5 takım becerisine üçer yol (K: 55 takım becerisinin hiçbirinde dönüşüm yok) · Gorvan tam boss modeli (K: Gorvan, Ysolde, Vorthax, Hrimvald, Savaş Ağası hamleyi sabit sırayla seçiyor) · kahramanı örten kürsü ve kirişler.
+2. dalga: sınıf bedeni ve üç vuruşluk zincir · öteki 10 sınıfa yollar · öteki 8 bossa aynı model · Tekerleme Sözleri · temiz ganimet yazısı.
+3. dalga: usta ocağı, kural değiştiren set ve mühür, Üç Gecelik Masal, masal odaları, köy, sahneler.

@@ -402,3 +402,12 @@ Yalnız tasarım ilkesi alındı; ses, görsel, metin ve kod alınmadı. Kod oku
 | screenrant.com | ağ izni yok | özet kullanıldı |
 - **Universal Animation Library 2 (Quaternius, CC0)** — https://opengameart.org/content/universal-animation-library-2 , https://quaternius.com/packs/universalanimationlibrary2.html : 11 kılıç/kalkan hareketi KULLANILDI (public/assets/hero/anims2.json ← tools/gt/ual2.py).
 - **FSD50K, ikinci kullanım (V30)**: başlık/etiketle türü doğrulanmış 526 kayıt KATMANLANDI → public/assets/snd3 (648 dosya; atıf snd3/CREDITS.md; araçlar tools/gt/ses30_al.py → ses30_olc.py → ses30.py). snd2 havuzundan yalnız türü uyan 1.058 kayıt kullanılıyor (pool30.json); kalan ~3.950 kayıt tınıya göre seçilmişti, artık çalınmıyor. Oyun içi kıyas: tools/ses30.cjs.
+
+## 24 Aralık 2026 — Diablo 4 derin analizi (süreç ajanı okudu/izledi; ana oturum bu kaynakları kendisi AÇMADI)
+| Kaynak | Ne için |
+|---|---|
+| news.blizzard.com 24267729, 24267728, 24302578, 24244399, 24107497 | yeni beceri ağacı (her aktif beceriye üç yol), Warlock, Tılsım, War Plans |
+| maxroll.gg/d4: item-crafting, horadric-cube, masterworking-guide, runewords-overview, paragon-boards, nightmare-dungeons, war-plans, charged-bolts-sorcerer-guide, 19 boss rehberi | eşya geliştirme, kombinasyon, boss hamleleri |
+| Steam 2344520 / 3043530 / 3958690 resmî videoları | görüntü kıyası (tanıtım videosu en iyi anı gösterir) |
+| archive.org twitch-vod v1868173197, v1768553881, v1769207137, v1828432162, v1839532085, v2280842855; youtube-ek7XcV4chm4, QR7cE-FrDyQ, 7KSBys3K1oU, ogA7FwDRZ30, 7ekgufLa-q4, 8rIIxuG8WWs | sınıf ve boss oynanışı |
+| Kapalı: YouTube videosu, GameSpot, X videosu, news.xbox.com, mobalytics.gg | zorlanmadı |
