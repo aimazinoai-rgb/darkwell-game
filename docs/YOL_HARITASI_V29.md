@@ -29,7 +29,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | 2 | Kahraman (sürüyor): 11 sınıf arması, çelik/deri/kumaş ayrımı ve aşınmış kenar oyunda (`client/assets.js` DEGER/EDEG); pelerini delen sırt zırhı ve iri miğferler düzeldi; sırada silahlar ve başlık ayrıntısı | 11 sınıf aynı açıdan önce/sonra; geri olan girmez |
 | 3 | Telefon: kalabalık dövüş açılışı, ekran sadeliği | masaüstünde kare süresi ölçümü; son söz telefon kaydında |
 | 4 | Sürü modelleri: Kül Tazısı ve Kül (oyunda), Buz Ayısı, Kor Yiyen, Veba Sıçanı, Kan Şamanı, Tepegöz, Kor Adam, Goblin Şaman (oyunda). Kalan 13 eski model yakından bakıldı, yeterli bulundu | önce/sonra + yürüyüş ölçümü |
-| 5 | Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
+| 5 | (Gorvan bitti) Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
 | 6 | Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
 | 7 | Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |
 | 8 | Eklemli ceset: yere, duvara ve yamaca göre çöken gövde | aynı ölüm iki kez aynı görünmez; kare süresi artmaz |
