@@ -15,7 +15,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
-import { PETS, LOOK, parseLook, RACE_SKIN, RACES, SKILLS, SKCLS } from '../shared/data.js';
+import { MONSTERS, PETS, LOOK, parseLook, RACE_SKIN, RACES, SKILLS, SKCLS } from '../shared/data.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { forgeWeapon, forgeShield, setForgeMats, initWep, realWep } from './forge.js';
 
@@ -436,8 +436,8 @@ const MON_HERO = {
   ninja: { g: 'f', set: 'hunter', L: { skinHex: 0xc8a888, clothHex: 0x1c1c22, capeHex: 0x101014, hr: 0, cr: 1, gr: 0, br: 0, eyes: 0xa0e0ff }, wb: 'Hançer' },
 };
 // v21 Grim Dawn/Diablo görünümü: canavar malzemeleri soldurulur, koyulaşır, matlaşır (oyuncak/çizgi film doygunluğu yerine) — malzemeler kopyaya özel
-const _gc = new THREE.Color(); function grimify(o, vein) { o.traverse(c => { if (!c.isMesh || !c.material) return; for (const m of [].concat(c.material)) { if (m.userData.grim || !m.color) continue; m.userData.grim = 1; if (m.name.startsWith('b29_')) { charShade(m, { bump: 0 }); continue; } /* v29: yüzeyi Blender'da pişti */ if (!m.transparent) { const ge = c.geometry; if (!ge.boundingBox) ge.computeBoundingBox(); const bs = ge.boundingBox.getSize(new THREE.Vector3()); charShade(m, { bump: .7, vein, scale: (/fungi|forest|mush/i.test(m.name + c.name) || vein === 0x8aa818 ? 3.4 : 9) / (Math.max(bs.x, bs.y, bs.z) || 1) }); } const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(_gc.setRGB(l, l, l), .35).multiplyScalar(.82); if (m.roughness != null) m.roughness = Math.max(m.roughness, .72); } }); return o; }
-export function gltfMonster(type, size) { const r = gltfMonster0(type, size); if (!r) return r; grimify(r, bossVein(type)); return dressBoss(type, r, A, charShade); }
+const _gc = new THREE.Color(); function grimify(o, vein, er) { o.traverse(c => { if (!c.isMesh || !c.material) return; for (const m of [].concat(c.material)) { if (m.userData.grim || !m.color) continue; m.userData.grim = 1; if (m.name.startsWith('b29_')) { charShade(m, er ? { bump: .3, rim: 1.8 } : { bump: 0 }); if (er) m.color.multiplyScalar(.76); continue; } /* v29: yüzeyi Blender'da pişti; v29.2: sıradan düşman (er) zeminden koyu + kenarı ışıklı, silüeti kalabalıkta okunur */ if (!m.transparent) { const ge = c.geometry; if (!ge.boundingBox) ge.computeBoundingBox(); const bs = ge.boundingBox.getSize(new THREE.Vector3()); charShade(m, { bump: .7, vein, scale: (/fungi|forest|mush/i.test(m.name + c.name) || vein === 0x8aa818 ? 3.4 : 9) / (Math.max(bs.x, bs.y, bs.z) || 1) }); } const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(_gc.setRGB(l, l, l), .35).multiplyScalar(.82); if (m.roughness != null) m.roughness = Math.max(m.roughness, .72); } }); return o; }
+export function gltfMonster(type, size) { const r = gltfMonster0(type, size); if (!r) return r; grimify(r, bossVein(type), !MONSTERS[type]?.boss); return dressBoss(type, r, A, charShade); }
 function gltfMonster0(type, size) {
   const h = MON_HERO[type];
   if (h && A.hero) { const w = heroBuild(h.g, { cls: h.wb === 'Asa' ? 'sorc' : 'barb' }); if (w) { const L = Object.assign({ s: 0, c: 0, k: 0, h: 2, w: 2, g: h.g === 'f' ? 1 : 0, y: 0, hc: 0, wb: h.wb || '', wr: 0, wu: 0, hb: '', hr: -1, cr: -1, gr: -1, br: -1 }, h.L); w.userData.mon = 1; Object.assign(w.userData, { sep: type === 'ashking' /* zırhına ayrı işlem yapılıyor */, set: h.set, extra: h.extra, cape: h.cape }); applyLook(w, L); if (h.scale) w.userData.root.scale.multiplyScalar(h.scale); w.userData.mon = 1; if (h.wb === 'Asa' || type === 'cultist') { w.userData.def.atk = 'Spell_Simple_Shoot'; w.userData.def.idle = 'Spell_Simple_Idle_Loop'; } if (type === 'zombie' || type === 'ghoul') w.userData.def.atk = 'Punch_Cross'; return w; } }

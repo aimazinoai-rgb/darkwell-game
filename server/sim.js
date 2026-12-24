@@ -1262,7 +1262,7 @@ function zoneTick(z, dt) {
   if (z.def.type === 'wilds') { wildsTick(z, dt); wildsWorld(z, dt); }
 }
 function explode2(z, pr) {
-  fx(z, { k: 'boom', x: pr.x, y: pr.y, r: pr.sk.radius, c: pr.c });
+  fx(z, { k: 'boom', x: pr.x, y: pr.y, r: pr.sk.radius, c: pr.c, ...(pr.key === 'k_a_oil' && { sk: pr.key }) });
   for (const m of z.mons.values()) if (m.alive && Math.hypot(m.x - pr.x, m.y - pr.y) <= pr.sk.radius + m.size * .4) hitMon(z, pr.owner, m, pr.mul, pr.sk, { key: pr.key });
 }
 

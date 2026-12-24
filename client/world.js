@@ -48,13 +48,18 @@ let VN = null; export function vnTex() {
   VN = new THREE.DataTexture(d, S, S); VN.wrapS = VN.wrapT = THREE.RepeatWrapping; VN.magFilter = THREE.LinearFilter; VN.minFilter = THREE.LinearMipmapLinearFilter; VN.generateMipmaps = true; VN.needsUpdate = true; return VN;
 }
 /** Zemin harmanı: ikinci PBR setini büyük ölçekli gürültüyle karıştırır (renk + normal) */
+/** ovada iki bölge zemini karo kenarından kesilmesin: j ve üstü bölgelerin köşedeki payı (5x5 karo ortalaması) */
+function sinirAgirlik(bol, W, H, N) { const K = Array.from({ length: N + 1 }, () => new Float32Array((W + 1) * (H + 1))), C = (v, m) => v < 0 ? 0 : v >= m ? m - 1 : v; for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) { const i = y * (W + 1) + x; for (let b = -2; b < 2; b++) for (let a = -2; a < 2; a++) { const r = bol[C(y + b, H) * W + C(x + a, W)]; for (let j = 1; j <= r; j++) K[j][i] += 1 / 16; } } return K; }
+/** üst bölgenin zemini gürültülü bir çizgide, önce taşların arasından başlayarak alttakine karışır (delikli çizim: derinlik ve son işlem bozulmaz) */
+function sinirMat(m) { const p = m.onBeforeCompile, k = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { p.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSn; varying float vSn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSn = aSn;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSn;').replace('#include <color_fragment>', '{ float sg = vSn + min(1., 6. * vSn * (1. - vSn)) * ((texture2D(uVN, vSW * .023).r - .5) * .62 + (texture2D(uVN, vSW * .09 + .3).g - .5) * .3 + (texture2D(uVN, vSW * .41).b - .5) * .16 + (gO.b - .5) * .12); if (vSn < .02 || (sg - .5) * 28. + .5 < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; }\n#include <color_fragment>'); }; m.customProgramCacheKey = () => k() + '|snr'; }
 function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0) { // tile: 0 kaydırmalı (kasaba), 1 altıgen (doğal zemin: tekrar yok), 2 düz (desenli zindan karosu)
   for (const k of ['map', 'normalMap', 'roughnessMap']) if (t2[k]) t2[k].repeat.set(2, 2);
   const u = { map2: { value: t2.map }, nmap2: { value: t2.normalMap || mat.normalMap }, rmap2: { value: t2.roughnessMap || mat.roughnessMap }, uEd: { value: ed && ed.tex }, uVN: { value: vnTex() }, uEs: { value: new THREE.Vector2(ed ? ed.w * TILE : 1, ed ? ed.h * TILE : 1) }, uIz: IZ.uIz, uIzC: IZ.uIzC }; mat.userData.iz = 1;
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW;' + (tile === 2 ? ' varying float vK2; uniform sampler2D map, map2;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.)).xz;' + (tile === 2 ? '\n#ifdef USE_MAP\nvK2 = clamp(dot(textureLod(map, vec2(.5), 12.).rgb, vec3(.3, .59, .11)) * .95 / max(dot(textureLod(map2, vec2(.5), 12.).rgb, vec3(.3, .59, .11)), .01), .3, 1.);\n#endif' : '')); /* v29.2: zindanda toprak/kum yaması taştan parlak olamaz (krem leke); ortalama renk köşede bir kez okunur */
     const nz = 'float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);} uniform sampler2D uVN; \n#define VN4(p) texture2D(uVN, (p) * .03125)\n';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; uniform sampler2D rmap2; vec3 gO; float gP = 0.; float gW = 0.; ' + nz + IZ_GLSL + IZ_ZEMIN.on)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (tile === 2 ? 'varying float vK2; ' : '') + 'varying vec2 vSW; uniform sampler2D map2; uniform sampler2D nmap2; uniform sampler2D uEd; uniform vec2 uEs; float sF; uniform sampler2D rmap2; vec3 gO; float gP = 0.; float gW = 0.; ' + nz + IZ_GLSL + IZ_ZEMIN.on)
       // v25: rastgele kaydırmalı doku (karo tekrarı görünmez); her noktada yalnız gereken katman okunur → ortalama okuma sayısı eskisinden az
       .replace('#include <map_fragment>', `
 #ifdef USE_MAP
@@ -78,7 +83,7 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0
         #else
         gO = vec3(1., .9, .5);
         #endif
-        gW *= smoothstep(.75, .35, gO.b); if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb; else gc = mix(ST(map).rgb, ST(map2).rgb, sF); gc *= mix(.35, 1., gO.r) * (.8 + .4 * gO.b); // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
+        gW *= smoothstep(.75, .35, gO.b); if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb${tile === 2 ? ' * vK2' : ''}; else gc = mix(ST(map).rgb, ST(map2).rgb${tile === 2 ? ' * vK2' : ''}, sF); gc *= mix(.35, 1., gO.r) * (.8 + .4 * gO.b); // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
         float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (n3.a - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * texture2D(uVN, vSW * .14).b), gP * .88); // çiğnenmiş patika
         gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; gc *= 1. - gW * .5; diffuseColor.rgb *= gc;
         ${IZ_ZEMIN.renk}
@@ -476,7 +481,7 @@ export class World {
     (this.texP ||= []).push(pbrSet(rock ? 'rock_face_03' : 'rock_wall_08').then(t => { if (!t || this.root !== me || World.triFail) return; const q = mk(); q.userData.vc = 1; /* yoksa kararma kayboluyordu */ triplanar(q, t, .34); q.userData.tri = 1; sink(q, CUT, CUTB); const o = m.material; m.material = q; (this.massRevert = () => { m.material = o; }); }));
   }
   /** v29: duvar dibi toprak kabartması (zemine harmanlanan toprağın aynı dokusu) */
-  toprak(t2, me) { if (World.triFail) return; const mk = new THREE.MeshStandardMaterial({ color: new THREE.Color(...this.th.tint).lerp(new THREE.Color(.8, .72, .62), .6).multiplyScalar(.62), roughness: 1, envMapIntensity: .25 }); mk.userData.vc = 1; triplanar(mk, t2, .3); mk.userData.tri = 1; for (const m of mounds(this.solid, this.w, this.h, mk)) me.add(m); }
+  toprak(t2, me) { if (World.triFail) return; const mk = new THREE.MeshStandardMaterial({ color: new THREE.Color(...this.th.tint).lerp(new THREE.Color(.8, .72, .62), .6).multiplyScalar({ 2: .4, 5: .3 }[this.z.theme] || .62), roughness: 1, envMapIntensity: .25 }); mk.userData.vc = 1; triplanar(mk, t2, .3); mk.userData.tri = 1; for (const m of mounds(this.solid, this.w, this.h, mk)) me.add(m); }
   /** v25 zindan döşemesi: duvar dibi gölgesi, moloz, kemik/kafatası yığınları, kan-is-çatlak lekeleri */
   dressing(z, segPos, floors) {
     const root = this.root, d = new THREE.Object3D(), rn = Math.random, fl = floors.flat(), v = new THREE.Vector3(), inst = (geo, mat, n, fn, sh) => { if (n < 1) return null; const im = new THREE.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); fn(i); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } im.receiveShadow = true; im.castShadow = !!sh; root.add(im); return im; };
@@ -496,13 +501,17 @@ export class World {
   /** v18: açık dünya zeminini 6 bölge + merkez olarak gruplara böler; her bölge kendi Poly Haven doku çiftini (ana + yama) kullanır */
   regionGround(g, gm, W, H, me) {
     const RG = [['burned_ground_01', 'brown_mud_02'], ['dry_mud_field_001', 'mud_forest'], ['brown_mud_02', 'mud_forest'], ['forest_leaves_02', 'leaves_forest_ground'], ['mossy_cobblestone', 'grassy_cobblestone'], ['cracked_red_ground', 'dark_rock']];
-    const cx = W / 2, cy = H / 2, N = RG.length, src = g.index.array, buckets = Array.from({ length: N + 1 }, () => []);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, nz = Math.sin(x * .13 + y * .05) * .5 + Math.sin(y * .17 - x * .07) * .35 + Math.sin((x + y) * .41) * .15, r = Math.hypot(dx, dy) < 14 + nz * 4 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + nz * .3 + 6.2832) % 6.2832) / (6.2832 / N)) % N, /* v19.1: bölge sınırı düz çizgi/merdiven değil, kıvrımlı */ o = (y * W + x) * 6; for (let k = 0; k < 6; k++) buckets[r].push(src[o + k]); }
+    const cx = W / 2, cy = H / 2, N = RG.length, src = g.index.array, buckets = Array.from({ length: N + 1 }, () => []), bol = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, nz = Math.sin(x * .13 + y * .05) * .5 + Math.sin(y * .17 - x * .07) * .35 + Math.sin((x + y) * .41) * .15, r = Math.hypot(dx, dy) < 14 + nz * 4 ? 0 : 1 + Math.floor(((Math.atan2(dy, dx) + nz * .3 + 6.2832) % 6.2832) / (6.2832 / N)) % N, /* v19.1: bölge sınırı düz çizgi/merdiven değil, kıvrımlı */ o = (y * W + x) * 6; bol[y * W + x] = r; }
+    const P = g.attributes.position, kat = sinirAgirlik(bol, W, H, N), fr = Array.from({ length: N + 1 }, () => []);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = [y * (W + 1) + x, y * (W + 1) + x + 1, (y + 1) * (W + 1) + x, (y + 1) * (W + 1) + x + 1], o = (y * W + x) * 6; let r = 0; for (let j = N; j > 0 && !r; j--) if (c.every(i => kat[j][i] >= 1)) r = j; /* taban: çevredeki en alt bölge */ for (let k = 0; k < 6; k++) buckets[r].push(src[o + k]); for (let j = r + 1; j <= N; j++) if (c.some(i => kat[j][i] > 0)) for (let k = 0; k < 6; k++) fr[j].push(src[o + k]); }
     const idx = new Uint32Array(src.length); let off = 0; g.clearGroups();
     buckets.forEach((b, i) => { idx.set(b, off); g.addGroup(off, b.length, i); off += b.length; }); g.setIndex(new THREE.BufferAttribute(idx, 1));
-    const mats = [gm]; this.ground.material = mats;
+    const mats = [gm]; this.ground.material = mats; this.sinir = [];
     RG.forEach(([a, b], i) => { const m = gm.clone(); mats.push(m); (this.texP ||= []).push(pbrSet(a).then(t => { if (!t || this.root !== me || !t.map) return; m.map = t.map; m.normalMap = t.normalMap; m.roughnessMap = t.roughnessMap; m.roughness = 1; m.normalScale.set(1, 1); m.color.setScalar(.34);
-      for (const k of ['map', 'normalMap', 'roughnessMap']) { const tx = t[k]; if (tx) tx.repeat.set(2, 2); } m.needsUpdate = true; return pbrSet(b).then(t2 => { if (t2 && t2.map && this.root === me) splat(m, t2, .5, [.92, .97, 1.06], this.ed, 1); }); })); });
+      for (const k of ['map', 'normalMap', 'roughnessMap']) { const tx = t[k]; if (tx) tx.repeat.set(2, 2); } m.needsUpdate = true; return pbrSet(b).then(t2 => { if (t2 && t2.map && this.root === me) { splat(m, t2, .5, [.92, .97, 1.06], this.ed, 1); if (!fr[i + 1].length) return;
+          const f = m.clone(), q = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'uv', 'color']) q.setAttribute(n, g.attributes[n]); q.setAttribute('aSn', new THREE.BufferAttribute(kat[i + 1], 1)); q.setIndex(fr[i + 1]);
+          f.userData = {}; f.color.setScalar(.34); splat(f, t2, .5, [.92, .97, 1.06], this.ed, 1); sinirMat(f); f.polygonOffset = true; f.polygonOffsetFactor = 0; f.polygonOffsetUnits = -4 * (i + 1); this.sinir.push(f); const e = new THREE.Mesh(q, f); e.receiveShadow = true; this.ground.add(e); } }); })); });
   }
   kitFence(tiles, W, H) {
     const mats = [], Q = a => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a);

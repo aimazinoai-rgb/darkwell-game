@@ -62,7 +62,7 @@ export function buildAtmo(W, z, tiles, Wd, Hd, root, q, renderer, walk) {
 }
 
 // ıslak zemin: yağmurda pürüzlülük düşer ve renk koyulaşır (malzemeler bir kez kaydedilir)
-function wetMats(W, k) { const ms = [].concat(W.ground ? W.ground.material : []); for (const m of ms) { if (!m || !m.isMeshStandardMaterial) continue; if (!m.userData.isl) { islak(m, .12); m.needsUpdate = true; } m.userData.wb ||= { r: m.roughness, c: m.color.clone() }; const b = m.userData.wb; m.roughness = b.r * (1 - k * .6); m.color.copy(b.c).multiplyScalar(1 - k * .28); } }
+function wetMats(W, k) { const ms = [].concat(W.ground ? W.ground.material : [], W.sinir || []); for (const m of ms) { if (!m || !m.isMeshStandardMaterial) continue; if (!m.userData.isl) { islak(m, .12); m.needsUpdate = true; } m.userData.wb ||= { r: m.roughness, c: m.color.clone() }; const b = m.userData.wb; m.roughness = b.r * (1 - k * .6); m.color.copy(b.c).multiplyScalar(1 - k * .28); } }
 
 export function updateAtmo(W, dt, px, pz, fx, Wd, Hd) {
   const A = W.atmo; if (!A) return; A.t += dt; YZ.uYt.value = A.t; YZ.uYa.value = W.ztype === 'wilds' ? W.rain || 0 : 0; YZ.uWet.value = W.ztype === 'wilds' ? A.wet : 0;

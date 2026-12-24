@@ -69,7 +69,7 @@ export function ruzgar(mat, k = 1) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uYt, uYa;').replace('#include <project_vertex>', `
       #ifdef USE_INSTANCING
       { mat3 rm = mat3(instanceMatrix); vec2 rk = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xz; float yk = min(3., max(0., position.y) * length(rm[1])), f = dot(rk, vec2(.21, .13)) - uYt * (1.1 + .5 * uYa);
-        float es = .35 + .65 * pow(.5 + .5 * sin(f), 2.) * (.6 + .4 * sin(f * .37 + rk.y * .08)), ti = sin(uYt * 5.3 + rk.x * 3.1 + rk.y * 2.3 + position.x * 4.) * .22; vec3 d = vec3(.85, 0., .42) * (es + ti * es) * (.16 + .2 * uYa) * ${k.toFixed(2)} * yk * (yk < 1. ? yk + .25 : 1.25);
+        float es = .35 + .65 * pow(.5 + .5 * sin(f), 2.) * (.6 + .4 * sin(f * .37 + rk.y * .08)), ti = sin(uYt * 5.3 + rk.x * 3.1 + rk.y * 2.3 + position.x * 4.) * .22; vec3 d = vec3(.85, 0., .42) * (es + ti * es) * (.44 + .36 * uYa) * ${k.toFixed(2)} * yk * (yk < 1. ? yk + .25 : 1.25);
         d.y = -length(d.xz) * .3 * min(1., yk); transformed += (d * rm) / dot(rm[0], rm[0]); }
       #endif
       #include <project_vertex>`); });

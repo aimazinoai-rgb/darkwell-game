@@ -250,3 +250,18 @@ Kalan: sürüde uyumlu takımda Nekromanser yüksek (2,27M), Avcı düşük (1,0
 - Köy fenerleri (`U.lamps`, aşama 2+) artık gerçek ışık kaynağı; cam ve fener de kesitte silinir.
 - Denge düzeltmeleri: Eşitler Meydanı'nda uyum sayılmaz; köpük kabuk 9 sn'de bir; "takarsan +%X" yerinden çıkacak efsaneyi düşer (testleri kit28x.test.mjs).
 - Film: `EVRE=3 KOY=0,1 YER=1,2 film.cjs koy29.mjs`; `ESKI=<eski game.js>` aynı sahneyi önceki derlemeyle çeker.
+
+## 28.0.0 ile yan yana tarama (2026-12-24)
+Aynı kadrajda 28.0.0 ve 29.2: 8 boss, 11 sınıf takımı, kasaba, köy, ova, mağara, d1-d7. Zindan haritaları iki sürümde aynı değil, oda oda değil bölge bölge kıyaslandı.
+28'den kötü çıkıp baştan yapılanlar:
+- donan düşman (beyaz kil gibiydi) → kendi dokusu buzun altında kalır (`kit28.frzM`)
+- sıradan düşmanlar zemine karışıyordu → koyu gövde + kenar ışığı (`assets.grimify`), hareketli uzuvda daha dar geçmiş (`goruntu29` `an`)
+- kapı perdesinin ortası gri (arkadaki sis biniyordu) → `arch.gateMat` derinlik yazar
+- yerdeki kan/is izinin kenarı basamaklı → bükülmüş okuma + döndürülmüş gürültü (`izler29`)
+- zindan toprağı krem yama → taşın ortalama parlaklığıyla sınırlı (`vK2`)
+- Simyacı köpük kabuğunun beyaz halkası → gövdeye tutunan köpük (`kabuk` olayı)
+İki sürümde de kötü olup baştan yapılanlar:
+- yağ şişesinin krem patlaması → cam kırığı + siyah sıçrama (`sise28`)
+- krem köpük örtüsü → tek tek patlayan kabarcıklar (`foamM`)
+- ovada iki bölge zemininin karo kenarından kesilmesi → gürültülü, taş arasından başlayan geçiş (`sinirAgirlik`, `sinirMat`)
+Rüzgâr: yalnız rüzgâr saati oynatılarak ölçüldü; bitkiler dışında hiçbir şey kıpırdamıyor.
