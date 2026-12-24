@@ -98,3 +98,9 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - Klipler: Attack, Slam, Hucum (kapının ardına siper alıp buzda kayar), Bakis (2,6 sn), Roar; `server/hrimvald.js` `hz` ile hasar anına bağlandı.
 - İlk pişirme oyunda kara bir kütleydi (stüdyoda iyi görünüyordu) → yüzey açıldı, küçük dikenler yerine az ve iri kırık. Ders: karanlık/karlı bölgede model yalnız oyunda elenir.
 - Bakılmadı: telefon FPS, ölüm pozu oyunda.
+
+## Kemik Kraliçe Ysolde sıfırdan (24 Aralık)
+- Eski model hazır bir örümcek kadındı, hikâyeyle ilgisi yoktu. Yeni `b29_ysolde` (21 bin üçgen): göğsünden çıkan kaburgalar beşik olmuş, içinde boş kundak; tacında üç çocuk için üç mum; elinde ninni çanı; kefen etek.
+- Klipler Cagir, Agit, Ninni (kundağı sallar, sonunda asayı indirir), Kafes (elini toprağa daldırıp kemikleri çeker), Agla (diz çöker, açık kaldığı sürece ağlar) `hz` ile zamana bağlı. İpucundaki "ipek koza" → "yas örtüsü".
+- Etek yardımcısı `etek()` ysolde.py içinde: kapalı, kıvrımlı, yere inen giysi.
+- Ayak kapalı olduğu için yürüyüş hızı elle (adim28 ELLE).
