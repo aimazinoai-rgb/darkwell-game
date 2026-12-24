@@ -1,8 +1,8 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
-Telefondaki sürüm: 29.2.0 · Hazırlanan: 30.0.0 · Güncelleme: 2026-12-24
+Telefondaki sürüm: 29.2.0 · Gönderilen: 30.0.0 (Emre Bey henüz denemedi) · Güncelleme: 2026-12-24
 
-## Biten (30.0.0 için, pakete girmedi)
+## Biten (30.0.0 paketinde)
 - Kahraman bozulması: koşu duruşu, renkler, savuruş zinciri, savuruşta öne kapanma (gövde eğimi 60° → 34°). Barbar + dört sınıfın savuruşu oyunda görüldü.
 - Kahraman ayrıntısı: miğfer çeşitlerinde kafa/saç çeliği delmiyor, arkadan kel görünmüyor, zırhsız Barbar'ın pantolonu tam. Oyunda görüldü.
 - 9 kanat baştan modellendi (tüylü, yırtık derili, kefenli iskelet). Sırtta ve çantada görüldü, koşarken görüldü.
@@ -23,4 +23,4 @@ Telefondaki sürüm: 29.2.0 · Hazırlanan: 30.0.0 · Güncelleme: 2026-12-24
 - Ultra'da 60 FPS bandı: ilk açılışta kademe ekran kartına göre; yavaşlarsa önce yansıma küçülür, çözünürlük %80 altına inmez. Yeni sürümde cihazdan ölçüm yok.
 
 ## Sırada
-- Tam denetim, paket. Windows başlatıcısının Emre Bey'in bilgisayarında denenmesi.
+- Windows başlatıcısının Emre Bey'in bilgisayarında denenmesi.
