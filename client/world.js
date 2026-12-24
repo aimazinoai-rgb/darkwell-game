@@ -372,7 +372,7 @@ export class World {
         if (o) { o.scale.setScalar(propFit(k, .7)); grime(o, .5); g.add(o); } else { add(new THREE.CylinderGeometry(.22, .3, .7, 10), M(0x8a5a3a), 0, .35, 0); add(new THREE.SphereGeometry(.28, 10, 8), M(0x8a5a3a), 0, .55, 0); } break; }
       case 'tent': { g.add(hideTent(p.i || 0)); break; }
       case 'wagon': add(new THREE.BoxGeometry(2.6, .7, 1.4), wood, 0, .9, 0); for (const [x, z] of [[-.9, .75], [.9, .75], [-.9, -.75], [.9, -.75]]) { const w = add(new THREE.CylinderGeometry(.45, .45, .1, 12), dark, x, .45, z); w.rotation.x = Math.PI / 2; } { const c = add(new THREE.CylinderGeometry(.75, .75, 2.4, 10, 1, true, 0, Math.PI), M(0xb0a080), 0, 1.25, 0); c.rotation.z = Math.PI / 2; c.material.side = THREE.DoubleSide; } break;
-      case 'cave': { g.rotation.y = 0; g.add(caveMouth()); this.fires.push({ x: p.x, z: p.y + 1, s: .4, c: 0xffa040 }); break; }
+      case 'cave': { g.rotation.y = 0; g.add(caveMouth()); this.fires.push({ x: p.x, y: 1, z: p.y + 1, s: .4, c: 0xffa040 }); break; }
       case 'stairs': g.rotation.y = 0; g.add(stairwell(this.fires, p)); break;
       case 'shrine': { const c = { fury: 0xc03018, swift: 0x3888a8, iron: 0x8c8478, blood: 0x90102c, maiden: 0xa81020 }[p.s] || 0x988c78, q = shrine(p, c, sigilTex()); g.rotation.y = 0; g.add(q); g.userData.orb = q.userData.orb; this.fires.push({ x: p.x, z: p.y, s: .45, c, y: 2.3, magic: 1 }); break; }
       case 'crate': add(new THREE.BoxGeometry(.8, .8, .8), wood, 0, .4, 0); break;
@@ -567,7 +567,7 @@ export class World {
     // en yakın ateşlere ışık ata
     if (!this._fT || t - this._fT > .5) { this._fT = t; this.near = this.fires.filter(f => !f.nl).map(f => [f, ((f.x - px) ** 2 + (f.z - pz) ** 2) / (f.big ? 5 : 1)]).sort((a, b) => a[1] - b[1]).slice(0, this.nFire).map(a => a[0]); }
     if (this._fT === t && this.root) { const F = this.flm ||= flameMesh(); if (F.parent !== this.root) this.root.add(F); const P = F.geometry.attributes.iP, C = F.geometry.attributes.iC, L = this.fires.filter(f => !f.magic && (!f.cnd || f.tb !== undefined) && (f.x - px) ** 2 + (f.z - pz) ** 2 < 1200).slice(0, FLN), c = new THREE.Color(); L.forEach((f, i) => { P.setXYZW(i, f.x, (f.y || .6) - (f.lan ? .1 : .16), f.z, f.lan ? f.s * .45 : f.s * 1.15); c.setHex(f.c).toArray(C.array, i * 3); }); P.needsUpdate = C.needsUpdate = true; F.geometry.instanceCount = L.length; }
-    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, f.y + .6, f.z); l.userData.hy = -.5; l.intensity = (f.magic ? 12 : 18) * (this.th?.fr || .8) * (this.ztype === 'dungeon' ? 1.45 : 1) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
+    (this.near || []).forEach((f, i) => { const l = this.fireLights[i]; l.color.setHex(f.c); l.position.set(f.x, (f.y || 0) + .6, f.z); l.userData.hy = -.5; l.intensity = (f.magic ? 12 : 18) * (this.th?.fr || .8) * (this.ztype === 'dungeon' ? 1.45 : 1) * f.s * (.85 + Math.sin(t * 11 + i) * .1 + Math.sin(t * 27 + i * 2) * .06); });
     for (let i = (this.near ? this.near.length : 0); i < this.fireLights.length; i++) this.fireLights[i].intensity = 0;
     // alevler
     for (const f of this.fires) {

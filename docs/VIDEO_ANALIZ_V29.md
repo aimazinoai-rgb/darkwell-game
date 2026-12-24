@@ -77,3 +77,5 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - `tools/film/kiyas29.mjs`: iki sürüm aynı tohum, aynı noktalar, canavarsız. Bulgu: v29'da lavlı temaların ortam ışığı mavi-griye çevrilmişti, kontrast eğrisi koyu orta tonu ~%25 bastırıyordu, göz uyumu tavanı 1.18 telafi edemiyordu.
 - Düzeltme: `world.js` d0/d2/d3/d4/d5 tema ışığı, `goruntu29.js` göz uyumu tavanı 1.5, mahzendeki karartma .78 → .62.
 - Ölçüm (orta ton, eski→yeni): d2 46→47, d3 30→31, d5 35→30, d6 52→42, d7 30→32, d4 112→91, d1 56→43. Son üçü bilerek biraz koyu; kar ve taşın dokusu görünür oldu. Bakılmadı: ova, kasaba, Kanlı Kuyu, düşük kalite.
+- **Siyah ekran (ova, Sazlık yanı):** `world.js` feneri `y`siz kaydediyordu → ışık konumu NaN → v29 ışık halesi (`goruntu29.js` MIX) bütün ekranı sıfırlıyordu; 28.0.0'da zararsızdı. Kaynağı, tüketicisi ve hale toplayıcısı düzeltildi; `test/legs` y'siz ateşi yakalar.
+- Ova/kasaba/Kanlı Kuyu da kıyaslandı: orta ton 64→54, 55→40, 28→27.
