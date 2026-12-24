@@ -205,4 +205,4 @@ alch         salgin  0.95  1.04  1.18
 - Yazı boyu `ys` (Normal/Büyük/Çok büyük = 1/1.18/1.36): `style.css`, `ui.js` ve tuval yazıları `--ys` / `game.ys` ile çarpılır. YENİ YAZI eklerken `calc(Npx*var(--ys,1))` kullan. Kart ekrana sığmazsa `showTip` küçültür.
 - Renk körü yardımı `rk`: tehlike işareti (`dangerMat`, `AYIRT`) beyaz kenar + siyah-sarı çizgi; eşyada nadirlik noktası (`NOK`, set/mükemmel ◆). Film: `ayarlar29.mjs` (YS, RK, PAN).
 - Kukuleta yeniden biçimlendi (kutu tepe → alna düşen kenar, arkada sivri uç). 31130 numaralı asa çıkarıldı (beyaz plastik yıldız), altın miğferler (22912, 9279) karartılmış demir.
-- Silahlar yan yana bakıldı: Büyücü, Avcı, Keşiş, Kan Şövalyesi, Fırtına, Druid. Bakılmadı: Veba, Nekromant (yeni sürüm karesi çekilemedi), Simyacı.
+- Silahlar yan yana bakıldı: Büyücü, Avcı, Keşiş, Kan Şövalyesi, Fırtına, Druid, Veba, Nekromant, Simyacı; Barbar ve Haçlı önceden bakılmıştı. Düşük kalitede bakılmadı.
