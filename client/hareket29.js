@@ -28,6 +28,13 @@ function bacak(H, L) { // ayak bileğini L.o kadar taşı, tabanın yönü deği
   don(H, L.c, R.setFromAxisAngle(n, ac(d0) - ac(D))); L.c.updateWorldMatrix(false, true); L.f.getWorldPosition(c); u1.subVectors(c, a).normalize(); u2.subVectors(t, a).normalize(); don(H, L.t, R.setFromUnitVectors(u1, u2)); L.t.updateWorldMatrix(false, true);
   sakla(H, L.f); L.f.parent.getWorldQuaternion(P); L.f.quaternion.copy(P.invert().multiply(F)); L.f.updateWorldMatrix(false, true);
 }
+/** V30 savuruşta gövde ikiye katlanmasın: 26° üstü eğimin çoğu omurgadan geri alınır, çok çöken kalça kalkar (ayak yerinde kalır) */
+const EG = .45, D0 = V(), SO = V();
+function dik(H, yer, sc) {
+  const B = H.B, bas = B.neck_01 || B.Head; if (!bas) return; B.pelvis.getWorldPosition(a); const al = (.8 * sc - (a.y - yer)) * .62;
+  if (al > .01) { sakla(H, B.pelvis); B.pelvis.parent.getWorldQuaternion(P).invert(); D0.set(0, al, 0).applyQuaternion(P).divideScalar(Math.max(.001, B.pelvis.parent.getWorldScale(b).y)); B.pelvis.position.add(D0); B.pelvis.updateWorldMatrix(false, true); for (const L of H.L) { SO.copy(L.o); L.o.set(0, -al, 0); bacak(H, L); L.o.copy(SO); } }
+  for (const [o, pay] of [[B.spine_01, .5], [B.spine_02, 1]]) { if (!o) continue; B.pelvis.getWorldPosition(a); bas.getWorldPosition(b); b.sub(a).normalize(); const e = Math.acos(kis(b.y, 1)); if (e <= EG) continue; n.crossVectors(b, UP); if (n.lengthSq() < 1e-8) continue; don(H, o, R.setFromAxisAngle(n.normalize(), (e - EG) * .95 * pay)); o.updateWorldMatrix(false, true); }
+}
 /** canavar: gövde salınımı agirlik29'da; burada yalnız dönüşte yatma ve ayaklar. Kare başına en çok 12 canavar (yakından uzağa değil, sabit sıra: seçim titremez) */
 let say = 0; export const kareBas = () => { say = 0; };
 export function harCan(w, u, s, dt, serbest) { if (u.har === null || ++say > 12) return; const H = u.har || kur(u, w); if (!H) return; if (!H.sc) { w.updateMatrixWorld(true); const L = H.L[0]; L.t.getWorldPosition(a); L.c.getWorldPosition(b); L.f.getWorldPosition(c); H.sc = (a.distanceTo(b) + b.distanceTo(c)) / .86; H.can = 1; } harPost(w, u, s, dt, serbest); }
@@ -44,6 +51,7 @@ export function harPost(w, u, s, dt, serbest) {
   if (H.can) { kok.updateWorldMatrix(false, false); B.pelvis.updateWorldMatrix(false, false); for (const L of H.L) L.t.updateWorldMatrix(false, true); } else kok.updateWorldMatrix(false, true);
   const k = H.can || serbest || s.aimT > 0 ? 0 : s.kal || 0; if (Math.abs(k) > .03) { don(H, B.spine_02, R.setFromAxisAngle(UP, kis(k * .3, .45))); B.spine_02.updateWorldMatrix(false, true); const bas = B.neck_01 || B.Head; if (bas) don(H, bas, R.setFromAxisAngle(UP, kis(k * .35, .5))); }
   if (!H.can && kos && u.cur && h.s) { const f = u.cur.time / u.cur.getClip().duration * 6.283; n.set(-sz, 0, sx); don(H, B.spine_02, R.setFromAxisAngle(n, Math.sin(f) * h.s * s.mv)); }
+  if (!H.can && /^#?(Kilic|Firlat)/.test(u.curName || '')) dik(H, w.position.y, sc);
   // ayaklar
   H.w += ((serbest ? 0 : 1) - H.w) * Math.min(1, dt * 14); if (H.kn !== u.curName) { H.kn = u.curName; H.kt = .2; } H.kt -= dt; const adim = H.L.some(L => L.ad < 1), yer = w.position.y;
   for (const L of H.L) { L.b.getWorldPosition(a); const yk = a.y - yer; L.y0 = Math.min(L.y0 + dt * (H.kt > 0 ? .5 : .05), yk); const basik = yk < L.y0 + (kos ? .045 : .09) * sc;
