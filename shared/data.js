@@ -1,4 +1,4 @@
-import { SK_BAL, CLS_BAL } from './bal26.js'; import { EARLY28 } from './early28.js';
+import { SK_BAL, CLS_BAL, UY_BAL, LONE_BAL } from './bal26.js'; import { EARLY28 } from './early28.js';
 import { SK18, TREE18 } from './skills18.js';
 import { SK19, ALCH_CLASS } from './alch19.js';
 import { IZ_AFF, YON, IZ_KIM, izMetin } from './iz29.js'; export { YON, IZ_KIM, IZ_AFF }; export { IZ_AD } from './iz29.js'; import { SK28, KIT28 } from './kit28.js'; export { KIT28 }; import { SK27, TREE27, MODS27, ACT27 } from './skills27.js'; export { T27 } from './skills27.js';
@@ -506,7 +506,7 @@ export const LEGENDS = {
   leaptwin:     { cls: 'barb', sk: 'leap', fx: { cd: .5, dmg: 1.3 }, n: 'Atalar\'ın Bacakları', d: 'Sıçrayış bekleme süresi yarıya iner, +%30 hasar.' },
   meteorshower: { cls: 'sorc', sk: 'meteor', rep: { n: 3, delay: .35, mul: .45, spread: 3.5 }, n: 'Yıldız Yağmuru', d: 'Meteor ardından 3 küçük meteor daha düşürür.' },
   frostbite:    { cls: 'sorc', sk: 'frostnova', fx: { radius: 1.3, stun: .8 }, n: 'Kışın Isırığı', d: 'Buz Novası %30 daha geniş ve düşmanları dondurur.' },
-  fireballrain: { cls: 'sorc', sk: 'fireball', fx: { count: 2, dmg: .8 }, n: 'Üçlü Ateş', d: 'Ateş Topu 3 top birden atar.' },
+  fireballrain: { cls: 'sorc', sk: 'fireball', fx: { count: 2, dmg: .55 }, n: 'Üçlü Ateş', d: 'Ateş Topu 3 top birden atar (her biri %55 güçle).' },
   volley:       { cls: 'hunter', sk: 'multishot', rep: { n: 2, delay: .22, mul: .7 }, n: 'Sağanak Yay', d: 'Çoklu Atış art arda 3 kez atılır.' },
   twintrap:     { cls: 'hunter', sk: 'trap', rep: { n: 1, delay: .15, mul: 1, spread: 2.5 }, n: 'İkiz Tuzak', d: 'Bomba Tuzağı yanına ikinci bir tuzak kurar.' },
   firerain:     { cls: 'hunter', sk: 'rain', fx: { dmg: 1.4, dur: 1.3 }, n: 'Alevli Oklar', d: 'Ok Yağmuru %40 daha güçlü ve %30 daha uzun.' },
@@ -534,6 +534,9 @@ const RARE_B = ['Fısıltısı', 'Yemini', 'Laneti', 'Çığlığı', 'Dişi', '
 export function xpFor(lvl) { return Math.floor(120 * Math.pow(lvl, 1.75)); }
 export function rnd(a, b) { return a + Math.random() * (b - a); }
 export function pick(a) { return a[(Math.random() * a.length) | 0]; }
+/** v29.1 uyum: bir beceriye bağlı takılı her FARKLI efsanevi eşya o beceriyi güçlendirir. Getiri azalır: yığmak da yaymak da geçerli seçim. n = takılı eşya sayısı */
+export const UYUM = [0, .3, .55, .75, .9]; /** sınıfa göre ölçülmüş kazanç: UY_BAL[sınıf] = [takım becerileri, klasik beceriler] (bal26.js, tools/gt/uyum_tune.mjs) */
+export const uyum = (n, cls, key) => UYUM[Math.min(4, n | 0)] * (UY_BAL[cls]?.[key && key.startsWith('k_') && KIT28[cls]?.includes(key) ? 0 : 1] ?? 1);
 export function skillRankBonus(rank) { return 1 + (rank - 1) * .13; }
 export const SKILL_MAX = 10;
 export const BAR_N = 8; // sol tık + 7 aktif beceri
@@ -547,7 +550,7 @@ for (const k of ['stonefist', 'earthspike', 'd_boulder', 'd_roots', 'cataclysm',
 for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight', 'fallingsword', 'pl_quake']) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], el: 'earth', ...(k[1] === '_' || k === 'seismic' ? { color: 0xc09060 } : {}) }; // v24 toprak: Barbar 5, Keşiş/Haçlı/Veba 1
 // v20.1 sınıf efsanevileri (DI: her sınıfa kendi becerisini değiştiren efsaneviler): her sınıfa toplam 6 olacak şekilde, becerinin türüne göre
 // anlamlı bir değiştirici. Adlar "<sıfat> <beceri>" (ör. Çoğalan Ateş Topu); düşen efsaneviler artık hiç başka sınıfın gücünü getirmez (genItem).
-{ const T = { proj: ['Çoğalan', { count: 2, dmg: .85 }, n => `${n} 3 mermi birden atar.`], ground: ['Yıkıcı', { radius: 1.35, dmg: 1.2 }, n => `${n} %35 daha geniş, %20 daha güçlü.`],
+{ const T = { proj: ['Çoğalan', { count: 2, dmg: .55 }, n => `${n} 3 mermi birden atar (her biri %55 güçle).`], ground: ['Yıkıcı', { radius: 1.35, dmg: 1.2 }, n => `${n} %35 daha geniş, %20 daha güçlü.`],
     nova: ['Sarsan', { radius: 1.3, stun: .6 }, n => `${n} %30 daha geniş ve sersemletir.`], cloud: ['Dinmeyen', { radius: 1.3, dur: 1.5 }, n => `${n} %30 daha geniş, %50 daha uzun.`],
     beam: ['Kızgın', { dmg: 1.35, width: 1.5 }, n => `${n} %35 daha güçlü ve kalın.`], cone: ['Kavuran', { arc: 1.4, dmg: 1.25 }, n => `${n} %40 daha geniş açı, %25 daha güçlü.`],
     chain: ['Sıçrayan', { jumps: 3, dmg: 1.15 }, n => `${n} 3 hedefe daha sıçrar, %15 daha güçlü.`], orbit: ['Dönen', { dur: 1.5, dmg: 1.25 }, n => `${n} %50 daha uzun, %25 daha güçlü.`],
@@ -556,7 +559,7 @@ for (const k of ['seismic', 'b_earthsplit', 'b_avalanche', 'leap', 'waveoflight'
   for (const t of ['turret', 'totem']) T[t] = T.summon; for (const t of ['leap', 'dash', 'blink', 'rush']) T[t] = ['Çevik', { cd: .5, dmg: 1.3 }, n => `${n} bekleme süresi yarıya iner, %30 daha güçlü.`];
   for (const t of ['wall', 'mark', 'trap']) T[t] = ['Kalıcı', { dur: 1.5, dmg: 1.25 }, n => `${n} %50 daha uzun, %25 daha güçlü.`];
   for (const [cls, C] of Object.entries(CLASSES).reverse()) { const have = new Set(Object.values(LEGENDS).filter(L => L.cls === cls).map(L => L.sk)); let need = 6 - have.size;
-    for (const k of C.tree) { if (need <= 0) break; const sk = SKILLS[k]; if (!sk || sk.type === 'passive' || sk.basic || have.has(k) || !T[sk.type]) continue; const [adj, fx, d] = T[sk.type];
+    for (const k of C.tree) { if (need <= 0) break; const sk = SKILLS[k]; if (!sk || sk.type === 'passive' || sk.basic || have.has(k) || !T[sk.type]) continue; let [adj, fx, d] = T[sk.type]; if (sk.type === 'proj' && sk.count > 1) { fx = { count: 2, dmg: 1.1 }; d = n => `${n} 2 mermi fazla atar, %10 daha güçlü.`; }
       const key = LEGENDS['c_' + k] ? 'c_' + cls + '_' + k : 'c_' + k; LEGENDS[key] = fx ? { cls, sk: k, fx, n: `${adj} ${sk.name}`, d: d(sk.name) } : { cls, sk: k, rep: { n: 1, delay: .25, mul: .8 }, n: `${adj} ${sk.name}`, d: d(sk.name) }; have.add(k); need--; } } }
 // v18.1 sınıf dengesi (Sv60 ölçümü: okçu diğerlerinin ~1,5–2 katı, nekromant tek hedefte en zayıf) ve okçu mesafe çarpanları
 /** v28 açılış: sınıf katsayısı seviye duraklarında (1, 3, 8, 40) ölçülür, aradaki seviyeler yumuşak geçer. Takım becerileri Sv 1/3/8'de açıldığı için her durakta güç dengesi başkadır. EARLY28 ÜRETİLİR: tools/gt/early28.mjs */
@@ -566,7 +569,7 @@ export const spare = (c, bar, i, res, sk) => { const K = KIT28[c] || []; if (K.i
 /** v28 normal kademe boss eğrisi [can, hasar]: test/bossduel.mjs ile ölçülür. Hedef: seviyesindeki oyuncu 60 → 150 sn dövüşür; uyarıdan kaçan çoğunlukla kazanır, durup vuran zorlanır */
 export const BOSS_FLAT = .3, BOSS_BIG = 4; /* düz vuruş / uyarılı hamle çarpanı (eskiden canın %80'i uyarısız düz vuruştan gidiyordu) */
 export const BOSS_N = { butcher: [2, 3.2], mushking: [1.4, 2.8], bonequeen: [.7, 1.7], frostking: [.9, 1.35], azgarath: [.6, .8], ashdragon: [.48, .7], ashking: [.32, .54] };
-export const LONE = 2; // v28: yalnız hedefe takım becerilerinin çarpanı
+export const lone = c => LONE_BAL[c] ?? 2; // v28: yalnız hedefe takım becerilerinin çarpanı (v29.1: sınıfa göre, tek hedef/sürü dengesi)
 export const CLS_DMG = CLS_BAL; for (const k in SK_BAL) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], dmg: Math.round(SKILLS[k].dmg * SK_BAL[k] * 100) / 100 }; // v26 ölçülmüş denge (bal26.js)
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
 // sınıf kaynak kuralı (sınıf seçim kartında gösterilir)
@@ -818,7 +821,7 @@ export function computeStats(ch) {
       if (a.k === 'hp') s.maxHp += v; else if (a.k === 'moveSpeed') msPct += v; else if (a.k === 'atkSpd') asPct += v; else s[a.k] += v;
     }
     if (it.luck) s.crit += 5; if (it.skill) s.dmgPct += 10;
-    if (it.leg) { s.legs[it.leg] = 1; const L = LEGENDS[it.leg]; if (L && L.pw) ((s.lp ||= {})[L.sk] ||= {})[L.pw] = 1; } // v25 beceri gücü
+    if (it.leg) { const L = LEGENDS[it.leg]; if (L && L.sk && !s.legs[it.leg]) (s.uy ||= {})[L.sk] = (s.uy[L.sk] || 0) + 1; s.legs[it.leg] = 1; if (L && L.pw) ((s.lp ||= {})[L.sk] ||= {})[L.pw] = 1; } // v25 beceri gücü
   }
   // set bonusları
   let armorPas = 0;

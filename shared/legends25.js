@@ -21,7 +21,7 @@ export const PW = {
   ceset: [['Mezar Açan', 'Leş Patlatan', 'Cenazeci'], n => `${n} ile ölen düşman patlar (%180, 3,5 m).`, s => VUR.has(s.type)],
   av:    [['Av Sayan', 'Çentikli', 'Doymayan'], n => `${n} ile her öldürüş 6 sn +%4 hasar verir, %40’a kadar birikir.`, s => VUR.has(s.type)],
   ruh:   [['Ruh Salan', 'Fısıldayan', 'Hortlak'], n => `${n} ile ölenden 3 ruh çıkar, en yakın düşmanlara çarpar (%130).`, s => VUR.has(s.type)],
-  bekle: [['Durmayan', 'Kana Susamış', 'Nöbetçi'], n => `${n} ile her öldürüş bu becerinin bekleme süresini 1 sn kısaltır.`, s => VUR.has(s.type) && (s.cd || 0) >= 3],
+  bekle: [['Durmayan', 'Kana Susamış', 'Nöbetçi'], n => `${n} ile her öldürüş bu becerinin bekleme süresini 1 sn kısaltır (yarım saniyede bir).`, s => VUR.has(s.type) && (s.cd || 0) >= 3],
   oz:    [['Tortulu', 'Bataklık', 'Zehirli Toprak'], (n, e) => `${n} ile ölenin yerinde 3 sn ${e} alanı kalır.`, s => VUR.has(s.type)],
 };
 /** her beceriye 3 güç: sırayla döner, böylece aynı sınıfta güçler dengeli dağılır */

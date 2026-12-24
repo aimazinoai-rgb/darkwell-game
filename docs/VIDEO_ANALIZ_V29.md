@@ -218,6 +218,26 @@ alch         salgin  0.95  1.04  1.18
 
 ## Denetim ajanı (29.0.0, 16 bot, 180 sn): UYARI, paketi durduran hata yok
 - Tek sefer 679 ms sunucu adımı; 5 ek turda tekrarlanmadı, neden doğrulanmadı. 100 ms üstü adım artık bölgesiyle günlüğe yazılıyor (`UZUN ADIM`, `server/denetci.js`).
-- Simyacı boss dövüşünde zayıf: 4 bossta 22/64 kazanma (v28'de 31/64; botla, sıradan eşya). Neden doğrulanmadı. **Sıradaki iş.**
+- Simyacı boss dövüşünde zayıf: 4 bossta 22/64 kazanma (v28'de 31/64; botla, sıradan eşya). Neden: takımında hiç savunma yoktu. v29.1'de köpük kabukla çözüldü (62/80, altta).
 - Tek hedefte sınıf farkı 1,45 → 1,63 (Büyücü en zayıf 191k, Okçu en iyi 311k); sürüde 1,51 → 1,24.
 - Denetçi boss dövüşünü eksik sayıyor (`dnT` yalnız boss ölünce sıfırlanır); oyunu etkilemez.
+
+## v29.1 sınıf dengesi: eşya × beceri uyumu
+İstek: "bütün klaslar, item ve skill kombinasyonuna göre dengeli olacak / kullanıcı faktörü önemli olacak".
+- **Uyum kuralı** (`D.UYUM`, `D.uyum`, `computeStats → s.uy`, `sim.js skillMul`): bir beceriye bağlı takılı her FARKLI efsanevi eşya o beceriyi güçlendirir (taban +%30/55/75/90, sınıfa göre `UY_BAL` ile çarpılır). Aynı efsanenin ikincisi sayılmaz. Kartlarda ◆◆◇◇ satırıyla görünür (eşya, beceri, karakter).
+- **Hata düzeltildi:** `kit28x.js hit`: usta gücü düşmanı öldürünce `m.k28` boşalıyor, sunucu adımı hata veriyordu.
+- **Ölçüm düzeltildi:** önceki "uyumlu eşya ≈1,0 kat" sonucu yanlıştı; `balance.mjs` 8 eşyalık listeyi `opt.leg` adıyla tek efsane sanıyordu (şimdi `opt.legs`).
+- "3 mermi" efsaneleri tek başına 2,25 kat veriyordu → mermi başına %55. `bekle` yarım saniyede bir (havuz 2,8 kat veriyordu). Avcı Dönen Oklar 3 → 6 düşman; Keşiş Bin Avuç ölen düşmanın kalan noktalarını da geçirir.
+- **Simyacı:** Dondurucu Köpük 4,5 sn kabuk olur (hasar −%45).
+- Ayar: `tools/gt/uyum_tune.mjs` (`ANA=` ile beceri değişimi eski değerin 0,65–1,75 katıyla sınırlı), `LONE_BAL` (yalnız hedef çarpanı sınıfa göre), `early28.mjs`.
+
+Sınıflar arası en iyi/en zayıf oranı (başka 6 eşya tohumuyla, `SEC=`, son hâl; ölçüm oynaması ±%10):
+
+| | önce | sonra |
+|---|---|---|
+| takım, dağınık eşya, tek / sürü | 1,87 / 1,94 | 1,25 / 1,48 |
+| takım, uyumlu eşya, tek / sürü | 1,81 / 4,70 | 1,43 / 2,25 |
+| en iyi uyumlu kurulum, tek / sürü | – | 1,33 / 1,46 |
+
+"Önce" sütunu uyum kuralı kapalıyken, 3 tohumla ölçüldü. Uyumlu eşyanın kazancı her sınıfta 1,4–3,4 kat. Boss düellosu (5 boss × 16 tohum, sıradan eşya, kaçan bot): 57–76/80.
+Kalan: sürüde uyumlu takımda Nekromanser yüksek (2,27M), Avcı düşük (1,0M; Avcı'nın klasik dizilişi 2,16M). Uzak ve orta dövüşçüler bossta yakıncılardan 10–15 düello geride.

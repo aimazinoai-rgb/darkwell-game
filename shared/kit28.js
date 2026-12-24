@@ -66,7 +66,7 @@ export const SK28 = {
   // ---------- Simyacı: yağ / fıçı
   k_a_oil: S('proj', 'Yağ Şişesi', 1, 0, 0, .95, 0x6a5a2a, 'k_glass', { basic: 1, gen: 6, speed: 20, size: .3, radius: 1.4, el: 'phys', mk: 'yag', mx: 3, mt: 9 }, 'Şişe kırılır, düşman ve yer YAĞLANIR. Yağ tek başına zararsızdır; kıvılcımı bekler.'),
   k_a_spark: X('Çakmak', 1, 6, 14, 1.7, 0xff9a3a, { el: 'fire', radius: 7.5, arc: 1.3 }, 'Kıvılcım saçarsın. Yağlı düşman TUTUŞUR, yerdeki yağ gölleri birbirini yakar, fıçılar patlar.'),
-  k_a_foam: X('Dondurucu Köpük', 3, 9, 18, 2, 0xc8e8e8, { el: 'cold', range: 11, radius: 2.8, stay: 2.8 }, 'Köpük şişip SERTLEŞİR, düşman içinde sıkışır. Köpüğe ateş verirsen buhar patlar.'),
+  k_a_foam: X('Dondurucu Köpük', 3, 9, 18, 2, 0xc8e8e8, { el: 'cold', range: 11, radius: 2.8, stay: 2.8, kab: 4.5, kabP: 45 }, 'Köpük şişip SERTLEŞİR, düşman içinde sıkışır. Köpüğe ateş verirsen buhar patlar. Üstüne sıçrayan köpük KABUK olur: 4,5 sn boyunca aldığın hasar %45 azalır.'),
   k_a_keg: X('Barut Fıçısı', 5, 9, 18, 4, 0xd07030, { el: 'fire', range: 10, radius: 3.4, stay: 10, roll: 11, reach: 14 }, 'Yere bir fıçı koyarsın. İkinci basışta nişan aldığın yöne YUVARLANIR ve patlar; yakındaki yağı da yakar.'),
   k_a_gold: X('Altına Çevir', 8, 13, 32, 3.4, 0xffc83a, { el: 'phys', range: 11, radius: 2.8, stay: 3.2 }, 'Düşmanlar ALTIN HEYKEL olur. Süre dolunca ya da ölünce parçalanır, kırıkları çevreyi biçer ve yere altın saçar.'),
 };

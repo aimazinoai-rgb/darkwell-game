@@ -15,7 +15,7 @@ export const USTA = {
   k_h_rope: ['Dörtlü Düğüm', 'İp iki yerine dört düşmanı birbirine bağlar ve ortada tokuşturur.'],
   k_h_spikes: ['Aç Çiviler', 'Çivi tarlasına savrulan düşman çivilenir, 2 saniye kıpırdayamaz.'],
   k_h_roll: ['Hurda Kesesi', 'Kese patlayınca yere çivi saçar.'],
-  k_h_recall: ['Dönen Oklar', 'Geri çağırdığın oklar elinde kalmaz, en yakın üç düşmana saplanır.'],
+  k_h_recall: ['Dönen Oklar', 'Geri çağırdığın oklar elinde kalmaz, en yakın altı düşmana saplanır.'],
   k_p_blade: ['Çürük Miras', 'Çıbanlı düşman ölünce yerinde küçük bir irin gölü kalır.'],
   k_p_flies: ['İkinci Sürü', 'İki sinek bulutu salarsın; her biri başka düşmana konar.'],
   k_p_pool: ['Aç Göl', 'İrin gölü yerinde durmaz, en yakın düşmana doğru akar.'],

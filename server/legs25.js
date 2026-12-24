@@ -34,6 +34,6 @@ export function kill(S, z, p, m, key, sk, P) {
   if (P.ceset && ready(p, key + 'ce', .12, now)) S.explode(z, p, m.x, m.y, 3.5, 1.8, sk.color);
   if (P.av) { const b = (p.buffs || []).find(b => b.id === 'lp_av'), n = Math.min(10, (b ? b.n : 0) + 1); S.addBuff(p, { id: 'lp_av', n, dur: 6, dmgPct: 4 * n }); }
   if (P.ruh && ready(p, key + 'ru', .2, now)) for (const q of near(z, m.x, m.y, 9, m).slice(0, 3)) { S.fx(z, { k: 'chain', pts: [[m.x, m.y], [q.x, q.y]], c: sk.color, el: sk.el }); S.hitMon(z, p, q, 1.3, { color: sk.color, el: sk.el }, { noProc: 1, key }); }
-  if (P.bekle && p.cds[key]) p.cds[key] = Math.max(0, p.cds[key] - 1);
+  if (P.bekle && p.cds[key] && ready(p, key + 'be', .5, now)) p.cds[key] = Math.max(0, p.cds[key] - 1);
   if (P.oz && ready(p, key + 'oz', .4, now)) { area(z, p, m.x, m.y, 2.2, 3, .4, sk, key); S.fx(z, { k: 'cloud', x: m.x, y: m.y, r: 2.2, t: 3, c: sk.color }); }
 }

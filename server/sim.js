@@ -673,6 +673,7 @@ function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god && !(p.v && p.v
   if (src && src.def && !src.pvp && p.press) { if (!src.def.boss) d = Math.min(d * p.press, Math.max(d, s.maxHp * .22)); else if (p.press > 1) d *= Math.sqrt(p.press); } // v25 baskı: bkz. pressTick
   if (src && src.def && src.def.boss) d = Math.min(d, s.maxHp * Math.min(.8, .5 + Math.min(z.tier || 0, 10) * .03)); // v20.1: boss tam candan tek vuruşta öldüremez (DI: uyarılı büyük vuruş can götürür, öldürmez)
   if (s.refl && src && src.alive && src.hp != null && !src.def?.boss) { src.hp -= dmg * s.refl / 100; if (src.hp <= 0) killMon(z, src, p); }
+  const kb = buffSum(p, 'foam'); if (kb) { d *= 1 - kb / 100; if (simT - (p.kbT ?? -9) > .4) { p.kbT = simT; fx(z, { k: 'nova', x: p.x, y: p.y, r: 1.3, c: 0xc8e8e8, s: 'frostnova' }); } } // v29.1 köpük kabuk çatlar
   if (s.legs.soulshield && p.hp < s.maxHp * .5) d *= .75;
   if (s.legs.bu_watch && p.wtT > .5) d *= .75;
   if (s.legs.bu_gate && simT - (p.gateT ?? -9) > 6) { p.gateT = simT; fx(z, { k: 'nova', x: p.x, y: p.y, r: 5, c: 0x9fd4ff, s: 'frostnova' }); for (const q of z.mons.values()) if (q.alive && !q.pvp && dist(q, p) < 5) { hitMon(z, p, q, 2, { color: 0x9fd4ff, el: 'cold' }, { noProc: 1 }); if (!q.def.boss) q.stunT = Math.max(q.stunT || 0, 2); } }
@@ -731,13 +732,13 @@ function rollDmg(p, mul, target) {
   const crit = R() * 100 < s.crit + buffSum(p, 'crit'); if (crit) { d *= 1 + s.critDmg / 100; if (p.seal && target) FO.onCrit(A27, p, target); } else if (s.excRate && R() * 100 < s.excRate) d *= 1.35;
   return [d, crit];
 }
-function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkills; return D.skillRankBonus(rank); }
+function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkills; return D.skillRankBonus(rank) * (1 + (p.stats.uy ? D.uyum(p.stats.uy[key], p.cls, key) : 0)); }
 
 function lone(z, m) { if (m._lnT !== simT) { m._lnT = simT; let n = 0; for (const q of z.mons.values()) if (q !== m && q.alive && !q.def.plant && Math.abs(q.x - m.x) < 6 && Math.abs(q.y - m.y) < 6 && ++n > 1) break; m._ln = n < 2; } return m._ln; }
 function hitMon(z, p, m, mul, sk, opts = {}) {
   if (!m.alive) return;
   if (p.cls === 'hunter') { const dd = Math.hypot(m.x - p.x, m.y - p.y); mul *= dd < 3 ? D.HUNT_NEAR : dd > 7 ? D.HUNT_FAR : 1; } // v18.1 okçu kimliği: uzaktan güçlü, dibinde zayıf
-  if (sk.k28 && !sk.basic && !m.pvp && lone(z, m)) mul *= D.LONE; // v28 yalnız av: yanında en çok bir düşmanı olan hedefe izler daha ağır işler (boss dövüşü)
+  if (sk.k28 && !sk.basic && !m.pvp && lone(z, m)) mul *= D.lone(p.cls); // v28 yalnız av: yanında en çok bir düşmanı olan hedefe izler daha ağır işler (boss dövüşü)
   if (sk.exec && m.hp < m.mhp * sk.exec.hp) mul *= sk.exec.mul; // v18 infaz: düşük canlıya ağır vuruş
   if (p.stats.iz && !m.pvp && p.stats.iz.izGuc) mul *= 1 + p.stats.iz.izGuc * K28.izSay(m, p) / 100; // v29 iz özelliği
   if (opts.key) m.lastK = opts.key; const [d, crit] = rollDmg(p, mul * skillMul(p, opts.key), m);

@@ -335,6 +335,7 @@ body.touch #boss{width:34vw}body.touch #boss .bn{font-size:calc(12.5px*var(--ys,
 @media(max-height:480px){.k28b{padding:8px 14px;font-size:calc(12.5px*var(--ys,1))}.k28r{padding:3px 0}.k28r img{width:40px;height:40px}.k28b h2{font-size:calc(17px*var(--ys,1))}.k28b>p{margin:0 0 4px}.k28f{margin-top:6px}}
 
 /* v28 usta eşyası */
+.uy{color:#c9b48a;margin:3px 0;font-size:calc(13px*var(--ys,1))}.uy b{color:#ffd08a}.uy i{font-style:normal;color:#8fbf6a}.uy.yok{color:#8a7f70}
 .lg.us{display:grid;grid-template-columns:46px 1fr;column-gap:10px;align-items:start}
 .lg.us .ski{grid-row:1/4;width:46px;height:46px;border-radius:5px;border:1px solid #a8642a}
 .lg.us b{color:#ffd9a0}.lg.us small{color:#a8855c}

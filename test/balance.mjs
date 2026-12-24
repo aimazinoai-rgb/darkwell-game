@@ -1,7 +1,7 @@
 // Sınıf dengesi ölçümü: her sınıf, aynı seviye ve donanımla, her aktif beceriyi tek başına ve en iyi 5'li çubukla 20 sn kukla canavarlara karşı dener.
 // Kullanım: node test/balance.mjs [seviye]
 import { createSim } from '../server/sim.js';
-import * as D from '../shared/data.js';
+import * as D from '../shared/data.js'; import { izSay } from '../server/kit28.js';
 const LV = +process.argv[2] || +process.argv[3] || 60, T = 20, DT = .05;
 function bench(cls, bar, pack, seed = 1, opt = {}) { // opt: gear eşya tohumu, fate kader seçimleri, key anahtar beceri
   let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; // tekrarlanabilir
@@ -9,7 +9,7 @@ function bench(cls, bar, pack, seed = 1, opt = {}) { // opt: gear eşya tohumu, 
   sim.open(1); sim.message(1, JSON.stringify({ t: 'join', name: 'B' + cls, pass: '1234', cls, race: 'human' }));
   const { players, recalc, spawnMon, enterZone } = sim._dbg, p = [...players.values()][0], C = D.CLASSES[cls];
   p.lvl = LV; p.st = { ...C.st }; p.st[C.prim] += (LV - 1) * 4; p.st.vit += (LV - 1);
-  p.eq = {}; let k = 7; for (const sl of D.SLOTS) if (D.BASES[sl]) { s = 1000 + (opt.gear || 0) * 97 + k++; const it = D.genItem(LV, 3, sl); it.up = 7; p.eq[sl] = it; }
+  p.eq = {}; let k = 7; for (const sl of D.SLOTS) if (D.BASES[sl.replace(/\d/, '')] && (opt.legs || D.BASES[sl])) { /* yüzükler yalnız uyum ölçümünde: eski sayılarla kıyas bozulmasın */ s = 1000 + (opt.gear || 0) * 97 + k++; const it = D.genItem(LV, 3, sl.replace(/\d/, '')); it.up = 7; if (opt.legs) it.leg = opt.legs[k - 8]; if (opt.iz) { const I = { weapon: 'izGuc', gloves: 'izCok', helm: 'izBol', chest: 'izBol', boots: 'izUzat', amulet: 'izYer', ring: 'izGuc' }[sl.replace(/\d/, '')]; if (I) it.aff[it.aff.length - 1] = { k: I, v: D.IZ_AFF[I].r(LV).reduce((a, b) => a + b) / 2 }; } p.eq[sl] = it; }
   // sınıfa uygun silah tabanı
   const WB = { barb: 'Savaş Baltası', sorc: 'Asa', hunter: 'Yay', plague: 'Topuz', necro: 'Tırpan', crusader: 'Kılıç', monk: 'Hançer', bloodknight: 'Kılıç', tempest: 'Kılıç', druid: 'Asa' }[cls]; if (p.eq.weapon) p.eq.weapon.base = WB;
   p.skills = {}; for (const key of C.tree) p.skills[key] = D.SKILLS[key].key ? 0 : key.startsWith('p_') ? 10 : 15; if (opt.key) p.skills[opt.key] = 1; if (opt.fate) p.fate = { ...opt.fate }; p.skills['-'] = 1; p.bar = p.inv.bar = Array.from({ length: D.BAR_N }, (_, i) => bar[i] || '-'); /* '-' = gerçekten boş yuva; yoksa barOf boşluğa başka beceri koyar ve ölçüm yanılır */
@@ -23,7 +23,7 @@ function bench(cls, bar, pack, seed = 1, opt = {}) { // opt: gear eşya tohumu, 
   for (let i = 0; i < n; i++) { const a = i / n * 6.28, r = pack ? 1.3 : 0; const m = spawnMon(z, 'zombie', p.x + 2.4 + (pack ? .8 : 0) + Math.cos(a) * r, p.y + Math.sin(a) * r, LV); m.hp = m.mhp = opt.can || 1e9; m.dmg = 0; m.spd = 0; m.noRespawn = 1; m.hx = m.x; m.hy = m.y; dum.push(m); }
   let olen = 0, ctrN = 0, t = 0, casts = 0, basics = 0;
   while (t < T) { p.invuln = 1e9; p.hp = p.stats.maxHp; const tg = dum[0];
-    for (let sl = bar.length - 1; sl >= 0; sl--) { const r0 = p.res, c0 = p.cds[bar[sl]] || 0, l0 = p.lockT; const a0 = p.atkT; sim.message(1, JSON.stringify({ t: 'cast', s: sl, x: tg.x, y: tg.y, r: 1 })); if (!sl && p.atkT > a0) basics++; if (sl && (p.res < r0 || (p.cds[bar[sl]] || 0) > c0 || p.lockT > l0)) casts++; }
+    for (let sl = bar.length - 1; sl >= 0; sl--) { if (opt.thr && opt.thr[sl] && izSay(tg, p) < opt.thr[sl]) continue; /* usta: izi biriktirir, sonra harcar */ const r0 = p.res, c0 = p.cds[bar[sl]] || 0, l0 = p.lockT; const a0 = p.atkT; sim.message(1, JSON.stringify({ t: 'cast', s: sl, x: tg.x, y: tg.y, r: 1 })); if (!sl && p.atkT > a0) basics++; if (sl && (p.res < r0 || (p.cds[bar[sl]] || 0) > c0 || p.lockT > l0)) casts++; }
     { const v = p.v, h = v && v.hold, c = v && v.ctr && v[v.ctr]; if (h && h.t >= h.sk.hold * .97) sim.message(1, JSON.stringify({ t: 'rel', x: tg.x, y: tg.y })); if (c && !c.see) { c.see = 1; c.hitAt = ++ctrN % 3 ? .3 : 9; } if (c && c.age >= c.hitAt) sim._dbg.hurtPlayer(z, p, 1, LV, tg); } // usta oyuncu: tam anında bırakır, karşılamaların üçte ikisini tutturur
     if (pack && Math.floor(t / 2.5) !== Math.floor((t - DT) / 2.5)) (z.corpses ||= []).push({ x: tg.hx + 1, y: tg.hy, t: 25 }); // sürü dövüşünde ölenler olur: Nekromant'ın kaynağı
     for (const m of dum) { const dx = m.hx - m.x, dy = m.hy - m.y, d = Math.hypot(dx, dy), k = d > .05 ? Math.min(1, 4 * DT / d) : 0; m.x += dx * k; m.y += dy * k; m.stunT = 1; } // savrulan düşman yürüyerek geri gelir
