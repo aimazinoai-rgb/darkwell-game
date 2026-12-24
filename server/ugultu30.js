@@ -14,7 +14,7 @@ function kusat(G, z, p, u) {
   return c;
 }
 function avci(G, z, p, u) {
-  const q = kenar(G, z, p, (p.face || 0) + Math.PI, 13); if (!q) { u.v = ESIK[2] - 8; u.k = 2; return; }
+  const q = kenar(G, z, p, (p.face || 0) + Math.PI, 13) || kenar(G, z, p, 0, 8); if (!q) { u.v = ESIK[2] - 8; u.k = 2; return; }
   const m = G.spawnMon(z, G.D.pick(z.def.pool), q.x, q.y, (z.lvlLock || p.lvl) + (p.lvl < 8 ? 0 : 1), p.lvl < 8 ? 1 : 2, [G.D.pick(Object.keys(G.D.ELITE_AFFIX))], { noRespawn: 1, nm: 'Uğultunun Avcısı' }); if (!m) return;
   m.target = p; m.ugAv = 1; u.av = m.id; u.avT = AV_SURE;
 }

@@ -1,0 +1,14 @@
+// V30 düşman, öldüğü şeyin izini taşır: ateş kömürleştirir, yıldırım karartıp seğirtir, zehir eritir, buz kırağıyla dondurur, kutsal ışık içinden yanar.
+import * as THREE from 'three';
+import { add, komur } from './kit28.js';
+import { limbKick } from './phys.js';
+const YON = () => { const a = Math.random() * 6.283; return [Math.cos(a), Math.sin(a)]; };
+export function olum30(g, E, f) {
+  if (f.g || f.b === 3 || !E.hEl || performance.now() - (E.hElT || 0) > 2600) return; const fx = g.fx, S = g.sound, M = E.mesh, sz = E.info.size || 1, el = E.hEl, var_ = () => g.ents.get(f.id) === E && E.mesh === M;
+  const sure = (d, upd, son) => add(g, new THREE.Group(), d, (o, k) => { if (var_()) upd(o, k); }, () => { if (son && var_()) son(); }); let n = 0;
+  if (el === 'fire') { komur(E, 1); S.play('k_ash', f.x, f.y, .5); sure(2.1, o => { if (o.t < n * .13) return; n++; const P = M.position; fx.emit(P.x, .35 * sz, P.z, { n: 1, f: 2, blend: 'alpha', c: 0x3a322c, c2: 0x0c0a09, sp: .3, up: 1.5, life: 1.3, s: .5 * sz, a: .4, spread: .7 * sz }); if (n < 9) fx.emit(P.x, .3 * sz, P.z, { n: 2, f: 5, c: 0xffb060, c2: 0xff3a08, sp: .5, up: 1.8, life: .9, s: .07, spread: .8 * sz }); }, () => { komur(E, 0); }); fx.decal(f.x, f.y, .95 * sz, 10, { dur: 9, opacity: .8 }); }
+  else if (el === 'lightning') { komur(E, 0); sure(1.15, o => { if (o.t < [.12, .34, .5, .82, 9][n]) return; n++; const P = M.position, [c, s] = YON(); limbKick(M.userData, c, s, 9 - n * 1.6); fx.arcLine(P.x - c * .5 * sz, P.z - s * .5 * sz, P.x + c * .6 * sz, P.z + s * .6 * sz, 0xb8c8ff, .55, .4, .025, .16, .12); if (n === 1) S.play('i_lightning', P.x, P.z, .35); fx.emit(P.x, .4, P.z, { n: 1, f: 2, blend: 'alpha', c: 0x4a4a50, c2: 0x101012, sp: .2, up: 1.1, life: 1.1, s: .4 * sz, a: .35 }); }); }
+  else if (el === 'poison') { S.play('poison', f.x, f.y, .5); const b = M.scale.clone(); fx.decal(f.x, f.y, 1.15 * sz, 12, { dur: 9, color: 0x5a7a18, opacity: .85 }); sure(2.2, (o, k) => { const q = Math.max(0, k - .22) / .78; M.scale.set(b.x * (1 + q * .16), b.y * (1 - q * .58), b.z * (1 + q * .16)); if (o.t < n * .16) return; n++; const P = M.position; fx.emit(P.x, .15, P.z, { n: 2, f: 0, c: 0xa8d040, c2: 0x3a5a08, sp: .3, up: .9, life: .7, s: .12, a: .7, spread: .9 * sz, grav: -1 }); fx.emit(P.x, .2, P.z, { n: 1, f: 2, blend: 'alpha', c: 0x6a8a20, c2: 0x182008, sp: .2, up: .5, life: 1.3, s: .5 * sz, a: .3, spread: .6 * sz }); }); }
+  else if (el === 'cold') { komur(E, 2); fx.emit(f.x, .4, f.y, { n: 3, f: 2, blend: 'alpha', c: 0xcfe2ee, c2: 0x8aa8bc, sp: .5, up: .2, life: 1.5, s: .7 * sz, a: .3 }); }
+  else if (el === 'holy') sure(1.3, o => { if (o.t < n * .07) return; n++; const P = M.position; fx.emit(P.x, .3 * sz, P.z, { n: 2, f: 5, c: 0xfff0c0, c2: 0xd89a30, sp: .25, up: 2.4, life: 1.1, s: .08, spread: .8 * sz, drag: .6 }); }, null);
+}
