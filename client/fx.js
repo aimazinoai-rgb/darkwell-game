@@ -178,7 +178,7 @@ export class FX {
       fragmentShader: `varying vec2 v; uniform float k, arc, sd; uniform vec3 col;
         float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
-        void main(){ float d = length(v); if (d > 1.14) discard; vec2 q = v / max(d, 1e-4); bool fan = arc < 3.1; float an = atan(v.y, v.x), e = 1. - pow(1. - k, 2.6), ed = n(q * 3.2 + sd) * .6 + n(q * 9. + sd) * .4, fr = e * (.84 + ed * .3);
+        void main(){ float d = length(v); if (d > 1.14) discard; vec2 q = v / max(d, 1e-4); bool fan = arc < 3.1; float an = atan(v.y, v.x), e = 1. - pow(1. - k, 2.6), ed = n(q * 3.2 + sd) * .6 + n(q * 9. + sd) * .4, fr = e * (fan ? .84 + ed * .3 : .93 + ed * .11);
           float st = n(vec2(d * 3.2 - k * (fan ? 7. : 3.), 0.) + q * (fan ? 7. : 5.) + sd), fi = n(vec2(d * 9. - k * 12., 3.) + q * 16. + sd);
           float back = fan ? .95 : .34, u = (fr - d) / back, body = step(0., u) * pow(max(0., 1. - u), fan ? .8 : 2.2) * smoothstep(.3, .85, st * .62 + fi * .45), rim = smoothstep(.085, 0., abs(d - fr)) * (.35 + ed);
           float s = fan ? smoothstep(arc, arc * .72, abs(an) + (st - .5) * .28) * smoothstep(.04, .2, d) : 1.; float al = (body * (fan ? 1.25 : .95) + rim * (fan ? .5 : .85)) * s * pow(1. - k, fan ? .75 : 1.1);
@@ -471,6 +471,7 @@ export class FX {
   skillCast(key, sk, f) {
     const x = f.x, z = f.y, a = f.a ?? 0, c = sk.color || 0xffffff;
     if (sk.k28) { if (sk.basic) { const hx = x + Math.cos(a) * .7, hz = z + Math.sin(a) * .7; this.emit(hx, 1.25, hz, { n: 5, f: T.ember, c, sp: 2.5, up: 1, life: .4, s: .16 }); this.light(hx, hz, c, 4, 6, .18); } return; } // v28 takımı: görüntü kit28.js olaylarından gelir
+    if (sk.buff && (sk.type === 'buff' || sk.taunt)) { this.light(x, z, c, 5, 6, .35); this.emit(x, .3, z, { n: 14, f: T.ember, c: lt(c, .4), c2: c, sp: 1.2, up: 4, life: .7, s: .14, spread: 1 }); return; } // V30: güçlendirme bedende gösterilir (aura30.js); yer halkası ve sütun düşman uyarısıyla karışıyordu
     this.motif(SK_CLS[key], key, sk, x, z, f.tx ?? x, f.ty ?? z, a, c); // v25: her beceride (eskiden yalnız genel daldakilerde çıkıyordu)
     const art = skillArt(this, key, sk, f); // v25 beceriye özel 3B görsel (skillfx.js)
     switch (key) {

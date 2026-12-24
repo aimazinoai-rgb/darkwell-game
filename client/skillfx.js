@@ -204,7 +204,7 @@ for (const k in RF) { const [a, b] = RF[k].split('>'); R[k] = a; if (b) R[k + '>
 export const SKILL_ART = R, PARTS = Object.keys(MAKE), geoOf = geo, matOf = k => k === 'g' ? ghost() : k === 'w' ? wet() : k === 'm' ? molten() : solid();
 /** beceri görselini oynat; true dönerse tarif vardı */
 export function skillArt(fx, key, sk, f) {
-  const src = R[key]; if (!src) return false; const now = performance.now(), Z = fx._sa ||= {}; if (now - (Z[key + f.id] || 0) < (sk.basic ? 300 : 90)) return true; Z[key + f.id] = now;
+  const src = R[key]; if (!src) return false; if (sk.type === 'buff' && sk.buff) return true; /* V30: aura30.js süre boyunca çizer */ const now = performance.now(), Z = fx._sa ||= {}; if (now - (Z[key + f.id] || 0) < (sk.basic ? 300 : 90)) return true; Z[key + f.id] = now;
   if ((fx._san = fx.objs.reduce((n, o) => n + (o.sa ? 1 : 0), 0)) > [8, 14, 26, 40][fx.q ?? 2]) return true; // kalabalıkta üst sınır (uyarı işaretleri buraya girmez)
   const self = SELF.has(sk.type), a = f.a ?? 0, o = { id: self && ['nova', 'buff', 'orbit'].includes(sk.type) ? f.id : null, x: self ? f.x : f.tx ?? f.x, z: self ? f.y : f.ty ?? f.y, a, c: sk.color || 0xffffff, r: Math.max(1.6, Math.min(9, sk.radius || sk.range || 3)), len: Math.max(2.5, Math.min(11, sk.range || sk.radius || 5)), arc: Math.min(2.6, sk.arc || 1) }, n0 = fx.objs.length;
   if (sk.type === 'wall') o.r = Math.max(2.5, Math.min(6, sk.len || sk.radius || 4));

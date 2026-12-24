@@ -1,6 +1,7 @@
 // HUD, paneller, envanter, satıcılar, beceriler, ayarlar
 import * as D from '../shared/data.js';
 import { itemIconURL, portraitURL } from './icons.js';
+import { ISLEV, islev, ozet } from './aura30.js';
 const $ = s => document.querySelector(s);
 const ICON = { 'Kılıç': '🗡', 'Savaş Baltası': '🪓', 'Asa': '🪄', 'Yay': '🏹', 'Topuz': '🔨', 'Hançer': '🔪', 'Tırpan': '⚔', helm: '⛑', chest: '🥋', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', ring1: '💍', ring2: '💍' };
 const emoji = it => it.slot === 'weapon' ? (ICON[it.base] || '⚔') : ICON[it.slot];
@@ -26,8 +27,16 @@ export class UI {
     document.querySelectorAll('#skillbar .sk').forEach(el => { el.onmouseenter = e => this.skillTip(+el.dataset.i, e); el.onmouseleave = () => this.hideTip(); el.onclick = () => this.toggle('skills'); });
     $('.globe.res .fill').style.background = `radial-gradient(circle at 42% 30%, #0000 0 20%, #000b 85%), radial-gradient(circle at 60% 80%, #fff3, #0000 40%), linear-gradient(#0006, #0006), ${C.resColor}`;
   }
+  /** V30: etkin güçlendirmeler — simge, işlev rengi, kalan süre, ilk saniyelerde ne verdiği. Son 1,5 sn yanıp söner */
+  gucler(me) {
+    let box = $('#gucler'); if (!box) { box = document.createElement('div'); box.id = 'gucler'; $('#xpbar').before(box); } const M = this._gc ||= new Map(), var_ = new Set();
+    for (const [id, t] of me.buffs || []) { const k = D.SKILLS[id] ? id : id.replace(/_b$/, ''), sk = D.SKILLS[k], b = sk?.buff; if (!b || t <= 0 || var_.has(k)) continue; var_.add(k); let q = M.get(k);
+      if (!q) { const L = islev(b), e = document.createElement('div'); e.className = 'gc'; e.style.setProperty('--ic', ISLEV[L[0]]?.[1] || '#caa'); e.innerHTML = `<div class="gi">${D.skIcon(k)}<i></i><b></b></div><small>${sk.name}<br><em>${ozet(b).join(' · ')}</em></small>`; box.append(e); M.set(k, q = { e, T: t, t0: performance.now(), i: e.querySelector('i'), b: e.querySelector('b') }); }
+      q.T = Math.max(q.T, t); const n = t < 9.95 ? t.toFixed(t < 3 ? 1 : 0) : Math.round(t) + ''; if (q.n !== n) { q.n = n; q.b.textContent = n; } q.i.style.setProperty('--k', (100 - t / q.T * 100).toFixed(0) + '%'); q.e.classList.toggle('son', t < 1.5); q.e.classList.toggle('yeni', performance.now() - q.t0 < 2600); }
+    for (const [k, q] of M) if (!var_.has(k)) { q.e.remove(); M.delete(k); }
+  }
   hud(me) {
-    if (!me) return;
+    if (!me) return; this.gucler(me);
     { let u = document.getElementById('ultbtn'); if (!u) { u = document.createElement('div'); u.id = 'ultbtn'; u.title = 'Ultimate Saldırı (R)'; u.innerHTML = '<div class="uf"></div><span></span>'; document.getElementById('hud').appendChild(u); const go = e => { e.preventDefault(); e.stopPropagation(); this.g.send({ t: 'ult' }); }; u.addEventListener('click', go); u.addEventListener('touchstart', go, { passive: false }); }
       const U = D.ULT[this.g.cls], full = me.ug >= 100; u.querySelector('.uf').style.height = (me.ut ? me.ut / D.ULT_TIME * 100 : me.ug) + '%'; u.classList.toggle('full', full && !me.ut); u.classList.toggle('on', !!me.ut);
       u.querySelector('span').textContent = me.ut ? Math.ceil(me.ut) : full ? (document.body.classList.contains('touch') ? 'GAZAP' : 'R') : ''; u.style.setProperty('--ug', me.ut ? me.ut / D.ULT_TIME : me.ug / 100); u.title = U ? `${U.n} — ${U.d} (R)` : ''; }

@@ -992,7 +992,7 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   if (s.fate && !echo) { const f = FT.cast(LPS, z, p, slot, sk, p.x, p.y); if (f) later(.18, () => { if (p.zone === z && !p.dead) f === 'twin' ? castSkill(p, slot, p.x * 2 - tx, p.y * 2 - ty, .7) : castSkill(p, slot, tx, ty, .6); }); }
   p.combatT = 3;
   if (sk.heal) p.hp = Math.min(s.maxHp, p.hp + s.maxHp * sk.heal);
-  if (sk.buff && sk.type !== 'buff' && sk.type !== 'form') addBuff(p, { id: key + '_b', ...sk.buff });
+  if (sk.buff && sk.type !== 'buff' && sk.type !== 'form') { addBuff(p, { id: key + '_b', ...sk.buff }); fx(z, { k: 'buff', id: p.id, c: sk.color, s: key, t: sk.buff.dur }); }
   let a = Math.atan2(ty - p.y, tx - p.x); if (!isFinite(a)) a = p.face; p.face = a;
   let d = Math.hypot(tx - p.x, ty - p.y); if (sk.range) d = Math.min(d, sk.range);
   { const far = ['ground', 'cloud', 'leap', 'dash'].includes(sk.type), k = far ? d : sk.type === 'melee' ? 1.3 : 0; if (sk.type !== 'buff') breakNear(z, p, p.x + Math.cos(a) * k, p.y + Math.sin(a) * k, sk.type === 'nova' || far ? Math.min(6, sk.radius || sk.r || 2.5) : 1.6); }
@@ -1050,7 +1050,7 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
       send(p, { t: 'tele', x: p.x, y: p.y, dash: sk.type === 'dash' ? .3 : 0 }); break;
     }
     case 'buff':
-      addBuff(p, { id: key, ...sk.buff }); fx(z, { k: 'buff', id: p.id, c: sk.color }); break;
+      addBuff(p, { id: key, ...sk.buff }); fx(z, { k: 'buff', id: p.id, c: sk.color, s: key, t: sk.buff.dur }); break;
     case 'ground': case 'trap':
       fx(z, { k: sk.type === 'trap' ? 'trap' : 'meteor', x: gx, y: gy, r: sk.radius, t: sk.delay, c: sk.color, vis: sk.vis || 0 });
       if (sk.pull) for (let i = 0; i < 4; i++) later(i * sk.delay / 4, () => { for (const m of z.mons.values()) { if (!m.alive || m.def.boss) continue; const dd = Math.hypot(m.x - gx, m.y - gy); if (dd < sk.radius * 2 && dd > .8) { const a = Math.atan2(gy - m.y, gx - m.x); m.charge = { vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, t: .15, hit: new Set(), soft: 1 }; } } }); // v13 kara delik / mezar kavrayışı: içine çek

@@ -9,6 +9,7 @@ import { setWingDefs } from './assets.js';
 import { setIconEnv } from './icons.js';
 setWingDefs(D.WINGS);
 import { FX, AYIRT } from './fx.js';
+import { aura30 } from './aura30.js';
 import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc, NOK } from './ui.js';
 import { playerModel, monsterModel, animate } from './models.js';
@@ -368,7 +369,7 @@ class Game {
       case 'spawnfx': fx.emit(f.x, .3, f.y, { n: 10, f: 2, blend: 'alpha', c: 0x2a1a20, c2: 0x0a0505, sp: 1.2, up: 2, life: 1, s: .7, a: .6 }); fx.ring(f.x, f.y, 1.4, 0xaa2020, .5); break;
       case 'say': this.say(E ? E : null, f.s, f.b); break;
       case 'atk': if (E) { if (!(performance.now() < E._hz)) { E.s.atkNew = true; E.s.anim = null; E.s.animDur = (atkDurOf(E.info.type) || (E.info.def?.boss ? .8 : .55)) * (f.q || 1); E.s.atk = 0; } E.s.atkDur = .45 * (f.q || 1); E.s.kind = E.info.def?.proj ? 'cast' : 'melee'; if (E.info.type === 'butcher') S.play('gv_chop', E.x, E.y, 1); else if (Math.random() < .35) { if (E.info.def?.model === 'skeleton') S.play('rattle', E.x, E.y, .6); else this.voice(E, 'atk', .6, 'mgrowl'); } } break;
-      case 'buff': if (E) { fx.emit(E.x, .2, E.y, { n: 50, c: f.c, sp: 1.5, up: 4, life: .9, s: .35, spread: 1.2 }); fx.ring(E.x, E.y, 2.5, f.c, .6); } break;
+      case 'buff': if (E && f.s && D.SKILLS[f.s]?.buff) { aura30(this, f, E); break; } if (E) { fx.emit(E.x, .2, E.y, { n: 50, c: f.c, sp: 1.5, up: 4, life: .9, s: .35, spread: 1.2 }); fx.ring(E.x, E.y, 2.5, f.c, .6); } break;
       case 'bolt': fx.bolt(f.x, f.y); S.play('bolt', f.x, f.y); break;
       case 'chain': fx.chain(f.pts, f.c, f.el); { const q = f.pts[f.pts.length - 1]; S.play(S.samples && S.samples['i_' + this.sndEl(f.el)] ? 'i_' + this.sndEl(f.el) : 'bolt', q[0], q[1], .6); } break;
       case 'beam': fx.beam(f.x, f.y, f.a, f.l, f.w, f.c, f.el, f.t); break;
@@ -377,7 +378,7 @@ class Game {
       case 'k28': play28(this, f); break;
       case 'hv': hv(this, f); break; case 'mk': mk(this, f); break; case 'bq': bq(this, f); break; case 'az': az(this, f); break; case 'vx': vx(this, f); break; case 'mg': mg(this, f); break; case 'wl': wl(this, f); break; case 'gl': gl(this, f); break; case 'ml': ml(this, f); break;
       case 'orbit': fx.orbit(() => this.ents.get(f.id), f.r, f.t, f.c, f.n, f.el); break;
-      case 'mark': fx.mark(f.x, f.y, f.r, f.c, f.el); S.play('shroud', f.x, f.y, .6); break;
+      case 'mark': fx.mark(f.x, f.y, f.r, (f.c >> 16 & 255) > 170 && (f.c >> 8 & 255) < 110 ? 0xd8b88a : f.c, f.el); /* V30: kızıl yer işareti yalnız düşman uyarısıdır */ S.play('shroud', f.x, f.y, .6); break;
       case 'seal': if (E) { const x = E.mesh.position.x, y = E.mesh.position.z, c = D.SKILLS[f.s].color; fx.ring(x, y, 1.6, c, .45); fx.light(x, y, c, 6, 8, .35); if (f.id === this.myId) this.ui.sealFire(f.s); } break;
       case 'impact': seqArt(fx, f); fx.impact(f.x, f.y, f.r, f.c, f.el); if (Math.random() < .5) S.play('smallboom', f.x, f.y, .35); break;
       case 'vortex': fx.vortex(f.x, f.y, f.vx, f.vy, f.r, f.t, f.c, f.el); break;

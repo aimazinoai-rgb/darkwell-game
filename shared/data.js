@@ -979,7 +979,7 @@ export const questReward = (q, lvl) => ({ xp: Math.round(xpFor(lvl) * q.r.xp * (
 export const bountyReward = (b, lvl) => ({ xp: Math.round(xpFor(lvl) * .3), gold: Math.round(b.n * (30 + lvl * 6)), jw: { bless: 1, chaos: 1, ...(b.n >= 70 ? { soul: 1 } : {}) } });
 
 /** Beceri ikonu (game-icons.net, CC BY 3.0, Diablo tarzı çerçeve ve parıltı ile işlendi) */
-export function skIcon(k, cls = 'ski') { return `<img class="${cls}" src="assets/skillicons/${k}.webp" alt="" draggable="false">`; }
+export function skIcon(k, cls = 'ski') { const b = SKILLS[k]?.type === 'buff' && SKILLS[k].buff, n = !b ? '' : b.armorPct >= 40 || b.undying ? 'savunma' : b.dmgPct || b.atkSpd ? 'guc' : b.lifeSteal ? 'can' : 'hiz'; /* V30: güçlendirmenin köşesinde işlevi */ return `<img class="${cls}" src="assets/skillicons/${k}.webp" alt="" draggable="false">${n ? `<s class="isl ${n}"></s>` : ''}`; }
 
 /** Beceri ağacı kümeleri (Diablo 4 düzeni, sadeleştirilmiş) */
 export const SKILL_TIERS = [
