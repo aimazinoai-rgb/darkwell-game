@@ -1,5 +1,5 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
-import * as D from '../shared/data.js';
+import * as D from '../shared/data.js'; import { createDenetci } from './denetci.js';
 import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { azgarath } from './azgarath.js'; import { vorthax } from './vorthax.js'; import { moragh } from './moragh.js'; import { warlord } from './warlord.js'; import { malgor } from './malgor.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
 import { wits, witsDie, witsHit } from './wits.js';
 import { companion, compTick, bond, petOf } from './companion.js';
@@ -16,7 +16,7 @@ import { passHash } from '../shared/sha256.js';
 const { TILE, TICK, CLASSES, RACES, SKILLS, MONSTERS, ZONES, SLOTS } = D;
 
 // env: { send(conn, str), close(conn), save(key, str), load(key), list() -> [str], log(str) }
-export function createSim(env) {
+export function createSim(env) { const DN = createDenetci(env, D.VERSION); /* v29: sunucunun içinden denetim */
 // ---------------- Dünya ----------------
 let EID = 1;
 const zones = new Map();           // key -> Zone
@@ -310,7 +310,7 @@ function monsterTick(z, m, dt) {
   if (tgt && td > 34 && !def.boss) tgt = null;
   if (m.calmT > 0) { m.calmT -= dt; tgt = null; } // v28: yol taşı ışığından kaçan (bkz. respawn); vurulursa döner
   m.target = tgt;
-  if (tgt && !had) { alertPack(z, m, tgt); if (def.boss) { if (!m.intro) { m.intro = 1; bossLine(z, m, 'intro'); } } else bark(z, m, m.elite ? 'help' : 'aggro', m.elite ? 1 : .22); }
+  if (tgt && !had) { alertPack(z, m, tgt); if (def.boss) { DN.boss(m); if (!m.intro) { m.intro = 1; bossLine(z, m, 'intro'); } } else bark(z, m, m.elite ? 'help' : 'aggro', m.elite ? 1 : .22); }
   const spd = m.speed * (m.slowT > 0 ? 1 - m.slowP / 100 : 1) * (m.enrage ? 1.25 : 1);
   if (m.flee) { // hazine goblini: en yakın oyuncudan kaçar, arada durup alay eder
     let near = null, nd = 14; for (const p of z.players) if (!p.dead && dist(p, m) < nd) { nd = dist(p, m); near = p; }
@@ -693,7 +693,7 @@ function killPlayer(z, p, src) {
   if (p.tide && p.tide.kor) { p.tide.kor = Math.floor(p.tide.kor / 2); p.tide.thr = 0; send(p, { t: 'msg', text: '🔥 Gelgitte öldün: korlarının yarısı yandı', c: '#ff6040' }); }
   if (z.def.pvp) { pvpDown(z, p, src && src.stats ? src : null); return; } // v18.6 PvP'de ölüm altın/XP kaybettirmez
   p.hp = 0; p.dead = true; if (p.press > 1) p.press = Math.max(1, p.press / 1.6); p.deathT = 5; if (p.lvl < 30 && !p.zone.def.pvp) p.adapt = +Math.max(D.ADAPT.min, (p.adapt || 1) / D.ADAPT.step).toFixed(3); /* v25: acemi peş peşe ölmesin */ p.deaths = (p.deaths || 0) + 1; const lost = Math.floor(p.gold * .08); p.gold -= lost;
-  env.log(`ÖLÜM ${p.name} (${z.def.name})`); const killer = arguments[2]; if (killer && killer.alive) { if (killer.def.boss) bossLine(z, killer, 'kill'); else bark(z, killer, 'kill', .8); } fx(z, { k: 'pdie', id: p.id }); msgZone(z, `${p.name} düştü!` + (lost ? ` (-${lost} altın)` : ''), '#ff5050'); sendInv(p);
+  env.log(`ÖLÜM ${p.name} (${z.def.name})`); const killer = arguments[2]; DN.olum(z, p, killer); if (killer && killer.alive) { if (killer.def.boss) bossLine(z, killer, 'kill'); else bark(z, killer, 'kill', .8); } fx(z, { k: 'pdie', id: p.id }); msgZone(z, `${p.name} düştü!` + (lost ? ` (-${lost} altın)` : ''), '#ff5050'); sendInv(p);
 }
 
 // ---------------- Oyuncu savaş ----------------
@@ -821,7 +821,7 @@ function damageMon(z, m, d, crit, p, o = {}) { if (m.def.soul) return 0;
 }
 
 function killMon(z, m, killer) {
-  if (m.pvp) return; if (m.def.plant) { m.alive = false; m.hp = 0; z.mons.delete(m.id); (z.king && z.king.cut || mkCut)(MZ, z, m); return; }
+  if (m.pvp) return; DN.kill(z, m); if (m.def.plant) { m.alive = false; m.hp = 0; z.mons.delete(m.id); (z.king && z.king.cut || mkCut)(MZ, z, m); return; }
   if (!m.horde || (killer && killer.lvl >= 20)) adaptKill(m, killer); /* açılıştaki tek vuruşluk sürü zorluğu yükseltmesin */ if (killer && killer.stats && m.lastK && SKILLS[m.lastK] && !m.pvp) { const M = killer.mst ||= {}, a = D.mastLv(M[m.lastK]); M[m.lastK] = (M[m.lastK] || 0) + (m.def.boss ? 25 : m.elite ? 5 : 1); const b = D.mastLv(M[m.lastK]); if (b > a) { send(killer, { t: 'msg', text: `${SKILLS[m.lastK].name} — ${D.MASTERY_N[b]}: ${D.MASTERY_D[b]}`, c: '#ffd27a', big: 1 }); send(killer, { t: 'sfx', n: 'levelup' }); killer.dirty = true; sendInv(killer); } } if (m.mind) { m.mind.settle(); m.mind.mem.w = 0; } if (m.elite === 2 && !m.def.boss) morale(z, m); hordeKill(z, m, killer);
   if (killer && killer.eq && killer.eq.pet) bond(CP, killer, m);
   if (killer && killer.stats && killer.stats.lp) K28.ustaKill(A27, z, killer, m); if (m.ice || m.fire || m.k28) K28.kill(A27, z, m); if (killer && killer.v) V27.kill(A27, z, killer); if (killer && killer.seal) FO.onKill(A27, killer, m);
@@ -976,6 +976,7 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   const free = s.legs.echo && R() < .2;
   const full = slot && p.flow && p.flow.n >= D.FLOW.max && p.flow.t > simT;
   if (sk.cost && !free && !full) { if (p.res < sk.cost) { send(p, { t: 'nores' }); return; } p.res -= sk.cost; if (p.seal) FO.onSpend(A27, p, sk.cost, tx, ty); }
+  if (!echo) DN.beceri(p, key);
   if (sk.type === 'spend') { spent = p.res; if (!free && !full) p.res = 0; }
   if (sk.gen) p.res = Math.min(s.maxRes, p.res + sk.gen);
   if (sk.cd && !sk.ch) p.cds[key] = sk.cd * (1 - s.cdr / 100);
@@ -1852,7 +1853,7 @@ function onMessage(p, m) {
       giveXp(p, D.xpFor(lv) * .12); send(p, { t: 'sdone', q: m.q | 0, en: C.en }); env.log(`YAN GÖREV ${p.name}: ${q.t} → ${C.t}`); sendInv(p); break; }
     case 'bty': { const r = m.r | 0, i = m.i | 0, b = btySt(p); if (!z || !z.vil || !z.vil[r] || i < 0 || i > 4 || dist(p, z.vil[r]) > 16) return; if (m.x) { if (b.a) { b.a = null; b.p = 0; sendInv(p); } return; }
       const a = btyGet(r, i, b.d); if (b.a || b.ok.includes(a.id)) return; b.a = a; b.p = 0; send(p, { t: 'msg', text: `Sözleşme alındı: ${a.t}`, c: '#c9975a' }); btyTick(z, p); sendInv(p); break; }
-    case 'clog': { const n = Date.now(); if (n - (p.clogT || 0) < 10000) return; p.clogT = n; env.log(`İSTEMCİ ${p.name}: ${String(m.s || '').replace(/[\r\n]/g, ' ').slice(0, 400)}`); break; } // v14.1 takılma/FPS teşhisi telefondaki günlüğe
+    case 'clog': { const n = Date.now(); if (n - (p.clogT || 0) < 10000) return; p.clogT = n; DN.istemci(z, String(m.s || '')); env.log(`İSTEMCİ ${p.name}: ${String(m.s || '').replace(/[\r\n]/g, ' ').slice(0, 400)}`); break; } // v14.1 takılma/FPS teşhisi telefondaki günlüğe
     case 'chat': {
       const txt = String(m.text || '').trim().slice(0, 160); if (!txt) return; const ch = m.ch || 'g';
       const now = Date.now(); p.chatT = (p.chatT || []).filter(t => now - t < 4000); if (p.chatT.length >= 5) { send(p, { t: 'msg', text: 'Çok hızlı yazıyorsun, biraz bekle', c: '#f88' }); return; } p.chatT.push(now);
@@ -1879,6 +1880,7 @@ function onMessage(p, m) {
     case 'dbg_zone': if (env.debug && typeof m.key === 'string') enterZone(p, m.key); break; // belirli kata git (ör. d6:0:2)
     case 'dbg_tp': if (env.debug && z) { const b = m.boss && [...z.mons.values()].find(q => q.alive && q.def.boss); p.x = b ? b.x + 4.5 : +m.x; p.y = b ? b.y + 3.5 : +m.y; send(p, { t: 'tele', x: p.x, y: p.y }); } break;
     case 'dbg_item': if (env.debug) { const it = D.genItem(m.lvl || p.lvl, m.r ?? 3, m.slot, p.cls, .5, m.bu); if (m.k) it.k = m.k; if (m.base) it.base = m.base; if (m.eq) { const k = it.slot === 'ring' ? 'ring1' : it.slot; p.eq[k] = it; } else p.inv.push(it); recalc(p); sendInv(p); } break;
+    case 'dbg_kit': if (env.debug) { p.lvl = Math.max(1, Math.min(D.MAX_LVL, m.lvl | 0)); const K = D.KIT28[p.cls]; for (const k of K) p.skills[k] = 1 + Math.min(4, p.lvl / 8 | 0); p.bar = [...K, '', '', '']; for (const s of ['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet']) p.eq[s] = D.genItem(p.lvl, 2, s, p.cls, .4, null, K); recalc(p); p.hp = p.stats.maxHp; sendInv(p); } break; // denetim botu: seviyesine uygun donanım
     case 'dbg_god': if (env.debug) p.god = !p.god; break;
     case 'dbg_lvl': if (env.debug) { p.lvl = Math.max(1, Math.min(D.MAX_LVL, m.lvl | 0)); recalc(p); sendInv(p); } break;
     case 'dbg_move': if (env.debug && z) { const b = [...z.mons.values()].find(q => q.alive && MOVES[q.type]), v = b && MOVES[b.type][m.i | 0]; if (v) { b.sigT = 9; castMove(MV, z, b, v, 1); } } break; // v25: hamle denemesi
@@ -2033,7 +2035,8 @@ function dsEnd() {
   for (const m of [...z.mons.values()]) { m.alive = false; z.mons.delete(m.id); }
   for (const p of [...z.players]) later(6, () => { if (p.zone === z) enterZone(p, 'town'); });
 }
-function tick(dt) {
+function tick(dt) { const t0 = performance.now(); try { tick0(dt); } finally { DN.tick(Math.min(.1, dt), performance.now() - t0, players); } }
+function tick0(dt) {
   dt = Math.min(.1, dt); simT += dt;
   mindT += dt; if (mindT > 60) { mindT = 0; env.save('__minds', JSON.stringify(MINDS)); }
   for (const q of players.values()) { (q.hab ||= new Habit()).tick(q.x, q.y, dt); q.playSec = (q.playSec || 0) + dt; if (q.ms && simT - q.msT > D.MASSACRE.gap + (q.stats.fate?.chain ? 1 : 0)) massacreEnd(q); }
@@ -2144,6 +2147,6 @@ function adminMsg(p, m) {
   if (m.t !== 'adm_list') adminMsg(p, { t: 'adm_list' });
 }
 function notifyUpdate(ver, notes) { env.log(`GÜNCELLEME ${ver} yayınlandı`); saveAll(); for (const q of players.values()) send(q, { t: 'update', ver, notes: notes || '' }); }
-return { _dbg: env.debug ? { golTouch: (...a) => GL.touch(GLA, ...a), players, recalc, spawnMon, enterZone, hurtPlayer, damageMon, killMon, giveXp, zones, MZ } : undefined, open, message, close, tick, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
+return { _dbg: env.debug ? { golTouch: (...a) => GL.touch(GLA, ...a), players, recalc, spawnMon, enterZone, hurtPlayer, damageMon, killMon, giveXp, zones, MZ } : undefined, open, message, close, tick, denetim: DN.rapor, saveAll, notifyUpdate, acct: (o, nn, np) => acctChange(o, nn && nn !== o ? nn : null, np || null) || '', count: () => players.size, online: () => [...players.values()].map(q => ({ name: q.name, zone: q.zone ? q.zone.def.name : '', hp: Math.round(q.hp) + '/' + q.stats.maxHp, playSec: Math.round(q.playSec || 0), lvl: q.lvl })) };
 
 }

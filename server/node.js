@@ -80,6 +80,7 @@ async function host() {
   const server = http.createServer((req, res) => {
     let u; try { u = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); } // bozuk %xx sunucuyu düşürmesin
     if (u === '/info') { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify({ g: 'kul', ips: lanIPs(), port: PORT, online: sim.count(), name: os.hostname(), ver: D.VERSION })); }
+    if (u === '/denetim') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(sim.denetim())); } // v29 denetçi raporu (ad içermez)
     if (u === '/sounds/manifest.json') { let files = []; try { files = fs.readdirSync(SND).filter(f => /\.(ogg|mp3|wav|m4a)$/i.test(f)); } catch { } res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(files)); }
     let base = PUB; if (u.startsWith('/sounds/')) { base = SND; u = u.slice(7); }
     if (u === '/' || u === '') u = '/index.html';
