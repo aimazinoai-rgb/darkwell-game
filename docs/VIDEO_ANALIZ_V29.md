@@ -206,3 +206,8 @@ alch         salgin  0.95  1.04  1.18
 - Renk körü yardımı `rk`: tehlike işareti (`dangerMat`, `AYIRT`) beyaz kenar + siyah-sarı çizgi; eşyada nadirlik noktası (`NOK`, set/mükemmel ◆). Film: `ayarlar29.mjs` (YS, RK, PAN).
 - Kukuleta yeniden biçimlendi (kutu tepe → alna düşen kenar, arkada sivri uç). 31130 numaralı asa çıkarıldı (beyaz plastik yıldız), altın miğferler (22912, 9279) karartılmış demir.
 - Silahlar yan yana bakıldı: Büyücü, Avcı, Keşiş, Kan Şövalyesi, Fırtına, Druid, Veba, Nekromant, Simyacı; Barbar ve Haçlı önceden bakılmıştı. Düşük kalitede bakılmadı.
+
+## Son denetim: bölge gezisi (24 Aralık)
+- 14 bölge (kasaba, açık dünya, d1–d7, mağara, yarık, ds, bc, baskın) 28.0.0 ile yan yana gezildi (`bolge28.mjs`, ADET=2): geride kalan bölge yok (bc, ds ve baskından birer kare).
+- **Düzeltildi:** ışınlanma/bölge geçişi karesinde eski yansıma dokusu (`sr`) temizlenmiyordu; kamp ateşinin yansıması yeni sahneye leke olarak geçiyordu. Kenar yumuşatma ve göz uyumu bozuk piksele (NaN) karşı da korunuyor.
+- **Çekim aracı düzeltildi:** `film.cjs` yalnız fotoğraf anında çiziyordu; kenar yumuşatma birikmediği için v29 kareleri oyundakinden basamaklı çıkıyordu. Şimdi fotoğraftan önce aynı an 8 kez çizilir (`ISIN`).
