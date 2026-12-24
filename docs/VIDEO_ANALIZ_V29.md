@@ -241,3 +241,4 @@ Sınıflar arası en iyi/en zayıf oranı (başka 6 eşya tohumuyla, `SEC=`, son
 
 "Önce" sütunu uyum kuralı kapalıyken, 3 tohumla ölçüldü. Uyumlu eşyanın kazancı her sınıfta 1,4–3,4 kat. Boss düellosu (5 boss × 16 tohum, sıradan eşya, kaçan bot): 57–76/80.
 Kalan: sürüde uyumlu takımda Nekromanser yüksek (2,27M), Avcı düşük (1,0M; Avcı'nın klasik dizilişi 2,16M). Uzak ve orta dövüşçüler bossta yakıncılardan 10–15 düello geride.
+**Oynayış payı (dürüst kayıt):** izi biriktirip harcamak hasarı ortalama değiştirmiyor (0,85–1,12 kat). "Tam İz" kuralı (iz doluyken büyük beceri +%60) denendi: usta/acemi ortancası 1,03 kaldı, geri alındı. Neden: beceriler beklerken iz zaten doluyor. Oynayış farkı bugün kaçınmadan geliyor: 5 boss × 16 tohumda kaçan bot 733/880 (%83), durup vuran 634/880 (%72).
