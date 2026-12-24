@@ -32,7 +32,7 @@ Kaynak: oturum kaydındaki tüm mesajlar (6–23 Aralık), `shared/data.js` say�
 | 5 | (BİTTİ: beşi de oyunda) Gorvan, Ysolde, Hrimvald, Vorthax, Malgor: heykel + ağırlıklı animasyon | dövüşün içinden film |
 | 6 | (BİTTİ) Eşya: beceri izlerine bağlı özellikler, demircide hedefli dökme | builds.mjs: sınıf başına en az 3 farklı güçlü kurulum |
 | 7 | (BİTTİ) Ağaç ve gelişim: tek puan geri alma, kayıtlı dizilimler (beceri + eşya + paragon) | tek dokunuşla geçiş testi |
-| 8 | Eklemli ceset: yere, duvara ve yamaca göre çöken gövde | aynı ölüm iki kez aynı görünmez; kare süresi artmaz |
+| 8 | (BİTTİ) Eklemli ceset: yere, duvara ve yamaca göre çöken gövde | aynı ölüm iki kez aynı görünmez; kare süresi artmaz |
 | 9 | Ses dengesi: önemli ses öne çıkar, ıslak vuruş katmanı | kalabalıkta boss uyarısı duyulur |
 | 10 | Bütün bölgeleri gezerek son denetim, qa, 29.0.0 paketi | HATA yok, altı ölçüt raporu |
 

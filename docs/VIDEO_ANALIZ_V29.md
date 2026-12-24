@@ -188,3 +188,9 @@ alch         derin   1.01  1.04  0.92
 alch         yer     0.88  1.10  1.03
 alch         salgin  0.95  1.04  1.18
 ```
+
+## Eklemli ceset (24 Aralık)
+- `client/ceset29.js` (`Ceset`): insan iskeletli canavar ölünce 16 noktalı gövde eklemlerinden çöker; yer, duvar (`world.blocked`), yamaç (`world.hAt`); patlama yerdeki cesedi de iter. Aynı anda en çok 4/7/10/12 (kaliteye göre), fazlası hazır klip. Boss, ejder, kurt, sıçan, ayı hazır klipte.
+- Maliyet ceset başına ~0,045 ms (bu bilgisayar, ısınmış kod); yerleşince sıfır. Telefonda ölçülmedi.
+- **Hata düzeltildi:** 2,6 sn'lik ölüm klibi 2,5 sn'de kesiliyordu, bazı canavarlar ölü hâlde ayakta donuyordu → klip 1,5 sn (boss 2,4 sn).
+- Film `ceset29.mjs` (`TUR`, `BOL`, `ESKI=1`, `B3=1 ARA=2.2` boss ölümleri), test `test/ceset29.test.mjs`.
