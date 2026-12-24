@@ -104,3 +104,8 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - Klipler Cagir, Agit, Ninni (kundağı sallar, sonunda asayı indirir), Kafes (elini toprağa daldırıp kemikleri çeker), Agla (diz çöker, açık kaldığı sürece ağlar) `hz` ile zamana bağlı. İpucundaki "ipek koza" → "yas örtüsü".
 - Etek yardımcısı `etek()` ysolde.py içinde: kapalı, kıvrımlı, yere inen giysi.
 - Ayak kapalı olduğu için yürüyüş hızı elle (adim28 ELLE).
+
+## Vorthax sıfırdan (24 Aralık)
+- `b29_vorthax` (31 bin üçgen): iskelet de bizim (`Kend` sınıfı, vorthax.py: 40 kemik, bağ duruşunda bütün dönüşler birim). Kendine sunulan altını eritip göğsüne, omzuna ve boynuzlarına dökmüş ejder; boynunda bilezikler, göğsünde kibir mührü.
+- Kanat: üç parmak + dört parça zar, yön vektörleriyle pozlanır (KAT/PEL/AC/IN). Klipler Uc, Kuyruk (tam dönüş), Kanat (şaha kalkar), Tapin, Kibir, Nefes, Sersem, Roar, Death; hepsi `hz` ile zamana bağlı. Heykelleri de aynı modelden.
+- Kenar ışığı düz ve geniş zarın tamamını beyazlatıyordu → `charShade`: pürüz haritası 1,0 olan yüzeyde (gerilmiş zar) kenar ışığı kısılır. Yeni zar malzemesinde r=1 ver.
