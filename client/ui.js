@@ -108,7 +108,7 @@ export class UI {
     const choose = () => { clearInterval(tm); if (!S.ch) return close(); d.onclick = null; const nm = b => Object.entries(b).map(([a, v]) => (n => n.endsWith(' %') ? `+%${v} ${n.slice(0, -2)}` : `+${v} ${n}`)(SC_N[a] || a)).join(', ');
       if (st != null) { d.innerHTML = `<div class="sb"><div class="sl na">${esc(S.ch[st].r)}</div><div class="sn"><button class="sx">Kapat</button></div></div>`; d.querySelector('.sx').onclick = close; return; }
       d.innerHTML = `<div class="sb"><div class="sl na">${esc(S.q)}</div>${S.ch.map((c, j) => `<button class="sc" data-c="${j}">${esc(c.t)}<small>${D.OATH[c.o]} • ${nm(c.b)}</small></button>`).join('')}</div>`;
-      d.querySelectorAll('.sc').forEach(b => b.onclick = () => { this.g.send({ t: 'scene', q, c: +b.dataset.c }); this.g.sound.play('legend'); const c = S.ch[+b.dataset.c]; line('', c.r); d.querySelector('.sx').textContent = 'Kapat'; d.querySelector('.sx').onclick = close; d.onclick = () => full ? close() : d._fill(); }); };
+      d.querySelectorAll('.sc').forEach(b => b.onclick = () => { this.g.send({ t: 'scene', q, c: +b.dataset.c }); this.g.sound.play('ui'); const c = S.ch[+b.dataset.c]; line('', c.r); d.querySelector('.sx').textContent = 'Kapat'; d.querySelector('.sx').onclick = close; d.onclick = () => full ? close() : d._fill(); }); };
     const next = () => { if (i >= 0 && !full) return d._fill(); if (++i >= L.length) return S.ch ? choose() : close(); line(...L[i]); };
     d.onclick = next; next();
   }
@@ -144,7 +144,7 @@ export class UI {
   /** v27 evre geçişi: çubuk sarsılır, evre adı görünür */
   /** defterden öğrenilen açık: hamle başlarken boss çubuğunun altında */
   tip(s) { let b = $('#btip'); if (!b) { b = document.createElement('div'); b.id = 'btip'; $('#hud').appendChild(b); } b.textContent = '📖 ' + s; b.className = ''; void b.offsetWidth; b.className = 'on'; }
-  bossDown(n) { let b = $('#bdn'); if (!b) { b = document.createElement('div'); b.id = 'bdn'; $('#hud').appendChild(b); } b.innerHTML = `<b>${n}</b><i></i><small>DEVRİLDİ</small>`; b.className = ''; void b.offsetWidth; b.className = 'on'; this.g.sound.play('legend'); }
+  bossDown(n) { let b = $('#bdn'); if (!b) { b = document.createElement('div'); b.id = 'bdn'; $('#hud').appendChild(b); } b.innerHTML = `<b>${n}</b><i></i><small>DEVRİLDİ</small>`; b.className = ''; void b.offsetWidth; b.className = 'on'; this.g.sound.play('horn'); }
   bossPhase(n) { const el = $('#boss'); el.classList.remove('ph'); void el.offsetWidth; el.classList.add('ph'); this.phT = performance.now(); let b = $('#phb'); if (!b) { b = document.createElement('div'); b.id = 'phb'; $('#hud').appendChild(b); } b.innerHTML = `<small>${n}. perde</small>${['', '', 'Sofra Kalktı', 'Ocak Devrildi'][n] || ''}`; b.className = ''; void b.offsetWidth; b.className = 'on'; }
   // ---------- paneller ----------
   toggle(p, arg) { if (this.panel === p) this.close(); else this.open(p, arg); }

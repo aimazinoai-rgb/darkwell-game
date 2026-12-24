@@ -52,7 +52,7 @@ export function itemIconURL(it) {
   let obj = null, yaw = .6, pitch = .25, rw = null, ek = null;
   try {
     if ((ek = esyaAd(it)) && (ek = esyaKur(ek, { v: itemVar(it), cift: slot === 'gloves' || slot === 'boots' }))) { if (ek.g) { obj = ek.g; yaw = slot === 'chest' ? .38 : slot === 'helm' ? .5 : .25; pitch = .14; } else rw = ek; }
-    else if (slot === 'wings') { obj = buildWings(it.base, it.up || 0); yaw = 0; pitch = .1; obj.traverse(o => { if (o.isSprite) o.visible = false; if (o.isMesh && o.material.emissiveIntensity != null) { o.material = o.material.clone(); o.material.emissiveIntensity *= .25; if (o.material.color) o.material.color.multiplyScalar(.55); } }); }
+    else if (slot === 'wings') { obj = buildWings(it.base, it.up || 0); yaw = .2; pitch = .08; if (obj.userData.wait) { rw = { wait: obj.userData.wait }; obj = null; } else obj.traverse(o => { if (o.isMesh && o.material.emissiveMap) { o.material = o.material.clone(); o.material.emissiveIntensity *= .5; } }); }
     else if (slot === 'pet') { obj = buildPet(it.base); yaw = .4; obj.traverse(o => { if (o.isSprite) o.material.opacity = .35; }); }
     else if (slot === 'weapon') { obj = new THREE.Group(); const w = forgeWeapon(it.base, itemVar(it), it.rarity); w.rotation.z = -.78; obj.add(w); yaw = .25; pitch = .1; }
     else if (slot === 'ring' || slot === 'amulet') { obj = forgeJewel(slot, it.base, itemVar(it), it.rarity); yaw = .3; pitch = .15; }

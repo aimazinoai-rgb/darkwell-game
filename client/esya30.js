@@ -25,4 +25,5 @@ export function esyaKur(ad, { hex = 0, v = 0, cift = false } = {}) {
   if (cift) { const a = tek(1), b = tek(-1), w = sz.x * .56; a.position.set(w, 0, 0); a.rotation.z = -.10; b.position.set(-w, -.01, -sz.z * .22); b.rotation.z = .10; b.rotation.y = -.35; a.rotation.y = .2; } else tek(1);
   e.n = (e.n || 0) + 1; g.userData.esya = e; g.userData.boy = sz; return { g };
 }
+export const model = al;
 export const esyaBirak = g => { const e = g.userData.esya; if (e) { e.n--; g.userData.esya = null; } };
