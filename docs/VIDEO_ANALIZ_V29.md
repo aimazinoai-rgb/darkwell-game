@@ -92,3 +92,9 @@ v29'un ilk alev şeridi 28.0.0'dan kötüydü (11 iri kaynak üst üste yanıyor
 - Hamle eşlemesi: sunucu gerilme başında `hz` olayı yollar (`server/gorvan.js`), istemci klibi vuruş karesi hasar anına denk gelecek hızda oynatır (`client/hamle29.js`). Klipler: Attack, Slam (yere saplanır), Kanca, Ye, Roar.
 - **Hata (v27'den beri):** hücum çizgisi 1 sn'de sönüyor, koşu 2. sn'de başlıyordu (sersemlik + hücum sayacı üst üste). Ölçüldü, düzeltildi, `test/mahzen` sınar.
 - Film: `SAHNE=satir,kanca,hucum,yemek,cark node tools/film/film.cjs tools/film/gorvan29.mjs <klasör> barb`. Bakılmadı: telefon FPS, ölüm pozu oyunda, kanca gerilmesi (sol kol kameradan uzakta kalıyor).
+
+## Buz Kralı Hrimvald sıfırdan (24 Aralık)
+- Model `b29_hrimvald` (33 bin üçgen): halkını dışarıda bırakıp kapattığı saray kapısının kırık kanadı sol kolunda kalkan; elinde buz mızrağı, sırtında tahttan kopan buz, göğsünde soğuk mühür.
+- Klipler: Attack, Slam, Hucum (kapının ardına siper alıp buzda kayar), Bakis (2,6 sn), Roar; `server/hrimvald.js` `hz` ile hasar anına bağlandı.
+- İlk pişirme oyunda kara bir kütleydi (stüdyoda iyi görünüyordu) → yüzey açıldı, küçük dikenler yerine az ve iri kırık. Ders: karanlık/karlı bölgede model yalnız oyunda elenir.
+- Bakılmadı: telefon FPS, ölüm pozu oyunda.

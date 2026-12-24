@@ -10,7 +10,7 @@ function utter(A, z, m, ls) { const t = A.now(), S = m.saidT ||= {}, q = ls.filt
 export function open(A, z, m, t, say) { m.stunT = Math.max(m.stunT || 0, t); m.vulnT = Math.max(m.vulnT || 0, t); m.vulnP = Math.max(30, m.vulnP || 0); A.fx(z, { k: 'open', id: m.id, t }); const S = m.saidT ||= {}, n = A.now(); if (say && n - (S[say] ?? -99) > 35) { S[say] = n; A.fx(z, { k: 'say', id: m.id, s: say, b: 1 }); } }
 const ang = (m, t) => Math.atan2(t.y - m.y, t.x - m.x), face = (A, z, m) => A.fx(z, { k: 'atk', id: m.id });
 /** hz: istemciye gerilme başlat — klibin vuruş karesi t saniye sonraya denk gelir */
-const hz = (A, z, m, c, t) => A.fx(z, { k: 'hz', id: m.id, c, t });
+export const hz = (A, z, m, c, t) => A.fx(z, { k: 'hz', id: m.id, c, t });
 const MOVE = {
   satir(A, z, F, m, t) { if (A.dist(m, t) > 7.5) return 0; const n = m.ph40 ? 4 : 3, trick = F.dodge >= 2; let T = 0; F.hitN = 0; m.stunT = .85 + (n - 1) * .62 + (trick ? .4 : 0) + .1;
     utter(A, z, m, trick ? ['Alıştın mı? Bak şimdi…', 'Acele etme. Et bekledikçe yumuşar.'] : ['Doğra! Doğra! DOĞRA!', 'Kemiğine kadar doğrayacağım!', 'Satırım bu gece hâlâ aç!']);

@@ -150,7 +150,7 @@ export const MON_DEF = {
   monkroose: { um: 'unv_tyrant', h: 1.7, tint: 0xc0a080 }, yeti: { um: 'b29_ayi', h: 1.62 }, golem: { um: 'b29_golem', h: 2.1 }, dragonling: { um: 'b29_ejder', h: 1.4 },
   gravetroll: { um: 'b29_trol', h: 2.1 }, minotaur: { um: 'b29_minotor', h: 2.35 }, bonegolem: { um: 'b29_kemik', h: 2.15 }, firegolem: { um: 'b29_golem_ates', h: 2.15 }, icegolem: { um: 'b29_golem_buz', h: 2.15 }, lichlord: { um: 'b29_iskelet_rahip', h: 2.6, tint: 0xa890c8 },
   ghost: { um: 'b29_iskelet', h: 2.2, wraith: 0x0c1c30, tint: 0x5c6878 }, ghostskull: { um: 'b29_iskelet_rahip', h: 2.3, wraith: 0x08201c, tint: 0x566a64 }, squidle: { um: 'b29_iskelet_rahip', h: 2.15, wraith: 0x180a2a, tint: 0x5e5068 }, whirl: { um: 'oga_thinzombie', h: 1.8, wraith: 0x16161c, tint: 0x6c6c78 },
-  butcher: { um: 'b29_gorvan', h: 2.25 }, bonequeen: { um: 'obv_arachne', h: 2.1, tint: 0xf0e4cc }, azgarath: { um: 'b29_azgarath', h: 2.25 }, frostking: { um: 'obv_knight', h: 1.95, tint: 0xa8c8f0 },
+  butcher: { um: 'b29_gorvan', h: 2.25 }, bonequeen: { um: 'obv_arachne', h: 2.1, tint: 0xf0e4cc }, azgarath: { um: 'b29_azgarath', h: 2.25 }, frostking: { um: 'b29_hrimvald', h: 2.3 },
   mushking: { um: 'b29_mantar', h: 2.15 }, ashking: { um: 'b29_moragh', h: 2.15 }, warlord: { um: 'b29_savas_agasi', h: 2.1 }, ashdragon: { um: 'obv_icedragon', h: 1.05, tint: 0xff9a78, eyes: 0x902808 }, raidboss: { um: 'obv_void', h: .95, ry: Math.PI, oz: 10.5 /* model −Z'ye bakıyor ve merkezden kaymış */, tint: 0xffd0c8 },
 };
 
