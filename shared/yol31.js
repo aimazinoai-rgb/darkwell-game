@@ -6,13 +6,13 @@ export const YOL = {
     { n: 'Uyuyan Kor', d: 'Korlar tutuşmaz, düşmanda sekize kadar birikir. Başka bir becerin değdiği an hepsi birden patlar.', r: 'Tek hedef', k: 1, set: { uyku: 8 } }],
   k_s_wave: [
     { n: 'Kış Çemberi', d: 'Buz önünde değil, dört bir yanında yükselir. Yanındakileri heykele çevirir, üstüne gelen okları havada durdurur.', r: 'Savunma', k: .9, set: { cember: 8, rows: 3, range: 4.4, width: 1.3 } },
-    { n: 'Kaygan Yol', d: 'Düşman donmaz; dalganın geçtiği yer altı saniye buz tutar. Düşman üstünde kayıp düşer, sen hızlanırsın, Düşen Dağ üstünden çok daha hızlı yuvarlanır.', r: 'Kontrol', k: .95, set: { buzyol: 6 } }],
+    { n: 'Kaygan Yol', d: 'Düşman donmaz; dalganın geçtiği yer altı saniye buz tutar. Düşman üstünde kayıp düşer, yanındakine de çarpar; sen hızlanırsın, Düşen Dağ üstünden çok daha hızlı yuvarlanır.', r: 'Kontrol', k: .95, set: { buzyol: 6 } }],
   k_s_grip: [
     { n: 'Etten Kalkan', d: 'Yakaladığın düşmanı üç buçuk saniye önünde tutarsın; sana gelen darbenin çoğunu o yer. Boss tutulmaz ama elin önünde kalkan olur.', r: 'Savunma', k: .9, set: { siper: 3.5 } },
     { n: 'Sıkan Yumruk', d: 'Fırlatmazsın; ikinci basışta avucunu kapatır, düşmanı olduğu yerde ezersin. Üstündeki kor ve buz ezişi ağırlaştırır. Bossu da ezer.', r: 'Tek hedef', k: .85, set: { ez: 1 } }],
   k_s_ash: [
     { n: 'Kül Beden', d: 'İleri atılmazsın; iki saniye küle dönersin. Hızlanırsın, hiçbir şey sana değmez, içinden geçtiğin düşmana kor saplanır.', r: 'Kaçış', k: 1.6, set: { kul: 2 } },
-    { n: 'Geri Tepen Köz', d: 'Durduğun yeri patlatıp geriye sıçrarsın. Patlama herkesi savurur; üç düşmana değerse bekleme yarıya iner.', r: 'Saldırı', k: 9.5, set: { geri: 5.5 } }],
+    { n: 'Geri Tepen Köz', d: 'Durduğun yeri patlatıp geriye sıçrarsın. Patlama herkesi savurur, sen dört saniye %40 sert vurursun; üç düşmana değerse bekleme yarıya iner.', r: 'Saldırı', k: 6, set: { geri: 4.5 } }],
   k_s_rock: [
     { n: 'Kor Yağmuru', d: 'Tek kaya yerine altı küçük kaya yağar. Yuvarlanmazlar ama her biri düştüğü yerdekine kor saplar.', r: 'Sürü', k: .18, set: { yagmur: 6, radius: 1.9 } },
     { n: 'Aç Taş', d: 'Kaya yuvarlanmaz; yerde durdukça çevresindekileri kendine çeker. İkinci basışta hepsini yanında patlatır.', r: 'Kontrol', k: .4, set: { cek: 6.5, stay: 4 } }],
