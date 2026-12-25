@@ -259,6 +259,8 @@ class Game {
   myLook() { return D.lookStr(this.inv.eq, this.inv.look); }
   yuzGoster(sn) { const el = document.getElementById('portre'); if (!el) return; el.classList.add('buyuk'); clearTimeout(this._ygT); this._ygT = setTimeout(() => el.classList.remove('buyuk'), sn * 1e3); } // V31: seviye, zafer ve ölümde canlı yüz büyür
   updateMyModel() { const e = this.ents.get(this.myId); if (e) this.setLook(e, this.myLook()); }
+  /** V31: ayı bedeni kahramanın çemberinden uzundur; burnu, sağrısı ya da yanı duvara girecekse model duvardan içeri kayar (çarpışma ve menzil değişmez) */
+  postPay(e, dt) { const B = (x, y) => this.world.blocked(x, y, .25), s = Math.sin(e.mesh.rotation.y), c = Math.cos(e.mesh.rotation.y), X = this.pos.x, Y = this.pos.y; let ox = 0, oy = 0; for (const [u, v, w] of [[s, c, 1.5], [-s, -c, 1.5], [c, -s, .8], [-c, s, .8]]) for (let q = .4; q <= w; q += .22) if (B(X + u * q, Y + v * q)) { ox -= u * (w - q + .1); oy -= v * (w - q + .1); break; } for (let i = 0; i < 4 && (ox || oy) && B(X + ox, Y + oy); i++) { ox *= .6; oy *= .6; } const P = e.pay ||= [0, 0], k = 1 - Math.exp(-(dt || .016) * 9); P[0] += (ox - P[0]) * k; P[1] += (oy - P[1]) * k; e.mesh.position.x += P[0]; e.mesh.position.z += P[1]; }
   setLook(e, str) { if (e.wr === str || e.fm) return; e.wr = str; if (e.mesh.userData.gltf) applyLook(e.mesh, D.parseLook(str)); else if (e.id === this.myId) { this.freeEnt(e.mesh); this.ents.delete(e.id); } }
   // yeni gelen oyuncu/canavar: gölgelendiricisi arka planda (paralel) derlenene kadar gizli kalsın → oyun donmasın
   warmMesh(mesh) {
@@ -826,7 +828,7 @@ class Game {
       }
     }
     e.x = this.pos.x; e.y = this.pos.y; e.f = this.face; e.s.dur = !(vx || vy); e.s.mv += ((vx || vy ? 1 : 0) - e.s.mv) * Math.min(1, dt * 12); e.s.vel = (this.me?.ms || 5) * e.s.mv; if (e.s.aimT > 0) e.s.aim = -(((e.s.aimA - this.face + 9.4248) % 6.2832) - 3.1416);
-    e.mesh.position.x = this.pos.x; e.mesh.position.z = this.pos.y; e.mesh.rotation.y = yon(e, Math.PI / 2 - this.face, dt, huyOf(this.cls).w);
+    e.mesh.position.x = this.pos.x; e.mesh.position.z = this.pos.y; if (e.fm) this.postPay(e, dt); e.mesh.rotation.y = yon(e, Math.PI / 2 - this.face, dt, huyOf(this.cls).w);
     if (performance.now() - this.lastSend > 50) { this.lastSend = performance.now(); this.send({ t: 'pos', x: +this.pos.x.toFixed(2), y: +this.pos.y.toFixed(2), f: +this.face.toFixed(2), mv: !!(vx || vy) }); }
     // dokunmatik etkileşim butonu
     if (TOUCH) { const it = this.nearestDrop(3), p = !it && this.propNear(this.pos.x, this.pos.y, 3.5), ub = $('#usebtn'); const txt = it ? 'Al: ' + it.d.item.name : p ? ({ waypoint: 'Yol Taşı', chaosmachine: 'Kaos Makinesi', evportal: 'Şeytan Meydanı', bcportal: 'Kan Kalesi', bcstatue: 'Başmelek Heykeli', chest: 'Sandığı Aç', portal: 'Portala Gir', exitportal: 'Kasabaya Dön', stairs: 'Aşağı İn', kazan: 'Kazanı Devir', shrine: 'Dokun', urn: 'Kır', lore: 'Oku', board: 'İlan Tahtası' }[p.k] || (p.name ? 'Konuş: ' + p.name : '')) : ''; ub.classList.toggle('hidden', !txt); ub.classList.toggle('act', !!(p && p.k === 'kazan')); if (txt && ub.textContent !== txt) ub.textContent = txt; }
