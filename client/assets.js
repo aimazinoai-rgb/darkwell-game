@@ -499,7 +499,7 @@ const SKILL_ANIM = {
 const H_RANGED = new Set(['hunter']), H_CASTER = new Set(['sorc', 'necro', 'plague', 'tempest', 'druid', 'alch']), H_FIST = new Set(['monk']);
 // v29.3 savuruş zinciri: art arda vuruşlar birbirini sürdüren ayrı hamleler (1,4 sn ara verilirse baştan). [klip, süre]; k: = yalnız kalkan eldeyken
 const Z1 = ['Kilic1', .56], Z2 = ['Kilic2', .66], Z3 = ['Kilic3', .85], AT = ['Firlat', .62];
-const ZINCIR = { cleave: [Z1, Z2, Z3], k_b_rend: [Z1, Z2, ['Kilic3', .7]], k_b_rift: [Z3], quake: [Z3], whirl: [['Kilic2', .7]], k_b_axe: [AT], k_p_blade: [Z2, Z1], rotblade: [Z2, Z1], k_p_hook: [AT], k_c_seal: [Z1, ['k:KalkanVur', .5], Z3], k_c_shield: [['k:KalkanVur', .5]], shieldbash: [['k:KalkanVur', .5]], k_c_hammer: [Z3],
+const ZINCIR = { k_n_spear: [['Spell_Simple_Shoot', .42], ['Punch_Cross', .42], ['Spell_Simple_Enter', .5]], cleave: [Z1, Z2, Z3], k_b_rend: [Z1, Z2, ['Kilic3', .7]], k_b_rift: [Z3], quake: [Z3], whirl: [['Kilic2', .7]], k_b_axe: [AT], k_p_blade: [Z2, Z1], rotblade: [Z2, Z1], k_p_hook: [AT], k_c_seal: [Z1, ['k:KalkanVur', .5], Z3], k_c_shield: [['k:KalkanVur', .5]], shieldbash: [['k:KalkanVur', .5]], k_c_hammer: [Z3],
   k_k_cut: [Z2, Z1, Z3], k_k_harvest: [['Kilic2', .65]], k_k_spear: [AT], k_t_static: [Z1, Z2], k_a_oil: [AT], k_h_spikes: [AT], k_m_point: [['Punch_Jab', .4], ['Punch_Cross', .45], ['Kanca', .5]], k_m_kick: [['SicraJump', .5]] };
 function heroHamle(u, s) {
   const Z = ZINCIR[s.sk]; if (!Z) return null; const n = performance.now(), i = s.zn ? (s.zn - 1) % Z.length : u.zk === s.sk && n - u.zt < 1400 ? (u.zi + 1) % Z.length : 0; u.zk = s.sk; u.zt = n; u.zi = i;

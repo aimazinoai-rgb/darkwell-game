@@ -5,6 +5,8 @@ import { esyaAl } from './esya30.js';
 export const B31 = {
   barb: { b: [1.07, 1.05], k: { spine_03: 1.13, clavicle_l: 1.1, clavicle_r: 1.1, upperarm_l: 1.06, upperarm_r: 1.06, hand_l: 1.06, hand_r: 1.06, thigh_l: 1.05, thigh_r: 1.05 },
     d: { spine_02: [7, 0], spine_03: [6, 0], neck_01: [-6, 0], Head: [-4, 0], upperarm_l: [0, 14], upperarm_r: [0, 14] }, imza: 'i_barb', pelerinsiz: 1, gr: 0xb08478 },
+  necro: { b: [.93, 1.07], k: { spine_03: .94, neck_01: 1.06, clavicle_l: .93, clavicle_r: .93, upperarm_l: .93, upperarm_r: .93, lowerarm_l: 1.05, lowerarm_r: 1.05, hand_l: 1.1, hand_r: 1.1, thigh_l: .94, thigh_r: .94 },
+    d: { spine_01: [4, 0], spine_02: [8, 0], spine_03: [12, 0], neck_01: [6, 0], Head: [-20, 0], upperarm_l: [-10, -3], upperarm_r: [-10, -3] }, imza: 'i_necro', gr: 0x8c9676 },
 };
 /** raceBody'nin sıfırladığı kemikler */
 export const IRK = new Set(['spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r']);

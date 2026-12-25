@@ -159,7 +159,7 @@ export const darbe = Y.darbe;
 export function zincir(A, z, p, sk, key, mul, a, Z) {
   const vur = (x, y, r, arc) => { const L = []; for (const m of z.mons.values()) { if (!m.alive) continue; const d = Math.hypot(m.x - x, m.y - y); if (d > r + m.size * .4) continue; if (arc) { const da = Math.atan2(Math.sin(ang(p, m) - a), Math.cos(ang(p, m) - a)); if (Math.abs(da) > arc / 2 && d >= 1) continue; } L.push(m); } for (const m of L) A.hitMon(z, p, m, mul, sk, { key }); return L.filter(m => m.alive && !big(m)); };
   if (!Z.in) { const b = a + Z.yon * 2.1, v = Z.it / .16; for (const m of vur(p.x, p.y, sk.range, Z.arc)) m.charge ||= { vx: Math.cos(b) * v, vy: Math.sin(b) * v, t: .16, hit: new Set(), soft: 1, by: p }; return; }
-  const d = ray({ z, A, p }, p.x, p.y, a, Z.in), x = d.x, y = d.y; A.later(Z.gec, () => { if (p.zone !== z || p.dead) return; const L = vur(x, y, Z.r); say(A, z, 'indi', { id: p.id, x: r2(x), y: r2(y), r: Z.r, d: r2(a), n: L.length }); for (const m of L) { m.charge = null; stun(m, Z.yik); say(A, z, 'dus', { id: m.id, t: Z.yik }); } });
+  const d = ray({ z, A, p }, p.x, p.y, a, Z.in), x = d.x, y = d.y; A.later(Z.gec, () => { if (p.zone !== z || p.dead) return; p.vz = 3; const L = vur(x, y, Z.r); say(A, z, 'indi', { id: p.id, x: r2(x), y: r2(y), r: Z.r, d: r2(a), n: L.length }); for (const m of L) { m.charge = null; stun(m, Z.yik); say(A, z, 'dus', { id: m.id, t: Z.yik }); } });
 }
 export function cast(A, z, p, sk, key, mul, a, gx, gy) { const f = yolu(key, sk) || CAST[key]; if (sk.dmg) p.u28 = mul / sk.dmg; if (f) f({ A, z, p, sk, key, mul, a, ca: Math.cos(a), sa: Math.sin(a), gx, gy, U: usta(p, key) ? 1 : 0 }); }
 /** ikinci basış: true = tuş harcandı */

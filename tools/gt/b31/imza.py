@@ -39,6 +39,38 @@ def i_barb():
     hat=spline(np.array(hat),18); T=nr(np.gradient(hat,axis=0)); Hk=[]
     for i,(p,t) in enumerate(zip(hat,T)): a=nr(np.cross(t,Z)) if i%2 else Z; q=np.linspace(0,2*np.pi,13); Hk.append(tube(np.array([p+t*np.cos(k)*.0165+a*np.sin(k)*.0105 for k in q]),np.full(13,.0042),6,False))
     v,f=join(Hk); E.p('Zincir',v,f,metal(0x3a3632,0x4e2616,0xa89c90,k=44,ru=.6),lv=1,grp='spine_03'); return E
+def kemikM(P0=None,yes=.5): # eski kemik: çukurda kara is, sırtta soluk yeşil-sarı, boyuna çatlak
+    def g(P,Nn): q=fbm(P*np.array([70,16,70]),4,91); l=fbm(P*22,3,17); c=ss(.18,.42,fbm(P*np.array([110,20,110]),3,33)); return dict(mic=q*.0016-c*.002,c=mix(hx(0x4a4a34),mix(hx(0x8a8c6c),hx(0xb4ae8e),ss(-.3,.5,l)),ss(-.7,.1,q)*(1-.5*c)),r=.72+.15*c,m=0,cav=1-.6*c)
+    return g
+def i_necro():
+    """mezardan çıkmış kaburgalar: sırttan yükselip omuzların üstünden öne kıvrılır; ortada başı aşan omurga; altında yırtık kefen"""
+    E,V,F,w,N,H,ko=kur('i_necro'); E.bakis=(.35,.25); ua,nk=H('upperarm_l'),H('neck_01'); r=np.random.default_rng(11); b=nk+np.array([0,-.16,-.135])
+    # kefen: omuzdan sarkan yırtık şeritler
+    def bez(P,Nn): d=ss(nk[1]-.42,nk[1]-.02,P[:,1]); q=fbm(P*np.array([190,190,190]),2,5); l=fbm(P*9,4,8); return dict(mic=q*.0012,c=mix(hx(0x0c0e0b),mix(hx(0x24251f),hx(0x46483a),ss(-.1,.5,l)),.35+.65*d)*(.75+.35*ss(-.4,.4,q))[:,None],r=.96,m=0,cav=1.)
+    v,f,_=shell(V,F,w,lambda C:(C[:,1]>nk[1]-.105-np.where(C[:,2]<-.02,.10,0))&(np.hypot(C[:,0],C[:,2]-nk[2])>.062)&(C[:,1]<nk[1]+.05)&(np.abs(C[:,0])<ua[0]+.035),.016,.005); E.p('Kefen',v,f,bez,lv=2,dec=.4,grp='spine_03')
+    R=np.hypot(V[:,0],V[:,2]-nk[2]); m=(np.abs(V[:,1]-(nk[1]-.085-np.where(V[:,2]<-.02,.06,0)))<.045)&(R>.07)&(np.abs(V[:,0])<ua[0]+.06)&(ko<.05); G={}
+    for i in serp(V,N,m,.030,5):
+        p=V[i]; n=N[i]; L=.17+.17*r.random()+(.10 if p[2]<-.02 else 0); g='spine_03' if abs(p[0])<ua[0]-.055 else 'clavicle_l' if p[0]>0 else 'clavicle_r'; t=nr(nr(np.array([p[0],0,p[2]-nk[2]]))*.22-Y+r.normal(size=3)*.06); q=np.linspace(0,1,7)
+        S=spline(np.array([p-n*.004+Y*.02,p+n*.020-Y*.02,p+t*L*.5+n*.026+r.normal(size=3)*.006,p+t*L+n*.014+r.normal(size=3)*.012]),7); G.setdefault(g,[]).append(tube(S,(.017+.012*r.random())*np.array([.9,1,1,.9,.75,.5,.12]),6,False,flat=.22))
+    for g,L in G.items(): v,f=join(L); E.p('Serit_'+g,v,f,bez,lv=1,dec=1.,grp=g,uvk=.8)
+    # omurga: bel üstünden başın arkasına
+    yol=spline(np.array([b+[0,-.30,.020],b+[0,-.18,-.006],b+[0,-.05,-.030],b+[0,.08,-.040],b+[0,.17,-.018],b+[0,.23,.030]]),15); T=nr(np.gradient(yol,axis=0)); O=[]
+    for i,(p,t) in enumerate(zip(yol,T)):
+        k=1-.55*(i/14)**1.5; q=np.linspace(-1,1,6); O.append(tube(np.array([p+t*a*.0145*k for a in q]),.021*k*np.array([.9,1.05,.80,.80,1.05,.9]),9,True)); g=nr(np.cross(t,X)); g=g*np.sign(-g[2] or 1)
+        O.append(tube(np.array([p,p+g*.026*k,p+g*.056*k-t*.016*k]),.0105*k*np.array([1,.8,.12]),6,False,flat=.6))
+        for sx in(1,-1): O.append(tube(np.array([p,p+X*sx*.024*k,p+X*sx*.043*k+g*.012*k]),.0090*k*np.array([1,.85,.3]),6,False))
+    v,f=join(O); E.p('Omurga',v,f,kemikM(),lv=2,dec=.9,grp='spine_03')
+    # kaburgalar: kürek kemiklerinden yelpaze gibi açılır, uçları kırık ve sivri; sol üst ikinci yarıdan kopuk
+    K=[]
+    for j,(a,ac,L,ka) in enumerate([(.22,108,.33,.025),(.40,80,.45,.031),(.58,54,.54,.035),(.76,29,.55,.032)]):
+        p=yol[int(a*14)]
+        for sx in(1,-1):
+            LL=L*(1+r.normal()*.06); q=[p]
+            for h in np.linspace(.12,1,8): w_=np.radians(ac+16-44*h+r.normal()*1.5); q.append(q[-1]+np.array([sx*np.sin(w_),np.cos(w_),-.30+.62*h])*LL/8*1.15)
+            S=spline(np.array(q),18); u=np.linspace(0,1,18); rr=ka*(.80+.35*np.sin(np.minimum(1,u*1.9)*np.pi/2))*(1-u**2.2*.95)
+            if j==2 and sx==1: S=S[:11]; rr=np.r_[rr[:9],rr[9]*.75,rr[10]*.3]
+            K.append(tube(S,rr,8,True,flat=.55))
+    v,f=join(K); E.p('Kaburga',v,f,kemikM(),lv=2,dec=1.,grp='spine_03'); return E
 KUR={k:f for k,f in list(globals().items()) if k.startswith('i_')}
 if __name__=='__main__':
     res=int(sys.argv[2]) if len(sys.argv)>2 else 1024

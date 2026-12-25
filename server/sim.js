@@ -1026,7 +1026,7 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   if (!echo && p.v) { mul *= V27.ambush(A27, z, p, key, sk); if (slot === 0) V27.basic(A27, z, p); }
   switch (sk.type) {
     case 'melee':
-      if (zn) { zincir31(A27, z, p, sk, key, mul, a, zn); break; }
+      p.vz = zi; if (zn) { zincir31(A27, z, p, sk, key, mul, a, zn); break; }
       for (const m of z.mons.values()) {
         if (!m.alive) continue; const md = dist(p, m); if (md > sk.range + m.size * .4) continue;
         let da = Math.atan2(m.y - p.y, m.x - p.x) - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
@@ -1034,11 +1034,11 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
       }
       break;
     case 'proj': {
-      const n = (sk.count || 1) + (s.legs.splitshot ? 2 : 0), sp = sk.spread || (n > 1 ? .4 : 0), rg = sk.ring ? new Map() : null; // v27: halkanın en çok 3 mermisi aynı hedefe değer (hedefin içinde durup hepsini yedirmek yok)
+      const n = (sk.count || 1) + (zn?.n ? zn.n - 1 : 0) + (s.legs.splitshot ? 2 : 0), sp = sk.spread || zn?.ac || (n > 1 ? .4 : 0), hz = sk.speed * (zn?.hiz || 1), rg = sk.ring ? new Map() : null; // v27: halkanın en çok 3 mermisi aynı hedefe değer (hedefin içinde durup hepsini yedirmek yok)
       for (let i = 0; i < n; i++) {
         const aa = sk.ring ? a + i / n * 6.283 : a + (n > 1 ? (i / (n - 1) - .5) * sp * (n > (sk.count || 1) ? 1.3 : 1) : 0);
-        const pr = { id: EID++, x: p.x + ca * .6, y: p.y + sa * .6, vx: Math.cos(aa) * sk.speed, vy: Math.sin(aa) * sk.speed, life: sk.life || 1.1, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.ret ? 99 : sk.pierce || 0, hit: new Set(), c: sk.color, ret: sk.ret, rg };
-        z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el });
+        const pr = { id: EID++, x: p.x + ca * .6, y: p.y + sa * .6, vx: Math.cos(aa) * hz, vy: Math.sin(aa) * hz, life: (sk.life || 1.1) / (zn?.hiz || 1), size: sk.size * (zn?.boy ? 1.3 : 1), from: 'p', owner: p, sk, key, mul: mul * (zn?.k || 1), zn: zi, pierce: sk.ret ? 99 : (sk.pierce || 0) + (zn?.del || 0), hit: new Set(), c: sk.color, ret: sk.ret, rg };
+        z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el, ...(zn?.boy ? { b: zn.boy } : {}) });
       }
       break;
     }
@@ -1244,7 +1244,7 @@ function zoneTick(z, dt) {
         if (segDist(m.x, m.y, ox, oy, pr.x, pr.y) < pr.size + m.size * .45) {
           pr.hit.add(m.id); if (pr.rg) pr.rg.set(m.id, (pr.rg.get(m.id) || 0) + 1); pr.owner.combatT = 3;
           if (pr.sk.radius) { dead = true; break; }
-          hitMon(z, pr.owner, m, pr.mul, pr.sk, { key: pr.key });
+          if (pr.zn) pr.owner.vz = pr.zn; hitMon(z, pr.owner, m, pr.mul, pr.sk, { key: pr.key });
           if (pr.sk.thru && !m.alive && (pr.thru = (pr.thru || 0) + 1) <= pr.sk.thru) { // v28: öldüren ok durmaz, öndeki en yakına döner
             const sp = Math.hypot(pr.vx, pr.vy), a0 = Math.atan2(pr.vy, pr.vx); let q = null, qd = 8; for (const o of z.mons.values()) { if (!o.alive || o.pvp || pr.hit.has(o.id)) continue; const d = dist(o, pr), t = Math.atan2(o.y - pr.y, o.x - pr.x) - a0; if (d < qd && Math.cos(t) > .3) { qd = d; q = o; } }
             if (q) { const a2 = Math.atan2(q.y - pr.y, q.x - pr.x); pr.vx = Math.cos(a2) * sp; pr.vy = Math.sin(a2) * sp; pr.life = Math.max(pr.life, .5); fx(z, { k: 'px', id: pr.id, x: pr.x, y: pr.y }); pr.id = EID++; fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, l: pr.life, c: pr.c, s: pr.size, sk: pr.key }); } break; }
