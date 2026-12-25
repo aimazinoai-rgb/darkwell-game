@@ -19,7 +19,7 @@ import { hamle } from './hamle29.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
 import { Boru, kur } from './goruntu29.js'; import { gv31, carcassMon, sahneTick } from './gorvan31.js'; import { sakla, isit, liste, kaydet } from './golge29.js'; import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, sise28, ghost28, KMON } from './kit28x.js';
-import { siluet } from './siluet28.js'; import { ugMesaj, ortamTik } from './ortam30.js';
+import { siluet, bossIsik } from './siluet28.js'; import { ugMesaj, ortamTik } from './ortam30.js';
 import { olum30 } from './olum30.js';
 import { komurSil, gokTasi } from './kit28.js';
 import { sirala, siraTik, pay, uyari } from './sira30.js';
@@ -519,7 +519,8 @@ class Game {
     const fm = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : String(Math.round(n));
     if (typeof v === 'string' && this.nums.some(n => n.v === v && n.t < .45 && Math.abs(n.x - x) < 2.5 && Math.abs(n.y - y) < 2.5)) return; // v15: BLOK/BAĞIŞIK yığılmasın
     if (typeof v === 'number') { const o = this.nums.find(n => n.raw != null && n.c === c && n.t < .3 && Math.abs(n.x - x) < 1.4 && Math.abs(n.y - y) < 1.4); if (o) { o.raw += v; o.v = fm(o.raw); o.t = Math.min(o.t, .08); o.crit ||= crit; o.size = Math.max(o.size, size); return; } }
-    this.nums.push({ x: x + (Math.random() - .5) * .8, y, z: 2.2, raw: typeof v === 'number' ? v : null, v: typeof v === 'number' ? fm(v) : String(v), c, size, t: 0, crit }); if (this.nums.length > (TOUCH ? 30 : 60)) this.nums.shift(); }
+    const ys = typeof v !== 'number', sz = this.bubbles?.some(b => Math.hypot(b.ref.x - x, b.ref.y - y) < 2.5) || this.nums.some(n => (n.raw == null) !== ys && n.t < .7 && Math.abs(n.x - x) < 1.4 && Math.abs(n.y - y) < 1.4); /* V31: sayı sözün ve 'ÇATLADI' gibi yazıların üstüne binmesin */
+    this.nums.push({ x: x + (sz ? (Math.random() < .5 ? -1.7 : 1.7) : (Math.random() - .5) * .8), y, z: sz ? .7 : 2.2, raw: typeof v === 'number' ? v : null, v: typeof v === 'number' ? fm(v) : String(v), c, size, t: 0, crit }); if (this.nums.length > (TOUCH ? 30 : 60)) this.nums.shift(); }
   // ---------- ganimet ----------
   addDrop(d) {
     const g = new THREE.Group(); g.position.set(d.x, 0, d.y);
@@ -790,7 +791,7 @@ class Game {
     const me = this.me; let e = this.ents.get(this.myId);
     if (!e && this.inv) { const mesh = this.mkPlayer(this.cls, this.race, this.myLook()); this.scene.add(mesh); e = { id: this.myId, k: 'p', mesh, info: { name: this.name, cls: this.cls }, s: { mv: 0, atk: -1, t: 0, flash: 0 }, buf: [], x: this.pos.x, y: this.pos.y, wr: this.myLook() }; this.ents.set(this.myId, e); }
     if (!e) return;
-    { let on = false, on5 = 0; for (const q of this.ents.values()) if (q.k === 'm' && !q.dying && q.y > this.pos.y - .3 && q.y < this.pos.y + 3 && Math.abs(q.x - this.pos.x) < 1.3 && ++on5 > 2) { on = true; break; } /* V30: önünde 3+ düşman varsa kalabalıkta kaybolmasın */ if (!on) for (const q of this.ents.values()) if (q.k === 'm' && q.info.elite === 3 && !q.dying && q.info.size > 1.9 && q.y > this.pos.y - 2 && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < q.info.size * 2.6) { on = true; break; } if (on || e.mesh.userData.sil) siluet(e.mesh, on); }
+    { let on = false, on5 = 0; for (const q of this.ents.values()) if (q.k === 'm' && !q.dying && q.y > this.pos.y - .3 && q.y < this.pos.y + 3 && Math.abs(q.x - this.pos.x) < 1.3 && ++on5 > 2) { on = true; break; } /* V30: önünde 3+ düşman varsa kalabalıkta kaybolmasın */ if (!on) for (const q of this.ents.values()) if (q.k === 'm' && q.info.elite === 3 && !q.dying && q.info.size > 1.9 && q.y > this.pos.y - 2 && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < q.info.size * 2.6) { on = true; break; } if (on || e.mesh.userData.sil) siluet(e.mesh, on); let bd = false; for (const q of this.ents.values()) if (q.k === 'm' && q.info.elite === 3 && !q.dying && Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < 18) { bd = true; break; } if (bd || e.mesh.userData.bIs) bossIsik(e.mesh, bd); }
     let vx = 0, vy = 0; const spd = me.ms || 5;
     if (this.jump) {
       const j = this.jump; j.t += dt; const k = Math.min(1, j.t / j.d);
