@@ -32,6 +32,22 @@ export const YOL = {
   k_b_howl: [
     { n: 'Yer Kusar', o: 'Yarıkçı', d: 'Haykırışın yaraları değil toprağı uyandırır: açık bütün yarıklar taş ve kan fışkırtır. Yarık yoksa önünde bir tane açar.', r: 'Bölge', k: 1, set: { kus: 1 } },
     { n: 'Meydan Okuma', o: 'Zincirkıran', d: 'Kimse kaçmaz; herkesi zincirle üstüne çekersin. Dört saniye darbeler sana %40 az işler, sana vuran yaralanır.', r: 'Savunma', k: .8, set: { meydan: 4 } }],
+  // ---------- Nekromant: Mezar Çobanı (kalabalık ordu) / Kemik Ustası (ordu yok, duvar ve kıymık) ----------
+  k_n_spear: [
+    { n: 'Sürü Çağrısı', o: 'Mezar Çobanı', d: 'Her üçüncü çivi hedefi sürüne gösterir: bütün ölülerin üstüne atlar, ilk ısırıkları iki kat işler. Sürün yoksa hedefin dibinden bir iskelet kalkar.', r: 'Tek hedef', k: .8, set: { coban: 1 } },
+    { n: 'Kıymık Sökümü', o: 'Kemik Ustası', d: 'Her üçüncü çivi hedefe saplı bütün kıymıkları söker; sökülenler yanındaki dört düşmana saplanır. Yanında kimse yoksa hepsi hedefin içinde kırılır.', r: 'Tek hedef', k: .9, set: { sok: 1 } }],
+  k_n_hands: [
+    { n: 'Mezar Kapısı', o: 'Mezar Çobanı', d: 'Eller yalnız tutmaz, çıkmaya çalışır: mezar açık kaldıkça içinden teker teker iskelet tırmanır (en çok 3).', r: 'Bölge', k: .75, set: { kapi: 3 } },
+    { n: 'Kaburga Kafesi', o: 'Kemik Ustası', d: 'Eller yerine dev kaburgalar yükselir, içeridekileri ortaya sıkıştırır ve kapanır. Kapanınca her kıymık ayrıca kırılır.', r: 'Kontrol', k: 1, set: { kafes: 1.5 } }],
+  k_n_raise: [
+    { n: 'Bitmeyen Sürü', o: 'Mezar Çobanı', d: 'Altı ölü birden kalkar ama daha güçsüzdürler. Süresi dolan ölü yerinde ceset bırakır: o cesedi yeniden kaldırabilirsin.', r: 'Güçlenme', k: .75, set: { suru: 1, count: 6 } },
+    { n: 'Kemik Zırhı', o: 'Kemik Ustası', d: 'Ölüler kalkmaz; kemikleri çevrende dönen plakalara dönüşür (en çok 6). Her plaka bir darbeyi yarıya indirip kırılır ve vurana saplanır. İkinci basışta kalanlar düşmanlara fırlar.', r: 'Savunma', k: 1, set: { zirh: 6 } }],
+  k_n_wall: [
+    { n: 'Asker Duvar', o: 'Mezar Çobanı', d: 'Duvar patlamaz: ikinci basışta ya da süresi dolunca kaburgalar çözülür, içinden üç iskelet asker çıkar.', r: 'Güçlenme', k: .9, set: { asker: 3 } },
+    { n: 'Yürüyen Duvar', o: 'Kemik Ustası', d: 'Duvar yerinde durmaz, önündekileri süpürerek ilerler ve onlara kıymık saplar. İkinci basışta olduğu yerde patlar.', r: 'Kontrol', k: .8, set: { yuru: 2.6 } }],
+  k_n_ava: [
+    { n: 'Yutan Çığ', o: 'Mezar Çobanı', d: 'Çığ yanındaki bütün ölülerini yutup büyür. Dağıldığı yerde hepsi düşmanın ortasında yeniden ayağa kalkar.', r: 'Sürü', k: 1, set: { yut: 1 } },
+    { n: 'Kemik Fitili', o: 'Kemik Ustası', d: 'Et yığını yuvarlanmaz: önünde yerden sırayla kemik dikenler fışkırır. Dikenin değdiği her ceset patlayıp çevresine kıymık saçar.', r: 'Sürü', k: .74, set: { fitil: 13 } }],
 };
 /** her takım becerisine: [usta yolu, …öteki yollar] */
 export const yollar = ROLE => Object.fromEntries(Object.entries(USTA).map(([k, [n, d]]) => [k, [{ n, d, r: ROLE[k], k: 1, set: { ustaYol: 1 } }, ...(YOL[k] || [])]]));
