@@ -14,7 +14,7 @@ import { BOSS_UNIQ, BU_LEGENDS, awakeLv, AWAKE_DMG } from './items25.js';
 export * from './items25.js';
 import { SIDEQ25, vilBonus } from './village25.js';
 import { chain25, sideAt as sideAt0 } from './quests25.js';
-import { legends25 } from './legends25.js'; import { usta28 } from './legs28.js'; export { ustaBoss, ustaOf } from './legs28.js';
+import { legends25 } from './legends25.js'; import { usta28 } from './legs28.js'; export { ustaBoss, ustaOf, yolGoc } from './legs28.js';
 import { MON25, FAM25, BARK25, POOL25, REG25 } from './mon25.js';
 export * from './village25.js';
 import { FATE_B, fateOf } from './fate.js';
@@ -365,6 +365,7 @@ export const MONSTERS = {
   sancak:     { name: 'Tahtın Sancağı', plant: 1, hp: 110, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'skeleton', color: 0x5a1010, size: 1 },
   muhur:      { name: 'Günah Mührü', plant: 1, hp: 130, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x3a3430, size: 1 },
   kulruh:     { name: 'Kül Ruhu', plant: 1, hp: 34, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'ghost', color: 0x8a8078, size: 1 },
+  karkas:     { name: 'Asılı Leş', plant: 1, hp: 90, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x6a2018, size: 1 },
   heykel:     { name: 'Vorthax\'ın Heykeli', plant: 1, hp: 150, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x6a645c, size: 1 },
   mantar:     { name: 'Çürük Mantar', plant: 1, hp: 46, dmg: 0, speed: .01, range: .1, cd: 9, xp: 0, model: 'brute', color: 0x5c2620, size: 1 },
   mushking:   { name: 'Çürük Mantar Kral', boss: true, hp: 1700, dmg: 20, speed: 2.6, range: 3.0, cd: 1.4, xp: 850, model: 'brute', color: 0x9a4a6a, size: 2.6, proj: { speed: 11, color: 0x88ff44, size: .55, aoe: 2 }, abil: ['volley', 'summon', 'slam'] },

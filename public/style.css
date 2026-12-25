@@ -373,3 +373,6 @@ body:has(#boss:not(.hidden)) #lorecard:not(.side){top:78px!important}body:has(#p
 
 #ugk{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .4s linear;background:radial-gradient(ellipse at center,transparent 46%,rgba(6,3,3,.55) 78%,rgba(20,3,2,.9) 100%)}
 #place.ug{top:11%;zoom:.62;animation-duration:2.7s}
+body.sahne31 #hud>*:not(#place):not(#boss){opacity:.12;transition:opacity .35s}
+
+#place.alt{top:auto;bottom:16%}

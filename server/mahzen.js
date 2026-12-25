@@ -2,6 +2,7 @@
 // B dev fıçı  b fıçı yığını  k kırılır fıçı  u küp  C sandık  T masa  t küçük masa  S raf  P sütun  F mangal  L yer feneri  K kazan (devrilir)
 // H kafes  R işkence askısı  G giyotin  X ceset  s kemik  h at/boğa başı  c hazine  D devrik fıçı  @ giriş  > merdiven  ! boss
 import { TILE, LORE } from '../shared/data.js';
+import { hz } from './gorvan.js';
 const F1 = `
 ##############################################
 ##############################################
@@ -142,10 +143,11 @@ export function elifAid(A, z, m) { if (![...z.players].some(p => p.elif)) return
   A.later(1.7, () => { if (!m.alive) return; A.fx(z, { k: 'hook', x: e.x, y: e.y, a: Math.atan2(m.y - e.y, m.x - e.x), l: Math.hypot(m.x - e.x, m.y - e.y) }); A.open(z, m, 4.5, 'Küçük kız… çorbanı bitirmemiştin.'); }); A.later(9, () => A.unprop(z, e)); for (const p of z.players) p.elif = 0; }
 /** Sofra: 1) misafirler kalkar 2) Gorvan masaları kırıp geçer 3) kaynar yağ salonu şerit şerit yakar */
 function feast(A, z, F, dt) { const m = F.b, h = m.hp / m.mhp, R = z.bossRoom, lv = z.lvlLock; F.t -= dt;
+  if (!F.gir) { if (m.aggroed || m.hp < m.mhp) F.gir = -1; else for (const p of z.players) if (!p.dead && p.y > R.y && p.y < R.y + R.h - 1 && A.dist(p, m) < 20) { F.gir = A.now() + 3.4; F.cd = .8; m.shieldT = 3.4; m.face = Math.PI / 2; A.fx(z, { k: 'gvgir', id: m.id, x: m.x, y: m.y, t: 3.6 }); hz(A, z, m, 'Attack', .5); A.later(1, () => hz(A, z, m, 'Attack', .5)); A.later(1.9, () => { if (m.alive) { hz(A, z, m, 'Roar', .6); A.fx(z, { k: 'snd', n: 'gv_growl', x: m.x, y: m.y }); A.fx(z, { k: 'say', id: m.id, s: 'Bir tabak daha koyun. Misafir ayağıyla geldi.', b: 1 }); } }); break; } }
   if (F.st === 0 && h < .88) { F.st = 1; A.fx(z, { k: 'say', id: m.id, s: 'Misafirler! Tabağınız kaçıyor!' }); const T = z.props.filter(o => o.br && !z.opened.has(o.i)); for (let i = 0; i < 8; i++) { const o = T[(i * 5) % T.length]; if (o) A.later(.3 + i * .22, () => { const q = A.mon(z, 'skeleton', o.x, o.y + 2.4, lv, 0, 1); if (q) q.noRespawn = 1; }); } }
-  else if (F.st === 1 && h < .66) { F.st = 2; A.fx(z, { k: 'say', id: m.id, s: 'Sofra kalktı! Herkes ayağa!' }); A.fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); const T = z.props.filter(o => o.br && !z.opened.has(o.i)).sort((a, b) => A.dist(a, m) - A.dist(b, m)); T.forEach((o, i) => { const t = 1 + i * .16; A.warn(z, o.x, o.y, 2.4, t, () => { smash(A, z, o); A.hurt(z, o.x, o.y, 2.4, 11 * A.scale(lv), lv, m); }, 0xff7a20); }); }
+  else if (F.st === 1 && h < .66) { F.st = 2; A.fx(z, { k: 'say', id: m.id, s: 'Sofra kalktı! Herkes ayağa!' }); A.fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); const T = z.props.filter(o => o.br && !z.opened.has(o.i)).sort((a, b) => A.dist(a, m) - A.dist(b, m)).filter((o, i) => i % 2 === 0); /* v31: yarısı kalır — ocağın soluğunda siper */ T.forEach((o, i) => { const t = 1 + i * .22; A.warn(z, o.x, o.y, 2.4, t, () => { smash(A, z, o); A.hurt(z, o.x, o.y, 2.4, 11 * A.scale(lv), lv, m); }, 0xff7a20); }); }
   else if (F.st === 2 && h < .4) { F.st = 3; F.t = 2.5; A.line(z, 'Mangallar devrildi. Kaynar yağ salona yayılıyor!'); }
-  else if (F.st === 3 && F.t <= 0 && F.act?.k !== 'cark') { F.t = 5.2; const k = F.n++ % 3, n = 6; // sırayla: dikey şerit, yatay şerit, dama; her zaman güvenli aralık kalır
+  else if (F.st === 3 && F.t <= 0 && F.act?.k !== 'cark' && F.act?.k !== 'asma') { F.t = 8.5; const k = F.n++ % 3, n = 6; // sırayla: dikey şerit, yatay şerit, dama; her zaman güvenli aralık kalır
     for (let i = 0; i < (k === 2 ? 9 : n); i++) for (let j = 0; j < (k === 2 ? 1 : 5); j++) { const o = F.n % 2; let x, y; if (k === 0) { if (i % 2 === o) continue; x = R.x + R.w * (i + .5) / n; y = R.y + R.h * (j + .5) / 5; } else if (k === 1) { if (j % 2 === o) continue; x = R.x + R.w * (i + .5) / n; y = R.y + R.h * (j + .5) / 5; } else { x = R.cx + ((i % 3) - 1) * R.w * .3; y = R.y + R.h * (.2 + (i / 3 | 0) * .3); }
       A.warn(z, x, y, k === 2 ? 3.6 : 3, 1.7, () => { A.hurt(z, x, y, k === 2 ? 3.4 : 2.8, 13 * A.scale(lv), lv, m); A.fx(z, { k: 'boom', x, y, r: 2.6, c: 0xff6a18, el: 'fire' }); }, 0xff5a10); } } }
 export function smash(A, z, o) { if (z.opened.has(o.i)) return; z.opened.add(o.i); for (const i of o.br) z.tiles[i] = 1; let s = ''; for (const t of z.tiles) s += String.fromCharCode(t); z.tilesStr = btoa(s); A.fx(z, { k: 'smash', i: o.i, x: o.x, y: o.y, t: o.br }); }

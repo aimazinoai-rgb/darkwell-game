@@ -1,6 +1,6 @@
 // KÜL DİYARI — oyun simülasyonu (Node ve Android ortak)
 import * as D from '../shared/data.js'; import { createDenetci } from './denetci.js';
-import { gorvan, open as gorvanOpen } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { azgarath } from './azgarath.js'; import { vorthax } from './vorthax.js'; import { moragh } from './moragh.js'; import { warlord } from './warlord.js'; import { malgor } from './malgor.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
+import { gorvan, open as gorvanOpen, yanki as gvYanki } from './gorvan.js'; import { hrimvald, clear as hrClear } from './hrimvald.js'; import { ysolde } from './ysolde.js'; import { azgarath } from './azgarath.js'; import { vorthax } from './vorthax.js'; import { moragh } from './moragh.js'; import { warlord } from './warlord.js'; import { malgor } from './malgor.js'; import { mantar, cut as mkCut, sprout as mkSprout } from './mantar.js';
 import { wits, witsDie, witsHit } from './wits.js';
 import { ugOl, ugTik } from './ugultu30.js';
 import { companion, compTick, bond, petOf } from './companion.js';
@@ -890,7 +890,7 @@ function killMon(z, m, killer) {
   { const lr = new Set(near); for (const p of z.players) if (p.party && pset.has(p.party)) lr.add(p); for (const p of lr) dropLoot(z, p, m); }
   if (z.rift) riftKill(z, m, killer);
   if (m.def.boss && z.def.type === 'dungeon' && !z.def.rift) {
-    z.bossDead = true; if (z.king) (z.king.end || hrClear)(MZ, z); if (z.feast) { fx(z, { k: 'hound', x: z.bossRoom.cx + 7, y: 7 }); for (const q of near) { const has = [q.eq.pet, ...q.inv, ...(q.stash || [])].some(i => i && i.base === 'Kül Kurdu'); if (has) continue; const it = D.makePet('Kül Kurdu'); if (!q.eq.pet) q.eq.pet = it; else if (q.inv.length < D.BAG) q.inv.push(it); else continue; later(3.2, () => { if (!players.has(q.id)) return; recalc(q); send(q, { t: 'msg', text: '🐺 Zincir koptu. Gorvan\'ın tazısı Kül artık senin yanında!', c: '#ffb060', big: 1 }); sendInv(q); }); } }
+    z.bossDead = true; if (z.king) (z.king.end || hrClear)(MZ, z); if (z.feast) { gvYanki(MZ, z, m); fx(z, { k: 'hound', x: z.bossRoom.cx + 7, y: 7 }); for (const q of near) { const has = [q.eq.pet, ...q.inv, ...(q.stash || [])].some(i => i && i.base === 'Kül Kurdu'); if (has) continue; const it = D.makePet('Kül Kurdu'); if (!q.eq.pet) q.eq.pet = it; else if (q.inv.length < D.BAG) q.inv.push(it); else continue; later(3.2, () => { if (!players.has(q.id)) return; recalc(q); send(q, { t: 'msg', text: '🐺 Zincir koptu. Gorvan\'ın tazısı Kül artık senin yanında!', c: '#ffb060', big: 1 }); sendInv(q); }); } }
     fx(z, { k: 'bossdown', id: m.id, x: m.x, y: m.y, n: m.nm || m.def.name, t: m.born ? Math.round(simT - (m.engT || simT)) : 0 });
     for (const q of near) q.bossKills = (q.bossKills || 0) + 1;
     msgAll(`⚔ ${m.def.name} yenildi! (${z.def.name}${z.tier ? ' Kabus ' + z.tier : ''})`, '#ffb040'); env.log(`BOSS ${m.def.name} yenildi: ${near.map(q => q.name).join(', ')} (${z.key})`);
@@ -2002,7 +2002,7 @@ function message(conn, raw) {
     if (isAdmin) { if (h !== adm.hash) { bad(); env.log(`GİRİŞ HATASI (yönetici) ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; } }
     else if (data && data.pass && data.pass !== h) { bad(); env.log(`GİRİŞ HATASI ${name}`); env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Kullanıcı adı veya şifre hatalı' })); return; }
     if (!data) { if (!Object.hasOwn(CLASSES, m.cls) || !Object.hasOwn(RACES, m.race)) { env.send(conn, JSON.stringify({ t: 'loginfail', text: 'Bu isimde kahraman yok. Irk ve sınıf seçip "Yeni Kahraman" deyin.', nochar: 1 })); return; } data = newChar(name, m.cls, m.race); data.created = Date.now(); data.dvcV = 2; data.look = cleanLook(m.look); }
-    if (D.KIT28[data.cls] && data.k28 !== 1) kit28Move(data); // v28: eski kahraman da yeni takımla başlar
+    if (D.KIT28[data.cls] && data.k28 !== 1) kit28Move(data); if (D.KIT28[data.cls] && !data.yol) data.yol = D.yolGoc(D.KIT28, D.ZONES, data); // v28: eski kahraman da yeni takımla başlar
     data.pass = h; data.pw = pass; data.logins = (data.logins || 0) + 1;
     let admOk = isAdmin;
     if (isAdmin && dvc0 && data.srvDvc === dvc0 && dvc) data.srvDvc = dvc; // sunucu telefonu da uygulama kimliğine geçer

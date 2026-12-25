@@ -63,3 +63,5 @@ export const ustaBoss = (KIT, cls, key) => TASIR[KIT[cls].indexOf(key)] || [];
 /** bu boss bu sınıfa hangi usta eşyalarını verebilir */
 export const ustaOf = (KIT, cls, boss) => (KIT[cls] || []).filter((k, i) => TASIR[i].includes(boss));
 export const usta28 = KIT => { const o = {}; for (const cls in KIT) for (const k of KIT[cls]) if (USTA[k]) o['u_' + k] = { cls, sk: k, pw: 'usta', usta: 1, n: USTA[k][0], d: USTA[k][1] }; return o; };
+/** V31: eski kayıtta boss zaten yenilmişse usta yolları açık başlar (tiers[bölge] >= 0: o bölgenin bossu yenildi) */
+export const yolGoc = (KIT, Z, d) => { const Y = {}; for (const [z, t] of Object.entries(d.tiers || {})) if (t >= 0 && Z[z]?.boss) for (const k of ustaOf(KIT, d.cls, Z[z].boss)) Y[k] = 1; return Y; };

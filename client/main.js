@@ -18,7 +18,7 @@ import { Cull } from './cull.js';
 import { hamle } from './hamle29.js';
 import { warmArt, artAt, SKILL_ART } from './skillfx.js';
 import { witsFx, witsTick, witsClear } from './wits.js';
-import { Boru, kur } from './goruntu29.js'; import { sakla, isit, liste, kaydet } from './golge29.js'; import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, sise28, ghost28, KMON } from './kit28x.js';
+import { Boru, kur } from './goruntu29.js'; import { gv31, carcassMon, sahneTick } from './gorvan31.js'; import { sakla, isit, liste, kaydet } from './golge29.js'; import { play27, preload27, dropForm, liftY, warm27 } from './fx27.js'; import { hv } from './king28.js'; import { mk, shroomMon, infect } from './mantar28.js'; import { bq, kidMon } from './ysolde28.js'; import { az } from './azgarath28.js'; import { gl, golTick } from './gol28.js'; import { vx, statueMon } from './vorthax28.js'; import { mg, sealMon, ashMon } from './moragh28.js'; import { wl, guardMon, flagMon } from './warlord28.js'; import { ml } from './malgor28.js'; import { ember28, play28, drop28, warm28 } from './kit28.js'; import { proj28, sise28, ghost28, KMON } from './kit28x.js';
 import { siluet } from './siluet28.js'; import { ugMesaj, ortamTik } from './ortam30.js';
 import { olum30 } from './olum30.js';
 import { komurSil } from './kit28.js';
@@ -52,7 +52,7 @@ const lootBeam = (hex, h, op) => { const b = keep(new THREE.Mesh(dc('lbg', () =>
 
 /** v27: dönüşüm dizisinin her darbesinin kendi görüntüsü */
 const seqArt = (fx, f) => { const A = f.sq && SKILL_ART[f.sq + '>']; if (A) artAt(fx, A, { id: null, x: f.x, z: f.y, a: Math.random() * 6.28, c: f.c, r: f.r, len: f.r, arc: 1.2 }); };
-const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: sealMon, nobetci: guardMon, sancak: flagMon, kulruh: ashMon };
+const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: sealMon, nobetci: guardMon, sancak: flagMon, kulruh: ashMon, karkas: carcassMon };
 /** güçlendirme sesi işlevinden gelir: savunma çelik/taş, güç nara, can kan, hız kumaş */
 const buffSes = (k, s) => { const b = s.buff; return /bark|bear|stone|ward|icearmor|bonearmor/.test(k) ? 's_tas' : b.dmgPct >= 25 || b.undying || (b.atkSpd && !b.moveSpeed) ? 's_guc' : b.armorPct >= 40 ? 's_kalkan' : b.lifeSteal ? 'c_blood' : 'shroud'; };
 class Game {
@@ -350,6 +350,7 @@ class Game {
       case 'swipe': if (f.fire) { fx.coneFx ? fx.coneFx(f.x, f.y, f.a, f.r, f.h * 2, 0xff6a20, 'fire') : fx.slash(f.x, f.y, f.a, f.r, f.h * 2, 0xff6a20, { y: .8, dur: .3 }); S.play('c_fire', f.x, f.y, .8); break; } fx.slash(f.x, f.y, f.a, f.r, f.h * 2, 0xffb890, { y: 1.3, dur: .2 }); fx.dust(f.x + Math.cos(f.a) * f.r * .7, f.y + Math.sin(f.a) * f.r * .7, 1.4, 10); fx.debris(f.x + Math.cos(f.a) * f.r * .75, f.y + Math.sin(f.a) * f.r * .75, 5, 1.4); if (this.settings.shake) fx.shake = Math.max(fx.shake, .22); S.play('slam', f.x, f.y, .7); break;
       case 'hook': fx.hook(f.x, f.y, f.a, f.l); S.play('gv_hook', f.x, f.y, 1); break;
       case 'wheel': fx.wheel(f.x, f.y, f.a, f.v, f.l, f.w, f.t, f.r); S.play('boom', f.x, f.y, .8); S.play('gv_wheel', f.x, f.y, .9); break;
+      case 'gvgir': case 'savur': case 'kemik': case 'ocak': case 'asma': case 'tavan': case 'halka': case 'bir': case 'yanki': gv31(this, f); break;
       case 'stuck': fx.stuck(f.x, f.y); S.play('metal', f.x, f.y, 1); if (this.settings.shake) fx.shake = Math.max(fx.shake, .4); break;
       case 'dust': fx.dust(f.x, f.y, 1.3, 7); if (this.settings.shake && Math.hypot(f.x - this.pos.x, f.y - this.pos.y) < 14) fx.shake = Math.max(fx.shake, .16); break;
       case 'open': if (E) { E.openT = performance.now() + f.t * 1000; E.openD = f.t * 1000; fx.openMark(() => this.ents.get(f.id), f.t); } break;
@@ -756,15 +757,15 @@ class Game {
         if (!A || !B || A.dying || B.dying || T.t <= 0) { T.mesh.visible = false; if (A?.dying || B?.dying) T.t = 0; continue; }
         const a = A.mesh.position, b = B.mesh.position, d = a.distanceTo(b), n = Math.min(48, Math.max(4, Math.ceil(d / .2))), sk = Math.max(0, .9 - d * .09), O = this._zo ||= new THREE.Object3D(), t0 = performance.now() / 90, y = i => 1.15 - Math.sin(i * Math.PI) * sk + Math.sin(i * 19 + t0) * .025; T.mesh.visible = true; T.mesh.count = n;
         for (let i = 0; i < n; i++) { const k = (i + .5) / n, e = .01; O.position.set(a.x + (b.x - a.x) * k, y(k), a.z + (b.z - a.z) * k); O.lookAt(a.x + (b.x - a.x) * (k + e), y(k + e), a.z + (b.z - a.z) * (k + e)); O.rotateY(Math.PI / 2); O.rotateX(i & 1 ? .78 : -.78); O.updateMatrix(); T.mesh.setMatrixAt(i, O.matrix); }
-        T.mesh.instanceMatrix.needsUpdate = true; T.mesh.material.emissiveIntensity = .12 + Math.max(0, d - 4) * .4; }
+        T.mesh.instanceMatrix.needsUpdate = true; T.mesh.material.emissiveIntensity = .12 + Math.min(.55, Math.max(0, d - 4) * .4); }
       this.tethers = this.tethers.filter(T => { if (T.t > 0) return true; if (T.mesh) { this.scene.remove(T.mesh); T.mesh.geometry.dispose(); T.mesh.material.dispose(); T.mesh.dispose(); } return false; }); }
     // kamera
     const bz = this.bossFrame(dt), z = (.54 + this.settings.zoom * .72) * (1 + bz.k), target = new THREE.Vector3(this.pos.x + bz.x, 0, this.pos.y + bz.y);
-    const want = target.clone().add(new THREE.Vector3(0, 13 * z, 13.5 * z));
+    const z0 = sahneTick(this, dt, target), want = target.clone().add(new THREE.Vector3(0, 13 * z * z0, 13.5 * z * z0));
     if (this.snapCam) { this.camPos.copy(want); this.snapCam = false; } else this.camPos.lerp(want, 1 - Math.exp(-dt * 8));
     this.camera.position.copy(this.camPos);
     if (this.fx.shake > 0) { const t = performance.now() / 1000, k = Math.min(.5, this.fx.shake) * .55; this.camera.position.x += Math.sin(t * 47) * k; this.camera.position.y += Math.sin(t * 39 + 1.3) * k * .5; this.camera.position.z += Math.cos(t * 43) * k; } // v15: düzgün (rastgele değil) sarsıntı — dokular titreşip kaymasın
-    this.camera.lookAt(this.camPos.x, 1, this.camPos.z - 13.5 * z + .3); this.cull.update(this.camera);
+    this.camera.lookAt(this.camPos.x, 1, this.camPos.z - 13.5 * z * z0 + .3); this.cull.update(this.camera);
     this.sound.lx = this.pos.x; this.sound.ly = this.pos.y;
     ortamTik(this, dt); siraTik(this, dt); auraGeri(this);
     // savaş yoğunluğu (müzik)
