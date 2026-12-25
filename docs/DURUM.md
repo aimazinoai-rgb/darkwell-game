@@ -34,7 +34,8 @@ Telefondaki sürüm: 29.2.0 · Gönderilen: 30.0.0 (Emre Bey henüz denemedi) ·
 - ○ Görüntülü kıyastan: R1 zemin karosu tekrarı, R2 cesetlerin yerde kalması, R3 beden gölgesi, R4 buz dikeni kalabalığı, R5 canavar silueti, R6 dev bakır tava, R7 kamera uzaklığı, R8 köyün sönüklüğü (hepsi ?).
 - Düzeltme: ajan "tek telefon kaydı v25 öncesi" dedi; yanlış. 29.2.0'dan Kırık Diyar 20, Ultra 70–75 FPS ortalama kaydı var (günlük 21).
 
-## Reçete (Emre Bey'in ONAYI BEKLENİYOR, başlanmadı)
+## Reçete (Emre Bey TAMAMINI ONAYLADI, sürüyor)
+Biten: zindan zemini + gölge + ceset (kod tamam, kalan: düşük kalite ve arena filmi) · Büyücü'nün 15 yolu (usta yolu boss yenilince açılır; öteki 10 sınıfın usta yolu da açıldı) · V30'da bozulan beceri ağacı yerleşimi düzeldi. Sıradaki: Gorvan.
 1. dalga: zemin + gölge + ceset · Büyücü'nün 5 takım becerisine üçer yol (K: 55 takım becerisinin hiçbirinde dönüşüm yok) · Gorvan tam boss modeli (K: Gorvan, Ysolde, Vorthax, Hrimvald, Savaş Ağası hamleyi sabit sırayla seçiyor) · kahramanı örten kürsü ve kirişler.
 2. dalga: sınıf bedeni ve üç vuruşluk zincir · öteki 10 sınıfa yollar · öteki 8 bossa aynı model · Tekerleme Sözleri · temiz ganimet yazısı.
 3. dalga: usta ocağı, kural değiştiren set ve mühür, Üç Gecelik Masal, masal odaları, köy, sahneler.

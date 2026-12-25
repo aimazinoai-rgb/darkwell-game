@@ -1,4 +1,5 @@
 import { FBAL } from './formbal27.js'; export { FBAL };
+import { yollar } from './yol31.js';
 // v27 Dönüşümler: bir beceri aynı kalır, OYNANIŞI değişir (biçimi, elementi, görevi). Sayı güçlendirmesi değildir.
 // k: ana becerinin hasarına oranı · set: üzerine yazılan alanlar · seq: ana etkiden sonra sırayla olanlar (sunucu forms27.js)
 const fr = 0xff5a1a, ic = 0x9ad8ff, st = 0xa8c4ff, vo = 0x8a50ff;
@@ -129,6 +130,7 @@ export const SEALS = {
   teleport: { on: 'hurt', p: 1, cd: 25, k: 1, low: .3, d: 'Canın %30 altına inince kendiliğinden güvenli yere ışınlanırsın.' },
   s_glacier: { on: 'dodge', cd: 8, k: .5, d: 'Kaçış becerisi kullanınca baktığın yöne Buzul Yarığı açılır.' },
 };
+Object.assign(FORMS, yollar(ROLE27)); // v31: 55 takım becerisi de yol seçer
 export const FORM_RANK = 5, SEAL_LV = 15;
 /** ':0' gibi dönüşüm kayıtları SKILLS'in prototipinde durur: SKILLS[k] bulur, döngüler görmez */
 export function hideIn(T, F) { const P = {}; for (const k in F) Object.defineProperty(P, k, { value: F[k], enumerable: false }); Object.setPrototypeOf(T, P); }

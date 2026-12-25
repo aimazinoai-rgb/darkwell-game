@@ -668,7 +668,7 @@ function pressTick(p, dt) { if (p.lvl < 15 || !(p.combatT > 0) || !p.zone || p.z
   const a = p.press || 1; p.press = +Math.max(PRESS.min, Math.min(PRESS.max, p.prL > PRESS.hi ? a * PRESS.up : p.prL < PRESS.lo ? a / PRESS.down : a)).toFixed(3); p.prT = 0; p.prL = 1; }
 function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god && !(p.v && p.v.ctr)) return;
   if (!p.dead && p.v && p.v.ctr && !z.def.safe && V27.parry(A27, z, p, src)) return; // v27 karşılama
-  if (p.dead || p.invuln > 0 || z.def.safe) return;
+  if (p.dead || p.invuln > 0 || z.def.safe) return; if (src && p.cls === 'sorc') dmg = K28.siper(A27, z, p, dmg, src);
   const s = p.stats; if (s.dodge && R() * 100 < s.dodge) { fx(z, { k: 'dmg', x: p.x, y: p.y, v: 'KAÇTI', p: p.id }); return; }
   let d = dmg * (1 - D.dmgReduction(s.armor * (1 + buffSum(p, 'armorPct') / 100), lvl)) * D.rnd(.9, 1.1) * (1 - (s.absorb || 0) / 100) * (1 - (s.dmgRed || 0) / 100);
   if (src && src.def && !src.pvp && p.press) { if (!src.def.boss) d = Math.min(d * p.press, Math.max(d, s.maxHp * .22)); else if (p.press > 1) d *= Math.sqrt(p.press); } // v25 baskı: bkz. pressTick
@@ -748,7 +748,7 @@ function hitMon(z, p, m, mul, sk, opts = {}) {
   damageMon(z, m, d, crit, p, { c: sk.color, el: sk.el });
   if (m.bnd || m.tet) V27.hit(A27, z, p, m, d, simT);
   if (z.gol && z.gol.length && !sk.basic && !opts.gl && sk.el) GL.touch(GLA, z, p, m.x, m.y, sk.el, mul);
-  if (!m.alive) return; if (m.ice || sk.ember || sk.mk || m.k28 || opts.key === 'k_d_pack') { K28.hit(A27, z, p, m, sk, opts, mul); if (!m.alive) return; }
+  if (!m.alive) return; if (m.ice || m.uyku || sk.ember || sk.mk || m.k28 || opts.key === 'k_d_pack') { K28.hit(A27, z, p, m, sk, opts, mul); if (!m.alive) return; }
   // v10.2 geri itme + sendeleme: ağır vuruş (nova/sıçrama/yer) ya da kritik yakın vuruş canavarı iter; boss itilmez
   if (sk.pull && !m.def.boss && sk.type === 'proj') { const a = Math.atan2(p.y - m.y, p.x - m.x), dd = Math.max(0, dist(p, m) - 2); m.charge = { vx: Math.cos(a) * dd / .18, vy: Math.sin(a) * dd / .18, t: .18, hit: new Set(), soft: 1 }; } // v13 zincirli mızrak: yanına çek
   else if (!m.def.boss && !m.charge && (['nova', 'leap', 'ground'].includes(sk.type) || (crit && sk.type === 'melee'))) { const a = Math.atan2(m.y - p.y, m.x - p.x), k = (m.elite ? 5 : 9) / Math.sqrt(m.size || 1); m.charge = { vx: Math.cos(a) * k, vy: Math.sin(a) * k, t: .14, hit: new Set(), soft: 1, by: p }; }
@@ -918,7 +918,7 @@ function giveXp(p, xp) {
 }
 
 function dropLoot(z, p, m) {
-  const s = p.stats, boss = !!m.def.boss, el = m.elite;
+  const s = p.stats, boss = !!m.def.boss, el = m.elite; if (boss) yolAc(p, m.type);
   const gold = () => Math.round((4 + m.lvl * 2.2) * D.rnd(.6, 1.4) * (1 + s.goldFind / 100) * (1 + z.tier * .3) * (m.rw || 1));
   const L = boss || el === 2 ? [] : null, put = d => L ? L.push(d) : addDrop(z, p, { ...d, f: [m.x, m.y] }); // V30: boss ve elit ganimeti sırayla fırlar, en değerlisi en son
   const at = () => ({ x: m.x + D.rnd(-1.6, 1.6), y: m.y + D.rnd(-1.6, 1.6) });
@@ -977,7 +977,7 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   { const fo = slot === 0 && !(p.ultT > 0) && V27.formOf(p); if (fo) sk = { ...sk, ...fo.sk.set, color: fo.sk.color, dmg: sk.dmg * fo.sk.set.k }; } // v27 dönüşüm: temel saldırı değişir
   let spent = 0;
   for (const lk in s.legs) { const LG = D.LEGENDS[lk]; if (LG && LG.sk === key) { if (LG.fx) sk = D.modSkill(sk, LG.fx); if (LG.rep && !echo) rep = LG.rep; } }
-  const lp = s.lp && s.lp[key]; if (lp) sk = LP.shape(p, key, sk, lp);
+  const lp = s.lp && s.lp[key]; if (lp) sk = LP.shape(p, key, sk, lp); if (lp && lp.usta && sk.form === 0 && sk.ustaYol) sk = { ...sk, dmg: sk.dmg * 1.25 }; // v31: usta yolu + usta eşyası
   if (echo) { /* yankı: bedel/bekleme yok */ } else {
   if (slot === 0) { if (p.atkT > 0) return; p.atkT = 1 / (s.atkSpd * (1 + buffSum(p, 'atkSpd') / 100)); }
   else if (sk.ch) { const c = p.chg[key] ?? sk.ch; if (c <= 0 || p.lockT > 0) return; p.chg[key] = c - 1; } // v12 yük (Diablo Immortal): art arda kullanılabilir
@@ -1573,7 +1573,7 @@ function rankList() { const rows = new Map();
   const all = [...rows.values()].map(o => { let power = 0; try { power = o.stats?.power ?? D.computeStats(o).power; } catch { } return { name: o.name, cls: o.cls, title: o.title ? (D.ACH.find(a => a.id === o.title) || {}).title || '' : '', lvl: (o.lvl || 0) + (o.para || 0) / 1000, para: o.para || 0, power: Math.round(power || 0), riftMax: o.riftMax || 0, pvpW: o.pvpW || 0, kills: o.kills || 0, bossKills: o.bossKills || 0, playSec: Math.round(o.playSec || 0) }; });
   const out = {}; for (const c of D.RANK_CATS) out[c.k] = all.filter(r => r[c.k] > 0).sort((a, b) => b[c.k] - a[c.k]).slice(0, 10).map(r => ({ name: r.name, cls: r.cls, title: r.title, v: r[c.k], para: r.para })); return out; }
 function savePlayer(p) {
-  const o = { adapt: p.adapt || 1, pvpW: p.pvpW || 0, pvpL: p.pvpL || 0, clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, forms: p.forms || {}, seal: p.seal || null, mst: p.mst || {}, sc: p.sc || {}, k28: p.k28, old28: p.old28 || null, diz: p.diz || null, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, fate: p.fate || {}, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
+  const o = { adapt: p.adapt || 1, pvpW: p.pvpW || 0, pvpL: p.pvpL || 0, clan: p.clan || null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl, dvc: p.dvc, dvcV: p.dvcV, srvDvc: p.srvDvc, wkRaid: p.wkRaid || 0, wx: p.wx, autoSell: p.autoSell ?? -1, mods: p.mods || {}, forms: p.forms || {}, yol: p.yol || {}, seal: p.seal || null, mst: p.mst || {}, sc: p.sc || {}, k28: p.k28, old28: p.old28 || null, diz: p.diz || null, bar: p.bar, st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, fate: p.fate || {}, dev: p.dev, stash: p.stash, lg: p.lg, lgs: p.lgs, resets: p.resets || 0, name: p.name, cls: p.cls, race: p.race, lvl: p.lvl, xp: p.xp, para: p.para, gold: p.gold, inv: p.inv, eq: p.eq, skills: p.skills, pts: p.pts, mpot: p.mpot, tiers: p.tiers, look: p.look, kills: p.kills || 0, playSec: Math.round(p.playSec || 0), logins: p.logins || 0, deaths: p.deaths || 0, bossKills: p.bossKills || 0, riftMax: p.riftMax || 0, q: p.q, qb: p.qb, pass: p.pass, pw: p.pw, created: p.created || Date.now(), seen: Date.now(), zoneName: p.zone ? p.zone.def.name : '' };
   try { env.save(saveKey(p.name), JSON.stringify(o)); } catch (e) { env.log('Kayıt hatası ' + e.message); }
 }
 // Hesap: ad/şifre değiştirme (oyuncu ve yönetici ortak). Hata metni ya da null döner.
@@ -1601,6 +1601,8 @@ function recalc(p) { p.stats = D.computeStats(p); recalcMove(p); }
 
 /** v28: eski kahramanın bütün beceri puanı geri verilir, çubuğuna yeni takım gelir; eski dizilişi data.old28'de saklanır (Beceriler → Eski dizilişim) */
 /** bossun efsanesi, taşıdığı usta güçlerinden sahip olunmayan birine döner: ilk iki denemede yarı yarıya, üçüncüde kesin */
+/** v31: bossu ilk yenişte onun usta gücü kalıcı yol olur */
+function yolAc(p, boss) { const Y = p.yol ||= {}; let n = 0; for (const k of D.ustaOf(D.KIT28, p.cls, boss)) if (!Y[k]) { Y[k] = 1; n++; send(p, { t: 'msg', text: `✦ ${D.SKILLS[k].name} için yeni yol açıldı: ${D.FORMS[k][0].n}`, c: '#ffb040', big: 1 }); } if (n) { p.dirty = true; sendInv(p); } }
 function ustaGift(p, it, boss) { if (it.rarity !== 3 || it.set) return; const has = new Set([...p.inv, ...Object.values(p.eq), ...(p.stash || [])].filter(Boolean).map(q => q.leg)), L = D.ustaOf(D.KIT28, p.cls, boss).filter(k => !has.has('u_' + k)); if (!L.length) return; const N = p.ustaN ||= {}; N[boss] = (N[boss] || 0) + 1; if (N[boss] < 3 && R() > .5) return; N[boss] = 0; it.leg = 'u_' + L[(R() * L.length) | 0]; it.name = D.LEGENDS[it.leg].n; it.ow = null; }
 function kit28Move(d) { const T = CLASSES[d.cls].tree, B = CLASSES[d.cls].skills; let n = 0; if (d.lvl > 1 || (d.skills && Object.keys(d.skills).length)) { d.old28 = { skills: { ...d.skills }, bar: d.bar ? [...d.bar] : null, forms: { ...(d.forms || {}) }, pts: d.pts || 0 }; for (const k of T) { n += d.skills[k] || 0; d.skills[k] = 0; } n = Math.max(0, n - 2); d.skills[B[0]] = d.skills[B[1]] = 1; for (let i = 2; i < B.length && n > 0; i++) if (d.lvl >= SKILLS[B[i]].unlock) { d.skills[B[i]] = 1; n--; } d.pts = (d.pts || 0) + n; d.bar = [...B]; d.k28new = 1; } d.k28 = 1; }
 function newChar(name, cls, race) {
@@ -1802,7 +1804,7 @@ function onMessage(p, m) {
       p.skills[key] = (p.skills[key] || 0) + 1; p.pts--; if (sk.type === 'passive') afterGear(p); else sendInv(p); break;
     }
     case 'skform': { // v27 dönüşüm: becerinin oynanışı değişir (−1 = asıl hâli)
-      const key = m.k, i = m.i | 0; if (!Object.hasOwn(D.FORMS, key) || !CLASSES[p.cls].tree.includes(key) || (p.skills[key] || 0) < D.FORM_RANK || i < -1 || i >= D.FORMS[key].length) return;
+      const key = m.k, i = m.i | 0; if (!Object.hasOwn(D.FORMS, key) || !CLASSES[p.cls].tree.includes(key) || (p.skills[key] || 0) < D.FORM_RANK || i < -1 || i >= D.FORMS[key].length) return; if (i === 0 && D.FORMS[key][0].set?.ustaYol && !(p.yol && p.yol[key])) { send(p, { t: 'msg', text: 'Bu yol, gücü taşıyan boss yenilince açılır', c: '#f88' }); return; }
       if (p.combatT > 0 && !(z && z.def.safe)) { send(p, { t: 'msg', text: 'Dönüşüm savaş dışında değiştirilebilir', c: '#f88' }); return; }
       p.forms = p.forms || {}; if (i < 0) delete p.forms[key]; else p.forms[key] = i; if (p.v) delete p.v[key]; sendInv(p); break;
     }
@@ -1972,7 +1974,7 @@ function onMessage(p, m) {
   }
 }
 function afterGear(p) { if (p.trade) { p.trade.lock = {}; p.trade.conf = {}; trSync(p.trade); } const r = p.hp / p.stats.maxHp; recalc(p); p.hp = Math.max(1, p.stats.maxHp * r); p.res = Math.min(p.res, p.stats.maxRes); send(p, { t: 'sfx', n: 'equip' }); sendInv(p); }
-function sendInv(p) { p.dirty = true; send(p, { t: 'inv', diz: DZ.ozet(p), k28new: p.k28new ? 1 : 0, old28: p.old28 ? 1 : 0, adapt: p.adapt || 1, clan: p.clan ? clanInfo(p.clan) : null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl || null, pbPts: D.pbPts(p), tide: p.tide || null, wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, forms: p.forms || {}, seal: p.seal || null, mst: p.mst || {}, sc: p.sc || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, fate: p.fate || {}, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
+function sendInv(p) { p.dirty = true; send(p, { t: 'inv', diz: DZ.ozet(p), k28new: p.k28new ? 1 : 0, old28: p.old28 ? 1 : 0, adapt: p.adapt || 1, clan: p.clan ? clanInfo(p.clan) : null, ach: p.ach || {}, lr: p.lr || null, title: p.title || null, pb: p.pb || [], gs: p.gs || {}, gl: p.gl || null, pbPts: D.pbPts(p), tide: p.tide || null, wkRaid: p.wkRaid || 0, wx: wxOf(p), mods: p.mods || {}, forms: p.forms || {}, yol: p.yol || {}, seal: p.seal || null, mst: p.mst || {}, sc: p.sc || {}, autoSell: p.autoSell ?? -1, bar: D.barOf(p, p.cls), st: p.st, spts: p.spts, jw: p.jw, cp: p.cp, fate: p.fate || {}, dev: p.dev, devPts: D.devPts(p), lg: p.lg, lgs: p.lgs, stash: p.zone && p.zone.def.safe ? p.stash : undefined, resets: p.resets || 0, look: p.look, inv: p.inv, eq: p.eq, gold: p.gold, stats: p.stats, skills: p.skills, pts: p.pts, lvl: p.lvl, para: p.para || 0, tiers: p.tiers, q: p.q, qb: p.qb && p.qb.list, riftMax: p.riftMax || 0, prift: !!(p.party && parties.get(p.party)?.rift && zones.has(parties.get(p.party).rift)), vendor: p.vendor, mpot: p.mpot, xp: p.xp, xpn: D.xpFor(p.lvl) }); }
 
 const conns = new Map(), fails = new Map();
 function open(conn) { conns.set(conn, null); }

@@ -8,7 +8,7 @@ const stun = (m, t) => { if (!big(m)) m.stunT = Math.max(m.stunT, t); };
 export function mark(A, z, p, m, kd, n, max, t) { if (!m.alive) return 0; const K = (m.k28 ||= {}).mk ||= {}, q = K[kd] ||= { n: 0 }, I = p.stats && p.stats.iz; if (I) { if (I.izBol && Math.random() * 100 < I.izBol) n++; max += I.izCok || 0; t *= 1 + (I.izUzat || 0) / 100; } const o = q.n; q.n = Math.min(max, q.n + n); q.t = t; q.p = p; if (q.n !== o || kd === 'ok') say(A, z, 'mk', { id: m.id, o: p.id, kd, n: q.n, t }); return q.n; }
 function unmark(A, z, m, kd) { let n = mk(m, kd); if (n) { const p = m.k28.mk[kd].p, I = p && p.stats && p.stats.iz; delete m.k28.mk[kd]; say(A, z, 'mk', { id: m.id, kd, n: 0 }); if (I) n += I.izCok || 0; } return n; }
 /** usta efsanesi takılı mı (shared/legs28.js) */
-export const usta = (p, k) => !!(p && p.stats && p.stats.lp && p.stats.lp[k] && p.stats.lp[k].usta);
+export const usta = (p, k) => !!(p && p.stats && (p.stats.lp && p.stats.lp[k] && p.stats.lp[k].usta || p.forms && p.forms[k] === 0 && (p.skills[k] || 0) >= 5));
 /** takımdaki başka bir becerinin izini bırakmak için: aynı güç, o becerinin kuralı */
 const mkC = (A, z, p, key, k = 1) => { const a = p.face || 0; return { A, z, p, key, sk: SKILLS[key], mul: (p.u28 || 1) * SKILLS[key].dmg * k, a, ca: Math.cos(a), sa: Math.sin(a), gx: p.x, gy: p.y, U: 0 }; };
 const via = (C, key, k) => mkC(C.A, C.z, C.p, key, k);
