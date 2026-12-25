@@ -107,6 +107,12 @@ const PIL_VS = `varying vec2 vU; void main(){ vU = position.xy; vec3 o = vec3(mo
 let NTX = null; /** tekrarlı fbm gürültüsü (iki bağımsız kanal), tüm hacimli efektler paylaşır */
 export function noiseTex() { if (NTX) return NTX; const S = 256, d = new Uint8Array(S * S * 4), F = c => { const o = new Float32Array(S * S); let amp = .5; for (const f of [4, 8, 16, 32, 64]) { const g = Float32Array.from({ length: f * f }, Math.random); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x * f / S, Y = y * f / S, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), G = (p, q) => g[((q + f) % f) * f + (p + f) % f]; o[y * S + x] += amp * ((G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v); } amp *= .55; } let mn = 9, mx = -9; for (const v of o) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < o.length; i++) d[i * 4 + c] = (o[i] - mn) / (mx - mn) * 255; };
   F(0); F(1); for (let i = 3; i < d.length; i += 4) d[i] = 255; NTX = new THREE.DataTexture(d, S, S); NTX.wrapS = NTX.wrapT = THREE.RepeatWrapping; NTX.magFilter = THREE.LinearFilter; NTX.minFilter = THREE.LinearMipmapLinearFilter; NTX.generateMipmaps = true; NTX.needsUpdate = true; return NTX; }
+let GM; export const gelisMat = () => GM ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { k: { value: 0 }, sd: { value: 0 }, r: { value: 1 } },
+      vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec2 v; uniform float k, sd, r; vec2 h(vec2 p){ return fract(sin(vec2(dot(p, vec2(12.9, 78.2)), dot(p, vec2(39.3, 11.1)))) * 4375.5); } float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i).x, h(i + vec2(1., 0.)).x, f.x), mix(h(i + vec2(0., 1.)).x, h(i + vec2(1., 1.)).x, f.x), f.y); }
+        void main(){ float d = length(v); vec2 p = v * r * 1.25 + sd; float w1 = nz(p * 1.9), w2 = nz(p * 5.3 + 9.); p += (vec2(w1, nz(p * 1.9 + 31.)) - .5) * .85 + (vec2(w2, nz(p * 5.3 + 47.)) - .5) * .22; vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(float(x), float(y)); float q = length(g + h(i + g) - f); if (q < a) { b = a; a = q; } else b = min(b, q); }
+          float yay = smoothstep(1.05 * k + .12, .7 * k - .1, d + (a - .4) * .35), kir = smoothstep(.30, .52, nz(p * .9 + 70.) * .6 + w2 * .4 + k * .12), ln = smoothstep(.012 + .05 * k * w1, 0., b - a) * yay * kir, ic = smoothstep(.16, 0., b - a) * yay * kir; float s = smoothstep(.98, .25 + .35 * k, d) * (.3 + .5 * k);
+          gl_FragColor = vec4((vec3(1.25, .26, .03) * ln + vec3(.5, .05, .008) * ic * .4) * (.35 + 1.3 * k * k), s * (1. - ln * .8)); }` });
 export class FX {
   constructor(scene, camera) {
     this.scene = scene; this.camera = camera; this.mul = 1; this.lightsOn = true; this.q = 2;
@@ -154,6 +160,10 @@ export class FX {
     const o = { m, t: 0, d: dur, upd: (o, k, dt) => { m.material.opacity = opacity * (k < .7 ? 1 : 1 - (k - .7) / .3); if (spin) m.rotation.z += spin * dt; if (grow) m.scale.setScalar(r * (1 + grow * k)); } };
     this.objs.push(o); if (!add) { this.decals.push(o); if (this.decals.length > [12, 18, 30, 40][this.q ?? 2]) { const old = this.decals.shift(); old.t = Math.max(old.t, old.d * .9); } } return m;
   }
+  /** v31 gökten gelen kendi vuruşumuz: yerde büyüyüp koyulaşan gölge + içten kızaran çatlak (saydam küre değil) */
+  gelis(x, z, r, dur) {
+    const P = this.gelisP ||= [], m = P.pop() || new THREE.Mesh(this.plane, gelisMat().clone()), mt = m.material; mt.uniforms.k.value = 0; mt.uniforms.sd.value = Math.random() * 40; mt.uniforms.r.value = r; m.rotation.x = -Math.PI / 2; m.position.set(x, .05, z); m.scale.setScalar(r); m.renderOrder = 1; this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, keepMat: 1, dispose: () => P.push(m), upd: (o, k) => { mt.uniforms.k.value = k; } }); }
   /** v11 hacimli şok dalgası: yerden yükselen, dışa genişleyen ışık duvarı (nova/deprem/patlama) */
   shockwave(x, z, r, color, dur = .5, h = 1.6) {
     if (this.dup('sw', x, z, r * .25, 120)) return; damga(renkIz(color), x, z, r * .8, .5); if (r >= 4) this.onDalga?.(x, z, r, dur); // v29: hava bükülmesi (goruntu29)
@@ -280,11 +290,12 @@ export class FX {
     for (let i = 0; i < pts.length; i += 6) { const p = pts[i]; this.emit(p.x, p.y, p.z, { n: 1, f: T.glow, c: color, sp: 0, up: 0, life: .22, s: 1.1, grow: 1, a: .5 }); }
     this.light(x, z, 0xaaccff, 10, 18, .3, 4); this.sparks(x, .3, z, color, 18, 6); this.decal(x, z, 1.6, T.scorch, { dur: 5, opacity: .8 }); this.ring(x, z, 2.5, color, .3);
   }
-  meteor(x, z, delay, r) {
-    const m = new THREE.Mesh(this.sph, new THREE.MeshBasicMaterial({ color: 0xffcc66 })); m.scale.setScalar(.7); this.scene.add(m);
+  /** tas: kor kabuklu kaya ağı (kit28 rockG/rockM) — eskisi düz sarı küreydi */
+  meteor(x, z, delay, r, tas) {
+    const m = tas; m.scale.setScalar(Math.min(.95, .3 + r * .2)); m.rotation.set(Math.random() * 6, Math.random() * 6, 0); this.scene.add(m);
     const L = this.light(x, z, 0xff6622, 6, 14, delay + .1, 6);
-    this.objs.push({ m, t: 0, d: delay, upd: (o, k) => { m.position.set(x - 8 * (1 - k), 22 * (1 - k) + .5, z - 4 * (1 - k)); if (L) L.l.position.copy(m.position);
-      this.fire(m.position.x, m.position.y, m.position.z, 1.6, { up: .5, sp: .5, life: .4 }); this.emit(m.position.x, m.position.y, m.position.z, { n: 1, f: T.glow, c: 0xffaa44, sp: 0, up: 0, life: .1, s: 3, grow: 1 }); } });
+    this.objs.push({ m, t: 0, d: delay, keepMat: 1, upd: (o, k, dt) => { m.rotation.x += dt * 7; m.rotation.y += dt * 4; m.position.set(x - 8 * (1 - k), 22 * (1 - k) + .5, z - 4 * (1 - k)); if (L) L.l.position.copy(m.position);
+      if (m.position.y < 9) this.fire(m.position.x, m.position.y, m.position.z, .8, { up: .5, sp: .5, life: .3 }); this.emit(m.position.x, m.position.y, m.position.z, { n: 1, f: T.ember, c: 0xffa050, sp: 1.6, up: 1, life: .6, s: .16 }); } });
   }
   proj(id, x, z, vx, vz, color, size, life, kind, el) {
     let mesh; const arrow = kind === 'arrow' || kind === 'multishot' || size <= .25;

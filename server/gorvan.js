@@ -70,9 +70,11 @@ function run(A, z, F, m, dt) { const c = F.act; if (m.stagOn > A.now()) { F.act 
   for (const p of z.players) { if (p.dead || (c.H.get(p) || 0) > c.t) continue; const x = p.x - c.x, y = p.y - c.y, r = Math.hypot(x, y); if (r < 1.6 || r > c.L) continue; if (Math.abs(-x * Math.sin(a) + y * Math.cos(a)) < .85) { c.H.set(p, c.t + .5); A.hurtP(z, p, 9 * A.scale(m.lvl), m); } }
   if (c.t >= 11) { F.act = null; open(A, z, m, 3, 'Köz söndü… içim üşüyor…'); } return true; }
 /** v31 ders: yerinde çakılı duran "kolay et"tir; DERS.t saniyeden sonra her saniye daha ağır yer. DERS.d birim yer değiştirmek sıfırlar */
-export const DERS = { t: 1.5, k: .4, ust: 3, d: 2 };
+export const DERS = { t: 1.5, k: .4, ust: 3, d: 2,
+  /* dersin ağırlığı dayanıklılıkla orantılı: az hasar yiyen kalın sınıf (hasar azaltma, sersemletme, can çalma) durarak kazanamasın, ince sınıf iki kez cezalanmasın. Ölçüm: DUR=1 B=butcher test/bossduel.mjs */
+  s: { barb: 4.5, sorc: .35, hunter: .2, plague: .5, necro: .65, crusader: 2.7, monk: 3, bloodknight: 3.8, tempest: .6, druid: 1, alch: .3 } };
 export const ders = (now, p) => Math.min(DERS.ust, 1 + Math.max(0, now - (p.gvT ?? now) - DERS.t) * DERS.k);
-function dersIzle(A, z, m) { const n = A.now(); for (const p of z.players) { if (p.dead || p.gvB !== m || Math.hypot(p.x - p.gvX, p.y - p.gvK) > DERS.d) { p.gvB = m; p.gvX = p.x; p.gvK = p.y; p.gvT = n; continue; }
+function dersIzle(A, z, m) { const n = A.now(); for (const p of z.players) { { const dx = p.x - (p.gvPx ?? p.x), dy = p.y - (p.gvPy ?? p.y); if (Math.hypot(dx, dy) > .6 && !(p.invuln > 0)) { p.gvX += dx; p.gvK += dy; } p.gvPx = p.x; p.gvPy = p.y; } /* becerinin taşıması kaçış sayılmaz: yürü ya da kaçın */ if (p.dead || p.gvB !== m || Math.hypot(p.x - p.gvX, p.y - p.gvK) > DERS.d) { p.gvB = m; p.gvX = p.x; p.gvK = p.y; p.gvT = n; continue; }
   if (ders(n, p) > 1.3 && (z.feast.dT ?? -99) < n - 14) { z.feast.dT = n; utter(A, z, m, ['Kıpırdamıyor. Kolay et!', 'Dur öyle, dur. Daha düzgün keserim.']); A.line(z, 'Gorvan yerinde duranı daha ağır doğrar. Yer değiştir!'); } } }
 /** boss beyni: true = bu kare meşgul */
 export function gorvan(A, z, m, t, td, dt) { const F = z.feast, h = m.hp / m.mhp, R = z.bossRoom; if (F.gir > A.now()) return true; dersIzle(A, z, m);
