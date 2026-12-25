@@ -55,6 +55,8 @@ function wallSlam(z, m, C, cx, cy, dt) {
 }
 /** v25: beceriler ve patlamalar çevredeki kapları kırar; barut fıçısı patlar ve zincirleme yayılır */
 function breakNear(z, p, x, y, r) { if (z.urns === undefined) z.urns = z.props.filter(o => o.k === 'urn'); if (!z.urns.length) return; for (const o of z.urns.slice()) if (Math.hypot(o.x - x, o.y - y) < r + .5) openUrn(z, p, o); }
+/** v31: savrulan beden çarptığı küpü/fıçıyı ve Mahzen masasını kırar (barut patlar) */
+function savrukKir(z, m, C) { const v = Math.hypot(C.vx, C.vy); if (v < 5) return; const x = m.x + C.vx / v * .7, y = m.y + C.vy / v * .7; breakNear(z, C.by, x, y, .35 + (m.size || 1) * .3); if (z.masa === undefined) z.masa = z.props.filter(o => o.br); for (const o of z.masa) if (!z.opened.has(o.i) && Math.hypot(o.x - x, o.y - y) < 1.5) { smashTable(MZ, z, o); C.vx *= .5; C.vy *= .5; } }
 function openUrn(z, p, pr) {
   if (z.opened.has(pr.i)) return; z.opened.add(pr.i); if (z.urns) z.urns = z.urns.filter(o => o !== pr); fx(z, { k: 'break', i: pr.i, x: pr.x, y: pr.y, keg: pr.keg }); const lv = zoneLevel(z), r = R();
   if (pr.keg) { later(.12, () => { fx(z, { k: 'boom', x: pr.x, y: pr.y, r: 3.6, c: 0xff6a20, shake: 1, el: 'fire' }); for (const m of [...z.mons.values()]) if (m.alive && !m.pvp && dist(m, pr) < 3.8) { if (!m.def.boss) { const a = Math.atan2(m.y - pr.y, m.x - pr.x); m.charge = { vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, t: .2, hit: new Set(), soft: 1, by: p }; } hitMon(z, p, m, 2.6, { color: 0xff6a20 }, { noProc: 1 }); } for (const q of z.players) if (!q.dead && dist(q, pr) < 2.6) q.hp = Math.max(1, q.hp - q.stats.maxHp * .08); breakNear(z, p, pr.x, pr.y, 3.6); }); return; }
@@ -291,7 +293,7 @@ function monsterTick(z, m, dt) {
   }
   if (m.slowT > 0) m.slowT -= dt; if (m.vulnT > 0) m.vulnT -= dt; if (m.shieldT > 0) m.shieldT -= dt; if (m.frontGuardT > 0) m.frontGuardT -= dt;
   if ((m.ice || m.emb || m.fire || m.lure || m.k28) && K28.mon(A27, z, m, dt)) return; if (!m.alive) return; if (z.king && z.king.b === m && z.king.tick) z.king.tick(dt); if (m.def.plant) { m.x = m.hx ?? m.x; m.y = m.hy ?? m.y; return; }
-  if (m.stunT > 0) { m.stunT -= dt; if (m.charge && m.charge.soft) { m.charge.t -= dt; moveEnt(z, m, m.charge.vx * dt, m.charge.vy * dt, .6); if (m.charge.t <= 0) m.charge = null; } return; } // v13: sersemlemiş düşman da çekilir/savrulur
+  if (m.stunT > 0) { m.stunT -= dt; if (m.charge && m.charge.soft) { const C = m.charge, cx = m.x, cy = m.y; C.t -= dt; moveEnt(z, m, C.vx * dt, C.vy * dt, .6); if (C.by) { savrukKir(z, m, C); if (wallSlam(z, m, C, cx, cy, dt)) return; } if (C.t <= 0) m.charge = null; } return; } // v13: sersemlemiş düşman da çekilir/savrulur
   const def = m.def;
   // hedef seç
   const had = m.target;
@@ -319,7 +321,7 @@ function monsterTick(z, m, dt) {
     return;
   }
   if (m.charge) { // boss hücumu
-    const cx = m.x, cy = m.y, C = m.charge; C.t -= dt; moveEnt(z, m, C.vx * dt, C.vy * dt, .6); if (C.by && wallSlam(z, m, C, cx, cy, dt)) return;
+    const cx = m.x, cy = m.y, C = m.charge; C.t -= dt; moveEnt(z, m, C.vx * dt, C.vy * dt, .6); if (C.by) { savrukKir(z, m, C); if (wallSlam(z, m, C, cx, cy, dt)) return; }
     if (!m.charge.soft) for (const p of z.players) if (!p.dead && !m.charge.hit.has(p) && dist(m, p) < m.size * .6 + .6) { m.charge.hit.add(p); hurtPlayer(z, p, m.dmg * (m.charge.mul || 1.6), m.lvl, m, { y: 'hamle' }); if (m.charge.push) knock(z, p, m.x, m.y, m.charge.push); }
     if (m.charge.t <= 0) m.charge = null; return;
   }
@@ -738,7 +740,7 @@ function rollDmg(p, mul, target) {
 function skillMul(p, key) { const rank = (p.skills[key] || 1) + p.stats.allSkills; return D.skillRankBonus(rank) * (1 + (p.stats.uy && !p.zone?.def?.equal /* Eşitler Meydanı: eşya sayılmaz */ ? D.uyum(p.stats.uy[key], p.cls, key) : 0)); }
 
 function lone(z, m) { if (m._lnT !== simT) { m._lnT = simT; let n = 0; for (const q of z.mons.values()) if (q !== m && q.alive && !q.def.plant && Math.abs(q.x - m.x) < 6 && Math.abs(q.y - m.y) < 6 && ++n > 1) break; m._ln = n < 2; } return m._ln; }
-function hitMon(z, p, m, mul, sk, opts = {}) {
+function hitMon(z, p, m, mul, sk, opts = {}) { if (m.alive && p.stats) breakNear(z, p, m.x, m.y, .4); /* v31: vuruşun indiği yerdeki kap da kırılır */
   if (!m.alive) return;
   if (p.cls === 'hunter') { const dd = Math.hypot(m.x - p.x, m.y - p.y); mul *= dd < 3 ? D.HUNT_NEAR : dd > 7 ? D.HUNT_FAR : 1; } // v18.1 okçu kimliği: uzaktan güçlü, dibinde zayıf
   if (sk.k28 && !sk.basic && !m.pvp && lone(z, m)) mul *= D.lone(p.cls); // v28 yalnız av: yanında en çok bir düşmanı olan hedefe izler daha ağır işler (boss dövüşü)
@@ -961,7 +963,7 @@ function recalcMove(p) { p.moveMul = 1 + buffSum(p, 'moveSpeed') / 100; }
 
 const LPS = { fx: (...a) => fx(...a), hitMon: (...a) => hitMon(...a), explode: (...a) => explode(...a), healP: (...a) => healP(...a), addBuff: (...a) => addBuff(...a), castEcho: (...a) => castSkill(...a), now: () => simT, later: (...a) => later(...a), send: (...a) => send(...a) }; // v25 beceri güçleri
 const GLA = { fx: (...a) => fx(...a), hitMon: (...a) => hitMon(...a), damageMon: (...a) => damageMon(...a), tip: (p, s) => send(p, { t: 'msg', text: '◈ ' + s, c: '#d8c8a0' }), burn: (z, p, d) => hurtPlayer(z, p, d, 1, null) };
-const A27 = { ...LPS, blocked: (z, x, y) => projBlocked(z, x, y), castKey: (p, k, x, y, e) => castSkill(p, k, x, y, e), damageMon: (...a) => damageMon(...a), landSpot: (...a) => landSpot(...a), recalcMove: p => recalcMove(p), segDist: (...a) => segDist(...a), moveEnt: (...a) => moveEnt(...a), dist: (a, b) => dist(a, b), // v27 mekanik araçları
+const A27 = { ...LPS, kir: (...a) => breakNear(...a), blocked: (z, x, y) => projBlocked(z, x, y), castKey: (p, k, x, y, e) => castSkill(p, k, x, y, e), damageMon: (...a) => damageMon(...a), landSpot: (...a) => landSpot(...a), recalcMove: p => recalcMove(p), segDist: (...a) => segDist(...a), moveEnt: (...a) => moveEnt(...a), dist: (a, b) => dist(a, b), // v27 mekanik araçları
   shoot(z, p, a, sk, key, mul) { const pr = { id: EID++, x: p.x + Math.cos(a) * .6, y: p.y + Math.sin(a) * .6, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed, life: sk.life, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.pierce || 0, hit: new Set(), c: sk.color }; z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el }); },
   cloud(z, p, x, y, sk, key) { const C = sk.cloud; z.areas.push({ kind: 'cloud', x, y, r: C.radius, t: C.dur, tick: C.tick, acc: 0, owner: p, sk: { dmg: C.dmg, color: sk.color, el: sk.el }, key }); fx(z, { k: 'cloud', x, y, r: C.radius, t: C.dur, c: sk.color, s: key }); },
   corpses: (z, p, x, y, r, n) => takeCorpses(z, p, x, y, r, n), gold: (z, p, m, g) => { p.gold += g; },
@@ -1188,7 +1190,7 @@ function zoneTick(z, dt) {
   for (const p of z.players) if (p.comp || petOf(p)) companion(CP, z, p);
   if (z.allies && z.allies.length) allyTick(z, dt);
   if (z.gol && z.gol.length) GL.tick(GLA, z, dt);
-  if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 4.5; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => hurtPlayersIn(z, tr.x, tr.y, 1.6, 6 * D.monsterLevelScale(lv).dmg, lv), 0xff7a20); } } // zemin tuzağı (uyarılı)
+  if (z.traps) for (const tr of z.traps) { tr.t -= dt; if (tr.t > 0) continue; tr.t = 4.5; if ([...z.players].some(p => !p.dead && dist(p, tr) < 16)) { const lv = zoneLevel(z); warn(z, tr.x, tr.y, 1.8, 1, () => { hurtPlayersIn(z, tr.x, tr.y, 1.6, 6 * D.monsterLevelScale(lv).dmg, lv); /* v31: tuzak düşmana da işler; elit ve bossta tavan düşük */ const p = [...z.players].filter(q => !q.dead).sort((a, b) => dist(a, tr) - dist(b, tr))[0]; if (p) for (const m of [...z.mons.values()]) if (m.alive && !m.pvp && dist(m, tr) < 1.6 + (m.size || 1) * .3) damageMon(z, m, m.mhp * (m.def.boss ? .012 : m.elite ? .05 : .2), 0, p); }, 0xff7a20); } } // zemin tuzağı (uyarılı)
   if (z.rooms) for (const r of z.rooms) if (r.ambush) for (const p of z.players) if (!p.dead && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) {
     r.ambush = 0; const lv = zoneLevel(z); for (let k = 0; k < 2 + (z.tier >= 3 ? 1 : 0); k++) { const a = k * 3.1 + R(), x = r.cx + Math.cos(a) * r.w * .35, y = r.cy + Math.sin(a) * r.h * .35; if (canStand(z, x, y)) spawnPack(z, x, y, lv, k === 0 && z.tier >= 2 ? 1 : 0); } // v11: daha hafif pusu
     for (const q of z.players) send(q, { t: 'msg', text: '⚠ Pusu!', c: '#ff6040', big: 1 }); break; }
@@ -1233,6 +1235,7 @@ function zoneTick(z, dt) {
   for (let i = z.projs.length - 1; i >= 0; i--) {
     const pr = z.projs[i]; const ox = pr.x, oy = pr.y; pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
     if (pr.ret === 1 && pr.life < (pr.sk.life || 1.1) / 2) { pr.ret = 2; pr.hit.clear(); const a2 = Math.atan2(pr.owner.y - pr.y, pr.owner.x - pr.x), sp = Math.hypot(pr.vx, pr.vy); pr.vx = Math.cos(a2) * sp; pr.vy = Math.sin(a2) * sp; fx(z, { k: 'px', id: pr.id, x: pr.x, y: pr.y }); pr.id = EID++; fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: pr.key, el: pr.sk.el }); } // v18 bumerang: yarı yolda geri döner
+    if (pr.from === 'p') breakNear(z, pr.owner, pr.x, pr.y, pr.size * .5); /* v31: mermi değdiği kabı kırar */
     let dead = pr.life <= 0 || (!pr.ret && projBlocked(z, pr.x, pr.y));
     if (!dead && pr.from === 'p') {
       for (const m of z.mons.values()) {
@@ -1247,7 +1250,7 @@ function zoneTick(z, dt) {
           if (pr.pierce-- <= 0) { dead = true; break; }
         }
       }
-      if (dead && pr.sk.radius) explode2(z, pr);
+      if (dead && pr.sk.radius) { explode2(z, pr); breakNear(z, pr.owner, pr.x, pr.y, Math.min(6, pr.sk.radius)); }
     } else if (!dead && pr.from === 'm') {
       for (const p of z.players) if (!p.dead && segDist(p.x, p.y, ox, oy, pr.x, pr.y) < pr.size + .45) {
         if (pr.aoe) { dead = true; break; } hurtPlayer(z, p, pr.dmg, pr.lvl, pr.src, { slow: pr.slow, y: 'mermi' }); dead = true; break;

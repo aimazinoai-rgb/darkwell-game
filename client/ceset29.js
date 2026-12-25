@@ -13,6 +13,9 @@ const SINIR = [[KAL, BOY, .72], [KAL, BAS, .7], [BEL, BAS, .82], [OL, BAS, .7], 
 const AYRI = [[ZL, ZR, .13], [AL, AR, .1], [EL, BEL, .13], [ER, BEL, .13], [DL, BEL, .14], [DR, BEL, .14], [EL, ER, .08], [ZL, BEL, .2], [ZR, BEL, .2]];
 const DUV = [1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1]; // duvara bakılan noktalar
 let canli = 0; export const sayi = () => canli;
+/* v31 yığın: yerdeki bedenler; sonra düşen öncekinin üstüne oturur (yalnız kendinden eskiye bakar → karşılıklı tırmanma olmaz) */
+const YIGIN = new Set(), IRI = [[KAL, .1], [BEL, .1], [BOY, .085], [BAS, .075], [HL, .075], [HR, .075], [ZL, .055], [ZR, .055]]; let sira = 0;
+const uyandir = (x, z, r, ben) => { for (const q of YIGIN) if (q !== ben && q.uy && Math.hypot(q.p[BEL].x - x, q.p[BEL].z - z) < r) { q.uy = false; canli++; q.dur = 0; q.t = Math.min(q.t, 4); } };
 
 export class Ceset {
   /** kök: canavar ağı (konumu ve yönü ayarlanmış, iskeleti o anki pozda). it: { x, z } vuruş hızı (m/sn), guc: 0–1 */
@@ -33,22 +36,25 @@ export class Ceset {
   }
   /** iki yan nokta + omurga yönünden tam eksen takımı */
   cer(l, r, alt, ust, out) { a.subVectors(this.p[ust], this.p[alt]).normalize(); b.subVectors(this.p[l], this.p[r]); b.addScaledVector(a, -b.dot(a)).normalize(); c.crossVectors(b, a); return out.setFromRotationMatrix(M.makeBasis(b, a, c)); }
-  it(x, z, r, pw) { let v = 0; this.p.forEach((p, i) => { const dx = p.x - x, dz = p.z - z, m = Math.hypot(dx, dz); if (m < r) { const f = pw * (1 - m / r); this.o[i].x += dx / (m || 1) * f; this.o[i].z += dz / (m || 1) * f; this.o[i].y += f * .55; v = 1; } }); if (v && this.uy) { this.uy = false; canli++; } if (v) this.dur = 0; return v; }
+  it(x, z, r, pw) { let v = 0; this.p.forEach((p, i) => { const dx = p.x - x, dz = p.z - z, m = Math.hypot(dx, dz); if (m < r) { const f = pw * (1 - m / r); this.o[i].x += dx / (m || 1) * f; this.o[i].z += dz / (m || 1) * f; this.o[i].y += f * .55; v = 1; } }); if (v && this.uy) { this.uy = false; canli++; this.t = Math.min(this.t, 3); uyandir(this.p[BEL].x, this.p[BEL].z, this.boy * .7, this); } if (v) this.dur = 0; return v; }
   /** engel(x, z, r) duvar mı, zem(x, z) yer yüksekliği. Dönüş: yere ilk çarpma hızı (ses/toz için) */
   adim(dt, engel, zem) {
-    if (this.uy) return 0; const N = dt > .03 ? 3 : 2, h = Math.min(dt, .05) / N, P = this.p, O = this.o, y0 = this.y0 ??= this.kok.position.y; let carp = 0; this.t += dt;
+    if (this.uy) return 0; const N = dt > .03 ? 3 : 2, h = Math.min(dt, .05) / N, P = this.p, O = this.o, y0 = this.y0 ??= this.kok.position.y; let carp = 0; this.t += dt; if (!this.no) { this.no = ++sira; YIGIN.add(this); }
+    const T = this.T ||= []; T.length = 0; for (const q of YIGIN) if (q.no < this.no && Math.hypot(q.p[BEL].x - P[BEL].x, q.p[BEL].z - P[BEL].z) < (q.boy + this.boy) * .62) for (const [i, k] of IRI) T.push(q.p[i], k * q.boy);
+    const taban = i => { const p = P[i]; let y = 0; for (let j = 0; j < T.length; j += 2) { const u = T[j], R = T[j + 1] + YAR[i] * this.boy * .6, m = (u.x - p.x) ** 2 + (u.z - p.z) ** 2; if (m < R * R) { const q = u.y - y0 + Math.sqrt(R * R - m); if (q > y && q < this.boy * .3) { y = q; O[i].x += (p.x - u.x) * .5; O[i].z += (p.z - u.z) * .5; } } } /* sırtından yana kayar, kule olmaz */ return y > 0 ? Math.min(y, p.y - y0 - YAR[i] * this.boy + .02) : 0; }, Y0 = this.Y0 ||= [];
     for (let s = 0; s < N; s++) {
       for (let i = 0; i < P.length; i++) { const v = O[i]; v.y -= this.g * h; const k = 1 - .35 * h; v.multiplyScalar(k); const L = v.length(); if (L > 22) v.multiplyScalar(22 / L); (this.e ||= P.map(V))[i].copy(P[i]); P[i].addScaledVector(v, h); }
+      for (let i = 0; i < P.length; i++) Y0[i] = y0 + Math.max(zem ? Math.max(0, zem(P[i].x, P[i].z)) : 0, T.length ? taban(i) : 0) + YAR[i] * this.boy;
       const kas = Math.max(0, 1 - this.t / (this.cok ? .55 : .38)) * .22;
       for (let n = 0; n < 5; n++) {
         if (kas > 0 && n < 3) for (const [i, j, L, k] of this.K) this.cek(i, j, L, kas * k, 0);
         for (const [i, j, L] of this.S) this.cek(i, j, L, .6, 1); for (const [i, j, L] of this.Y) this.cek(i, j, L, .5, 1);
         this.mente(ZL, HL, AL, 1); this.mente(ZR, HR, AR, 1); this.mente(DL, OL, EL, -1); this.mente(DR, OR, ER, -1);
         for (const [i, j, L] of this.C) this.cek(i, j, L, 1, 0);
-        for (let i = 0; i < P.length; i++) { const p = P[i], y = y0 + (zem ? Math.max(0, zem(p.x, p.z)) : 0) + YAR[i] * this.boy; if (p.y < y) p.y = y; }
+        for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.y < Y0[i]) p.y = Y0[i]; }
       }
       for (let i = 0; i < P.length; i++) { const p = P[i], E = this.e[i], v = O[i]; if (engel && DUV[i]) { if (engel(p.x, E.z, .12)) { p.x = E.x; v.x *= -.2; } if (engel(E.x, p.z, .12)) { p.z = E.z; v.z *= -.2; } }
-        const vy = v.y; v.subVectors(p, E).divideScalar(h); const y = y0 + (zem ? Math.max(0, zem(p.x, p.z)) : 0) + YAR[i] * this.boy; if (p.y <= y + .004) { if (vy < -2) carp = Math.max(carp, -vy * AG[i] / 5); if (v.y > 0 && vy < 0) v.y *= .12; const f = Math.exp(-(i === AL || i === AR ? 5 : 9) * h); v.x *= f; v.z *= f; } }
+        const vy = v.y; v.subVectors(p, E).divideScalar(h); if (T.length && v.y > vy && v.y > .5) v.y = Math.max(vy, .5); /* altındaki beden mancınık olmaz */ const y = Y0[i]; if (p.y <= y + .004) { if (vy < -2) carp = Math.max(carp, -vy * AG[i] / 5); if (v.y > 0 && vy < 0) v.y *= .12; const f = Math.exp(-(i === AL || i === AR ? 5 : 9) * h); v.x *= f; v.z *= f; } }
     }
     // iç sönüm: kaslı et sarkaç gibi salınmaz; yere değdikten sonra yukarı sıçrama yok
     a.set(0, 0, 0); let w = 0, yer = 0; for (let i = 0; i < P.length; i++) { a.addScaledVector(O[i], AG[i]); w += AG[i]; if (P[i].y < y0 + YAR[i] * this.boy + .03) yer++; } a.divideScalar(w); if (yer) this.dey = 1; const s1 = Math.exp(-(this.dey ? 7 : 2.2) * dt); for (const v of O) { v.sub(a).multiplyScalar(s1).add(a); if (this.dey && v.y > .9) v.y = .9; } if (yer > 5) { const f = Math.exp(-4 * dt); for (const v of O) { v.x *= f; v.z *= f; } }
@@ -66,7 +72,7 @@ export class Ceset {
     for (const [n, i, j, k] of UZUV) { const T = k === 1 ? Qk : k === 2 ? Qg : this.son[k]; d.subVectors(p[j], p[i]).normalize(); e.copy(this.d0[n]).applyQuaternion(T); q2.setFromUnitVectors(e, d).multiply(T); (this.son ||= {})[n] = (this.son[n] || Qn()).copy(q2); this.koy(n, q2); }
   }
   koy(n, D, yer) { const o = this.B[n], u = o.parent; if (!u.userData.ck) { u.updateMatrix(); u.matrixWorld.multiplyMatrices(u.parent.matrixWorld, u.matrix); } u.matrixWorld.decompose(a, q, b); q.normalize().invert(); o.quaternion.copy(q.multiply(D).multiply(this.q0[n])); if (yer) { o.position.copy(yer).applyMatrix4(M.copy(u.matrixWorld).invert()); } o.updateMatrix(); o.matrixWorld.multiplyMatrices(u.matrixWorld, o.matrix); }
-  sil() { if (!this.uy) { this.uy = true; canli--; } }
+  sil() { YIGIN.delete(this); if (!this.uy) { this.uy = true; canli--; } }
 }
 // kemik, başlangıç noktası, bitiş noktası, üst dönüş (1 kalça, 2 göğüs, ya da üst kemik)
 const UZUV = [['neck_01', BOY, BAS, 2], ['Head', BOY, BAS, 'neck_01'], ['upperarm_l', OL, DL, 2], ['upperarm_r', OR, DR, 2], ['lowerarm_l', DL, EL, 'upperarm_l'], ['lowerarm_r', DR, ER, 'upperarm_r'], ['thigh_l', HL, ZL, 1], ['thigh_r', HR, ZR, 1], ['calf_l', ZL, AL, 'thigh_l'], ['calf_r', ZR, AR, 'thigh_r']];
