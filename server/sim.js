@@ -1154,7 +1154,7 @@ function separate(z) {
       if (o.id <= m.id) continue; const ox = o.x - m.x, oy = o.y - m.y, d = Math.hypot(ox, oy) || .01, ov = rad(m) + rad(o) - d; if (ov <= 0) continue;
       const om = (o.size || 1) ** 2 * (o.def.boss ? 8 : 1), wm = om / (mm + om), nx = ox / d, ny = oy / d, k = Math.min(ov, .5) * .6;
       moveEnt(z, m, -nx * k * wm, -ny * k * wm); moveEnt(z, o, nx * k * (1 - wm), ny * k * (1 - wm)); }
-    for (const p of z.players) { if (p.dead) continue; const ox = m.x - p.x, oy = m.y - p.y, d = Math.hypot(ox, oy) || .01, ov = rad(m) + .4 - d; if (ov > 0) moveEnt(z, m, ox / d * Math.min(ov, .4), oy / d * Math.min(ov, .4)); } }
+    for (const p of z.players) { if (p.dead) continue; const ox = m.x - p.x, oy = m.y - p.y, d = Math.hypot(ox, oy) || .01, on = m.def.boss ? .4 : oy > 0 && Math.abs(ox) < 1 ? .95 : .62 /* V31: kameraya bakan yanda kahramanın önünü kapatmasın; boss mesafesi değişmez */, ov = Math.max(rad(m) + .4, Math.min(rad(m) + on, (m.def.range || 1.7) * .85)) - d; if (ov > 0) { const k = Math.min(ov, ov > rad(m) ? .4 : .14); moveEnt(z, m, ox / d * k, oy / d * k); } } }
 }
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
 

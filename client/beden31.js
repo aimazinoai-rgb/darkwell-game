@@ -24,3 +24,5 @@ export function durus(u, yaw, guc, sakla) {
 function don(o, ax, a) { q2.setFromAxisAngle(ax, a); o.quaternion.premultiply(P.clone().invert().multiply(q2).multiply(P)); }
 /** imza parçası: düğüm adı = kemik; '.demir' = yalnız göğüs zırhı kuşanınca. Döner: {g:[[kemik, ağ]]} | {wait} | null */
 export function imza(u, L) { const t = B31[u.cls]; if (!t?.imza || u.npc || u.mon) return null; const r = esyaAl(t.imza); if (!r || r.wait) return r; r.e.n = Math.max(1, r.e.n || 0); return { g: r.e.L.filter(q => L.cr >= 1 || !/demir/.test(q.ad)).map(q => [q.ad.replace(/\.?demir/, ''), new THREE.Mesh(q.geo, q.mat)]) }; }
+/** sınıfın tek ana rengi (halka ve kenar ışığı) */
+export const SRENK = { barb: 0xff6a3a, sorc: 0x9a7cff, hunter: 0xd8b070, plague: 0xc8d848, necro: 0x7ff0b8, crusader: 0xffd878, monk: 0xffa838, bloodknight: 0xff4458, tempest: 0x68c8ff, druid: 0xa8d060, alch: 0xf0a060 };
