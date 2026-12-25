@@ -145,7 +145,7 @@ export class UI {
   /** defterden öğrenilen açık: hamle başlarken boss çubuğunun altında */
   tip(s) { let b = $('#btip'); if (!b) { b = document.createElement('div'); b.id = 'btip'; $('#hud').appendChild(b); } b.textContent = '📖 ' + s; b.className = ''; void b.offsetWidth; b.className = 'on'; }
   bossDown(n) { let b = $('#bdn'); if (!b) { b = document.createElement('div'); b.id = 'bdn'; $('#hud').appendChild(b); } b.innerHTML = `<b>${n}</b><i></i><small>DEVRİLDİ</small>`; b.className = ''; void b.offsetWidth; b.className = 'on'; this.g.sound.play('horn'); }
-  bossPhase(n) { const el = $('#boss'); el.classList.remove('ph'); void el.offsetWidth; el.classList.add('ph'); this.phT = performance.now(); let b = $('#phb'); if (!b) { b = document.createElement('div'); b.id = 'phb'; $('#hud').appendChild(b); } b.innerHTML = `<small>${n}. perde</small>${['', '', 'Sofra Kalktı', 'Ocak Devrildi'][n] || ''}`; b.className = ''; void b.offsetWidth; b.className = 'on'; }
+  bossPhase(n) { const el = $('#boss'); el.classList.remove('evre'); void el.offsetWidth; el.classList.add('evre'); /* 'ph' panel başlığının sınıfıydı: çubuğu kutuya çevirip canı gizliyordu */ this.phT = performance.now(); let b = $('#phb'); if (!b) { b = document.createElement('div'); b.id = 'phb'; $('#hud').appendChild(b); } b.innerHTML = `<small>${n}. perde</small>${['', '', 'Sofra Kalktı', 'Ocak Devrildi'][n] || ''}`; b.className = ''; void b.offsetWidth; b.className = 'on'; b.onanimationend = () => { b.className = ''; }; }
   // ---------- paneller ----------
   toggle(p, arg) { if (this.panel === p) this.close(); else this.open(p, arg); }
   popup(title, html) { this.popT = title; this.popH = html; this.open('pop'); }

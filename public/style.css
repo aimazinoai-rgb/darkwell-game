@@ -309,8 +309,8 @@ body.touch #boss{width:34vw}body.touch #boss .bn{font-size:calc(12.5px*var(--ys,
 #sealb.rdy{box-shadow:0 0 8px #8a6cff66}#sealb.hit{animation:sealhit .5s}@keyframes sealhit{0%{transform:scale(1.45);filter:brightness(1.9)}100%{transform:none;filter:none}}
 /* v27 boss çubuğu: evre çentikleri, gecikmeli iz, durum */
 #boss .bf,#boss .bl{position:absolute;left:0;top:0;height:100%}#boss .bl{background:#c9a070;transition:width .7s .35s ease-out}#boss .bb i{display:none;position:absolute;top:-3px;bottom:-3px;width:2px;background:#e8d2a0;box-shadow:0 0 0 1px #0b0907}#boss.hand .bb i{display:block}
-#boss .bo{height:16px;margin-top:3px;font:600 calc(13px*var(--ys,1)) Alegreya,Georgia,serif;color:#ffd98a;text-shadow:0 1px 3px #000}#boss.open .bb{box-shadow:0 0 0 2px #0b0907,0 0 0 3px #e0b050,0 0 14px #ffc86055}#boss.eat .bs{background:linear-gradient(#b0403a,#5a0c0c);transition:none}#boss.eat .bo{color:#ff9a86}#boss.ph .bb{animation:bph .5s}@keyframes bph{0%,60%{transform:translateX(-5px)}30%,90%{transform:translateX(5px)}}
-#phb{position:absolute;top:27%;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;font:700 calc(27px*var(--ys,1)) BMSimge,Cinzel,Georgia,serif;color:#e2c792;text-shadow:0 2px 10px #000,0 0 2px #000;text-align:center;white-space:nowrap}#phb small{display:block;font:calc(15px*var(--ys,1)) Alegreya,Georgia,serif;color:#b9a27c}#phb.on{animation:phb 3s}@keyframes phb{0%{opacity:0;letter-spacing:6px}12%,75%{opacity:1;letter-spacing:1px}100%{opacity:0}}
+#boss .bo{height:16px;margin-top:3px;font:600 calc(13px*var(--ys,1)) Alegreya,Georgia,serif;color:#ffd98a;text-shadow:0 1px 3px #000}#boss.open .bb{box-shadow:0 0 0 2px #0b0907,0 0 0 3px #e0b050,0 0 14px #ffc86055}#boss.eat .bs{background:linear-gradient(#b0403a,#5a0c0c);transition:none}#boss.eat .bo{color:#ff9a86}#boss.evre .bb{animation:bph .5s}@keyframes bph{0%,60%{transform:translateX(-5px)}30%,90%{transform:translateX(5px)}}
+#phb{position:absolute;top:27%;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;font:700 calc(27px*var(--ys,1)) BMSimge,Cinzel,Georgia,serif;color:#e2c792;text-shadow:0 2px 10px #000,0 0 2px #000;text-align:center;white-space:nowrap}#phb small{display:block;font:calc(15px*var(--ys,1)) Alegreya,Georgia,serif;color:#b9a27c}#phb.on{animation:phb 3s}body.touch #phb{top:10%;font-size:calc(21px*var(--ys,1))}body.touch #phb small{font-size:calc(13px*var(--ys,1))}@keyframes phb{0%{opacity:0;letter-spacing:6px}12%,75%{opacity:1;letter-spacing:1px}100%{opacity:0}}
 
 /* v27 boss devrildi + defter ipucu */
 #bdn{position:absolute;left:50%;top:26%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;font-family:Cinzel,serif;white-space:nowrap}
@@ -349,7 +349,7 @@ body.touch #boss{width:34vw}body.touch #boss .bn{font-size:calc(12.5px*var(--ys,
 select{font-family:inherit;background:#120a06;border:1px solid #6a4a2a;color:#f0e0c0;border-radius:4px;color-scheme:dark}select option{background:#1a100a;color:#f0e0c0}
 
 /* v29 telefon: ekranın ortası dövüşün. Ganimet satırları mini haritanın soluna, büyük duyuru en üste tek satır */
-body.touch #msgs{left:auto;right:18.5vw;top:19%;transform:none;width:30vw;text-align:right;font-size:calc(12px*var(--ys,1));line-height:1.25}body.touch #msgs div{margin:1px 0;transform-origin:100% 50%}
+body.touch #msgs{left:auto;right:18.5vw;top:21%;transform:none;width:30vw;text-align:right;font-size:calc(12px*var(--ys,1));line-height:1.25}body.touch #msgs div{margin:1px 0;transform-origin:100% 50%}
 body.touch #bigmsg{top:max(5px,env(safe-area-inset-top));left:30vw;width:40vw;font-size:calc(15px*var(--ys,1));line-height:1.15;letter-spacing:1px}body.touch #boss:not(.hidden)~#bigmsg{top:15%}
 body.touch #streak b{font-size:calc(27px*var(--ys,1));display:inline-block;margin-right:6px}body.touch #streak span{display:inline-block}body.touch #streak small{font-size:calc(10px*var(--ys,1))}
 

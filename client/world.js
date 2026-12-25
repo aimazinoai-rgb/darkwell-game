@@ -105,7 +105,7 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0
         #endif
         gW *= smoothstep(.75, .35, gO.b); if (sF < .01) gc = ST(map).rgb; else if (sF > .99) gc = ST(map2).rgb${tile === 2 ? ' * vK2' : ''}; else gc = mix(ST(map).rgb, ST(map2).rgb${tile === 2 ? ' * vK2' : ''}, sF); gc *= mix(.35, 1., gO.r) * (.8 + .4 * gO.b); // dokunun kabartısına göre keskin geçiş (taşların arası dolar)
         float gL = dot(gc, vec3(.3, .59, .11)); gP = smoothstep(.14, .44, eD.g + (n3.a - .5) * .22 - gL * .18); gc = mix(gc, vec3(.21, .165, .125) * (.6 + gL * .9) * (.75 + .5 * texture2D(uVN, vSW * .14).b), gP * .88); // çiğnenmiş patika
-        gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; gc *= 1. - gW * .5; diffuseColor.rgb *= gc;
+        gc = mix(vec3(dot(gc, vec3(.3, .59, .11))), gc, ${sat.toFixed(2)}) * vec3(${tint.map(v => v.toFixed(3))}); gc *= .62 + .7 * n2.g * (.7 + .6 * mix(n4.b, n1.b, .35)); gc *= 1. - .62 * eD.r * eD.r; gc *= 1. - gW * .5; ${lv ? '{ float tk = (1. - lM) * smoothstep(.1, .5, sF); gc *= mix(1., .46 + .5 * smoothstep(.34, .66, n3.r) + .4 * smoothstep(.4, .75, gO.b), tk); }' : ''} /* v31: derz ve eksik taşın içi koyu/açık öbekli toprak (telefonda doku tanesi eriyip düz kahverengi kalıyordu) */ diffuseColor.rgb *= gc;
         ${IZ_ZEMIN.renk}
 #endif`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += izE;')
