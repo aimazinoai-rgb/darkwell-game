@@ -3,6 +3,7 @@
 //  harPost() — dönüşte içe yatma, kalkışta öne, frende geriye binme; baş ve göğüs kalçadan önce yeni yöne bakar;
 //              basan ayak yere kilitlenir (iki kemikli ters kinematik), durunca bacak kaymaz, adım atıp toplanır
 import * as THREE from 'three';
+import { durus } from './beden31.js';
 const V = () => new THREE.Vector3(), Qn = () => new THREE.Quaternion(), a = V(), b = V(), c = V(), t = V(), n = V(), u1 = V(), u2 = V(), P = Qn(), I = Qn(), R = Qn(), F = Qn(), UP = new THREE.Vector3(0, 1, 0);
 const wrap = d => { while (d > Math.PI) d -= 6.28319; while (d < -Math.PI) d += 6.28319; return d; }, kis = (v, m) => Math.max(-m, Math.min(m, v));
 // w dönüş çabukluğu, y yatma, s omuz salınımı, d çökme
@@ -51,6 +52,7 @@ export function harPost(w, u, s, dt, serbest) {
   if (H.can) { kok.updateWorldMatrix(false, false); B.pelvis.updateWorldMatrix(false, false); for (const L of H.L) L.t.updateWorldMatrix(false, true); } else kok.updateWorldMatrix(false, true);
   const k = H.can || serbest || s.aimT > 0 ? 0 : s.kal || 0; if (Math.abs(k) > .03) { don(H, B.spine_02, R.setFromAxisAngle(UP, kis(k * .3, .45))); B.spine_02.updateWorldMatrix(false, true); const bas = B.neck_01 || B.Head; if (bas) don(H, bas, R.setFromAxisAngle(UP, kis(k * .35, .5))); }
   if (!H.can && kos && u.cur && h.s) { const f = u.cur.time / u.cur.getClip().duration * 6.283; n.set(-sz, 0, sx); don(H, B.spine_02, R.setFromAxisAngle(n, Math.sin(f) * h.s * s.mv)); }
+  if (!H.can) { H.ds = (H.ds ?? 1) + ((u.one || serbest ? .3 : 1) - (H.ds ?? 1)) * Math.min(1, dt * 9); durus(u, y, H.ds, o => sakla(H, o)); } // V31 sınıf duruşu; hamle sırasında klibe yer açar
   if (!H.can && /^#?(Kilic|Firlat)/.test(u.curName || '')) dik(H, w.position.y, sc);
   // ayaklar
   H.w += ((serbest ? 0 : 1) - H.w) * Math.min(1, dt * 14); if (H.kn !== u.curName) { H.kn = u.curName; H.kt = .2; } H.kt -= dt; const adim = H.L.some(L => L.ad < 1), yer = w.position.y;

@@ -1,0 +1,22 @@
+// V31 sınıf bedeni: siyah siluetten sınıfı tanıtan oran, duruş ve imza parçası (model tools/gt/b31, public/assets/esya30/i_<sınıf>.glb).
+import * as THREE from 'three';
+import { esyaAl } from './esya30.js';
+/* b: kök [en, boy]; k: kemik ölçeği (zincirleme çarpılır); d: duruş, derece [öne eğilme, dışa açılma]; imza parçası omuzluk ve pelerinin yerini alır; gr: takılan eşya zırhının tonu */
+export const B31 = {
+  barb: { b: [1.07, 1.05], k: { spine_03: 1.13, clavicle_l: 1.1, clavicle_r: 1.1, upperarm_l: 1.06, upperarm_r: 1.06, hand_l: 1.06, hand_r: 1.06, thigh_l: 1.05, thigh_r: 1.05 },
+    d: { spine_02: [7, 0], spine_03: [6, 0], neck_01: [-6, 0], Head: [-4, 0], upperarm_l: [0, 14], upperarm_r: [0, 14] }, imza: 'i_barb', pelerinsiz: 1, gr: 0xb08478 },
+};
+/** raceBody'nin sıfırladığı kemikler */
+export const IRK = new Set(['spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r']);
+const R = Math.PI / 180, X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), P = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+/** kemik oranları (ırk bedeninin üstüne). raceBody'nin sıfırlamadığı kemiği önce 1'e çeker, yoksa her kuşanışta büyür */
+export function oran(u) { const t = B31[u.cls]; if (!t || u.npc || u.mon) return; u.root.scale.x *= t.b[0]; u.root.scale.z *= t.b[0]; u.root.scale.y *= t.b[1]; for (const k in t.k) { const b = u.bones[k]; if (b) (IRK.has(k) ? b.scale : b.scale.setScalar(1)).multiplyScalar(t.k[k]); } }
+/** duruş: klibin üstüne, dünya ekseninde; yaw = bedenin baktığı yön. sakla(o): karıştırıcıdan önce geri alınacak kemik */
+export function durus(u, yaw, guc, sakla) {
+  const t = B31[u.cls]; if (!t || guc < .02) return; q1.setFromAxisAngle(Y, yaw);
+  for (const k in t.d) { const o = u.bones[k]; if (!o) continue; const [e, a] = t.d[k], s = k.endsWith('_l') ? 1 : k.endsWith('_r') ? -1 : 0; sakla(o); o.parent.updateWorldMatrix(true, false); o.parent.getWorldQuaternion(P);
+    if (e) { v.copy(X).applyQuaternion(q1); don(o, v, e * R * guc); } if (a && s) { v.copy(Z).applyQuaternion(q1); don(o, v, a * s * R * guc); } }
+}
+function don(o, ax, a) { q2.setFromAxisAngle(ax, a); o.quaternion.premultiply(P.clone().invert().multiply(q2).multiply(P)); }
+/** imza parçası: düğüm adı = kemik; '.demir' = yalnız göğüs zırhı kuşanınca. Döner: {g:[[kemik, ağ]]} | {wait} | null */
+export function imza(u, L) { const t = B31[u.cls]; if (!t?.imza || u.npc || u.mon) return null; const r = esyaAl(t.imza); if (!r || r.wait) return r; r.e.n = Math.max(1, r.e.n || 0); return { g: r.e.L.filter(q => L.cr >= 1 || !/demir/.test(q.ad)).map(q => [q.ad.replace(/\.?demir/, ''), new THREE.Mesh(q.geo, q.mat)]) }; }

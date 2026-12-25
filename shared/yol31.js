@@ -19,10 +19,10 @@ export const YOL = {
   // Barbar: 2. yollar YARIKÇI (yer ve tuzak), 3. yollar ZİNCİRKIRAN (yakala, sürükle, çarp)
   k_b_rend: [
     { n: 'Toprağı Yaran', o: 'Yarıkçı', d: 'Her üçüncü vuruşun yere iner: önünde kısa bir yarık açılır, üstündeki düşer.', r: 'Kontrol', k: 1, set: { yer: 3.2 } },
-    { n: 'Kancalı Ağız', o: 'Zincirkıran', d: 'Her üçüncü vuruşun uzaktaki düşmanları zincirle önüne çeker; ne kadar çoğu gelirse o kadar sert çarpışırlar.', r: 'Sürü', k: .88, set: { kanca: 1 } }],
+    { n: 'Kancalı Ağız', o: 'Zincirkıran', d: 'Her üçüncü vuruşun uzaktaki düşmanları zincirle önüne çeker; ne kadar çoğu gelirse o kadar sert çarpışırlar. Çekecek kimse yoksa zincirin bütün gücü önündekine biner.', r: 'Sürü', k: .88, set: { kanca: 1 } }],
   k_b_axe: [
     { n: 'Gömülü Balta', o: 'Yarıkçı', d: 'Baltayı düşmana değil yere gömersin; çevresinden geçen kanar. Geri çağırınca saplandığı yerden sana kadar yer yarılır.', r: 'Bölge', k: .7, set: { gom: 1 } },
-    { n: 'Zincirli Balta', o: 'Zincirkıran', d: 'Balta saplandığı düşmanın yanındaki dört düşmanı zincirler. Geri çağırınca hepsi birbirine çarpar.', r: 'Sürü', k: .64, set: { zincir: 1 } }],
+    { n: 'Zincirli Balta', o: 'Zincirkıran', d: 'Balta saplandığı düşmanın yanındaki dört düşmanı zincirler. Geri çağırınca hepsi birbirine çarpar. Yanında kimse yoksa zincir gövdesine dolanıp onu ezer.', r: 'Sürü', k: .64, set: { zincir: 1 } }],
   k_b_rift: [
     { n: 'Kapanan Çene', o: 'Yarıkçı', d: 'İkinci basışta yarık çene gibi kapanır. İçinde ne kadar çok düşman ve yara varsa o kadar ağır ezer.', r: 'Tek hedef', k: .72, set: { kapan: 1 } },
     { n: 'Dipteki Zincir', o: 'Zincirkıran', d: 'Yarıktan zincirler çıkar, iki yanındaki düşmanları içine çeker.', r: 'Kontrol', k: .8, set: { dip: 4.6, stay: 3 } }],
@@ -30,7 +30,7 @@ export const YOL = {
     { n: 'Depreme İniş', o: 'Yarıkçı', d: 'Koşmazsın; sıçrar, nişan aldığın yere inersin. İndiğin yerden üç yana yarık açılır.', r: 'Bölge', k: .9, set: { dep: 1 } },
     { n: 'Peşine Tak', o: 'Zincirkıran', d: 'Çarptığın beş düşmana kadar zincire vurursun, dört saniye arkandan sürünürler. İkinci basışta hepsini çevrende savurup fırlatırsın.', r: 'Sürü', k: .52, set: { tak: 4 } }],
   k_b_howl: [
-    { n: 'Yer Kusar', o: 'Yarıkçı', d: 'Haykırışın yaraları değil toprağı uyandırır: açık bütün yarıklar taş ve kan fışkırtır. Yarık yoksa önünde bir tane açar.', r: 'Bölge', k: 1.1, set: { kus: 1 } },
+    { n: 'Yer Kusar', o: 'Yarıkçı', d: 'Haykırışın yaraları değil toprağı uyandırır: açık bütün yarıklar taş ve kan fışkırtır. Yarık yoksa önünde bir tane açar.', r: 'Bölge', k: 1, set: { kus: 1 } },
     { n: 'Meydan Okuma', o: 'Zincirkıran', d: 'Kimse kaçmaz; herkesi zincirle üstüne çekersin. Dört saniye darbeler sana %40 az işler, sana vuran yaralanır.', r: 'Savunma', k: .8, set: { meydan: 4 } }],
 };
 /** her takım becerisine: [usta yolu, …öteki yollar] */

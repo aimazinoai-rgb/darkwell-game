@@ -1,0 +1,4 @@
+// V31: sınıf bedeni her kuşanışta aynı kalmalı (omuz kemiği her yenilemede %10 büyüyüp bedeni patlatıyordu)
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { B31, IRK, oran } from '../client/beden31.js'; import { CLASSES } from '../shared/data.js';
+test('görünüş on kez yenilense de kemik oranı aynı', () => { for (const cls of Object.keys(B31)) { assert.ok(CLASSES[cls]); const bones = {}, root = new THREE.Object3D(), ad = new Set([...IRK, ...Object.keys(B31[cls].k)]); for (const k of ad) bones[k] = new THREE.Bone();
+  const yap = () => { root.scale.setScalar(1); for (const k of IRK) bones[k].scale.setScalar(1); oran({ cls, root, bones }); return JSON.stringify([...ad].map(k => bones[k].scale.x)); }, a = yap(); for (let i = 0; i < 9; i++) assert.equal(yap(), a, cls); } });

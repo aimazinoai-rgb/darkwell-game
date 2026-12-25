@@ -318,7 +318,7 @@ class Game {
     const S = this.sound, E = this.ents.get(f.id), fx = this.fx;
     switch (f.k) {
       case 'cast': {
-        const sk = D.SKILLS[f.s]; if (f.sh) { /* v27: gölgenin hamlesi — sahibi oynamaz */ if (E?.shade) { const q = E.shade; q.s.atkNew = true; q.s.sk = f.s; q.s.animDur = .45; q.w.rotation.y = Math.PI / 2 - f.a; } fx.skillCast(f.s, sk, { ...f, id: 0 }); break; } if (E) { E.s.atkNew = true; E.s.sk = f.s; E.s.anim = null; E.s.animDur = f.s === 'whirl' || f.s === 'quake' || f.s === 'meteor' ? .7 : sk.type === 'leap' ? .5 : .45; E.s.atk = 0; E.s.atkDur = sk.type === 'nova' && f.s === 'whirl' ? .45 : sk.type === 'melee' ? .32 : .3; E.s.kind = f.s === 'whirl' ? 'spin' : sk.type === 'melee' ? 'melee' : 'cast'; if (f.id !== this.myId) E.f = f.a; }
+        const sk = D.SKILLS[f.s]; if (f.sh) { /* v27: gölgenin hamlesi — sahibi oynamaz */ if (E?.shade) { const q = E.shade; q.s.atkNew = true; q.s.sk = f.s; q.s.animDur = .45; q.w.rotation.y = Math.PI / 2 - f.a; } fx.skillCast(f.s, sk, { ...f, id: 0 }); break; } if (E) { E.s.atkNew = true; E.s.sk = f.s; E.s.zn = f.zn; E.s.anim = null; E.s.animDur = f.s === 'whirl' || f.s === 'quake' || f.s === 'meteor' ? .7 : sk.type === 'leap' ? .5 : .45; E.s.atk = 0; E.s.atkDur = sk.type === 'nova' && f.s === 'whirl' ? .45 : sk.type === 'melee' ? .32 : .3; E.s.kind = f.s === 'whirl' ? 'spin' : sk.type === 'melee' ? 'melee' : 'cast'; if (f.id !== this.myId) E.f = f.a; }
         { // v16 ses: atış (c_<element>) katmanlı; yakın dövüşte savurma + element tatlandırıcı (Diablo: atış + isabet iki vuruş)
           const mine = f.id === this.myId, se = this.sndEl(f.el, E?.info?.cls), cs = S.samples && S.samples['c_' + se];
           if (sk.type === 'buff' && sk.buff) S.play(buffSes(f.s, sk), f.x, f.y, mine ? .95 : .5); else if (sk.k28) { if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? .8 : .5); } else if (sk.basic && mine && performance.now() - (this._bcT || 0) < 140) { } /* temel saldırı seri: her atışta ses yok */ else if (sk.type === 'melee' || sk.basic && !cs) { if (sk.basic) this._bcT = performance.now(); if (sk.snd) S.play(sk.snd, f.x, f.y, mine ? 1 : .6); if (cs && se !== 'phys') S.play('c_' + se, f.x, f.y, mine ? .45 : .25); }
@@ -975,4 +975,4 @@ class Game {
   }
 }
 window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
-window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, itemIconURL, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer };
+window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, itemIconURL, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer, T: [THREE.Scene, THREE.PerspectiveCamera, THREE.HemisphereLight, THREE.DirectionalLight, THREE.MeshBasicMaterial, THREE.Color] };

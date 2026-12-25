@@ -19,6 +19,7 @@ import { bossVein, dressBoss } from './boss.js';
 import { limbPre, limbPost } from './phys.js';
 import { MONSTERS, PETS, LOOK, parseLook, RACE_SKIN, RACES, SKILLS, SKCLS } from '../shared/data.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { B31, IRK, oran, durus, imza } from './beden31.js';
 import { forgeWeapon, forgeShield, setForgeMats, initWep, realWep } from './forge.js';
 
 // v25: KayKit süsleri yerine tek kasvetli paket (tools/gt/v25_props.py → assets/props.glb; düğüm adı = süs adı) + aynı işlevli Poly Haven modelleri
@@ -207,7 +208,7 @@ const RB = { B: 'robe', A: 'robe', L: 'robe', F: 'robe', P: 'robe', H: 'robe' },
 const CSET = { npc: { ...LT, B: 'leather' }, plate: PT, robe: RB,  barb: { B: 'leather', A: 'plate', L: 'leather', F: 'plate', P: 'leather', H: 'plate' }, crusader: PT, bloodknight: PT, sorc: RB, necro: RB, tempest: RB, plague: RB, hunter: LT, alch: LT, druid: LT, monk: { B: 'robe', A: 'leather', L: 'leather', F: 'leather', P: 'robe', H: 'leather' } };
 const BSET = { 'Cübbe': 'robe', 'Plaka Zırh': 'plate', 'Zincir Zırh': 'plate', 'Miğfer': 'plate', 'Kemik Taç': 'plate', 'Kukuleta': 'leather', 'Başlık': 'robe', 'Demir Eldiven': 'plate', 'Pençe': 'plate', 'Demir Çizme': 'plate' };
 /** sınıf paleti: [kumaş, ikinci kumaş ve pelerin, çelik, deri] */
-const CPAL = { barb: [0x5a4634, 0x6a2018, 0x8a827a, 0x6a4830], sorc: [0x342c58, 0x4a2c70, 0xa0a0b4, 0x4a3830], hunter: [0x38322c, 0x5a1414, 0x74747c, 0x4a382c], plague: [0x40462f, 0x343a1c, 0x74745e, 0x382e24], necro: [0x26242a, 0x163a30, 0x5c5c62, 0x302826], crusader: [0x7a7060, 0x9a8660, 0xd0ccc2, 0x6a5038], monk: [0x7a4e1c, 0x8a662e, 0xa09070, 0x5a402c], bloodknight: [0x2c181a, 0x700c14, 0x4c4246, 0x342020], alch: [0x5a4a28, 0x38501c, 0x90846a, 0x5a4028], tempest: [0x24444f, 0x2e6476, 0xa4b4be, 0x463e3a], druid: [0x4a522e, 0x5a4226, 0x807a62, 0x5a4430] }, NPAL = [0x6a5e50, 0x5a4638, 0x8a8680, 0x5a402c];
+const CPAL = { barb: [0x4e1e17, 0x6a2018, 0x8a827a, 0x4c2c22], sorc: [0x342c58, 0x4a2c70, 0xa0a0b4, 0x4a3830], hunter: [0x38322c, 0x5a1414, 0x74747c, 0x4a382c], plague: [0x40462f, 0x343a1c, 0x74745e, 0x382e24], necro: [0x26242a, 0x163a30, 0x5c5c62, 0x302826], crusader: [0x7a7060, 0x9a8660, 0xd0ccc2, 0x6a5038], monk: [0x7a4e1c, 0x8a662e, 0xa09070, 0x5a402c], bloodknight: [0x2c181a, 0x700c14, 0x4c4246, 0x342020], alch: [0x5a4a28, 0x38501c, 0x90846a, 0x5a4028], tempest: [0x24444f, 0x2e6476, 0xa4b4be, 0x463e3a], druid: [0x4a522e, 0x5a4226, 0x807a62, 0x5a4430] }, NPAL = [0x6a5e50, 0x5a4638, 0x8a8680, 0x5a402c];
 const TRIM = [0x8a8078, 0x8a9cc0, 0xd8a850, 0xc8844c, 0xe8d0a0], HMUL = { Cloth: 2.6, Cloth2: 2.6, Cape: 2.4, Hair: 1.5, HairCap: .8, Fur: 1.1, Leather: 1.9, Steel: 1.15, trim: 1.25, Chain: 1.2 };
 function heroParts(u, L) {
   const S = CSET[u.set || u.cls] || LT, k = (slot, base) => BSET[base] || S[slot], P = [], chest = L.cr >= 0, glove = L.gr >= 0, boot = L.br >= 0, helm = L.hr >= 0, b = S === RB ? 'robe' : k('B', L.cb) /* v29.3: büyücü takımı plaka giyince cübbesi kaybolup taytla kalıyordu; zırh cübbenin üstüne biner */, bare = u.cls === 'barb' && !chest;
@@ -215,7 +216,7 @@ function heroParts(u, L) {
   P.push(...(chest ? [['Body_' + b, L.cr]] : bare ? [] : [['Body_rag', -1]]));
   if (glove || (chest && b === 'robe')) P.push(['Arms_' + (glove ? k('A', L.gb) : 'robe'), glove ? L.gr : L.cr]); else P.push(['Skin_Arms', -1], ['Skin_Hands', -1], ...(bare ? [] : [['Arms_rag', -1]]));
   if (boot) P.push(['Legs_' + (BSET[L.bb] || S.L), L.br], ['Feet_' + k('F', L.bb), L.br]); else P.push(...(chest ? [['Legs_' + b, L.cr]] : [['Legs_rag', -1], ['Skin_Legs', -1]]), ['Feet_rag', -1]);
-  if (chest && L.cr >= 1) P.push([(L.cr >= 3 ? 'PauldronBig_' : 'Pauldron_') + k('P', L.cb), L.cr]); if ((chest && L.cr >= 2 || u.cape) && !L.wing) P.push(['Cape', L.cr]);
+  const im = !u.npc && !u.mon && B31[u.cls]; if (chest && L.cr >= 1 && !im?.imza) P.push([(L.cr >= 3 ? 'PauldronBig_' : 'Pauldron_') + k('P', L.cb), L.cr]); if ((chest && L.cr >= 2 || u.cape) && !L.wing && !im?.pelerinsiz) P.push(['Cape', L.cr]);
   if (helm && u.rh) { P.push([L.hb === 'Miğfer' ? 'Hair_Kask' : 'Hair_Acik', -1]); /* V30: arkası açık miğferde kel kafa görünüyordu */ if (u.cls === 'druid') P.push(['Antler_druid', L.hr]); } else if (helm) { const h = k('H', L.hb); P.push(['Head_' + h, L.hr]); if (L.hb === 'Kemik Taç' || u.cls === 'bloodknight') P.push(['Horn_blood', L.hr]); else if (u.cls === 'barb') P.push(['Horn_barb', L.hr]); if (u.cls === 'crusader') P.push(['Wing_crus', L.hr]); if (u.cls === 'druid') P.push(['Antler_druid', L.hr]); }
   else for (const n of (HAIR[u.g] || HAIR.m)[L.y % 4]) if (!(u.race === 'dwarf' && n === 'Hair_Beard')) P.push([n, -1]);
   if (u.cls === 'plague' && !u.rh) P.push(['Beak_plague', L.hr]); if (u.race === 'dwarf' && u.g !== 'f') P.push(['Hair_BeardLong', -1]); if (u.race === 'elf' && !u.rh) P.push(['Ear_elf', -1]); if (u.race === 'orc') P.push(['Tusk_orc', -1]);
@@ -332,7 +333,7 @@ const RACE_BONES = {
   dwarf: { spine_03: 1.28, spine_02: 1.12, neck_01: 1.06, Head: 1.12, upperarm_l: 1.22, upperarm_r: 1.22, lowerarm_l: .96, lowerarm_r: .96, hand_l: 1.02, hand_r: 1.02, thigh_l: 1.16, thigh_r: 1.16, calf_l: .94, calf_r: .94 }, // kemik ölçekleri zincirleme çarpılır (kol × önkol × el)
 };
 function raceBody(w, race, L, skin) {
-  const u = w.userData, B = u.bones; for (const k of ['spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r']) if (B[k]) B[k].scale.setScalar(1);
+  const u = w.userData, B = u.bones; for (const k of IRK) if (B[k]) B[k].scale.setScalar(1);
   const rb = RACE_BONES[race] || {}, iri = L.w >= 3 ? (L.w - 2) * .06 : 0; // "Geniş/İri" yapı: göğüs ve kollar da kalınlaşır
   for (const [k, v] of Object.entries(rb)) if (B[k]) B[k].scale.setScalar(v);
   if (iri) for (const k of ['spine_03', 'upperarm_l', 'upperarm_r']) if (B[k]) B[k].scale.multiplyScalar(1 + iri);
@@ -386,7 +387,7 @@ function heroLook(w, L) {
   if (L.eyes && MT('Eyes')) { MT('Eyes').emissive = new THREE.Color(L.eyes); MT('Eyes').emissiveIntensity = 1.6; } if (top >= 3 && MT('trim')) { MT('trim').emissive = new THREE.Color(RAR_COL[top]); MT('trim').emissiveIntensity = .035; }
   u.emis = u.mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]);
   root.scale.copy(u.baseScale).multiply(new THREE.Vector3(LK.w[L.w] ?? 1, LK.h[L.h] ?? 1, LK.w[L.w] ?? 1));
-  raceBody(w, u.race, L, skin);
+  raceBody(w, u.race, L, skin); oran(u);
   root.updateMatrixWorld(true);
   const attach = (name, side, rar, up, fw) => { if (fw?.userData.wait) fw.userData.wait.then(() => { if (u.wepL === L && !u.gone) heroLook(w, L); }); const sn = fw, b = u.bones['hand_' + side]; if (!sn || !b) return;
     const c = fw; c.traverse(q => { if (q.isMesh) { q.material = q.material.clone(); if (name !== 'Shield') q.material = charShade(q.material, { deg: EDEG, dv: WV }) || q.material; q.userData.forged = 0; q.userData.own = 1; } });
@@ -413,7 +414,9 @@ function heroLook(w, L) {
     const Wm = new THREE.Matrix4().compose(new THREE.Vector3(0, bp.y + .02, bp.z - .16), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)).premultiply(w.matrixWorld);
     const loc = bk.matrixWorld.clone().invert().multiply(Wm); loc.decompose(wg.position, wg.quaternion, wg.scale); bk.add(wg); u.attached.push(wg); u.wings = wg; } else u.wings = null;
   if (u.rh && u.bones.Head) { const hg = rh.g; hg.traverse(q => { if (q.isMesh) { q.material = charShade(q.material.clone()); q.userData.forged = 0; q.userData.own = 1; if (L.hu >= 7) parla(q.material, L.hu); } }); if (u.g === 'f') hg.scale.setScalar(.93); u.bones.Head.add(hg); u.attached.push(hg); }
-  for (const q of u.gear) for (const bn of q.b) { const i = u.skel.bones.findIndex(x => x.name === bn); if (i < 0) continue; const h = bn === q.b[0] ? q.g : realWep(q.n, q.v).g, W = new THREE.Group(); gearMesh(h, q.v, q.u); if (q.s === 'c' && list.some(x => x[0] === 'Cape')) flatBack(h); h.position.y = 1; W.add(h); W.matrixAutoUpdate = false; W.matrix.copy(u.skel.boneInverses[i]); if (q.s === 'c') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, 0, -.001).scale(new THREE.Vector3(1.03, 1, 1.17))); /* alttaki giysinin dışında kalsın */ if (bn.endsWith('_r')) W.matrix.multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); if (u.g === 'f') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, .06, 0).scale(new THREE.Vector3(.92, .955, .95))); u.skel.bones[i].add(W); u.attached.push(W); }
+  { const im = imza(u, L); if (im?.wait) im.wait.then(() => { if (u.wepL === L && !w.userData.gone) heroLook(w, L); }); // V31 sınıf imzası
+    if (im?.g) for (const [bn, m] of im.g) { const i = u.skel.bones.findIndex(x => x.name === bn); if (i < 0) continue; const G = new THREE.Group(); G.matrixAutoUpdate = false; G.matrix.copy(u.skel.boneInverses[i]); m.castShadow = true; m.userData.shared = 1; G.add(m); u.skel.bones[i].add(G); u.attached.push(G); } }
+  for (const q of u.gear) { if (q.s === 'p' && B31[u.cls]?.imza) continue; for (const bn of q.b) { const i = u.skel.bones.findIndex(x => x.name === bn); if (i < 0) continue; const h = bn === q.b[0] ? q.g : realWep(q.n, q.v).g, W = new THREE.Group(); gearMesh(h, q.v, q.u); if (B31[u.cls]?.gr) h.traverse(k => { if (k.isMesh) k.material.color.multiply(new THREE.Color(B31[u.cls].gr)); }); if (q.s === 'c' && list.some(x => x[0] === 'Cape')) flatBack(h); h.position.y = 1; W.add(h); W.matrixAutoUpdate = false; W.matrix.copy(u.skel.boneInverses[i]); if (q.s === 'c') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, 0, -.001).scale(new THREE.Vector3(1.03, 1, 1.17))); /* alttaki giysinin dışında kalsın */ if (bn.endsWith('_r')) W.matrix.multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); if (u.g === 'f') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, .06, 0).scale(new THREE.Vector3(.92, .955, .95))); u.skel.bones[i].add(W); u.attached.push(W); } }
   if (L.pet && !PETS[L.pet]?.mon) { const pt = buildPet(L.pet); pt.position.set(.75, 2.1, -.3); w.add(pt); u.attached.push(pt); u.pet = pt; } else u.pet = null;
   u.lookKey = JSON.stringify(L);
 }
@@ -496,10 +499,10 @@ const SKILL_ANIM = {
 const H_RANGED = new Set(['hunter']), H_CASTER = new Set(['sorc', 'necro', 'plague', 'tempest', 'druid', 'alch']), H_FIST = new Set(['monk']);
 // v29.3 savuruş zinciri: art arda vuruşlar birbirini sürdüren ayrı hamleler (1,4 sn ara verilirse baştan). [klip, süre]; k: = yalnız kalkan eldeyken
 const Z1 = ['Kilic1', .56], Z2 = ['Kilic2', .66], Z3 = ['Kilic3', .85], AT = ['Firlat', .62];
-const ZINCIR = { cleave: [Z1, Z2, Z3], k_b_rend: [Z1, Z2, Z3], k_b_rift: [Z3], quake: [Z3], whirl: [['Kilic2', .7]], k_b_axe: [AT], k_p_blade: [Z2, Z1], rotblade: [Z2, Z1], k_p_hook: [AT], k_c_seal: [Z1, ['k:KalkanVur', .5], Z3], k_c_shield: [['k:KalkanVur', .5]], shieldbash: [['k:KalkanVur', .5]], k_c_hammer: [Z3],
+const ZINCIR = { cleave: [Z1, Z2, Z3], k_b_rend: [Z1, Z2, ['Kilic3', .7]], k_b_rift: [Z3], quake: [Z3], whirl: [['Kilic2', .7]], k_b_axe: [AT], k_p_blade: [Z2, Z1], rotblade: [Z2, Z1], k_p_hook: [AT], k_c_seal: [Z1, ['k:KalkanVur', .5], Z3], k_c_shield: [['k:KalkanVur', .5]], shieldbash: [['k:KalkanVur', .5]], k_c_hammer: [Z3],
   k_k_cut: [Z2, Z1, Z3], k_k_harvest: [['Kilic2', .65]], k_k_spear: [AT], k_t_static: [Z1, Z2], k_a_oil: [AT], k_h_spikes: [AT], k_m_point: [['Punch_Jab', .4], ['Punch_Cross', .45], ['Kanca', .5]], k_m_kick: [['SicraJump', .5]] };
 function heroHamle(u, s) {
-  const Z = ZINCIR[s.sk]; if (!Z) return null; const n = performance.now(), i = u.zk === s.sk && n - u.zt < 1400 ? (u.zi + 1) % Z.length : 0; u.zk = s.sk; u.zt = n; u.zi = i;
+  const Z = ZINCIR[s.sk]; if (!Z) return null; const n = performance.now(), i = s.zn ? (s.zn - 1) % Z.length : u.zk === s.sk && n - u.zt < 1400 ? (u.zi + 1) % Z.length : 0; u.zk = s.sk; u.zt = n; u.zi = i;
   let [k, d] = Z[i]; if (k.startsWith('k:')) { k = k.slice(2); if (!u.kalkan) [k, d] = Z1; } if (!u.clips[k]) return null; s.animDur = Math.max(s.animDur || 0, d); return k;
 }
 function heroSkAnim(key) {

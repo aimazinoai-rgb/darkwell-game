@@ -1,0 +1,4 @@
+// V31 üç vuruşluk temel zincir: adımlar gerçekten farklı iş yapıyor mu
+import test from 'node:test'; import assert from 'node:assert/strict'; import { kur } from './yol31b.test.mjs';
+test('Barbar: ilk iki savuruş sürüyü ters yönlere iter, üçüncüsü gecikip yere serer', () => { const r = kur('barb', {}, 1, 1.8), m = r.M[0], vur = () => { m.charge = null; const y = m.y; r.cast('k_b_rend', 1.8); r.step(.3); return m.y - y; };
+  const a = vur(), b = vur(); assert.ok(a * b < 0, `itiş ${a.toFixed(2)} ${b.toFixed(2)}`); assert.equal(r.act('indi'), 0); const h = m.hp; r.cast('k_b_rend', 1.8); r.step(.1); assert.equal(m.hp, h, 'inmeden vurmaz'); r.step(.5); assert.equal(r.act('indi'), 1); assert.ok(m.hp < h); assert.ok(m.stunT > 0); assert.deepEqual(r.errs.filter(e => /hata|error/i.test(e)), []); });

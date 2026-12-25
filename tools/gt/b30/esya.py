@@ -189,7 +189,7 @@ def cizme(tur,u):
     return E
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'esya2.py')).read())
 def yaz(E,out):
-    A=np.concatenate([arr(o) for o in E.L]); E.mer=(A.min(0)+A.max(0))/2
+    A=np.concatenate([arr(o) for o in E.L]); E.mer=(A.min(0)+A.max(0))/2*(not getattr(E,'yaz0',0)) # yaz0: bağlama duruşunda kalır (V31 imza)
     P,N_,U,WW,I=[],[],[],[],[]; import struct
     buf=bytearray();BV=[];AC=[]
     def add(a,ct,ty,tgt,mm=False):
