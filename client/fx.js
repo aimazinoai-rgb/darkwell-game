@@ -107,12 +107,12 @@ const PIL_VS = `varying vec2 vU; void main(){ vU = position.xy; vec3 o = vec3(mo
 let NTX = null; /** tekrarlı fbm gürültüsü (iki bağımsız kanal), tüm hacimli efektler paylaşır */
 export function noiseTex() { if (NTX) return NTX; const S = 256, d = new Uint8Array(S * S * 4), F = c => { const o = new Float32Array(S * S); let amp = .5; for (const f of [4, 8, 16, 32, 64]) { const g = Float32Array.from({ length: f * f }, Math.random); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x * f / S, Y = y * f / S, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), G = (p, q) => g[((q + f) % f) * f + (p + f) % f]; o[y * S + x] += amp * ((G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v); } amp *= .55; } let mn = 9, mx = -9; for (const v of o) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < o.length; i++) d[i * 4 + c] = (o[i] - mn) / (mx - mn) * 255; };
   F(0); F(1); for (let i = 3; i < d.length; i += 4) d[i] = 255; NTX = new THREE.DataTexture(d, S, S); NTX.wrapS = NTX.wrapT = THREE.RepeatWrapping; NTX.magFilter = THREE.LinearFilter; NTX.minFilter = THREE.LinearMipmapLinearFilter; NTX.generateMipmaps = true; NTX.needsUpdate = true; return NTX; }
-let GM; export const gelisMat = () => GM ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { k: { value: 0 }, sd: { value: 0 }, r: { value: 1 } },
+let GM; export const gelisMat = () => GM ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { k: { value: 0 }, sd: { value: 0 }, r: { value: 1 }, gr: { value: new THREE.Color(1.25, .26, .03) }, op: { value: 1 }, gl: { value: 1 } },
       vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying vec2 v; uniform float k, sd, r; vec2 h(vec2 p){ return fract(sin(vec2(dot(p, vec2(12.9, 78.2)), dot(p, vec2(39.3, 11.1)))) * 4375.5); } float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i).x, h(i + vec2(1., 0.)).x, f.x), mix(h(i + vec2(0., 1.)).x, h(i + vec2(1., 1.)).x, f.x), f.y); }
+      fragmentShader: `varying vec2 v; uniform float k, sd, r, op, gl; uniform vec3 gr; vec2 h(vec2 p){ return fract(sin(vec2(dot(p, vec2(12.9, 78.2)), dot(p, vec2(39.3, 11.1)))) * 4375.5); } float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i).x, h(i + vec2(1., 0.)).x, f.x), mix(h(i + vec2(0., 1.)).x, h(i + vec2(1., 1.)).x, f.x), f.y); }
         void main(){ float d = length(v); vec2 p = v * r * 1.25 + sd; float w1 = nz(p * 1.9), w2 = nz(p * 5.3 + 9.); p += (vec2(w1, nz(p * 1.9 + 31.)) - .5) * .85 + (vec2(w2, nz(p * 5.3 + 47.)) - .5) * .22; vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(float(x), float(y)); float q = length(g + h(i + g) - f); if (q < a) { b = a; a = q; } else b = min(b, q); }
           float yay = smoothstep(1.05 * k + .12, .7 * k - .1, d + (a - .4) * .35), kir = smoothstep(.30, .52, nz(p * .9 + 70.) * .6 + w2 * .4 + k * .12), ln = smoothstep(.012 + .05 * k * w1, 0., b - a) * yay * kir, ic = smoothstep(.16, 0., b - a) * yay * kir; float s = smoothstep(.98, .25 + .35 * k, d) * (.3 + .5 * k);
-          gl_FragColor = vec4((vec3(1.25, .26, .03) * ln + vec3(.5, .05, .008) * ic * .4) * (.35 + 1.3 * k * k), s * (1. - ln * .8)); }` });
+          gl_FragColor = vec4((gr * ln + gr * gr * ic * .13) * (.35 + 1.3 * k * k) * op, s * (1. - ln * .8) * gl); }` });
 export class FX {
   constructor(scene, camera) {
     this.scene = scene; this.camera = camera; this.mul = 1; this.lightsOn = true; this.q = 2;
@@ -152,6 +152,7 @@ export class FX {
   }
   // yere yatay doku (yanık, çatlak, kan, rün) — kalıcı izler yavaşça kaybolur
   decal(x, z, r, tile, { dur = 6, color = 0xffffff, add = false, opacity = 1, spin = 0, grow = 0, y = .03 } = {}) {
+    if (add && tile === T.crack) return this.korCatlak(x, z, r, color, dur, opacity); /* çatlak karesi siyahtır: toplamalı çizimde hiç görünmüyordu */
     if (!add) { const gr = renkIz(color); if (tile === T.scorch) { damga(gr === 'zehir' || gr === 'buz' ? gr : 'kor', x, z, r * .95, .5 + .4 * opacity); return new THREE.Object3D(); } /* v29: çıkartma değil, zemin yanar */ if (tile === T.blood) damga(gr === 'zehir' ? gr : 'kan', x, z, r * .8, .6 * opacity); if (tile === T.crack) damga(gr === 'buz' ? gr : 'toprak', x, z, r * .85, .7 * opacity); }
     if (tile === T.rune && add) { const q = new THREE.Color(color), h = q.getHSL({}); color = q.setHSL(h.s < .12 ? .6 : h.h, Math.max(.72, h.s), Math.min(.3, h.l)); opacity *= .6; } // mühür: beyaz damga değil, elementin koyu közü
     const bl = tile === T.blood && !add; if (bl) { color = new THREE.Color(color).multiply(new THREE.Color(.34, .2, .16)); opacity *= .86; } // v27: ışıksız kırmızı pembe boya gibi duruyordu → kurumuş koyu kan
@@ -161,9 +162,11 @@ export class FX {
     this.objs.push(o); if (!add) { this.decals.push(o); if (this.decals.length > [12, 18, 30, 40][this.q ?? 2]) { const old = this.decals.shift(); old.t = Math.max(old.t, old.d * .9); } } return m;
   }
   /** v31 gökten gelen kendi vuruşumuz: yerde büyüyüp koyulaşan gölge + içten kızaran çatlak (saydam küre değil) */
+  /** parlayan çatlak: gelis ile aynı kırık çizgi, gölgesiz; açılır, kor gibi söner */
+  korCatlak(x, z, r, color, dur, op) { const m = this.gelis(x, z, r, dur), u = m.material.uniforms, c = new THREE.Color(color), t = 1.05 / Math.max(c.r, c.g, c.b, .05); u.gr.value.copy(c).multiplyScalar(t); u.gl.value = 0; const o = this.objs[this.objs.length - 1]; o.upd = (o, k) => { u.k.value = Math.min(1, .45 + o.t * 4); u.op.value = op * .75 * (1 - k) * (1 - k); }; return m; }
   gelis(x, z, r, dur) {
-    const P = this.gelisP ||= [], m = P.pop() || new THREE.Mesh(this.plane, gelisMat().clone()), mt = m.material; mt.uniforms.k.value = 0; mt.uniforms.sd.value = Math.random() * 40; mt.uniforms.r.value = r; m.rotation.x = -Math.PI / 2; m.position.set(x, .05, z); m.scale.setScalar(r); m.renderOrder = 1; this.scene.add(m);
-    this.objs.push({ m, t: 0, d: dur, keepMat: 1, dispose: () => P.push(m), upd: (o, k) => { mt.uniforms.k.value = k; } }); }
+    const P = this.gelisP ||= [], m = P.pop() || new THREE.Mesh(this.plane, gelisMat().clone()), mt = m.material; mt.uniforms.k.value = 0; mt.uniforms.gr.value.setRGB(1.25, .26, .03); mt.uniforms.op.value = mt.uniforms.gl.value = 1; mt.uniforms.sd.value = Math.random() * 40; mt.uniforms.r.value = r; m.rotation.x = -Math.PI / 2; m.position.set(x, .05, z); m.scale.setScalar(r); m.renderOrder = 1; this.scene.add(m);
+    this.objs.push({ m, t: 0, d: dur, keepMat: 1, dispose: () => P.push(m), upd: (o, k) => { mt.uniforms.k.value = k; } }); return m; }
   /** v11 hacimli şok dalgası: yerden yükselen, dışa genişleyen ışık duvarı (nova/deprem/patlama) */
   shockwave(x, z, r, color, dur = .5, h = 1.6) {
     if (this.dup('sw', x, z, r * .25, 120)) return; damga(renkIz(color), x, z, r * .8, .5); if (r >= 4) this.onDalga?.(x, z, r, dur); // v29: hava bükülmesi (goruntu29)

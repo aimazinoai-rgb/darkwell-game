@@ -8,7 +8,7 @@ import { World, CUTB } from './world.js';
 import { setWingDefs } from './assets.js';
 import { setIconEnv } from './icons.js';
 setWingDefs(D.WINGS);
-import { FX, AYIRT } from './fx.js';
+import { FX, AYIRT, FX_T } from './fx.js';
 import { aura30, auraGeri } from './aura30.js';
 import { Sound, AMB_THEME } from './audio.js';
 import { UI, esc, NOK } from './ui.js';
@@ -395,7 +395,7 @@ class Game {
       case 'seal': if (E) { const x = E.mesh.position.x, y = E.mesh.position.z, c = D.SKILLS[f.s].color; fx.ring(x, y, 1.6, c, .45); fx.light(x, y, c, 6, 8, .35); if (f.id === this.myId) this.ui.sealFire(f.s); } break;
       case 'impact': seqArt(fx, f); fx.impact(f.x, f.y, f.r, f.c, f.el); if (Math.random() < .5) S.play('smallboom', f.x, f.y, .35); break;
       case 'vortex': fx.vortex(f.x, f.y, f.vx, f.vy, f.r, f.t, f.c, f.el); break;
-      case 'slam': { const a = f.a; this.phys.burst('rock', f.x, f.y, 5, { a: a + Math.PI, sp: 3.5, y: .8 }); fx.dust(f.x, f.y, .9, 8); if (E) { E.pop = .2; limbKick(E.mesh.userData, Math.cos(a), Math.sin(a), 16); } S.play('bash', f.x, f.y, .8); break; }
+      case 'slam': { const a = f.a; const dx = f.x + Math.cos(a) * .75, dy = f.y + Math.sin(a) * .75; /* v31: darbe duvarda görünür: gövde boyunda toz patlar, taş kopar, yer titrer */ this.phys.burst('rock', dx, dy, 9, { a: a + Math.PI, sp: 5, y: 1.2 }); fx.dust(f.x, f.y, 1.2, 10); fx.emit(dx, 1.1, dy, { n: 12, f: FX_T.smoke, blend: 'alpha', c: 0x8a7a66, c2: 0x2a241e, sp: 2.6, up: .8, life: .9, s: .75, a: .7, drag: 3, spread: .5 }); fx.emit(dx, 1.2, dy, { n: 10, f: FX_T.spark, c: 0xffd9a0, c2: 0x8a5a30, sp: 6, up: 2, life: .3, s: .3, grav: -14, drag: 2 }); if (this.settings.shake) fx.shake = Math.max(fx.shake, .3 * Math.max(0, 1 - Math.hypot(f.x - this.pos.x, f.y - this.pos.y) / 12)); if (E) { E.pop = .2; limbKick(E.mesh.userData, Math.cos(a), Math.sin(a), 16); } S.play('bash', f.x, f.y, .8); break; }
       case 'smash': { { const o = this.world.props[f.i]; if (o) shatter(this.scene, o.g, { n: 12, stave: 1, sp: 6, up: 5 }); } this.world.removeProp(f.i); this.world.hall?.drop(f.i); for (const i of f.t) this.world.tiles[i] = 1; this.phys.burst('wood', f.x, f.y, 26, { sp: 9, up: 8, y: .6, dy: .6, size: 1.7 }); fx.emit(f.x, .6, f.y, { n: 26, f: 13, blend: 'alpha', c: 0x6a4a30, sp: 5, up: 2, life: 1.1, s: 1.1, a: .55 }); fx.shake = Math.max(fx.shake, .35); S.play('urnbreak', f.x, f.y, 1); break; }
       case 'kazan': { const o = this.world.props[f.i]; if (o) { o.p.open = 1; const b = o.g.userData.body, ax = new THREE.Vector3(Math.sin(f.a), 0, -Math.cos(f.a)); if (o.g.userData.oil) o.g.userData.oil.visible = false; let k = 0; const step = () => { k = Math.min(1, k + .07); b.quaternion.setFromAxisAngle(ax, 1.75 * (1 - Math.pow(1 - k, 3))); b.position.set(Math.cos(f.a) * k * .7, .42 + Math.sin(k * 3.14) * .3, Math.sin(f.a) * k * .7); if (k < 1) requestAnimationFrame(step); }; step(); } S.play('hitbone', f.x, f.y, 1); fx.shake = Math.max(fx.shake, .4); this.hitStop(.05); for (let i = 1; i < 8; i++) setTimeout(() => fx.emit(f.x + Math.cos(f.a) * i * 1.2, .4, f.y + Math.sin(f.a) * i * 1.2, { n: 8, f: 13, blend: 'alpha', c: 0xcabba8, sp: 1.6, up: 3.2, life: 1.4, s: 1.2, a: .3 }), 200 + i * 70); break; }
       case 'dark': { this._dark = performance.now() + f.t * 1e3; S.play('hitbone', this.pos.x, this.pos.y, .5); break; }
