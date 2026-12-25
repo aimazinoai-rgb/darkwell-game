@@ -17,7 +17,7 @@ test('45 seçeneğin tamamı dövüşte hatasız', () => {
   const g = mk('sorc'); g.p.st = { ...g.p.st }; for (const id of D.FATE.flatMap(T => T.o.map(o => o[0]))) { only(g, id); arena(g, 9, 30, 1); g.p.hp = g.p.stats.maxHp; swing(g, 3); g.sim.message(1, '{"t":"pot"}'); run(g, .3); } assert.deepEqual(g.errs.filter(e => /HATA|[Ee]rror|undefined|\bNaN\b/.test(e)), []); assert.ok(Number.isFinite(g.p.hp) && Number.isFinite(g.p.res));
 });
 test('hücum yolları hasarı gerçekten artırır', () => {
-  const dmg = (id, hp = 1, res = 1) => { const g = mk(); only(g, id); const M = arena(g, 9, 1e9); let t = 0; for (let i = 0; i < 25; i++) { g.p.hp = g.p.stats.maxHp * hp; g.p.res = g.p.stats.maxRes * res; swing(g); } for (const m of M) t += 1e9 - m.hp; return t; };
+  const dmg = (id, hp = 1, res = 1) => { const g = mk(); only(g, id); const M = arena(g, 9, 1e9); let t = 0; for (let i = 0; i < 25; i++) { g.p.hp = g.p.stats.maxHp * hp; g.p.res = g.p.stats.maxRes * res; swing(g); } run(g, .6); /* son vuruşlar da insin */ for (const m of M) t += 1e9 - m.hp; return t; };
   const b = dmg('trail'), b3 = dmg('trail', .3); assert.ok(dmg('edge', .3) > b3 * 1.2); assert.ok(dmg('full') > b * 1.12); assert.ok(dmg('grind') > b * 1.15); assert.ok(dmg('arc') > b * 1.01); });
 test('öldürme yolları: kıvılcım, kabuk, iz, yağmur, mühür', () => {
   let g = mk(); only(g, 'shell'); arena(g); swing(g, 4); assert.ok(g.p.buffs.find(b => b.id === 'ft_shell')?.armorPct >= 6);

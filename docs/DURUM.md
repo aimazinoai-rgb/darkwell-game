@@ -1,5 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
+**V31 KALABALIKTA OKUNURLUK + BARBAR (2026-12-25):** kahraman ışığı artık malzemede (`assets.KIS`), sınıf renginde ince ayak halkası (`siluet28.bossIsik`), önündeki sıradan düşman açılır (`sim.separate`, boss hariç; test/kalabalik31). Barbar: yarık = kırık kenarlı kor çatlak, zincir parlak ve gergin, toz yarı saydam ve kısa, üçüncü vuruş daha uzun kurulum + ağır iniş. Kalabalık kare süresi +%2,3 (yazılım çizici). Film: `zincir31.mjs`, `yol31b.mjs`.
+
 **V31 2.0 YÜZ, MİMİK, TİP (2026-12-25, sürüyor):** Büyücü ve Barbar (erkek + kadın) kendi yüzü, saçı, sakalı; 12 mimik kanalı dövüşe bağlı; can küresinin üstünde canlı portre; dururken ve kasabada yakın kamera; miğfer ayarı (varsayılan: yüzü kapatan gizli). Kalan: konuşmada çene, çanta/sınıf seçimi yakın kadrajı, Büyücü cübbesinde açık koyu ayrımı, öteki 9 sınıf, cüce/elf/ork kontrolü, gerçek telefonda süre. Film: `tools/film/yuz31.mjs`, `portre31.mjs`.
 
 Telefondaki sürüm: 29.2.0 · Gönderilen: 30.0.0 (Emre Bey henüz denemedi) · Güncelleme: 2026-12-24
