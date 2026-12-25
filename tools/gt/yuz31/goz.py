@@ -21,13 +21,13 @@ def doku(ad,ren,N=512):
 def kirpik(K,d):
     """dört şerit: u boyunca, v kökten uca"""
     from scipy.spatial import cKDTree
-    V=K.V[:NV]+d; body=cKDTree(V[sorted({v for k in K.yuz for v in K.F[k]})]); q=parca(K,'Kirpik'); P=(q['S']@V)[q['vi']]; U=q['uv']; from scipy.sparse.csgraph import connected_components; t=q['tri']; n=len(P); A=sparse.coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),shape=(n,n)); c,l=connected_components(A,directed=False); O=np.zeros((n,2)); dd=body.query(P)[0]
+    V=K.V[:NV]+d; body=cKDTree(V[sorted({v for k in K.yuz for v in K.F[k]})]); q=parca(K,'Kirpik'); q['tri']=q['tri'][q['uv'][q['tri'][:,0]][:,1]<.96]; P=(q['S']@V)[q['vi']]; U=q['uv']; from scipy.sparse.csgraph import connected_components; t=q['tri']; n=len(P); A=sparse.coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),shape=(n,n)); c,l=connected_components(A,directed=False); O=np.zeros((n,2)); dd=body.query(P)[0]
     for i in range(c): m=l==i; a=U[m]; s=a.max(0)-a.min(0); o=(a-a.min(0))/s; v=o[:,1]; v=1-v if np.corrcoef(v,dd[m])[0,1]<0 else v; O[m]=np.stack([o[:,0],v],1); O[m,1]=O[m,1]
     return P,q,O
 def kirpikdoku(ad,W=1024,H=128):
     from PIL import ImageDraw
     im=Image.new('L',(W,H)); d=ImageDraw.Draw(im); r=np.random.default_rng(2)
-    for i in range(150):
-        x=W*(i+.5+r.normal(0,.35))/150; b=H*(.55+.42*r.random()); e=(x/W-.5)*46+r.normal(0,7); L=[(x+e*(s*s),H-b*s) for s in np.linspace(0,1,8)]
-        for j in range(7): d.line([L[j],L[j+1]],fill=255,width=max(1,int(5-j*.62)))
+    for i in range(120):
+        x=W*(i+.5+r.normal(0,.35))/120; b=H*(.35+.35*r.random()); e=(x/W-.5)*46+r.normal(0,7); L=[(x+e*(s*s),H-b*s) for s in np.linspace(0,1,8)]
+        for j in range(7): d.line([L[j],L[j+1]],fill=255,width=max(1,int(4-j*.5)))
     a=np.asarray(im); Image.fromarray(np.dstack([np.full_like(a,20),np.full_like(a,14),np.full_like(a,11),a])).save(ad)

@@ -377,3 +377,7 @@ body.sahne31 #hud>*:not(#place):not(#boss){opacity:.12;transition:opacity .35s}
 
 #place.alt{top:auto;bottom:16%}
 .fm .oy{font:italic calc(12px*var(--ys,1)) Alegreya,Georgia,serif;color:#a98f63;margin-left:8px}.oyk{display:flex;gap:6px;margin-top:8px}.oyk button{flex:1;margin:0;border-left-color:#8a2417}
+
+#portre{display:none;position:absolute;left:50%;bottom:calc(100% + 16px);transform:translateX(-50%);width:112px;height:112px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #0a0806,0 0 0 4px #4b4036,0 0 0 5px #8d774f,0 0 0 7px #1a1512,0 4px 14px 4px #000a}#portre.var{display:block}
+body.touch #portre{width:78px;height:78px;bottom:calc(100% + 12px)}
+#portre{transition:width .35s,height .35s}#portre.buyuk{width:176px;height:176px}body.touch #portre.buyuk{width:124px;height:124px}

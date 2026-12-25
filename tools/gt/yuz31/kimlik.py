@@ -14,12 +14,12 @@ IFADE={
  'cene':[('mouth-open',.75)],
  'catma':[('eyebrows-left-down',1),('eyebrows-right-down',1),('nose-compression',.35)],
  'kaldir':[('eyebrows-left-up',1),('eyebrows-right-up',1),('eye-left-opened-up',.5),('eye-right-opened-up',.5)],
- 'dis':[('mouth-retraction',.8),('mouth-upward-retraction',.55),('mouth-parling',.7),('nose-left-elevation',.6),('nose-right-elevation',.6),('neck-platysma',.6)],
+ 'dis':[('mouth-retraction',.45),('mouth-depression-retraction',.75),('mouth-parling',.9),('mouth-part-later',.45),('nose-left-elevation',1),('nose-right-elevation',1),('nose-compression',.6),('eye-left-slit',.35),('eye-right-slit',.35),('neck-platysma',.8)],
  'bagir':[('mouth-open',1),('mouth-upward-retraction',.6),('mouth-depression-retraction',.5),('nose-left-dilatation',.8),('nose-right-dilatation',.8),('neck-platysma',.8)],
  'aci':[('eyebrows-left-inner-up',.9),('eyebrows-right-inner-up',.9),('eye-left-slit',.7),('eye-right-slit',.7),('mouth-retraction',.7),('mouth-depression',.5),('mouth-parling',.5)],
  'gulum':[('mouth-corner-puller',.8),('eye-left-slit',.3),('eye-right-slit',.3)],
  'korku':[('eyebrows-left-inner-up',1),('eyebrows-right-inner-up',1),('eye-left-opened-up',1),('eye-right-opened-up',1),('mouth-part-later',.7),('mouth-open',.2)],
- 'yorgun':[('eye-left-closure',.38),('eye-right-closure',.38),('eyebrows-left-inner-up',.45),('eyebrows-right-inner-up',.45),('mouth-part-later',.5),('mouth-depression',.35)],
+ 'yorgun':[('eye-left-closure',.45),('eye-right-closure',.45),('eyebrows-left-inner-up',.6),('eyebrows-right-inner-up',.6),('mouth-part-later',.7),('mouth-open',.18),('mouth-depression',.65)],
 }
 import numpy as np
 def rune(x,y,z,ax,k): # Büyücü: şakaktan elmacığa inen solgun mürekkep rünleri (tek yan, kendi işaretimiz)
@@ -27,8 +27,8 @@ def rune(x,y,z,ax,k): # Büyücü: şakaktan elmacığa inen solgun mürekkep r�
 def savas(x,y,z,ax,k): # Barbar: gözlerin üstünden geçen elle sürülmüş is bandı + çeneye inen iki parmak izi
     n=k['n1']-.5; b=k['ss'](1.6245+.006*n,1.6275+.006*n,y)*(1-k['ss'](1.6465+.008*n,1.650+.008*n,y))*(z>.01)*(1-k['ss'](.050,.064,ax+.006*n)); p=np.maximum(np.exp(-((x-.030)/.0032)**4),np.exp(-((x-.0395)/.0030)**4))*k['ss'](1.580+.01*n,1.590,y)*(1-k['ss'](1.626,1.629,y)); f=.40+.60*k['ss'](.36,.60,k['n2'])*k['ss'](.25,.6,k['n3']); return np.maximum(b*.86,p*.8*(z>.02))*f,(34,26,24)
 DOKU={
- 'sorc':{'m':dict(yas=.95,sakal=.35,kil=(150,146,142),kas=dict(sik=1.1,kal=.0046,boy=.0092,kalk=.0085,dus=.006),kizil=.7,boya=rune,dis=(188,170,134),goz=(112,134,168)),
-   'f':dict(yas=.35,kil=(44,30,34),kas=dict(sik=1,kal=.0027,boy=.0058,kalk=.0070,dus=.010,y=-.0015),dudak=(.88,.56,.60),far=(.55,.42,.58),farG=.75,boya=rune,goz=(118,112,160))},
- 'barb':{'m':dict(yas=.55,sakal=1,kil=(66,36,22),kas=dict(sik=1.35,kal=.0056,boy=.0080,kalk=.0045,dus=.008),kizil=1.25,boya=savas,yara=[([(.012,1.678),(.0195,1.655),(.026,1.628),(.036,1.600)],.0011,.0007),([(-.008,1.600),(-.013,1.575)],.0008,.0005)],goz=(130,116,82)),
-   'f':dict(yas=.22,kil=(110,56,28),kas=dict(sik=1.1,kal=.0034,boy=.0064,kalk=.005,dus=.010,y=-.002),kizil=1.2,cil=.8,dudak=(.98,.62,.58),boya=savas,yara=[([(-.034,1.652),(-.040,1.628),(-.043,1.603)],.0009,.0006)],goz=(104,122,92))},
+ 'sorc':{'m':dict(yas=.95,sakal=.35,kil=(150,146,142),kas=dict(sik=1.1,kal=.0046,boy=.0092,kalk=.0085,dus=.006),kizil=.45,sacK=.8,boya=rune,dis=(188,170,134),goz=(112,134,168)),
+   'f':dict(yas=.35,kil=(44,30,34),kas=dict(sik=1,kal=.0027,boy=.0058,kalk=.0070,dus=.010,y=-.0015),dudak=(.86,.62,.66),kizil=.6,sacK=.95,far=(.55,.42,.58),farG=.75,boya=rune,goz=(118,112,160))},
+ 'barb':{'m':dict(yas=.55,sakal=1,kil=(66,36,22),kas=dict(sik=1.35,kal=.0056,boy=.0080,kalk=.0045,dus=.008),kizil=.95,boya=savas,yara=[([(.012,1.678),(.0195,1.655),(.026,1.628),(.036,1.600)],.0011,.0007),([(-.008,1.600),(-.013,1.575)],.0008,.0005)],goz=(130,116,82)),
+   'f':dict(yas=.22,kil=(110,56,28),kas=dict(sik=1.1,kal=.0034,boy=.0064,kalk=.005,dus=.010,y=-.002),kizil=.9,cil=.8,dudak=(.98,.62,.58),boya=savas,yara=[([(-.034,1.652),(-.040,1.628),(-.043,1.603)],.0009,.0006)],goz=(104,122,92))},
 }

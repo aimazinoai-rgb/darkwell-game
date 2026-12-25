@@ -94,7 +94,7 @@ def yap(B,c,g,D):
     C=np.tile(REF,(len(P),1)); mul=lambda a,k: C.__imul__(1+(np.array(a)-1)*np.clip(k,0,1)[:,None])
     C*=(1+.16*(n1-.5)+.12*(n2-.5)+.06*(n3-.5))[:,None]; kiz=np.clip(blob(0,1.609,.105,.016,.014,.03)*.9+blob(.036,1.608,.075,.02,.016,.04)*.75+blob(.08,1.625,0,.02,.04,.05)*.8+blob(0,1.560,.09,.02,.012,.04)*.3,0,1)*(.6+.8*B.gur(.012,14,2)); mul((1.08,.85,.80),kiz*D.get('kizil',1)); mul((.84,.76,.80),blob(.027,1.628,.07,.017,.009,.03)*(.35+yas*.55)); mul((1.03,1.02,.95),ss(1.655,1.70,y+.02*w1)*on*.5)
     lek=ss(.70,.80,B.gur(.005,21,2)); mul((.80,.68,.58),lek*(.25+yas*.45)*m); dam=1-np.abs(B.gur(.009,23,2)*2-1); mul((.93,.93,1.0),ss(.93,.99,dam)*.35*(1-on)); mul((.72,.62,.58),goze*.42*(1-dud)); mul((.78,.66,.62),np.clip(yas*(al*.45+kaz*.8+catik+galt*.5+boyun*.5),0,1))
-    dk=np.array(D.get('dudak',(.98,.74,.70))); mul(dk,dud*.85); mul((.80,.7,.7),dc*.4); mul((.75,.45,.42),np.exp(-((dd-.55)/.10)**2)*0)
+    dk=np.array(D.get('dudak',(.95,.80,.78))); mul(dk,dud*.85); mul((.80,.7,.7),dc*.4); mul((.75,.45,.42),np.exp(-((dd-.55)/.10)**2)*0)
     gm=B.R['goz'][B.m]; kapak=ss(.12,.32,gm)*m; mul(D.get('far',(.86,.74,.74)),kapak*D.get('farG',.55))
     # sakal gölgesi, kaş, kirli sakal, yara, boya
     ort=np.zeros(len(P)); kr=np.array(D.get('kil',(46,32,24)))/255; jaw=ss(.0,.02,z+.03)*(1-ss(1.592,1.600,y+.10*(ax-.03).clip(0)))*ss(1.520,1.535,y+.25*(z-.05).clip(-.05,0))*(1-dud); biyik=ss(1.586,1.589,y)*(1-ss(1.5965,1.599,y))*(1-ss(.028,.034,ax))*(z>.07); sk=np.clip(np.maximum(jaw*(1-.75*blob(.045,1.60,.06,.02,.014,.05)),biyik),0,1)
@@ -102,7 +102,7 @@ def yap(B,c,g,D):
         a=np.flatnonzero(m&(r.random(len(m))<M)); a=r.choice(a,min(n,len(a)),False); p0=P[a]; nn=B.R['nor'][B.m][a]; d=yon(p0)+r.normal(0,.28,(len(a),3)); d-=nn*(d*nn).sum(1,keepdims=True); d/=np.linalg.norm(d,axis=1,keepdims=True); b=boy*(.6+.8*r.random(len(a)))[:,None]; return B.kil([np.stack([p+q*l*t for t in(0,.5,1)]) for p,q,l in zip(p0,d,b)],w)
     if D.get('sakal'):
         s_=D['sakal']; mul((.70,.71,.74),sk*.45*s_*(.6+.7*n1)); k=tel(sk,int(26000*s_),.0022,lambda p:np.stack([p[:,0]*4,-np.ones(len(p)),p[:,0]*0+.2],1),.55); ort=np.maximum(ort,k*.8)
-    sac=np.maximum(ss(1.694,1.716,y+.35*(ax-.03).clip(0)+.02*w1+.01*w2),(1-ss(-.02,.0,z))*ss(1.585,1.60,y)*0+ss(1.612,1.622,y)*(1-ss(.012,.026,z))*(ax>.05))*m*(1-blob(.082,1.62,-.005,.014,.03,.02)); k=tel(sac,30000,.003,lambda p:np.stack([p[:,0]*6,p[:,1]*0-.2,-np.ones(len(p))],1),.55); mul((.72,.70,.72),sac*.55); ort=np.maximum(ort,k*.75)
+    sac=np.maximum(ss(1.694,1.716,y+.35*(ax-.03).clip(0)+.02*w1+.01*w2),(1-ss(-.02,.0,z))*ss(1.585,1.60,y)*0+ss(1.612,1.622,y)*(1-ss(.012,.026,z))*(ax>.05))*m*(1-blob(.082,1.62,-.005,.014,.03,.02)); k=tel(sac,30000,.003,lambda p:np.stack([p[:,0]*6,p[:,1]*0-.2,-np.ones(len(p))],1),.55); sr=np.clip(sac,0,1)*D.get('sacK',.45)*(.75+.5*n3); C=C*(1-sr[:,None])+kr*.75*sr[:,None]; ort=np.maximum(ort,k*.75)
     ks=D.get('kas',{}); L=[]; M=int(760*ks.get('sik',1))
     for sg in(-1,1):
         t=r.random(M)**.92; xb=.0085+t*.043; yk=1.6552+ks.get('y',0)+ks.get('kalk',.0065)*np.sin(np.clip(t*1.15,0,1)*np.pi*.72)-ks.get('dus',.010)*np.clip(t-.62,0,1)**1.3*2.2; kl=ks.get('kal',.0042)*(1-.72*t**2.2)*(.45+.55*ss(0,.12,t)); u=r.normal(0,.52,M).clip(-1.5,1.5); yb=yk+u*kl
@@ -121,13 +121,14 @@ def yap(B,c,g,D):
     for kk,rn,pr in((2,(.24,.055,.045),.35),(4,(.42,.15,.12),.35),(6,(.50,.20,.18),.32)): a=B.kod==kk; C[a]=np.array(rn)*(.75+.5*n2[a])[:,None]*(ss(.05,.09,z[a])*.75+.25)[:,None] if kk!=4 else np.array(rn)*(.8+.4*n2[a])[:,None]; pur[a]=pr; h[a]=(n3[a]-.5)*.0002
     a=B.kod==3; C[a]=REF*(1+.16*(n1[a]-.5)+.12*(n2[a]-.5))[:,None]
     a=B.kod==5; yay=np.arctan2(x[a],z[a]-.045); dl=np.abs(np.mod(yay/.205,1)-.5); C[a]=np.array(D.get('dis',(196,178,146)))/255*(1-.62*ss(.40,.5,dl))[:,None]*(.86+.3*n2[a])[:,None]*(ss(.035,.075,z[a])*.6+.4)[:,None]; kn=np.abs(y[a]-1.5765); C[a]=np.where((kn>.0095)[:,None],C[a]*.35+np.array([.48,.20,.17])*.65,C[a]); pur[a]=.22; h[a]=-ss(.40,.5,dl)*.0006
+    rr=np.hypot(x,z-.045); ii=np.flatnonzero(a); bb=((np.arctan2(x[ii],z[ii]-.045)+np.pi)/(2*np.pi)*90).astype(int).clip(0,89)*2+(y[ii]>1.5765); mx=np.zeros(180); np.maximum.at(mx,bb,rr[ii]); ic=np.zeros(len(x),bool); ic[ii]=rr[ii]<mx[bb]-.0042; C[ic]=np.array([.20,.060,.050])*(.8+.4*n2[ic])[:,None]; pur[ic]=.5; h[ic]=0 # dişin iç yüzü ve damak
     # --- haritalar
     def dol(a,bos): # kenarları dışarı taşır (dikiş izi olmasın)
         q=np.zeros((N,N)+a.shape[1:],'f4'); q[B.m]=a; j=dol.j; return q[j[0],j[1]]
     dol.j=distance_transform_edt(~B.m,return_distances=False,return_indices=True)
     H=dol(h,0); PO=dol(P,0); lu=np.linalg.norm(np.roll(PO,-1,1)-np.roll(PO,1,1),axis=2); lv=np.linalg.norm(np.roll(PO,-1,0)-np.roll(PO,1,0),axis=2); sinir=(lu>.012)|(lv>.012); hx=(np.roll(H,-1,1)-np.roll(H,1,1))/np.maximum(lu,2e-5); hy=(np.roll(H,-1,0)-np.roll(H,1,0))/np.maximum(lv,2e-5); hx[sinir]=0;hy[sinir]=0; hx=np.clip(hx,-1.2,1.2);hy=np.clip(hy,-1.2,1.2); nn=np.stack([-hx,hy,np.ones_like(hx)],-1); nn/=np.linalg.norm(nn,axis=2,keepdims=True)
     sv=lambda k,a: Image.fromarray((np.clip(a,0,1)*255+.5).astype('u1')).save(f'{T}{c}_{g}_{k}.png',compress_level=1)
-    sv('c',dol(C,0)); sv('n',nn*.5+.5); sv('o',dol(np.stack([np.where(m,ss(-.1,.8,ao),1),np.clip(pur,.12,.95),0*pur],1),0))
+    sv('c',dol(C,0)); sv('n',nn*.5+.5); sv('o',dol(np.stack([np.where(m,ss(-.1,.8,ao),np.array([1,1,.16,1,.42,.62,.36,1])[np.clip(B.kod,0,7)]*np.where(ic,.5,1)),np.clip(pur,.12,.95),0*pur],1),0))
 def gaussian_filter_m(B,k,s): q=np.zeros((N,N),'f4'); q[B.m]=k; return np.clip(gaussian_filter(q,s)[B.m]*1.6,0,1)
 if __name__=='__main__':
     B=Boya()

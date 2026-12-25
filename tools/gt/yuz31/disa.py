@@ -1,5 +1,5 @@
 # oyuna çıktı: ortak.bin (doku yeri, üçgen), m/f.bin (deri ağırlığı, mimik), <sınıf>_<cins>.bin (kemik yapısı) + göz ve kirpik dokusu
-import sys; from kafa import *; from goz import *; from kimlik import DOKU
+import sys; from kafa import *; from goz import *; from sac import sac,tutamdoku,SAC; from kimlik import DOKU
 OUT='/home/user/darkwell-game/public/assets/yuz31/'; T='/tmp/claude-0/x/yuz/t/'; os.makedirs(OUT,exist_ok=True)
 def yaz(ad,meta,**A):
     b=b''; h=dict(meta); h['d']={}
@@ -22,6 +22,7 @@ if __name__=='__main__':
         a=[agir(K,Q[p]['S'],Q[p]['vi']) for p in('Yuz','Dis','Dil')]; z=np.zeros((NV,3)); b0=kur3(K,z); M=[];KM=[]; k0,kq,_=kirpik(K,z)
         for n in AD: d=K.ifade(IFADE[n]); M.append(q16(kur3(K,d)-b0,MS)); KM.append(q16((kq['S']@d)[kq['vi']],MS))
         yaz(g,{'ad':AD,'ms':MS,'names':K.names,'bas':K.names.index('Head')},si=np.concatenate([x[0] for x in a]),sw=np.concatenate([x[1] for x in a]),mor=np.stack(M),kmor=np.stack(KM),taban=q16(b0-[0,1.6,0],.3))
-    kirpikdoku(T+'kirpik.png')
+    tutamdoku(T+'sac.png'); kirpikdoku(T+'kirpik.png')
+    assert {a.split(':')[0]+g for a in sys.argv[1:] for g in 'mf'}=={a.replace(':','') for a in sys.argv[1:]},'iki cins birlikte verilmeli'
     for a in sys.argv[1:]:
-        c,g=a.split(':'); K=KK[g]; d=K.kimlik(KIM[c][g]); gz=np.concatenate([goz(K,d,s)[0] for s in(1,-1)]); yaz(c+'_'+g,{},pos=q16(kur3(K,d)-[0,1.6,0],.3),goz=q16(gz-[0,1.6,0],.3),kir=q16(kirpik(K,d)[0]-[0,1.6,0],.3)); doku(T+c+'_'+g+'_g.png',DOKU[c][g]['goz'])
+        c,g=a.split(':'); K=KK[g]; d=K.kimlik(KIM[c][g]); gz=np.concatenate([goz(K,d,s)[0] for s in(1,-1)]); hp,hn,hu,hk,hi,hl,ha=sac(K,c,g,d); hs=hp[:,1]; alt=ss(1.60,1.50,hs)*.0+ (1-ss(1.47,1.54,hs))*.55; print(c,g,'saç',len(hi),len(hl),len(ha)); yaz(c+'_'+g,{'sac':SAC[c+'_'+g][1]},sp=q16(hp-[0,1.6,0],.6),sn=np.round(hn*127).astype('i1'),su=np.round(hu.clip(0,1)*65535).astype('<u2'),sk=np.round(hk.clip(0,1.5)*160).astype('u1'),sa=np.round(alt*255).astype('u1'),si_=hi.astype('<u2'),sl=hl.astype('<u2'),ska=ha.astype('<u2'),pos=q16(kur3(K,d)-[0,1.6,0],.3),goz=q16(gz-[0,1.6,0],.3),kir=q16(kirpik(K,d)[0]-[0,1.6,0],.3)); doku(T+c+'_'+g+'_g.png',DOKU[c][g]['goz'])
