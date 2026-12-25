@@ -19,7 +19,7 @@ const PBR_FLOOR = { town: ['rocky_trail_02', 'dirt_floor', 'cobblestone_floor_08
   d0: ['cobblestone_floor_08', 'stone_tiles_02', 'monastery_stone_floor', 'mossy_brick_floor', 'stone_floor', 'slab_tiles', 'large_floor_tiles_02'], d1: ['stone_tiles_02', 'cobblestone_floor_08', 'granite_tile', 'mixed_stone_tiles', 'cobblestone_floor_05', 'pebble_cemented_floor', 'cobblestone_floor_04', 'floor_tiles_06'], d2: ['volcanic_rock_tiles', 'dark_rock_02'], d3: ['snow_02', 'snow_01'], d4: ['brown_mud_03', 'brown_mud_02', 'mud_forest'], d5: ['rock_tile_floor', 'dark_rock_02', 'gray_rocks'] };
 const PBR_WALL = { d0: ['granite_wall', 'rock_wall_10', 'rough_block_wall', 'castle_wall_slates', 'medieval_blocks_03'], d1: ['castle_wall_slates', 'granite_wall', 'rock_wall_13', 'medieval_blocks_03', 'defense_wall'], d2: ['rock_wall_13', 'rock_wall_08', 'granite_wall', 'quarry_wall'], d3: ['rock_boulder_dry', 'coral_fort_wall_03', 'rocks_ground_05', 'rock_wall_08'], d4: ['rock_face_03', 'mossy_stone_wall', 'mossy_rock', 'rock_wall_08'], d5: ['rock_wall_08', 'rock_face_03', 'dark_rock_02', 'rabdentse_ruins_wall'] };
 /** v10 kesit (Diablo IV / Grim Dawn tarzı): duvarlar hiç hareket etmez; oyuncuyla kamera arasındaki kısım piksel düzeyinde noktalı şeffaflaşır */
-const CUT = { value: new THREE.Vector3(0, -999, 0) };
+const BX = new THREE.Box3(), CUT = { value: new THREE.Vector3(0, -999, 0) };
 export const CUTB = { value: new THREE.Vector3() }; // dövüşülen boss: x, yarı genişlik (0 = yok), z
 function addCut(mat, rock) {
   if (!mat || mat.userData.cut) return; izAl(mat); /* v29: büyü izi alır */ mat.userData.cut = 1; const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
@@ -348,8 +348,10 @@ export class World {
     // mini harita
     const mc = this.mini = document.createElement('canvas'); mc.width = W * 3; mc.height = H * 3; const mg = mc.getContext('2d');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = tiles[y * W + x]; mg.fillStyle = WALK(t) ? (t === 2 ? '#4a4038' : '#554a40') : t === 3 ? '#a03010' : t === 0 ? '#111' : '#2a2420'; mg.fillRect(x * 3, y * 3, 3, 3); }
-    this.setQuality(q, renderer);
+    if (z.type !== 'town' && z.type !== 'wilds') this.cutProp(root); this.setQuality(q, renderer);
   }
+  /** V31: sütun, kürsü, kiriş gibi yüksek süsler de duvar gibi: kahramanın ya da bossun önüne gelince üstü saydamlaşır, dibi kalır */
+  cutProp(g) { g.updateMatrixWorld(true); const M = new THREE.Matrix4(); g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; M.copy(o.matrixWorld); if (o.isInstancedMesh) { if (o.name !== 'fuse') return; const I = new THREE.Matrix4(); o.getMatrixAt(0, I); M.multiply(I); } if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (BX.copy(o.geometry.boundingBox).applyMatrix4(M).max.y > 1.4) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && !m.transparent) addCut(m, 1); }); }
   addProp(p) {
     const g = new THREE.Group(); g.position.set(p.x, 0, p.y); if (p.r) g.rotation.y = p.r;
     const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .85, metalness: o.m ?? 0, emissive: o.e ?? 0, emissiveIntensity: o.ei ?? 1 });
@@ -515,8 +517,8 @@ export class World {
   /** v25 geçit: gotik taş kemer + girdap perdesi */
   gate(g, c, sc = 1) {
     const mt = new THREE.MeshStandardMaterial({ color: 0x8a8278, roughness: .95, vertexColors: true }), me = this.root, f = new THREE.Mesh(gateFrame(), mt); mt.userData.vc = 1; f.castShadow = true; f.scale.setScalar(sc * .72); f.userData.keepGeo = 1; g.add(f);
-    if (this.pbr) (this.texP ||= []).push(pbrSet('rough_block_wall').then(t => { if (t && this.root === me && !World.triFail) triplanar(mt, t, .6); }));
-    const gm = gateMat(c), d = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.4), gm); d.position.y = 1.62 * sc * .72 + .1; d.scale.setScalar(sc * .72); g.add(d); g.userData.gm = gm; const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sigilTex(), color: c, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.y = .03; s.scale.setScalar(3.4 * sc); g.add(s);
+    if (this.pbr) (this.texP ||= []).push(pbrSet('rough_block_wall').then(t => { if (t && this.root === me && !World.triFail) { triplanar(mt, t, .6); mt.userData.cut = 0; addCut(mt, 1); } }));
+    const gm = gateMat(c); gm.uniforms.uCut = CUT; gm.vertexShader = gm.vertexShader.replace('void main(){', 'varying vec3 cW; void main(){ cW = (modelMatrix * vec4(position, 1.)).xyz;'); gm.fragmentShader = gm.fragmentShader.replace('void main(){', 'varying vec3 cW; uniform vec3 uCut; void main(){ float cz = cW.z - uCut.z; if (cz > .8 && cz < 6. && abs(cW.x - uCut.x) < 1.5 + cz * .22 && cW.y > 1.1) discard;'); const d = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.4), gm); d.position.y = 1.62 * sc * .72 + .1; d.scale.setScalar(sc * .72); g.add(d); g.userData.gm = gm; const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sigilTex(), color: c, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.y = .03; s.scale.setScalar(3.4 * sc); g.add(s);
   }
   /** v18: açık dünya zeminini 6 bölge + merkez olarak gruplara böler; her bölge kendi Poly Haven doku çiftini (ana + yama) kullanır */
   regionGround(g, gm, W, H, me) {
