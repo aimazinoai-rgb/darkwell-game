@@ -14,7 +14,7 @@ Kaynak: ajan oturumunun 25.12.2026 tarihli mesajı. Emre Bey'in onayladığı re
 AŞAMA 1: TEK KUSURSUZ BÖLÜM (Büyücü + Çürük Mahzen + Gorvan), 31.0.0
 1.1 Gölge: her bedenin altında yönlü koyu gölge. Ölçü: gölgedeki zemin yanındakinden en az %35 koyu; d1 ve d2 karesinde 8 düşmanın 8'i zeminden ayrılıyor.
 1.2 Zemin kusuru: d1 ocağının solundaki dikdörtgen toprak yaması ve birikintinin düz kenarı doğal kenara döner.
-1.3 Donan Dalga: en çok 12 diken, üç ayrı boy ve biçim; işaret, yayılma, vuruş, sönme ayrı okunur; donan düşmanın bedeni görünür kalır.
+1.3 Donan Dalga: en çok 12 diken, üç ayrı boy ve biçim; işaret, yayılma, vuruş, sönme ayrı okunur; donan düşmanın bedeni görünür kalır. **[kod bitti, denetim bekliyor; film: `yol31.mjs BECERI=wave`]**
 1.4 Gorvan'ın yeni parçaları filmde: zincir, kemik, ocak, asma, halka, giriş, ölüm (gorvan29'a sahneler). Alt kenar kirişi görünmüyor. Üç dövüşte hamle sırası farklı.
 1.5 Gorvan dersi: hareketsiz oyuncu belirgin zorlansın (şu an %86 kazanıyor, hedef %50-65), kaçan yine %95 üstü.
 1.6 Büyücü'nün 15 yolu filmde (sorc28'e YOL=); arayüzsüz 3 saniyede ayırt edilir. Denge: hiçbir yol ötekinin 1,3 katını aşmaz.

@@ -24,6 +24,7 @@ export function kademe30(g, sk, f) {
   const uz = ['ground', 'cloud', 'leap', 'barrage', 'mark', 'wall'].includes(sk.type) || sk.type === 'x28' && sk.radius && sk.range, kend = sk.type === 'nova' || sk.type === 'orbit', d = Math.hypot(f.tx - x, f.ty - z), m = kend ? 0 : uz ? d : Math.min(d, sk.type === 'melee' || sk.type === 'cone' ? 1.7 : 2.4), X = x + Math.cos(f.a) * m, Z = z + Math.sin(f.a) * m, r = Math.min(2.6, 1 + k * .25 + (sk.radius || sk.r || 0) * .18);
   add(g, new THREE.Group(), uz ? .26 : .13, () => { }, () => {
     if (!g.fx || g.world?.gone) return; const P = halka(X, Z, 3 + k * 2, r, .8, .8, .35);
+    if (sk.type === 'icewave') return; /* dalga kendi buzunu dizer */
     if (el === 'cold') { grow(g, P, 1.1 + k * .5); gaz(fx, 'buzsis', X, .2, Z, { s: r * 1.6, d: 1.1, o: .5 }); }
     else if (el === 'fire') { for (let i = 0; i < k + 1; i++) gaz(fx, 'alev', P[i][0], .1, P[i][1], { s: r * R(.5, .7), d: R(.3, .7), dl: i * .05 }); fx.emit(X, .3, Z, { n: 10, f: T.ember, c, c2: 0xb02000, sp: 3.5, up: 4, grav: -7, life: .8, s: .13 }); }
     else if (el === 'lightning') { fx.decal(X, Z, r * 1.1, T.crack, { dur: .55, color: 0x7fa4ff, add: true, opacity: .9 }); for (let i = 0; i < k; i++) { const [a, b] = P[i]; fx.arcLine(X, Z, a + (a - X) * .8, b + (b - Z) * .8, 0x9ab8ff, .5, .35, .018, .22); } fx.sparks(X, .4, Z, 0xa8c4ff, 6 + k * 2, 5); fx.light(X, Z, c, 9, 9, .16); }
