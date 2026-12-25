@@ -83,5 +83,25 @@ def barbar_f(s):
     t=lambda c: tepe(1.700,1.9)(c)*(1-ss(.034,.042,np.abs(c[:,0])))*(c[:,1]>1.64); s.buyut(t,430,lambda c: nz(c[0]*3,-.05-.6*ss(1.72,1.67,c[1]),-1.),.27,.015,(.004,.017),9,cek=.8,dalga=.0016,kabar=.010)
     for sg in(-1,1):
         for k in range(2): p=s.V[int(np.argmin(np.linalg.norm(s.C0-[sg*(.052+.010*k),1.688-.020*k,.036-.016*k],axis=1)))]; b=np.array(s.bv.find_nearest(Vector(p+[sg*.01,0,-.045]))[0])+[sg*.007,0,0]; e=np.array(s.bv.find_nearest(Vector(p+[sg*.01,-.02,-.095]))[0])+[sg*.006,0,-.006]; s.orgu([p+[sg*.004,0,0],b,e,e+[0,-.05,-.012],e+[0,-.11,.0],e+[0,-.16,.004]],.0068,9)
-SAC={'sorc_m':(buyucu_m,(196,192,186)),'sorc_f':(buyucu_f,(38,28,44)),'barb_m':(barbar_m,(98,50,28)),'barb_f':(barbar_f,(150,74,34))}
+kok=lambda s,*q: s.V[int(np.argmin(np.linalg.norm(s.C0-list(q),axis=1)))]
+def nekro_m(s): # tepesi çıplak, yanlardan omza inen seyrek yağlı kara tutamlar
+    t=lambda c: tepe(1.700,1.672)(c)*(c[:,1]<1.700)*(c[:,2]<.030); s.buyut(t,300,lambda c: nz(c[0]*3,-1.5,-.45),lambda c:.24,.012,(.002,.008),9,cek=1.1,dalga=.0010,uc=.15,dus=1)
+def nekro_f(s): # ortadan ayrık, dümdüz, ağır kara saç; tek yanda kemik beyazı tutam
+    y=lambda c: nz((np.clip(c[0]*60,-1,1) if abs(c[0])>.003 else np.sign(c[0]+1e-9))*(1.2 if c[2]>.0 and c[1]>1.68 else .2),-.25-1.1*ss(1.715,1.66,c[1]),-.70 if c[2]>.02 else -.35); s.buyut(tepe(1.704,1.670,.004),640,y,lambda c:.36,.014,(.003,.013),10,cek=1.1,dalga=.0004,uc=.2,dus=1)
+    k0=s.say; b=lambda c: ((c[:,0]>.006)&(c[:,0]<.020)&(c[:,1]>1.700)&(c[:,2]>.03)).astype(float); s.buyut(b,30,y,.35,.013,(.014,.018),10,cek=1.1,dalga=.0004,uc=.2,dus=1,renk=5.)
+def druid_m(s): # yele gibi kabarık saç, göğse inen gür sakal, iki yan örgü
+    y=lambda c: nz(np.sign(c[0]+1e-9)*(.42 if c[2]>.02 else .0)+c[0]*2,(.12 if c[2]>.03 and c[1]>1.69 else -.45)-1.3*ss(1.715,1.64,c[1]),-1.1); s.buyut(tepe(1.703,1.668,.014),600,y,lambda c:.28,.017,(.005,.020),9,cek=1.1,dus=.7,dalga=.0026,kabar=.012,uc=.3)
+    s.buyut(cene(.004),420,lambda c: nz(c[0]*7,-1,.30),lambda c:.050+.070*(1-ss(0,.045,abs(c[0]))),.013,(.003,.017),8,cek=.35,dalga=.0018,uc=.35); s.buyut(biyik,96,lambda c: nz(np.sign(c[0]+1e-9)*(1.0+abs(c[0])*14),-.62,.10),lambda c:.028+.8*abs(c[0]),.0085,(.002,.007),6,cek=.6,uc=.35)
+    for sg in(-1,1): p=kok(s,sg*.060,1.690,.030); s.orgu([p,p+[sg*.014,-.03,.004],p+[sg*.022,-.075,.006],p+[sg*.018,-.125,.020],p+[sg*.012,-.17,.028]],.0072,6)
+def druid_f(s): # dalgalı kızıl kahve saç, alnı dolanan ince örgü taç
+    y=lambda c: nz((np.clip(c[0]*50,-1,1) if abs(c[0])>.004 else np.sign(c[0]+1e-9))*(1. if c[2]>.0 and c[1]>1.68 else .5),-.25-.8*ss(1.71,1.65,c[1]),-.9); s.buyut(tepe(1.703,1.668,.012),640,y,lambda c:.34,.016,(.004,.022),10,cek=.8,dalga=.0030,kabar=.009,uc=.25,dus=.8)
+    Y=[]; a=np.linspace(-1.25,1.25,9)
+    for q in a: p=np.array(s.bv.find_nearest(Vector(kok(s,np.sin(q)*.072,1.704-.010*abs(q),.02+np.cos(q)*.070)))[0]); Y.append(p+(p-s.mer)/np.linalg.norm(p-s.mer)*.010)
+    s.orgu(Y,.0058,11,1.15)
+def hacli_m(s): # kısa, geriye taranmış; kısa kesilmiş sakal
+    s.buyut(tepe(1.700,1.664,.010),620,lambda c: nz(c[0]*4,.10-.9*ss(1.71,1.66,c[1]),-1.),lambda c:.060 if c[1]>1.69 else .034,.012,(.002,.013),6,cek=.35,dalga=.0006,kabar=.004,uc=.35)
+    s.buyut(cene(.004),420,lambda c: nz(c[0]*3,-1,.18),lambda c:.016+.010*(1-ss(0,.03,abs(c[0]))),.0085,(.001,.005),5,cek=.2,dalga=.0003,uc=.4); s.buyut(biyik,80,lambda c: nz(np.sign(c[0]+1e-9)*(.9+abs(c[0])*12),-.7,.05),lambda c:.012+.35*abs(c[0]),.0065,(.001,.003),5,cek=.4,uc=.4)
+def hacli_f(s): # çene hizasında küt saç, yandan ayrık
+    y=lambda c: nz((1. if c[0]>.012 else -1.)*(1.1 if c[2]>.0 and c[1]>1.68 else .25),(.10 if c[2]>.02 and c[1]>1.69 else -.15)-1.0*ss(1.715,1.66,c[1]),-1.15 if c[2]>.02 else -.35); s.buyut(tepe(1.703,1.668,.010),620,y,lambda c:.185 if c[1]>1.69 else .125,.015,(.003,.016),9,cek=.95,dalga=.0008,kabar=.005,uc=.45,dus=1)
+SAC={'sorc_m':(buyucu_m,(196,192,186)),'sorc_f':(buyucu_f,(38,28,44)),'barb_m':(barbar_m,(98,50,28)),'barb_f':(barbar_f,(150,74,34)),'necro_m':(nekro_m,(30,28,34)),'necro_f':(nekro_f,(22,20,26)),'druid_m':(druid_m,(96,74,48)),'druid_f':(druid_f,(118,62,32)),'crusader_m':(hacli_m,(150,116,74)),'crusader_f':(hacli_f,(190,150,92))}
 def sac(K,c,g,d): s=Sac(K,d); SAC[c+'_'+g][0](s); return s.bitir()
