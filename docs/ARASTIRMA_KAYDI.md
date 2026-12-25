@@ -411,3 +411,14 @@ Yalnız tasarım ilkesi alındı; ses, görsel, metin ve kod alınmadı. Kod oku
 | Steam 2344520 / 3043530 / 3958690 resmî videoları | görüntü kıyası (tanıtım videosu en iyi anı gösterir) |
 | archive.org twitch-vod v1868173197, v1768553881, v1769207137, v1828432162, v1839532085, v2280842855; youtube-ek7XcV4chm4, QR7cE-FrDyQ, 7KSBys3K1oU, ogA7FwDRZ30, 7ekgufLa-q4, 8rIIxuG8WWs | sınıf ve boss oynanışı |
 | Kapalı: YouTube videosu, GameSpot, X videosu, news.xbox.com, mobalytics.gg | zorlanmadı |
+
+### Fizik ve çevre araştırması (2026-12-25; ajan oturumu izledi, bu oturum yalnız kod bulgularını doğruladı)
+| Kaynak | İzlenen yer | Alınan ilke |
+|---|---|---|
+| Steam 2694490: 257551408, 257512453, 257495599, 257407742 | PoE2 fizik/çevre, seçilmiş saniyeler | yürüyen beceri ışığı, kalan moloz, kırağı yayı |
+| archive.org twitch-vod-v2322464155 | PoE2 1700-1790, 2000-2060, 3640-3700 | sis arenası, ateş duvarı, kırağı kalıntısı |
+| Steam 3043530/257062664 | D4 20-32, 56-78 | ceset yığını, ip hattı, iki kişilik kapı |
+| youtube be-uij9ysBKs4w, be-ek7XcV4chm4, be-q1Sb0Yo8U6k | D4, fizik için yeniden | kalıcı ceset, yıldırım ışığı |
+| Steam 1371980/257463222, 257129364; youtube 7FnTubWXxyM | No Rest for the Wicked | uçuşan yaprak, gürültü halkası |
+| Steam 1154030/257173772, 219990/2029862, 435150/256694830 | Titan Quest 2, Grim Dawn, Divinity OS2 | kalabalık köprü, zincir patlama |
+| news.blizzard.com 23788294, 23746639 | yalnız fizik/yıkım paragrafları | menteşeli kırılma, isabet kemiğine kuvvet |

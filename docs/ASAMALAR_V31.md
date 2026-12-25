@@ -18,6 +18,7 @@ AŞAMA 1: TEK KUSURSUZ BÖLÜM (Büyücü + Çürük Mahzen + Gorvan), 31.0.0
 1.4 Gorvan'ın yeni parçaları filmde: zincir, kemik, ocak, asma, halka, giriş, ölüm (gorvan29'a sahneler). Alt kenar kirişi görünmüyor. Üç dövüşte hamle sırası farklı. **[kod bitti, denetim bekliyor; film: `gorvan29.mjs SAHNE=gir,zincir,kemik,ocak,asma,halka,yanki`]**
 1.5 Gorvan dersi: hareketsiz oyuncu belirgin zorlansın (şu an %86 kazanıyor, hedef %50-65), kaçan yine %95 üstü. **[kod bitti, denetim bekliyor; ölçüm: `B=butcher node test/bossduel.mjs`; 264 düello: kaçan %99-100, duran %55-59]**
 1.6 Büyücü'nün 15 yolu filmde (sorc28'e YOL=); arayüzsüz 3 saniyede ayırt edilir. Denge: hiçbir yol ötekinin 1,3 katını aşmaz. **[kod bitti, denetim bekliyor; film: `yol31.mjs BECERI=…`; hiçbir yol ötekinin 1,3 katını aşmıyor]**
+- 1.6b DARBE ÇEVREYE İŞLER (Çürük Mahzen + Büyücü; kural sunucuda ortak): duvara savrulan hasar yer (bir itmede bir kez); mermi, alan ve buz dalgası uzaktaki kabı kırar; savrulan düşman kap ve Mahzen masasını kırar, barut patlar; zemin tuzağı düşmana da işler (sıradan %20, elit %5, boss %1,2); ceset yığını üst üste oturur, ağır vuruş ve patlama uyuyan bedenleri de savurur. **[kod bitti, denetim bekliyor; film: `darbe31.mjs SAHNE=duvar,kap,tuzak,yigin` ve `BOLGE=d1:0:2 SAHNE=masa`; test: `test/darbe31`, `test/ceset29`]**
 1.7 Düşük kalite (q=1, dokunmatik) çekimi ve telefon bütçesi. Beceri ağacı yerleşim düzeltmesi pakette. **[kod bitti, denetim bekliyor; q=1 dokunmatik film alındı; bütçe `qa.sh`]**
 KAPI 1 → paket.
 
@@ -71,3 +72,8 @@ AŞAMA 6: HİKÂYE VE SES
 6.1 Üç kilit sahne oyun içi kamera, ışık ve jestle. 6.2 Bütün bölgelerde değişerek dönen tek tekerleme ezgisi. 6.3 "Adını söyle": dostun 3 sn yanında durup onu kaldırır, iki botlu test. 6.4 Seslerin kulak onayı Emre Bey'de.
 
 SÜREKLİ: Poco F8 Ultra ve GTX 1080 kaydı (Emre Bey paketi denedikçe günlükten), V31 testleri.
+
+## Fizik/çevre araştırmasından sonraki aşamalara notlar (2026-12-25)
+- Aşama 3: boss ölümü hazır klip yerine ağırlıklı çöküş; çevresindeki nesneler sarsılsın.
+- Aşama 5: (a) ağır vuruşta yerden kalkan yaprak/saman/kül, tek InstancedMesh; (b) sallanan fener ve zincir, ışığı da oynasın (ekranda en çok 3-4), sancak rüzgâra ve patlamaya tepki versin; (c) genel zindanda kırılan sandık, masa, raf; (d) buz, su ve gaz oyuncuya da uyarılı işlesin, ovada da yüzey olsun; (e) alan becerisinin ışığı ön cephesiyle duvarda yürüsün; (f) iki kişilik basma taşı kapısı (tek oyuncuda yoldaş basar); (g) d2:0:0'da ekranın solundaki yamaç tepesinde uzamış tuğla dokusu.
+- Yapılmayacak: gerçek zamanlı duvar oyma, tam kumaş/sıvı benzetimi, yeni fizik motoru.
