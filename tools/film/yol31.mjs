@@ -1,6 +1,6 @@
 // Büyücü'nün yolları (V31): BECERI=ember|wave|grip|ash|rock, YOL=0,1,2 (0 usta). Her yol iki kare: etkinin başı ve sonucu. BOLGE seçilebilir
 const T = { // [tuş düzeni, kare anları]: 1 tek basış; 2 iki basış (ilk kare tutarken, ikinci kare bırakınca); 3 beş temel vuruş, sonra dalga
-  ember: [[3, .3, .7], [1, .12, .4], [3, .15, .45]], wave: [[1, .25, .55], [1, .25, .55], [1, .3, 1]], grip: [[2, .6, .8, .35], [1, .5, 1.6], [2, .6, .8, .16]],
+  ember: [[3, .3, .7], [1, .12, .4], [3, .15, .45]], wave: [[1, .25, .55], [1, .25, .55], [1, .35, .75]], grip: [[2, .6, .8, .35], [1, .5, 1.6], [2, .6, .8, .16]],
   ash: [[1, .15, .6], [1, .4, 1.1], [1, .12, .4]], rock: [[1, .7, 1.3], [1, .6, 1.1], [2, .9, 1.4, .3]] };
 export default async ({ api: _, ...A }) => { const { sim, p, D, run } = A, b = process.env.BECERI || 'wave', key = 'k_s_' + b; await A.zone(process.env.BOLGE || 'd1:0:0'); const [X, Y] = A.open(p.zone), z = p.zone; z.guardT = 1e9; p.god = 1; p.lvl = 60; p.bar = [...D.KIT28.sorc]; for (const k of p.bar) p.skills[k] = 5; sim._dbg.recalc(p); await A.settle(); await A.freeze();
   for (const i of (process.env.YOL || '0,1,2').split(',').map(Number)) { for (const m of [...z.mons.values()]) z.mons.delete(m.id); p.forms = { [key]: i }; p.v = {}; p.buffs = []; A.msg({ t: 'dbg_tp', x: X, y: Y }); await run(.4, []); console.log(b, i, D.FORMS[key][i].n);
