@@ -21,7 +21,7 @@ if __name__=='__main__':
         for p in('Yuz','Dis','Dil'): q=Q[p]; P=(q['S']@(K.V[:NV]+d))[q['vi']]; O.append(mesh(P,q['tri'],q['O'],mm(ad,'y'),normal(P,q['vi'],q['tri'])))
         for s in(1,-1): P,nn,uv,t=goz(K,d0,s); O.append(mesh(P,t,uv,mm(ad,'g'),nn))
         P,q,o=kirpik(K,d); O.append(mesh(P,q['tri'],o,mm(ad,'k')))
-        P,nn,uv,k,t,_,_=sac(K,c,g,d0); o=mesh(P,t,uv*[1,-1]+[0,1],mm(ad,'s'),nn); a_=o.data.color_attributes.new('k','FLOAT_COLOR','POINT'); rk=(np.array(SAC[ad][1])/255)**2.2*3; a_.data.foreach_set('color',np.concatenate([k[:,None]*rk,np.ones((len(k),1))],1).ravel()); O.append(o); print(ad,'saç üçgen',len(t))
+        P,nn,uv,k,t,*_=sac(K,c,g,d0); o=mesh(P,t,uv*[1,-1]+[0,1],mm(ad,'s'),nn); a_=o.data.color_attributes.new('k','FLOAT_COLOR','POINT'); rk=(np.array(SAC[ad][1])/255)**2.2*3; a_.data.foreach_set('color',np.concatenate([k[:,None]*rk,np.ones((len(k),1))],1).ravel()); O.append(o); print(ad,'saç üçgen',len(t))
         for o in O: o.parent=e
         e.rotation_euler=(0,0,math.radians(aci)); e.location=((i-(n-1)/2)*.235,0,1.6-K.P['Head'][1])
     H=int(os.environ.get('H',560)); s=sahne(int(H*.72)*n,H,20,z=1.05*max(1,n/2.2),lens=(85*max(1,n/2.2)/n*1.75 if n>2 else 85*(1.35 if n==1 else .85)),y=1.635); s.render.filepath=sys.argv[-1]; bpy.ops.render.render(write_still=True)

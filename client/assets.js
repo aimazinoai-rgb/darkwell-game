@@ -13,7 +13,7 @@ const canEm = m => !!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.i
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { TEN, yuzKur, yuzAl, yuzParca, yuzSac, yuzTak, yuzKat, yuzTik, yuzDurum } from './yuz31.js'; export { yuzKat, yuzTik, yuzDurum };
+import { TEN, YUZ, yuzKur, yuzAl, yuzParca, yuzSac, yuzTak, yuzKat, yuzTik, yuzDurum } from './yuz31.js'; export { yuzKat, yuzTik, yuzDurum };
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { bossVein, dressBoss } from './boss.js';
@@ -373,8 +373,10 @@ let ONE_M = null; function oneMat() {
   c.customProgramCacheKey = () => pk.call(c) + 'one'; return c;
 }
 const SKIN_REF = new THREE.Color(0xd8a888);
+/** yüzü kapatan miğfer: 0 kapalı olan gizli, 1 hep göster, 2 hep gizle (yalnız kendi yüzü olan sınıflar) */
+export const MIGFER = { v: 0 }, migfer = (u, L) => u.npc || u.mon || !YUZ.has(u.cls) || L.hr < 0 || MIGFER.v === 1 || !MIGFER.v && L.hb !== 'Miğfer' && L.hb !== 'Kemik Taç' ? L : { ...L, hr: -1, hu: 0, hb: '' };
 function heroLook(w, L) {
-  const u = w.userData, root = u.root, src = HERO[u.g]; (u.attached || []).forEach(o => o.parent && o.parent.remove(o)); u.attached = []; u.kalkan = 0;
+  const u = w.userData, root = u.root, src = HERO[u.g]; (u.attached || []).forEach(o => o.parent && o.parent.remove(o)); u.attached = []; L = migfer(u, L); u.kalkan = 0;
   for (const o of u.skins) { root.remove(o); if (o.userData.own) o.geometry.dispose(); o.material.dispose(); } u.skins = [];
   const RS = RACE_SKIN[u.race], LK = LOOK, SR = new THREE.Color(SKIN_REF), sk = new THREE.Color(L.skinHex ?? (RS ? RS[Math.min(L.s, RS.length - 1)] : LK.skin[L.s]) ?? 0xffffff), skin = L.skinHex || L.s || u.race !== 'human' ? new THREE.Color(Math.min(1, sk.r / SR.r), Math.min(1, sk.g / SR.g), Math.min(1, sk.b / SR.b)) : new THREE.Color(1, 1, 1);
   const pal = (CPAL[u.cls] || NPAL).slice(), dye = (i, hex, k) => { if (hex != null && hex !== 0xffffff) pal[i] = new THREE.Color(pal[i]).lerp(new THREE.Color(hex).multiplyScalar(.45), k).getHex(); }; if (L.clothHex) pal[0] = L.clothHex; else dye(0, LK.cloth[L.c], .55); if (L.capeHex) pal[1] = L.capeHex; else dye(1, LK.cape[L.k], .7); if (L.steelHex) pal[2] = L.steelHex;
@@ -386,7 +388,7 @@ function heroLook(w, L) {
   const sacM = {}; if (yz) for (const m of ['Hair', 'HairCap']) if (G[m]) { yuzSac(yz, G[m]); sacM[m] = G[m]; delete G[m]; }
   const one = (shared || A.lowq && Math.max(L.cu, L.gu, L.bu, L.hu) < 7) && !u.sep && !G.All && heroOne(G, u.g); if (one) { G = one; if (shared) HGEO.set(key, G); } Object.assign(G, sacM);
   for (const m in G) { if (m === 'Eyes' && shared && A.lowq && !L.eyes) continue; /* kuş bakışında pikselden küçük */ const o = new THREE.SkinnedMesh(G[m], m === 'All' ? oneMat() : HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') { u.capeU = o.material.userData.U; if (!shared) arma(o.material, G[m], u.cls, L.cr); } o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
-  if (yz) yuzTak(u, root, yz, src, skin, kask || L.hr >= 0, charShade, ks && (L.hc ? new THREE.Color(LK.hair[L.hc]) : 1));
+  if (yz) yuzTak(u, root, yz, src, skin, L.hr >= 0 && !list.some(q => /^Head_(robe|leather)/.test(q[0])), charShade, ks && (L.hc ? new THREE.Color(LK.hair[L.hc]) : 1), list.some(q => /^Head_(robe|leather)/.test(q[0])));
   u.mats = u.skins.map(o => o.material); const MT = m => u.skins.find(o => o.name === 'H_' + m)?.material, top = Math.max(L.cr, L.gr, L.br, L.hr);
   if (L.eyes && MT('Eyes')) { MT('Eyes').emissive = new THREE.Color(L.eyes); MT('Eyes').emissiveIntensity = 1.6; } if (top >= 3 && MT('trim')) { MT('trim').emissive = new THREE.Color(RAR_COL[top]); MT('trim').emissiveIntensity = .035; }
   u.emis = u.mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]);
@@ -417,7 +419,7 @@ function heroLook(w, L) {
     const bp = new THREE.Vector3().setFromMatrixPosition(bk.matrixWorld), inv = w.matrixWorld.clone().invert(); bp.applyMatrix4(inv);
     const Wm = new THREE.Matrix4().compose(new THREE.Vector3(0, bp.y + .02, bp.z - .16), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)).premultiply(w.matrixWorld);
     const loc = bk.matrixWorld.clone().invert().multiply(Wm); loc.decompose(wg.position, wg.quaternion, wg.scale); bk.add(wg); u.attached.push(wg); u.wings = wg; } else u.wings = null;
-  if (u.rh && u.bones.Head) { const hg = rh.g; hg.traverse(q => { if (q.isMesh) { q.material = charShade(q.material.clone()); q.userData.forged = 0; q.userData.own = 1; if (L.hu >= 7) parla(q.material, L.hu); } }); if (u.g === 'f') hg.scale.setScalar(.93); u.bones.Head.add(hg); u.attached.push(hg); }
+  if (u.rh && u.bones.Head) { const hg = rh.g; hg.traverse(q => { if (q.isMesh) { q.material = charShade(q.material.clone()); q.userData.forged = 0; q.userData.own = 1; if (L.hu >= 7) parla(q.material, L.hu); } }); if (u.g === 'f') hg.scale.setScalar(.93); if (L.hb === 'Kemik Taç') { const v = new THREE.Vector3(0, -.05, .004).transformDirection(u.skel.boneInverses[u.skel.bones.indexOf(u.bones.Head)]).multiplyScalar(.05); hg.position.add(v); } u.bones.Head.add(hg); u.attached.push(hg); }
   { const im = imza(u, L); if (im?.wait) im.wait.then(() => { if (u.wepL === L && !w.userData.gone) heroLook(w, L); }); // V31 sınıf imzası
     if (im?.g) for (const [bn, m] of im.g) { const i = u.skel.bones.findIndex(x => x.name === bn); if (i < 0) continue; const G = new THREE.Group(); G.matrixAutoUpdate = false; G.matrix.copy(u.skel.boneInverses[i]); if (u.g === 'f' && u.cls === 'barb') G.matrix.multiply(new THREE.Matrix4().makeTranslation(0, -.042, -.012)); /* kürk ağzı örtmesin */ m.castShadow = true; m.userData.shared = 1; G.add(m); u.skel.bones[i].add(G); u.attached.push(G); } }
   for (const q of u.gear) { if (q.s === 'p' && B31[u.cls]?.imza) continue; for (const bn of q.b) { const i = u.skel.bones.findIndex(x => x.name === bn); if (i < 0) continue; const h = bn === q.b[0] ? q.g : realWep(q.n, q.v).g, W = new THREE.Group(); gearMesh(h, q.v, q.u); if (B31[u.cls]?.gr) h.traverse(k => { if (k.isMesh) k.material.color.multiply(new THREE.Color(B31[u.cls].gr)); }); if (q.s === 'c' && list.some(x => x[0] === 'Cape')) flatBack(h); h.position.y = 1; W.add(h); W.matrixAutoUpdate = false; W.matrix.copy(u.skel.boneInverses[i]); if (q.s === 'c') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, 0, -.001).scale(new THREE.Vector3(1.03, 1, 1.17))); /* alttaki giysinin dışında kalsın */ if (bn.endsWith('_r')) W.matrix.multiply(new THREE.Matrix4().makeScale(-1, 1, 1)); if (u.g === 'f') W.matrix.multiply(new THREE.Matrix4().makeTranslation(0, .06, 0).scale(new THREE.Vector3(.92, .955, .95))); u.skel.bones[i].add(W); u.attached.push(W); } }

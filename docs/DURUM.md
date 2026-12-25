@@ -1,5 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
+**V31 2.0 YÜZ, MİMİK, TİP (2026-12-25, sürüyor):** Büyücü ve Barbar (erkek + kadın) kendi yüzü, saçı, sakalı; 12 mimik kanalı dövüşe bağlı; can küresinin üstünde canlı portre; dururken ve kasabada yakın kamera; miğfer ayarı (varsayılan: yüzü kapatan gizli). Kalan: konuşmada çene, çanta/sınıf seçimi yakın kadrajı, Büyücü cübbesinde açık koyu ayrımı, öteki 9 sınıf, cüce/elf/ork kontrolü, gerçek telefonda süre. Film: `tools/film/yuz31.mjs`, `portre31.mjs`.
+
 Telefondaki sürüm: 29.2.0 · Gönderilen: 30.0.0 (Emre Bey henüz denemedi) · Güncelleme: 2026-12-24
 
 ## Biten (30.0.0 paketinde)

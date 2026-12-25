@@ -26,7 +26,7 @@ import { sirala, siraTik, pay, uyari } from './sira30.js';
 import { kademe30 } from './kademe30.js';
 import { phOf } from './nesne28.js';
 import { portreCiz } from './portre31.js';
-import { yuzKat, yuzTik, yuzDurum, warmGear, propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush, buildWings, buildPet } from './assets.js';
+import { MIGFER, yuzKat, yuzTik, yuzDurum, warmGear, propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush, buildWings, buildPet } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { esyaBirak, dropAd } from './esya30.js';
 import { yerModel, kademe, ucus, inisSes } from './ganimet30.js';
@@ -58,7 +58,7 @@ const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: seal
 const buffSes = (k, s) => { const b = s.buff; return /bark|bear|stone|ward|icearmor|bonearmor/.test(k) ? 's_tas' : b.dmgPct >= 25 || b.undying || (b.atkSpd && !b.moveSpeed) ? 's_guc' : b.armorPct >= 40 ? 's_kalkan' : b.lifeSteal ? 'c_blood' : 'shroud'; };
 class Game {
   constructor() {
-    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1, ys: 0, rk: 0, ey: 2, mg: 0 }, lsGet('kul_set', {})); if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
+    this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1, ys: 0, rk: 0, ey: 2, mg: 0 }, lsGet('kul_set', {})); MIGFER.v = this.settings.mg; if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
     const R = this.renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance' }); if (!localStorage.getItem('kul_set')) { const g = this.gpuName(); /* V30: ilk açılışta kademe ekran kartına göre; yetmezse uyarlanır çözünürlük indirir */ if (/RTX|GTX 1(07|08|66)|RX [5-9]\d{3}|Apple M\d|Adreno.* 8[3-9]\d|Immortalis-G9|Xclipse 9[4-9]/.test(g)) this.settings.q = 3; else if (/Adreno.* (7[3-9]|8[0-2])\d|Immortalis|Mali-G7[1-9]\d|Apple GPU/.test(g)) this.settings.q = 2; } sakla(R); kur(R.getContext());
     this.gpuSec(); // V30: ilk açılışta karta göre kalite, yazılımla çizimde uyarı
     // v18 iOS/Android: WebGL bağlamı kaybolursa (bellek baskısı, arka plan) otomatik yeniden yükle; kopma sonrası otomatik giriş (kul_auto) kaldığı yerden sürdürür
@@ -88,7 +88,7 @@ class Game {
     this.last = performance.now(); requestAnimationFrame(t => this.loop(t));
   }
   // ---------- ayarlar ----------
-  setSetting(k, v) { this.settings[k] = v; if (k === 'mg') { const e = this.ents.get(this.myId); if (e) e.wr = null; this.updateMyModel(); } lsSet('kul_set', this.settings); this.applySettings(k); }
+  setSetting(k, v) { this.settings[k] = v; if (k === 'mg') { MIGFER.v = v; for (const e of this.ents.values()) if (e.k === 'p' && e.wr) { const w = e.wr; e.wr = null; this.setLook(e, w); } } lsSet('kul_set', this.settings); this.applySettings(k); }
   applySettings(k) {
     const s = this.settings, q = s.q; if (k === 'cap') { this._rr = null; this._rrS = null; this._rrT = 0; }
     this.ys = [1, 1.18, 1.36][s.ys] || 1; document.documentElement.style.setProperty('--ys', this.ys); document.body.classList.toggle('rk', !!s.rk); AYIRT.value = s.rk ? 1 : 0; // v29 yazı boyu + renk körü yardımı
@@ -259,7 +259,7 @@ class Game {
   myLook() { return D.lookStr(this.inv.eq, this.inv.look); }
   yuzGoster(sn) { const el = document.getElementById('portre'); if (!el) return; el.classList.add('buyuk'); clearTimeout(this._ygT); this._ygT = setTimeout(() => el.classList.remove('buyuk'), sn * 1e3); } // V31: seviye, zafer ve ölümde canlı yüz büyür
   updateMyModel() { const e = this.ents.get(this.myId); if (e) this.setLook(e, this.myLook()); }
-  setLook(e, str) { if (e.wr === str || e.fm) return; e.wr = str; if (e.mesh.userData.gltf) applyLook(e.mesh, e.id === this.myId && this.settings.mg ? { ...D.parseLook(str), hr: -1, hu: 0 } : D.parseLook(str)); else if (e.id === this.myId) { this.freeEnt(e.mesh); this.ents.delete(e.id); } }
+  setLook(e, str) { if (e.wr === str || e.fm) return; e.wr = str; if (e.mesh.userData.gltf) applyLook(e.mesh, D.parseLook(str)); else if (e.id === this.myId) { this.freeEnt(e.mesh); this.ents.delete(e.id); } }
   // yeni gelen oyuncu/canavar: gölgelendiricisi arka planda (paralel) derlenene kadar gizli kalsın → oyun donmasın
   warmMesh(mesh) {
     const R = this.renderer; if (!R.compileAsync || !R.extensions.has('KHR_parallel_shader_compile')) return;
@@ -979,4 +979,4 @@ class Game {
   }
 }
 window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
-window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, itemIconURL, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer, yuzKat, yuzTik, V3: THREE.Vector3, T: [THREE.Scene, THREE.PerspectiveCamera, THREE.HemisphereLight, THREE.DirectionalLight, THREE.MeshBasicMaterial, THREE.Color] };
+window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, itemIconURL, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer, MIGFER, yuzKat, yuzTik, V3: THREE.Vector3, T: [THREE.Scene, THREE.PerspectiveCamera, THREE.HemisphereLight, THREE.DirectionalLight, THREE.MeshBasicMaterial, THREE.Color] };

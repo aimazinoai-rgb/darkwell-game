@@ -17,7 +17,7 @@ class Sac:
         F=[K.F[k] for k in K.yuz]; V=K.V[:NV]+d; s.V=V; s.bv=BVHTree.FromPolygons([tuple(p) for p in V],F); s.r=np.random.default_rng(seed); s.C0=pickle.load(open('/tmp/claude-0/x/hero/fit_m.pkl','rb'))[0][:NV]; T=[]
         for f in F:
             for j in range(1,len(f)-1): T.append((f[0],f[j],f[j+1]))
-        T=np.array(T); s.T=T; A=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); s.ar=np.linalg.norm(A,axis=1); s.n=A/np.maximum(s.ar[:,None],1e-12); s.P=[];s.N=[];s.U=[];s.K=[];s.I=[];s.L=[];s.A=[]; s.say=0; sc=V[(s.C0[:,1]>1.66)&(np.arange(NV)<13380)&(K.ws[:NV].argmax(1)==K.names.index('Head'))]; s.mer=np.array([0,sc[:,1].max()-.10,sc[:,2].mean()])
+        T=np.array(T); s.T=T; A=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); s.ar=np.linalg.norm(A,axis=1); s.n=A/np.maximum(s.ar[:,None],1e-12); s.P=[];s.N=[];s.U=[];s.K=[];s.I=[];s.L=[];s.A=[];s.B=[];s.R=[]; s.say=0; sc=V[(s.C0[:,1]>1.66)&(np.arange(NV)<13380)&(K.ws[:NV].argmax(1)==K.names.index('Head'))]; s.mer=np.array([0,sc[:,1].max()-.10,sc[:,2].mean()])
     def ek(s,mask,n): # mask ortak koordinatta (m/f taban) → kök noktaları
         w=s.r.dirichlet([1,1,1],60000); i=s.r.choice(len(s.T),60000,p=s.ar/s.ar.sum()); t=s.T[i]; c=(s.C0[t]*w[...,None]).sum(1); p=(s.V[t]*w[...,None]).sum(1); m=mask(c)>s.r.random(len(c)); p,c,nn=p[m],c[m],s.n[i][m]; out=[]; # mavi gürültü: eşit serpme
         if not len(p): return p,c,nn
@@ -36,6 +36,7 @@ class Sac:
                 if dalga: x=x+np.cross(d,gn)*np.sin(fz+t*9)*dalga
                 Y.append(x.copy())
             s.serit(np.array(Y),en*s.r.uniform(.8,1.2),koyu,uc,s.r.integers(*seri),renk*s.r.uniform(.78,1.18))
+    def on(s,Y): return Y[:,1].max()<s.mer[1]-.055 or (Y[:,2].min()>-.05 and np.abs(Y[:,0]).max()<.105 and Y[:,1].max()<s.mer[1]+.075) # kukuletanın önünden görünen saç
     def serit(s,Y,en,koyu,uc,sira,renk,nor=None):
         m=len(Y); T=np.gradient(Y,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); o=Y-s.mer; o[:,1]*=.6; o-=T*(o*T).sum(1,keepdims=True); o/=np.maximum(np.linalg.norm(o,axis=1,keepdims=True),1e-9); B=np.cross(T,o); t=np.linspace(0,1,m); w=en*(.75+.45*np.sin(np.pi*np.minimum(t*1.3,1)))*(1-(1-uc)*t**2); k0=s.say
         for i in range(m):
@@ -44,7 +45,8 @@ class Sac:
             for j in(0,1): a=k0+i*3+j; s.I+=[(a,a+1,a+4),(a,a+4,a+3)]
         for i in range(0,m-1,2): a=k0+i*3; b=k0+min(i+2,m-1)*3; s.L+=[(a,a+2,b+2),(a,b+2,b)]
         if Y[:,1].max()<s.mer[1]-.055: s.A+=[(a,b,c) for a,b,c in s.I[-(m-1)*4:]]
-        s.say+=m*3
+        if s.on(Y): s.B+=s.I[-(m-1)*4:]
+        s.R+=[k0]*(m*3); s.say+=m*3
     def orgu(s,Y,r=.010,tur=5.,renk=1.,uc=.02): # üç kollu örgü + uçta püskül
         Y=np.array(Y,float); m=int(26*len(Y)/6)+10; t=np.linspace(0,1,m); k=np.linspace(0,1,len(Y)); L=np.stack([np.interp(t,k,Y[:,i]) for i in range(3)],1); L=np.stack([np.convolve(np.r_[[L[0,i]]*3,L[:,i],[L[-1,i]]*3],np.ones(7)/7,'valid') for i in range(3)],1); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); R_=np.cross(T,[0,0,1.]); R_/=np.maximum(np.linalg.norm(R_,axis=1,keepdims=True),1e-6); O=np.cross(R_,T); inc=1-.45*t
         for q in range(3):
@@ -56,9 +58,10 @@ class Sac:
             for i in range(0,m-1,2):
                 for j in(0,2,4): c=k0+i*6+j; d=k0+min(i+2,m-1)*6+j; e2=min(j+2,5)-j; s.L+=[(c,c+e2,d+e2),(c,d+e2,d)]
             if Y[:,1].max()<s.mer[1]-.055: s.A+=s.I[-(m-1)*10:]
-            s.say+=m*6
+            if s.on(Y): s.B+=s.I[-(m-1)*10:]
+            s.R+=[k0]*(m*6); s.say+=m*6
         for i in range(7): g=i/7*6.28; e=L[-1]; s.serit(np.array([e+T[-1]*uc*v*2.2+(R_[-1]*np.cos(g)+O[-1]*np.sin(g))*r*(.3+.5*np.sin(v*3)) for v in np.linspace(0,1,4)]),.012,(.7,1),.5,s.r.integers(4,8),renk)
-    def bitir(s): return np.array(s.P),np.array(s.N),np.array(s.U),np.array(s.K),np.array(s.I),np.array(s.L),np.array(s.A).reshape(-1,3)
+    def bitir(s): return np.array(s.P),np.array(s.N),np.array(s.U),np.array(s.K),np.array(s.I),np.array(s.L),np.array(s.A).reshape(-1,3),np.array(s.B).reshape(-1,3),np.array(s.R)
 nz=lambda *a: np.array(a,float)
 def tepe(ust=1.700,yan=1.655,oy=.0): # saçlı deri: alın çizgisi ust, şakak yan; geriye doğru ense
     def f(c): x,y,z=c.T; ax=np.abs(x); al=y-(ust-oy*ss(.012,.045,ax)+.0*z)+.0; on=ss(-.004,.004,al); ar=ss(.016,.006,z)*0+(1-ss(.010,.030,z))*ss(yan-.05,yan-.035,y); kul=(ax>.066)&(np.abs(z+.0)<.022)&(y<1.652); en=ss(1.575,1.59,y); return np.clip(np.maximum(on,ar),0,1)*en*(~kul)

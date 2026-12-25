@@ -422,3 +422,7 @@ Yalnız tasarım ilkesi alındı; ses, görsel, metin ve kod alınmadı. Kod oku
 | Steam 1371980/257463222, 257129364; youtube 7FnTubWXxyM | No Rest for the Wicked | uçuşan yaprak, gürültü halkası |
 | Steam 1154030/257173772, 219990/2029862, 435150/256694830 | Titan Quest 2, Grim Dawn, Divinity OS2 | kalabalık köprü, zincir patlama |
 | news.blizzard.com 23788294, 23746639 | yalnız fizik/yıkım paragrafları | menteşeli kırılma, isabet kemiğine kuvvet |
+
+### V31 2.0 yüz ve mimik kaynakları (2026-12-25)
+- makehumancommunity/mpfb2 (GitHub, `src/mpfb/data`, veri CC0): `targets/*` yüz kemiği ve mimik hedefleri, `uv_layers` → `tools/gt/yuz31/kafa.py`, `kimlik.py`. Kullanıldı.
+- npm'deki MakeHuman deri dokuları: 512 px, yetersiz → kullanılmadı. Ten, göz, kirpik ve saç bütünüyle kendi üretimimiz (`doku.py`, `goz.py`, `sac.py`); gerçek kişi fotoğrafı yok.

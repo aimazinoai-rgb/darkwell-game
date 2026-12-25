@@ -27,7 +27,7 @@ class Kafa:
         s.hj=mh.idx(mh.RIG['head' if 'head' in mh.RIG else 'Head']['head']['cube_name'])
         # gövdenin 'head' bölgesi: build.py ile aynı kural
         dn=ws.argmax(1); reg=np.array(['head' if names[k] in('Head','neck_01') else 'x' for k in dn]); fb=[k for k in range(len(F)) if G[k]=='body']
-        s.yuz=[k for k in fb if sum(reg[v]=='head' for v in F[k])*2>len(F[k]) or (sum(reg[v]=='head' for v in F[k])*2==len(F[k]) and max(set(r:=[reg[v] for v in F[k]]),key=r.count)=='head')]
+        s.yuz=[k for k in fb if sum(reg[v]=='head' for v in F[k])*2>len(F[k]) or (sum(reg[v]=='head' for v in F[k])*2==len(F[k]) and max(sorted(r:=[reg[v] for v in F[k]],reverse=True),key=r.count)=='head')] # sorted: küme sırası her çalıştırmada değişiyordu
         s.parca={'Yuz':s.yuz,'Dis':[k for k in range(len(F)) if G[k] in('helper-upper-teeth','helper-lower-teeth')],'Dil':[k for k in range(len(F)) if G[k]=='helper-tongue'],'GozL':[k for k in range(len(F)) if G[k]=='helper-l-eye'],'GozR':[k for k in range(len(F)) if G[k]=='helper-r-eye'],'Kirpik':[k for k in range(len(F)) if 'eyelashes' in G[k]]}
         # sınırdan uzaklık (halka): boyun dikişi yerinde kalsın
         E={}; 
