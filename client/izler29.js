@@ -55,7 +55,7 @@ float izV(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (
     float ck = smoothstep(.1, .55, b.g + e * .5); vec2 bk = vSW + (n5.rb - .5) * .13; float kv = a.g > .02 || ck > .02 ? izV(bk * 1.7) : 1., ki = a.g > .02 || ck > .02 ? izV(bk * 4.6 + 9.) : 1.;
     float ln = max(smoothstep(.10 * ck, .015, kv), smoothstep(.09, .01, ki) * .6 * smoothstep(.5, .9, ck)) * ck;
     dc = mix(dc, dc * (.7 + .9 * n5.r) + .006, ck * .45); dc *= 1. - .93 * ln; dc *= 1. - .5 * izW;
-    dc = mix(dc, dc * vec3(.30, .04, .032) + vec3(.0075, .0004, .0004), izB * .95); dc = mix(dc, dc * vec3(.34, .36, .13) * (.5 + n5.b) + vec3(.002, .0032, .0), izP * .94);
+    dc = mix(dc, dc * vec3(.52, .06, .045) + vec3(.030, .0016, .0014), izB * .92); dc = mix(dc, dc * vec3(.34, .36, .13) * (.5 + n5.b) + vec3(.002, .0032, .0), izP * .94);
     dc = mix(dc, dc * vec3(.34, .25, .18) * (.45 + .9 * n6.g) + vec3(.0022, .0014, .0008), izK * .95); /* is: kahverengi-siyah, derz ve taş alttan görünür */ dc += vec3(.040, .037, .034) * smoothstep(.45, .8, n6.g) * izK * (1. - izK) * 3.; // kömür, kenarında uçuk kül
     float bz = pow(1. - abs(n5.r * .6 + n6.b * .4 - .5) * 2., 6.); dc = mix(dc, vec3(.17, .205, .24) * (.35 + 3. * min(lm, .15) + .5 * n6.g + .9 * bz), izF * (.62 + .3 * bz)); dc *= 1. - .45 * smoothstep(.15, .7, b.a); diffuseColor.rgb = dc;
     float kz = smoothstep(.13, .0, kv) + .7 * smoothstep(.1, .0, ki) * smoothstep(.35, .9, a.g) + .5 * smoothstep(.72, .85, n6.b); izE = mix(vec3(.9, .07, .008), vec3(1., .34, .07), izH) * izH * (kz * .8 + .05) * (.75 + .25 * sin(uIzC.z * 4. + n3.r * 25.)); } }`,

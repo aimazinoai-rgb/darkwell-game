@@ -25,7 +25,7 @@ import numpy as np
 def rune(x,y,z,ax,k): # Büyücü: şakaktan elmacığa inen solgun mürekkep rünleri (tek yan, kendi işaretimiz)
     t=(1.690-y)/.062; xo=.043+.008*np.sin(t*3.2); u=(x-xo)/.0052; v=np.mod(t*5,1); s=np.floor(t*5); d=np.minimum.reduce([np.abs(u),np.abs(v-.5-.42*np.abs(u)*np.where(s%2>0,1,-1))*1.4+np.where(np.abs(u)>1,9,0),np.abs(np.hypot(u,(v-.5)*2)-.62)*np.where(s%3==1,1,9)]); return (1-k['ss'](.10,.24,d))*k['ss'](0,.02,t)*(1-k['ss'](.98,1,t))*(z>.02)*(.55+.35*k['n2']),(30,34,66)
 def savas(x,y,z,ax,k): # Barbar: gözlerin üstünden geçen elle sürülmüş is bandı + çeneye inen iki parmak izi
-    n=k['n1']-.5; b=k['ss'](1.6245+.006*n,1.6275+.006*n,y)*(1-k['ss'](1.6465+.008*n,1.650+.008*n,y))*(z>.01)*(1-k['ss'](.050,.064,ax+.006*n)); p=np.maximum(np.exp(-((x-.030)/.0032)**4),np.exp(-((x-.0395)/.0030)**4))*k['ss'](1.580+.01*n,1.590,y)*(1-k['ss'](1.626,1.629,y)); f=.40+.60*k['ss'](.36,.60,k['n2'])*k['ss'](.25,.6,k['n3']); return np.maximum(b*.86,p*.8*(z>.02))*f,(34,26,24)
+    n=k['n1']-.5; b=k['ss'](1.6245+.006*n,1.6275+.006*n,y)*(1-k['ss'](1.6465+.008*n,1.650+.008*n,y))*(z>.01)*(1-k['ss'](.050,.064,ax+.006*n)); p=np.maximum(np.exp(-((x-.030)/.0032)**4),np.exp(-((x-.0395)/.0030)**4))*k['ss'](1.580+.01*n,1.590,y)*(1-k['ss'](1.626,1.629,y)); f=.40+.60*k['ss'](.36,.60,k['n2'])*k['ss'](.25,.6,k['n3']); return np.maximum(b*.50,p*.8*(z>.02))*f,(34,26,24)
 DOKU={
  'sorc':{'m':dict(yas=.95,sakal=.35,kil=(150,146,142),kas=dict(sik=1.1,kal=.0046,boy=.0092,kalk=.0085,dus=.006),kizil=.45,sacK=.8,boya=rune,dis=(188,170,134),goz=(112,134,168)),
    'f':dict(yas=.35,kil=(44,30,34),kas=dict(sik=1,kal=.0027,boy=.0058,kalk=.0070,dus=.010,y=-.0015),dudak=(.86,.62,.66),kizil=.6,sacK=.95,far=(.55,.42,.58),farG=.75,boya=rune,goz=(118,112,160))},
