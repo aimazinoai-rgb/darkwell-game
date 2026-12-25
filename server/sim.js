@@ -670,7 +670,7 @@ function pressTick(p, dt) { if (p.lvl < 15 || !(p.combatT > 0) || !p.zone || p.z
   const a = p.press || 1; p.press = +Math.max(PRESS.min, Math.min(PRESS.max, p.prL > PRESS.hi ? a * PRESS.up : p.prL < PRESS.lo ? a / PRESS.down : a)).toFixed(3); p.prT = 0; p.prL = 1; }
 function hurtPlayer(z, p, dmg, lvl, src, extra = {}) { if (p.god && !(p.v && p.v.ctr)) return;
   if (!p.dead && p.v && p.v.ctr && !z.def.safe && V27.parry(A27, z, p, src)) return; // v27 karşılama
-  if (p.dead || p.invuln > 0 || z.def.safe) return; const gk = src && src.type === 'butcher' ? (gvDers(simT, p) - 1) * (DERS.s[p.cls] ?? 1) : 0; dmg *= 1 + gk; if (src && p.cls === 'sorc') dmg = K28.siper(A27, z, p, dmg, src);
+  if (p.dead || p.invuln > 0 || z.def.safe) return; const gk = src && z.feast?.b === src /* ders yalnız Mahzen'deki Gorvan'ın; başka yerdeki Kasap eski dersten vuruyordu */ ? (gvDers(simT, p) - 1) * (DERS.s[p.cls] ?? 1) : 0; dmg *= 1 + gk; if (src && p.cls === 'sorc') dmg = K28.siper(A27, z, p, dmg, src);
   const s = p.stats; if (s.dodge && R() * 100 < s.dodge) { fx(z, { k: 'dmg', x: p.x, y: p.y, v: 'KAÇTI', p: p.id }); return; }
   let d = dmg * (1 - D.dmgReduction(s.armor * (1 + buffSum(p, 'armorPct') / 100), lvl)) * D.rnd(.9, 1.1) * (1 - (s.absorb || 0) / 100) * (1 - (s.dmgRed || 0) / 100);
   if (src && src.def && !src.pvp && p.press) { if (!src.def.boss) d = Math.min(d * p.press, Math.max(d, s.maxHp * .22)); else if (p.press > 1) d *= Math.sqrt(p.press); } // v25 baskı: bkz. pressTick

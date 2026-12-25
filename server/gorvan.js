@@ -74,10 +74,10 @@ export const DERS = { t: 1.5, k: .4, ust: 3, d: 2,
   /* dersin ağırlığı dayanıklılıkla orantılı: az hasar yiyen kalın sınıf (hasar azaltma, sersemletme, can çalma) durarak kazanamasın, ince sınıf iki kez cezalanmasın. Ölçüm: DUR=1 B=butcher test/bossduel.mjs */
   s: { barb: 4.5, sorc: .35, hunter: .2, plague: .5, necro: .65, crusader: 2.7, monk: 3, bloodknight: 3.8, tempest: .6, druid: 1, alch: .3 } };
 export const ders = (now, p) => Math.min(DERS.ust, 1 + Math.max(0, now - (p.gvT ?? now) - DERS.t) * DERS.k);
-function dersIzle(A, z, m) { const n = A.now(); for (const p of z.players) { { const dx = p.x - (p.gvPx ?? p.x), dy = p.y - (p.gvPy ?? p.y); if (Math.hypot(dx, dy) > .6 && !(p.invuln > 0)) { p.gvX += dx; p.gvK += dy; } p.gvPx = p.x; p.gvPy = p.y; } /* becerinin taşıması kaçış sayılmaz: yürü ya da kaçın */ if (p.dead || p.gvB !== m || Math.hypot(p.x - p.gvX, p.y - p.gvK) > DERS.d) { p.gvB = m; p.gvX = p.x; p.gvK = p.y; p.gvT = n; continue; }
+export function dersIzle(A, z, m) { const n = A.now(); for (const p of z.players) { { const dx = p.x - (p.gvPx ?? p.x), dy = p.y - (p.gvPy ?? p.y); if (Math.hypot(dx, dy) > .6 && !(p.invuln > 0)) { p.gvX += dx; p.gvK += dy; } p.gvPx = p.x; p.gvPy = p.y; } /* becerinin taşıması kaçış sayılmaz: yürü ya da kaçın */ if (p.dead || p.gvB !== m || Math.hypot(p.x - p.gvX, p.y - p.gvK) > DERS.d) { p.gvB = m; p.gvX = p.x; p.gvK = p.y; p.gvT = n; continue; }
   if (ders(n, p) > 1.3 && (z.feast.dT ?? -99) < n - 14) { z.feast.dT = n; utter(A, z, m, ['Kıpırdamıyor. Kolay et!', 'Dur öyle, dur. Daha düzgün keserim.']); A.line(z, 'Gorvan yerinde duranı daha ağır doğrar. Yer değiştir!'); } } }
 /** boss beyni: true = bu kare meşgul */
-export function gorvan(A, z, m, t, td, dt) { const F = z.feast, h = m.hp / m.mhp, R = z.bossRoom; if (F.gir > A.now()) return true; dersIzle(A, z, m);
+export function gorvan(A, z, m, t, td, dt) { const F = z.feast, h = m.hp / m.mhp, R = z.bossRoom; if (F.gir > A.now()) return true;
   if (F.yer) for (const q of F.yer = F.yer.filter(q => (q.t -= dt) > 0)) for (const p of z.players) if (!p.dead && Math.hypot(p.x - q.x, p.y - q.y) < 1.7 && (p.gvY || 0) < A.now()) { p.gvY = A.now() + .6; A.hurtP(z, p, 4 * A.scale(m.lvl), m); }
   if (F.halka) { const r = halkaR(A.now() - F.halka); for (const p of z.players) if (!p.dead && Math.hypot(p.x - R.cx, p.y - R.cy) > r && Math.hypot(p.x - R.cx, p.y - R.cy) < 40 && (p.gvH || 0) < A.now()) { p.gvH = A.now() + .5; A.hurtP(z, p, 6 * A.scale(m.lvl), m); } }
   if (F.act) return run(A, z, F, m, dt);
