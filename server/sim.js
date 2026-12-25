@@ -963,7 +963,7 @@ function recalcMove(p) { p.moveMul = 1 + buffSum(p, 'moveSpeed') / 100; }
 
 const LPS = { fx: (...a) => fx(...a), hitMon: (...a) => hitMon(...a), explode: (...a) => explode(...a), healP: (...a) => healP(...a), addBuff: (...a) => addBuff(...a), castEcho: (...a) => castSkill(...a), now: () => simT, later: (...a) => later(...a), send: (...a) => send(...a) }; // v25 beceri güçleri
 const GLA = { fx: (...a) => fx(...a), hitMon: (...a) => hitMon(...a), damageMon: (...a) => damageMon(...a), tip: (p, s) => send(p, { t: 'msg', text: '◈ ' + s, c: '#d8c8a0' }), burn: (z, p, d) => hurtPlayer(z, p, d, 1, null) };
-const A27 = { ...LPS, kir: (...a) => breakNear(...a), blocked: (z, x, y) => projBlocked(z, x, y), castKey: (p, k, x, y, e) => castSkill(p, k, x, y, e), damageMon: (...a) => damageMon(...a), landSpot: (...a) => landSpot(...a), recalcMove: p => recalcMove(p), segDist: (...a) => segDist(...a), moveEnt: (...a) => moveEnt(...a), dist: (a, b) => dist(a, b), // v27 mekanik araçları
+const A27 = { ...LPS, bicim: (...a) => V27.bicim(A27, ...a), kir: (...a) => breakNear(...a), blocked: (z, x, y) => projBlocked(z, x, y), castKey: (p, k, x, y, e) => castSkill(p, k, x, y, e), damageMon: (...a) => damageMon(...a), landSpot: (...a) => landSpot(...a), recalcMove: p => recalcMove(p), segDist: (...a) => segDist(...a), moveEnt: (...a) => moveEnt(...a), dist: (a, b) => dist(a, b), // v27 mekanik araçları
   shoot(z, p, a, sk, key, mul) { const pr = { id: EID++, x: p.x + Math.cos(a) * .6, y: p.y + Math.sin(a) * .6, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed, life: sk.life, size: sk.size, from: 'p', owner: p, sk, key, mul, pierce: sk.pierce || 0, hit: new Set(), c: sk.color }; z.projs.push(pr); fx(z, { k: 'proj', id: pr.id, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, c: pr.c, s: pr.size, l: pr.life, sk: key, el: sk.el }); },
   cloud(z, p, x, y, sk, key) { const C = sk.cloud; z.areas.push({ kind: 'cloud', x, y, r: C.radius, t: C.dur, tick: C.tick, acc: 0, owner: p, sk: { dmg: C.dmg, color: sk.color, el: sk.el }, key }); fx(z, { k: 'cloud', x, y, r: C.radius, t: C.dur, c: sk.color, s: key }); },
   corpses: (z, p, x, y, r, n) => takeCorpses(z, p, x, y, r, n), gold: (z, p, m, g) => { p.gold += g; },
@@ -1007,9 +1007,9 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   { const far = ['ground', 'cloud', 'leap', 'dash'].includes(sk.type), k = far ? d : sk.type === 'melee' ? 1.3 : 0; if (sk.type !== 'buff') breakNear(z, p, p.x + Math.cos(a) * k, p.y + Math.sin(a) * k, sk.type === 'nova' || far ? Math.min(6, sk.radius || sk.r || 2.5) : 1.6); }
   const ca = Math.cos(a), sa = Math.sin(a); let gx = p.x + ca * d, gy = p.y + sa * d;
   // kombo (Diablo Immortal / Grim Dawn Cadence): temel saldırının her 3. vuruşu %60 daha güçlü ve görsel olarak ayrı
-  let fin = 0, zn = null, zi = 0; if (slot === 0 && sk.basic) { zi = p.combo = ((p.comboT > 0 ? p.combo : 0) || 0) + 1; p.comboT = 2; if (sk.k28 && !echo) zn = ZN31[p.cls]?.[zi - 1]; if (p.combo >= 3) { fin = 1; p.combo = 0; } }
+  let fin = 0, zn = null, zi = 0; if (slot === 0 && sk.basic) { zi = p.combo = ((p.comboT > 0 ? p.combo : 0) || 0) + 1; p.comboT = 2; if (sk.k28 && !echo) zn = ZN31[sk.znk || p.cls]?.[zi - 1]; if (p.combo >= 3) { fin = 1; p.combo = 0; } }
   const rk30 = (p.skills[key] || 1) + (s.allSkills || 0), kd30 = echo || p._sh ? 0 : rk30 >= 12 ? 3 : rk30 >= 9 ? 2 : rk30 >= 5 ? 1 : 0; // V30 kademe: görüntü beceriyle büyür
-  fx(z, { k: 'cast', id: p.id, s: vk, x: p.x, y: p.y, tx: gx, ty: gy, a, fin, ...(zn ? { zn: zi } : {}), el: sk.el, ...(kd30 ? { kd: kd30 } : {}), ...(p._sh ? { sh: 1 } : {}) });
+  fx(z, { k: 'cast', id: p.id, s: vk, x: p.x, y: p.y, tx: gx, ty: gy, a, fin, ...(zn ? { zn: zi } : {}), ...(sk.znk ? { zk: sk.znk } : {}), el: sk.el, ...(kd30 ? { kd: kd30 } : {}), ...(p._sh ? { sh: 1 } : {}) });
   if (!echo && !['dash', 'blink', 'leap', 'buff', 'summon', 'rush'].includes(sk.type) && !V27.T.has(sk.type)) { const S = V27.shadowOf(p, key); if (S) later(.18, () => { if (p.zone !== z || p.dead) return; const o = [p.x, p.y, p.face]; p.x = S.x; p.y = S.y; p._sh = 1; try { castSkill(p, slot, tx, ty, S.sk.echo); } finally { [p.x, p.y, p.face] = o; p._sh = 0; } }); } // v27 gölge
   let mul = (sk.dmg || 0) * (fin ? 1.6 : 1) * (echo || 1) * D.linkMul(key, D.CLASSES[p.cls].tree, SKILLS, p.skills) * (p.flow && p.flow.t > simT ? 1 + p.flow.n * D.FLOW.pct / 100 : 1); // v25 kök bağları + akış
   // v14 Nekromant ceset ustalığı (Diablo/Grim Dawn): ölen canavarlar ceset bırakır; ceset tüketen beceriler güçlenir
@@ -1026,7 +1026,7 @@ function castSkill(p, slot, tx, ty, echo = 0, rep27 = 0) { // echo: efsanevi yan
   if (!echo && p.v) { mul *= V27.ambush(A27, z, p, key, sk); if (slot === 0) V27.basic(A27, z, p); }
   switch (sk.type) {
     case 'melee':
-      p.vz = zi; if (zn) { zincir31(A27, z, p, sk, key, mul, a, zn); break; }
+      p.vz = zi; if (zn && (zn.arc || zn.in)) { zincir31(A27, z, p, sk, key, mul, a, zn); break; }
       for (const m of z.mons.values()) {
         if (!m.alive) continue; const md = dist(p, m); if (md > sk.range + m.size * .4) continue;
         let da = Math.atan2(m.y - p.y, m.x - p.x) - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;

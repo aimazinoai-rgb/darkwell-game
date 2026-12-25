@@ -151,7 +151,7 @@ const CAST = {
 function shardGold(A, z, m, dead) { const g = m.k28 && m.k28.gold; if (!g) return; m.k28.gold = null; const C = g.C; say(A, z, 'altkir', { id: m.id, x: r2(m.x), y: r2(m.y), dead: dead ? 1 : 0 }); if (!ok(C)) return; A.gold(z, C.p, m, 2 + C.p.lvl * 2); for (const q of near(z, m.x, m.y, 3).filter(q => q !== m).slice(0, 4)) H(C, q, .5, { np: 1 }); if (m.alive) H(C, m, .9); if (usta(C.p, 'k_a_gold') && (g.gen || 0) < 3) { const q = near(z, m.x, m.y, 4.5).filter(q => q !== m && !big(q) && !(q.k28 && q.k28.gold)).sort((a, b) => dist(a, m) - dist(b, m))[0]; if (q) { arc(A, z, [m, q], 0xffc840); stun(q, 1.7); (q.k28 ||= {}).gold = { t: 1.7, C, gen: (g.gen || 0) + 1 }; say(A, z, 'heykel', { id: q.id, t: 1.7 }); } } }
 
 /** v31: 2. ve 3. yolların kuralları */
-const Y = yollar31({ H, add, add1: (C, m, kd) => mark(C.A, C.z, C.p, m, kd, 1, 5, 8), big: m => big(m), dist, ang, near: (...q) => near(...q), say: (...q) => say(...q), later, obj, objs, drop, line, ray, spot, jump, drag, tie, via, fall, back, stun, throwOff: (...q) => throwOff(...q), unmark, mk, every, icd, ok, r2 }); /* kit28.js ile karşılıklı içe aktarma: işlevler çağrılınca çözülür */
+const Y = yollar31({ H, add, add1: (C, m, kd) => mark(C.A, C.z, C.p, m, kd, 1, 5, 8), big: m => big(m), dist, ang, near: (...q) => near(...q), say: (...q) => say(...q), later, obj, objs, drop, line, ray, spot, jump, drag, tie, via, fall, back, stun, throwOff: (...q) => throwOff(...q), unmark, mk, every, icd, ok, r2, asil: CAST }); /* kit28.js ile karşılıklı içe aktarma: işlevler çağrılınca çözülür */
 const yolu = (key, sk) => { const L = Y.ad[key], n = L && L.find(k => sk[k]); return n && Y.CAST[key] && Y.CAST[key][n]; };
 for (const [T, L] of [[TICK, Y.TICK], [END, Y.END]]) for (const k in L) { const b = T[k], y = L[k]; T[k] = b ? (o, dt) => (y(o, dt), b(o, dt)) : y; } /* yolun kuralı asıl kuralın önüne eklenir */
 export const darbe = Y.darbe;
@@ -171,8 +171,9 @@ export function again(A, z, p, key, tx, ty) { if (!p.o28) return false;
   return false; }
 /** hitMon'dan sonra: iz bırak, bağı işlet */
 export function hit(A, z, p, m, sk, opts, mul) { const K = m.k28;
+  if (p.cls === 'druid') Y.isabet(A, z, p, m, opts.key);
   if (opts.key === 'k_d_pack' && usta(p, opts.key)) mark(A, z, p, m, 'tohum', 1, 3, 11);
-  if (sk.mk && opts.key) { if (sk.dmg && !opts.noProc) p.u28 = mul / sk.dmg; const n = mark(A, z, p, m, sk.mk, 1, sk.mx, sk.mt); if (n && !opts.noProc && usta(p, opts.key)) ustaHit(A, z, p, m, sk, n, mul); if (n && !opts.noProc && (sk.yer || sk.kanca || sk.coban || sk.sok)) Y.vurus(A, z, p, m, sk, opts.key, mul); if (!m.alive || !m.k28) return; /* usta gücü öldürmüş olabilir */ if (sk.mk === 'ok') m.k28.okT = A.now();
+  if (sk.mk && opts.key) { if (sk.dmg && !opts.noProc) p.u28 = mul / sk.dmg; const n = mark(A, z, p, m, sk.mk, 1, sk.mx, sk.mt); if (n && !opts.noProc && usta(p, opts.key)) ustaHit(A, z, p, m, sk, n, mul); if (n && !opts.noProc && Y.V3.some(k => sk[k])) Y.vurus(A, z, p, m, sk, opts.key, mul); if (!m.alive || !m.k28) return; /* usta gücü öldürmüş olabilir */ if (sk.mk === 'ok') m.k28.okT = A.now();
     if (sk.mk === 'yuk' && n >= sk.mx) { const L = near(z, m.x, m.y, 6).filter(q => q !== m).slice(0, 3); unmark(A, z, m, 'yuk'); say(A, z, 'ark', { x: m.x, y: m.y, h: 1.1, m: L.map(q => q.id) }); for (const q of L) { A.hitMon(z, p, q, mul * .6, { color: sk.color, el: 'lightning' }, { key: opts.key, noProc: 1 }); mark(A, z, p, q, 'yuk', 1, 5, 9); } }
     if (sk.mk === 'yag' && opts.key === 'k_a_oil') { const C = { A, z, p, sk, key: opts.key, mul: mul }; if (!objs(p, 'yag').some(o => dist(o, m) < 1.5)) obj(C, 'yag', m.x, m.y, 8, { r: 1.7 }, 6); } }
   if (K && K.rift > A.now() && sk.mk === 'yara') mark(A, z, p, m, 'yara', 1, 5, 8);

@@ -27,7 +27,7 @@ Her sınıf: (a) beden: boy, omuz, duruş, tek ana renk, üç vuruşluk temel zi
 Grup 1
 - Barbar (iri, kan kızılı): Yarıkçı = yer ve tuzak; Zincirkıran = yakala, sürükle, çarp. **[BİTTİ, kapı bekliyor: beden + imza modeli (client/beden31.js, tools/gt/b31), üç vuruşluk zincir (shared/zincir31.js), 10 yol, oynayış seçimi düğmesi; oynayış farkı 1,08 / 1,07. Bakılmadı: cüce/ork bedeni, gerçek telefonda FPS]**
 - Nekromant (ince uzun, kemik yeşili): Mezar Çobanı = kalabalık ordu; Kemik Ustası = ordu yok, duvar ve kıymık. **[BİTTİ, kapı bekliyor: 10 yol (test/yol31n), sırtta açılmış göğüs kafesi, zincir = çivi / çapraz çift çivi / delen kaburga mızrağı, ordunun ayağında kemik yeşili halka; oynayış farkı 1,17 / 1,12]**
-- Druid (geniş, yosun yeşili): Ayı Postu = gerçekten ayı bedenine dönüşme; Orman Ana = ağaç ve kök alanı.
+- Druid (geniş, yosun yeşili): Ayı Postu = gerçekten ayı bedenine dönüşme, yakın dövüş; Orman Ana = ağaç ve kök alanı. **[BİTTİ, kapı bekliyor: 10 yol (test/yol31d), postundan yosunlu dal büyüyen beden, kök ve ağaç baştan modellendi (kit28x kokG/kabukM), Orman Devi yoldaşı, pençe zinciri; oynayış farkı 1,13 / 1,25]**
 Grup 2
 - Haçlı (kalkanlı, altın): Nöbetçi = dostu koruyan, hasarı bölüşen; Hâkim = mühür ve çekiç.
 - Keşiş (çıplak kol, safran): Çan Taşıyan = çan sırtta, her tekme çalar; Gölge Yumruk = hız ve basınç noktası.

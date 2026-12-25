@@ -48,6 +48,22 @@ export const YOL = {
   k_n_ava: [
     { n: 'Yutan Çığ', o: 'Mezar Çobanı', d: 'Çığ yanındaki bütün ölülerini yutup büyür. Dağıldığı yerde hepsi düşmanın ortasında yeniden ayağa kalkar.', r: 'Sürü', k: 1, set: { yut: 1 } },
     { n: 'Kemik Fitili', o: 'Kemik Ustası', d: 'Et yığını yuvarlanmaz: önünde yerden sırayla kemik dikenler fışkırır. Dikenin değdiği her ceset patlayıp çevresine kıymık saçar.', r: 'Sürü', k: .74, set: { fitil: 13 } }],
+  // ---------- Druid: Ayı Postu (yakın dövüş, dönüşüm) / Orman Ana (ağaç ve kök alanı) ----------
+  k_d_seed: [
+    { n: 'Pençe', o: 'Ayı Postu', d: 'Tohum atmaz, pençeyle ekersin: yakın ve geniş vurur. Üçüncü pençe düşmandaki bütün tohumları söker, her tohum sana can verir.', r: 'Yakın dövüş', k: 1.3, set: { type: 'melee', range: 3.4, arc: 2.2, pence: 1, znk: 'ayi' } },
+    { n: 'Fidan', o: 'Orman Ana', d: 'Her üçüncü tohum düşmanın dibinde fidana dönüşür: beş saniye durur, dallarıyla kendiliğinden kırbaçlar (en çok 4).', r: 'Bölge', k: .66, set: { fidan: 1 } }],
+  k_d_roots: [
+    { n: 'Ayı İni', o: 'Ayı Postu', d: 'Kökler senin çevrende yükselip in olur. İnin içinde durdukça darbeler sana %35 az işler ve canın dolar; içeri giren tutulur.', r: 'Savunma', k: 1, set: { ayiin: 1, stay: 5 } },
+    { n: 'Kök Ağı', o: 'Orman Ana', d: 'Kökler yalnız hedefte değil, dikili her ağacının dibinde de çıkar. Hiç ağacın yoksa kökün ortasında bir fidan büyür.', r: 'Kontrol', k: .7, set: { ag: 4 } }],
+  k_d_pack: [
+    { n: 'Sürü Başı', o: 'Ayı Postu', d: 'Kurtlar kendi başına avlanmaz: son vurduğun düşmana hep birlikte koşarlar ve her ısırık sana biraz can verir.', r: 'Tek hedef', k: 1.5, set: { surubas: 1 } },
+    { n: 'Orman Devi', o: 'Orman Ana', d: 'Kurtların yerine topraktan tek bir çürük orman devi kalkar. Yavaştır, ama vurduğu yerden kök çıkar.', r: 'Kontrol', k: .9, set: { dev: 1, dur: 14 } }],
+  k_d_bear: [
+    { n: 'Ayı Postu', o: 'Ayı Postu', d: 'Ruh çağırmaz, ayı OLURSUN: önündekileri savurarak koşar, yedi saniye ayı bedeninde kalırsın. Temel saldırın geniş pençeye döner, postun darbeyi keser.', r: 'Güçlenme', k: 1.5, set: { don: 7 } },
+    { n: 'Kök Geçidi', o: 'Orman Ana', d: 'Toprağa batar, gösterdiğin yerden çıkarsın; yakınında ağacın varsa ağacın dibinden. Battığın ve çıktığın yerde kökler kalır.', r: 'Kaçış', k: .9, set: { gecit: 1 } }],
+  k_d_forest: [
+    { n: 'Devrilen Orman', o: 'Ayı Postu', d: 'Ağaçlar büyür büyümez pençenle devrilir: her biri senden dışarı doğru yıkılır, altında kalanı ezer.', r: 'Sürü', k: 1.7, set: { devir: 1 } },
+    { n: 'Koru', o: 'Orman Ana', d: 'Ağaçlar on saniye kalır ve birbirine kökle bağlanır. İki ağacın arasından geçen her düşman yaralanır ve takılır.', r: 'Bölge', k: .66, set: { koru: 1, stay: 10 } }],
 };
 /** her takım becerisine: [usta yolu, …öteki yollar] */
 export const yollar = ROLE => Object.fromEntries(Object.entries(USTA).map(([k, [n, d]]) => [k, [{ n, d, r: ROLE[k], k: 1, set: { ustaYol: 1 } }, ...(YOL[k] || [])]]));

@@ -71,6 +71,38 @@ def i_necro():
             if j==2 and sx==1: S=S[:11]; rr=np.r_[rr[:9],rr[9]*.75,rr[10]*.3]
             K.append(tube(S,rr,8,True,flat=.55))
     v,f=join(K); E.p('Kaburga',v,f,kemikM(),lv=2,dec=1.,grp='spine_03'); return E
+def kabukM():
+    def fn(P,Nn): q=fbm(P*np.array([95,16,95]),5,6); l=fbm(P*22,3,4); d=fbm(P*np.array([230,40,230]),7,4); y=ss(.05,.55,l+.45*Nn[:,1]); c=mix(hx(0x1a130d),mix(hx(0x4a3a2a),hx(0x6a5844),ss(-.3,.6,d)),ss(-.45,.35,q)); return dict(mic=q*.0034+d*.0008+y*.0012,c=mix(c,mix(hx(0x2c3a14),hx(0x56642a),ss(-.4,.5,d)),y*.85),r=.95,m=0,cav=1.2)
+    return fn
+def i_druid():
+    """ormanın üstünde büyüdüğü adam: omuzlarda ayı postu, posttan yana açılan yosunlu dal boynuzlar, dallardan sarkan yosun"""
+    E,V,F,w,N,H,ko=kur('i_druid'); E.bakis=(.35,.25); ua,nk=H('upperarm_l'),H('neck_01'); r=np.random.default_rng(23)
+    def post(P,Nn): q=fbm(P*np.array([210,60,210]),2,5); l=fbm(P*8,4,8); y=ss(.1,.6,l+.3*Nn[:,1]); c=mix(hx(0x120c08),mix(hx(0x3c2a1a),hx(0x6a4e32),ss(-.1,.6,l)),ss(-.6,.5,q)); return dict(mic=q*.0022,c=mix(c,hx(0x3c4a1c),y*.55),r=.98,m=0,cav=1.1)
+    v,f,_=shell(V,F,w,lambda C:(C[:,1]>nk[1]-.150-np.where(C[:,2]<-.02,.12,0))&(np.hypot(C[:,0],C[:,2]-nk[2])>.060)&(C[:,1]<nk[1]+.05)&(np.abs(C[:,0])<ua[0]+.045+.012*np.sin(C[:,2]*90)),.026,.007); E.p('Post',v,f,post,lv=2,dec=.4,grp='spine_03')
+    m=(V[:,1]>nk[1]-.185-np.where(V[:,2]<-.02,.13,0))&(V[:,1]<nk[1]+.045)&(np.hypot(V[:,0],V[:,2]-nk[2])>.062)&(np.abs(V[:,0])<ua[0]+.080)&(ko<.35); G={}
+    for i in serp(V,N,m,.021,5):
+        p=V[i]; n=N[i]; L=.060+.050*r.random()+(.05 if p[1]<nk[1]-.13 else 0); g='spine_03' if abs(p[0])<ua[0]-.055 else 'clavicle_l' if p[0]>0 else 'clavicle_r'; u=ss(ua[0]-.01,ua[0]+.05,abs(p[0])); L*=1+.75*u; t=nr(n*(.55+.25*u)+X*np.sign(p[0])*.9*u-Y*.95+r.normal(size=3)*.16)
+        S=np.array([p+n*.010,p+n*.040+t*L*.30,p+n*.046+t*L*.72,p+n*.030+t*L*1.1-Y*.008]); G.setdefault(g,[]).append(tube(S,(.0125+.006*r.random())*np.array([1,1.05,.65,.08]),5,False,flat=.5))
+    for g,L in G.items(): v,f=join(L); E.p('Tuy_'+g,v,f,post,lv=1,dec=1.,grp=g,uvk=.7)
+    # dallar: her omuzdan bir ana dal yana ve yukarı, üç çatal; sol dal kırık
+    yos=lambda P,Nn:dict(mic=fbm(P*260,3,3)*.0015,c=mix(hx(0x1c250c),hx(0x5a6a2c),ss(-.4,.5,fbm(P*60,4,4))),r=1.,m=0,cav=1.)
+    for sx,g in((1,'clavicle_l'),(-1,'clavicle_r')):
+        k0=np.array([sx*(ua[0]-.060),ua[1]+.030,ua[2]-.045]); D=[]; Q=[]
+        ana=spline(np.array([k0-[sx*.05,.05,0],k0,k0+[sx*.10,.075,-.035],k0+[sx*.215,.115,-.030],k0+[sx*.300,.215,-.045],k0+[sx*.330,.345,-.020]]),20); n1=20 if sx<0 else 15
+        rr=.040*(1-np.linspace(0,1,20)**1.4*.88)*(1+.10*np.sin(np.arange(20)*1.9)); ra=rr[:n1].copy();
+        if n1<20: ra[-1]*=.35
+        D.append(tube(ana[:n1],ra,9,True))
+        for h,d,L,k in((.34,[.25,.95,-.12],.20,.024),(.52,[.55,.80,.20],.23,.022),(.62,[1.0,.10,-.10],.15,.018),(.80,[-.35,.90,.05],.13,.013)):
+            j=int(h*19)
+            if j>=n1-1: continue
+            d=nr(np.array([sx*d[0],d[1],d[2]])+r.normal(size=3)*.06); y=nr(np.cross(d,[0,0,1.])); p=ana[j]; S=spline(np.array([p-d*.01,p+d*L*.35+y*.012,p+d*L*.68-y*.014,p+d*L+y*.022+Y*.02]),10); D.append(tube(S,k*(1-np.linspace(0,1,10)**1.3*.90),7,True))
+            q=S[5]; e2=nr(d+y*sx*.9+r.normal(size=3)*.1); D.append(tube(np.array([q,q+e2*L*.22,q+e2*L*.42+Y*.01]),k*np.array([.55,.36,.06]),6,True)); Q+= [S[3],S[6]]
+        v,f=join(D); E.p('Dal_'+g,v,f,kabukM(),lv=2,dec=1.,grp=g)
+        Z_=[]
+        for p in Q+[ana[7],ana[9],ana[11],ana[13]]:
+            for _ in range(2): L=.07+.09*r.random(); o=r.normal(size=3)*.008; Z_.append(tube(np.array([p+o,p+o-Y*L*.35+r.normal(size=3)*.006,p+o-Y*L*.7+r.normal(size=3)*.008,p+o-Y*L]),(.010+.005*r.random())*np.array([1,1,.7,.1]),5,False,flat=.35))
+        v,f=join(Z_); E.p('Yosun_'+g,v,f,yos,lv=1,dec=1.,grp=g,uvk=.7)
+    return E
 KUR={k:f for k,f in list(globals().items()) if k.startswith('i_')}
 if __name__=='__main__':
     res=int(sys.argv[2]) if len(sys.argv)>2 else 1024

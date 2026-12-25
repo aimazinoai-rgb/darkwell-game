@@ -134,6 +134,8 @@ export function tick(A, z, p, dt) {
 /** gölge, sahibinin becerisini kendi yerinden tekrarlar */
 export function shadowOf(p, key) { const k = p.v && p.v.shade, s = k && p.v[k]; return s && key !== k ? s : null; }
 /** dönüşümde temel saldırı */
+/** v31: takım becerisinin açtığı beden değişimi (Ayı Postu); vuruşu beceri kendi yapar */
+export function bicim(A, z, p, key, sk, mul) { const v = p.v ||= {}; for (const k in v) if (v[k] && v[k].form) endForm(A, z, p, k, v[k], false); v[key] = { form: 1, sk, mul, t: sk.dur, age: 0 }; v.form = key; if (sk.buff) A.addBuff(p, { id: key + '_b', ...sk.buff, dur: sk.dur }); say(A, z, p, 'form', { t: sk.dur, c: sk.color, l: sk.look, s: key }); }
 export function formOf(p) { const k = p.v && p.v.form, s = k && p.v[k]; return s || null; }
 /** arayüz: [beceri, durum, kalan oran, sayı] */
 export function hud(p) { const v = p.v; if (!v) return null; const o = []; if (v.hold) o.push([v.hold.key, 'hold', +Math.min(1.35, v.hold.t / v.hold.sk.hold).toFixed(2), 0]);

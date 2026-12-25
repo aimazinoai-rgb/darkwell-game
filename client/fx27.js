@@ -20,7 +20,7 @@ const AR = {
   v_a_react: ['flask g toxic far 3 fall .9', 'drop w toxic far 12 out .9|orb g toxic far 5 pop 1.1'], v_a_unstable: ['flask g ember front 1 fly 1.2', 'flask s brass far 5 out .8|spike m ember far 9 rise 1.1'], v_a_mutate: ['drop w toxic ring 10 up .8', 'drop w toxic ring 16 out 1.1|claw g toxic ring 6 out 1.1'], v_a_powder: ['flask s brass front 1 stand 1.2', 'spike m ember ring 9 out 1.1|rock s stone ring 7 rise .7'],
 };
 const PLANT = { v_s_shards: ['shard', 'solid', .9], v_h_return: ['knife', 'solid', 1.1], v_c_spears: ['spear', 'g', 1.3], v_t_blades: ['crest', 'g', .9] };
-const LOOK = { beast: 'minotaur', wolf: 'werewolf', lich: 'lichlord', mutant: 'butcher' };
+const LOOK = { beast: 'minotaur', wolf: 'werewolf', bear: 'ayipost', lich: 'lichlord', mutant: 'butcher' };
 export const ART27 = AR, FORM_TYPES = c => (D.CLASSES[c]?.tree || []).map(k => D.SKILLS[k].type === 'form' && LOOK[D.SKILLS[k].look]).filter(Boolean);
 /** bölge yüklenince kendi dönüşüm modelini hazırla (ilk basışta bekleme olmasın) */
 export const preload27 = c => ensureUM(FORM_TYPES(c));
@@ -45,7 +45,7 @@ function morph(g, E, look, on) {
   if (!E) return;
   if (!on) { if (E.fm) { g.freeEnt(E.mesh); E.mesh = E.fm; E.fm = null; E.mesh.visible = true; E.s = E.fs; } E.look27 = null; return; }
   const type = LOOK[look]; E.look27 = look; if (!type) return; if (umWait(type)) { ensureUM([type]).then(() => { if (E.look27 === look && !E.fm && g.ents.get(E.id) === E) morph(g, E, look, 1); }); return; }
-  if (E.fm) morph(g, E, 0, 0); E.look27 = look; const m = g.mkMonster(type, D.MONSTERS[type], 0, true); m.position.copy(E.mesh.position); m.rotation.copy(E.mesh.rotation); m.scale.multiplyScalar(.95); E.fm = E.mesh; E.fs = E.s; E.fm.visible = false; E.mesh = m; E.s = { ...E.s, anim: null }; g.scene.add(m);
+  if (E.fm) morph(g, E, 0, 0); E.look27 = look; const m = g.mkMonster(type, D.MONSTERS[type] || D.MONSTERS.yeti, 0, true); m.position.copy(E.mesh.position); m.rotation.copy(E.mesh.rotation); m.scale.multiplyScalar(.95); E.fm = E.mesh; E.fs = E.s; E.fm.visible = false; E.mesh = m; E.s = { ...E.s, anim: null }; g.scene.add(m);
 }
 /** bölge değişimi / varlık silinmesi */
 export function dropForm(g, E) { if (E && E.fm) { g.freeEnt(E.fm); E.fm = null; } if (E && E.shade) { kill(E.shade.o); E.shade = null; } }

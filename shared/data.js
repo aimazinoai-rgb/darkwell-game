@@ -336,6 +336,7 @@ export const MONSTERS = {
   tribal:     { name: 'Kan Şamanı', support: 'heal', hp: 44, dmg: 10, speed: 2.9, range: 12, cd: 2.2, xp: 20, model: 'cultist', color: 0x8a5a2a, size: 1.05, proj: { speed: 12, color: 0x66ff88, size: .4 }, keep: 8 },
   dino:       { name: 'Gölge Pençesi', prey: 1, hp: 52, dmg: 10, speed: 5.4, range: 1.9, cd: 1.0, xp: 20, model: 'hound', color: 0x4a7a3a, size: 1.1 },
   monkroose:  { name: 'Vahşi Tiran', hp: 80, dmg: 13, speed: 4.2, range: 2.0, cd: 1.3, xp: 24, model: 'demon', color: 0x7a5a3a, size: 1.2 },
+  ormandevi:  { name: 'Orman Devi', hp: 400, dmg: 20, speed: 3, range: 3, cd: 1.6, xp: 0, model: 'demon', color: 0x5a6a3a, size: 1.6 }, // v31: yalnız Druid'in yoldaşı
   yeti:       { name: 'Buz Ayısı', hp: 130, dmg: 18, speed: 2.8, range: 2.4, cd: 1.7, xp: 34, model: 'demon', color: 0xd8e8ff, size: 1.5 },
   bluedemon:  { name: 'Zincirli Ayaz İblisi', hp: 100, dmg: 16, speed: 3.9, range: 2.2, cd: 1.2, xp: 32, model: 'demon', color: 0x2a4a9a, size: 1.35 },
   ghost:      { name: 'Hortlak', hitrun: 1, hp: 34, dmg: 11, speed: 4.4, range: 1.8, cd: 1.1, xp: 18, model: 'imp', color: 0xbfd8ff, size: 1 },
