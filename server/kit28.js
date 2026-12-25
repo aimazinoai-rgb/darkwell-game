@@ -1,6 +1,6 @@
 // v28 takım kuralları (veri: shared/kit28.js). Durum: p.w (oyuncu, kaydedilmez) ve m.emb / m.fire / m.ice / m.lure (canavar).
 import { T28 } from '../shared/kit28.js';
-import * as X from './kit28x.js';
+import * as X from './kit28x.js'; export { darbe } from './kit28x.js';
 export { T28 as T };
 export const big = m => m.def.boss || m.elite === 3 || m.pvp || m.size > 2.1;
 export const near = (z, x, y, r) => [...z.mons.values()].filter(m => m.alive && Math.hypot(m.x - x, m.y - y) <= r + m.size * .4);
@@ -108,6 +108,6 @@ export function mon(A, z, m, dt) {
 /** v31 Etten Kalkan: darbenin çoğunu tutulan beden yer; dönen değer oyuncuya kalan */
 export function siper(A, z, p, dmg, src) { const S = p.siper; if (!S) return dmg; if (S.t < A.now() || S.m && !S.m.alive) { p.siper = null; return dmg; } if (S.m === src) return 0;
   say(A, z, 'siper', { p: p.id, id: S.m ? S.m.id : p.id, x: S.m ? S.m.x : p.x, y: S.m ? S.m.y : p.y }); const G = p.v && p.v.k_s_grip; if (S.m && G) A.later(.01, () => { if (S.m.alive && p.zone === z) A.hitMon(z, p, S.m, G.mul * .45, G.sk, { key: 'k_s_grip', noProc: 1 }); }); return dmg * (S.m ? .3 : .5); }
-export function clear(p) { p.w = null; p.buz28 = null; p.siper = null; p.o28 = null; }
+export function clear(p) { p.w = null; p.buz28 = null; p.siper = null; p.meydan = null; p.o28 = null; }
 /** tuş göstergesi: [beceri, tür, doluluk, sayı] — V27.hud ile aynı biçim */
 export const hud = p => { const o = []; for (const k in p.w || {}) { const s = p.w[k]; if (!s.fall && !s.roll) o.push([k, 'boulder', +(s.t / s.sk.stay).toFixed(2), 0]); } if (p.ash28 && p.ash28.sn) o.push(['k_s_ash', 'suret', +Math.max(0, (p.ash28.t - p.ash28.sn()) / p.ash28.T).toFixed(2), 0]); return [...o, ...X.hud(p)]; };

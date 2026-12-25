@@ -25,7 +25,7 @@ KAPI 1 → paket.
 AŞAMA 2: SINIFLAR (üçerli gruplar; her grup ayrı kapı)
 Her sınıf: (a) beden: boy, omuz, duruş, tek ana renk, üç vuruşluk temel zincir; siyah siluetten tanınır. (b) 2. ve 3. yollar iki ADLI OYNAYIŞ kurar: beş becerinin 2. yolu birinci oynayışa, 3. yolu ikinciye hizmet eder. Yalnız kural değiştiren yol; sayı artışı yol değil. Mevcut usta güçleriyle çakışma kontrol edilir.
 Grup 1
-- Barbar (iri, kan kızılı): Yarıkçı = yer ve tuzak; Zincirkıran = yakala, sürükle, çarp.
+- Barbar (iri, kan kızılı): Yarıkçı = yer ve tuzak; Zincirkıran = yakala, sürükle, çarp. **[yollar kodlandı (server/yollar31.js, test/yol31b, film tools/film/yol31b.mjs); beden ve üç vuruşluk zincir YOK. Açık: oynayış farkı 1,33–1,36 (sınır 1,3; Yarıkçı bossta, Zincirkıran sürüde önde), Dipteki Zincir'in zincirleri koyu zeminde soluk, oynayış adı arayüzde görünmüyor]**
 - Nekromant (ince uzun, kemik yeşili): Mezar Çobanı = kalabalık ordu; Kemik Ustası = ordu yok, duvar ve kıymık.
 - Druid (geniş, yosun yeşili): Ayı Postu = gerçekten ayı bedenine dönüşme; Orman Ana = ağaç ve kök alanı.
 Grup 2
