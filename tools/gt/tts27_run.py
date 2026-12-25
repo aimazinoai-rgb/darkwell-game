@@ -1,11 +1,15 @@
 """Seslendirme döngüsü: üret → yazıya çevirip ölç → eşik altını başka tohum/ses ile yeniden üret, en iyisini sakla.
 python3 tts27_run.py <model> <whisper> <işler.json> <çıktı> [tur=4] [eşik=.86]"""
 import sys, json, os, subprocess, shutil
+from tts27_tekrar import olc as ritim, bozuk
 M, W, J, O = sys.argv[1:5]; N = int(sys.argv[5]) if len(sys.argv) > 5 else 4; T = float(sys.argv[6]) if len(sys.argv) > 6 else .86; H = os.path.dirname(os.path.abspath(__file__)); jobs = json.load(open(J)); sf = f'{O}/_skor.json'; sc = json.load(open(sf)) if os.path.exists(sf) else {}
 def olc(d, L):
     if not L: return {}
     json.dump(L, open(f'{O}/_l.json', 'w')); r = {}
     for l in subprocess.run([sys.executable, '-I', f'{H}/tts27_chk.py', W, f'{O}/_l.json', d], capture_output=True, text=True).stdout.splitlines(): p = l.split(' ', 2); r[p[0]] = float(p[1])
+    for j in L: # takılan ya da aşırı yavaş okunan kayıt, yazıya dökümü iyi çıksa da geçmez
+        f = f'{d}/{j["id"]}.wav'
+        if os.path.exists(f) and bozuk(*ritim(f, j['s'])): r[j['id']] = 0.
     return r
 sc.update(olc(O, [j for j in jobs if j['id'] not in sc and os.path.exists(f'{O}/{j["id"]}.wav')])); json.dump(sc, open(sf, 'w'))
 for t in range(N):
