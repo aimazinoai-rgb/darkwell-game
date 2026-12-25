@@ -1,0 +1,73 @@
+# V31 aşamaları
+
+Kaynak: ajan oturumunun 25.12.2026 tarihli mesajı. Emre Bey'in onayladığı reçeteyi aşamalara böler. Biten madde `docs/DURUM.md` içinde işaretlenir.
+
+**Paket kuralı (aynı oturum, sonraki mesaj):** ara parça için paket hazırlanmaz; paket yalnız aşama bitip denetim GEÇTİ deyince çıkar. Biten her parça kayıt numarası, film komutu ve bilinen zayıf yeriyle bildirilir.
+
+ÇALIŞMA KURALI
+- Sıra bozulmaz. Bir aşama, kapısından geçmeden sonraki başlamaz.
+- KAPI: sen "hazır" yazıp film komutunu verirsin; ben aynı sahneyi burada bağımsız çeker, önceki sürümle ve D4 kareleriyle kıyaslar, GEÇTİ ya da eksik listesini iletirim. GEÇTİ gelince sonraki aşama, yeni onay sormadan.
+- "Yazıldı" bitti değildir; oyunda karede görülen biter.
+- Her aşama sonunda qa.sh TAMAM ve Emre Bey'e güncelleme paketi. Emre Bey "olmadı" derse o aşama yeniden açılır.
+- Silme gerekirse seçmeli sor. Telefon kare süresi önceki sürümden %5'ten fazla kötüleşmez. Çalışan içerik (pasif, rün, 8 bileşen) kalır.
+
+AŞAMA 1: TEK KUSURSUZ BÖLÜM (Büyücü + Çürük Mahzen + Gorvan), 31.0.0
+1.1 Gölge: her bedenin altında yönlü koyu gölge. Ölçü: gölgedeki zemin yanındakinden en az %35 koyu; d1 ve d2 karesinde 8 düşmanın 8'i zeminden ayrılıyor.
+1.2 Zemin kusuru: d1 ocağının solundaki dikdörtgen toprak yaması ve birikintinin düz kenarı doğal kenara döner.
+1.3 Donan Dalga: en çok 12 diken, üç ayrı boy ve biçim; işaret, yayılma, vuruş, sönme ayrı okunur; donan düşmanın bedeni görünür kalır.
+1.4 Gorvan'ın yeni parçaları filmde: zincir, kemik, ocak, asma, halka, giriş, ölüm (gorvan29'a sahneler). Alt kenar kirişi görünmüyor. Üç dövüşte hamle sırası farklı.
+1.5 Gorvan dersi: hareketsiz oyuncu belirgin zorlansın (şu an %86 kazanıyor, hedef %50-65), kaçan yine %95 üstü.
+1.6 Büyücü'nün 15 yolu filmde (sorc28'e YOL=); arayüzsüz 3 saniyede ayırt edilir. Denge: hiçbir yol ötekinin 1,3 katını aşmaz.
+1.7 Düşük kalite (q=1, dokunmatik) çekimi ve telefon bütçesi. Beceri ağacı yerleşim düzeltmesi pakette.
+KAPI 1 → paket.
+
+AŞAMA 2: SINIFLAR (üçerli gruplar; her grup ayrı kapı)
+Her sınıf: (a) beden: boy, omuz, duruş, tek ana renk, üç vuruşluk temel zincir; siyah siluetten tanınır. (b) 2. ve 3. yollar iki ADLI OYNAYIŞ kurar: beş becerinin 2. yolu birinci oynayışa, 3. yolu ikinciye hizmet eder. Yalnız kural değiştiren yol; sayı artışı yol değil. Mevcut usta güçleriyle çakışma kontrol edilir.
+Grup 1
+- Barbar (iri, kan kızılı): Yarıkçı = yer ve tuzak; Zincirkıran = yakala, sürükle, çarp.
+- Nekromant (ince uzun, kemik yeşili): Mezar Çobanı = kalabalık ordu; Kemik Ustası = ordu yok, duvar ve kıymık.
+- Druid (geniş, yosun yeşili): Ayı Postu = gerçekten ayı bedenine dönüşme; Orman Ana = ağaç ve kök alanı.
+Grup 2
+- Haçlı (kalkanlı, altın): Nöbetçi = dostu koruyan, hasarı bölüşen; Hâkim = mühür ve çekiç.
+- Keşiş (çıplak kol, safran): Çan Taşıyan = çan sırtta, her tekme çalar; Gölge Yumruk = hız ve basınç noktası.
+- Kan Şövalyesi (ağır zırh, koyu bordo): Borçlu = canını harcayıp büyütür; Kan Bağı = ipler dostu besler.
+Grup 3
+- Avcı (çevik, deri kahve): Tuzakçı = halat, çivi, barut; Keskin Göz = saplı ok ve geri çağırma.
+- Veba (gagalı, zehir sarısı): Taşıyıcı = hasta düşman sürüye yayar; Cerrah = tek hedefte çıban ve patlatma.
+Grup 4
+- Fırtına (dalgalı pelerin, elektrik mavisi): Direk Ustası = sabit alan; Göz = kasırgayla birlikte yürüme.
+- Simyacı (çantalı, bakır): Kundakçı = yağ, ateş, fıçı; Altın Eli = köpük, altın, heykel.
+Ölçü: takım başına film, uyum ve denge ölçümü; sınıflar birbirinin %15 içinde, iki oynayış birbirinin 1,3 katını aşmaz.
+
+AŞAMA 3: ÖTEKİ 8 BOSS (ikişerli, her ikili ayrı kapı). Her birine Gorvan modeli: giriş, BossMind.order seçimi, 7-8 hamle, birleşik hamle, ara evre, daralan ya da değişen saha, ölüm yankısı.
+- Buz Kralı ara evre: salon donar, üç mangal yakılır; yanan mangalın çevresi güvenli.
+- Kemik Kraliçe: ışıklar söner, çocuğun sesi izlenir, mezarına götürülür.
+- Mantar Kral: şapkasını gömer, sahte mantarların arasından nefes alanı bulunur.
+- Azgarath: zincirleri kopar, oyuncu onu kazıklara yeniden bağlatır.
+- Vorthax: yükseğe konar, nefesi kendi heykellerine çarptırılır.
+- Moragh: taç düşer, gölgeler taca ulaşmadan durdurulur. Büyücü ve Veba kazanma oranı da ölçülür.
+- Savaş Lordu: ordusu halkayı daraltır, boruyu çalan vurulunca halka açılır.
+- Malgor: oyuncuyu yutar, içerideki kalbi vuran dışarı çıkar.
+Ölçü: kaçan %75-95, hareketsiz %50 altı (ilk boss hariç); ara evre yazısız karede anlaşılır.
+
+AŞAMA 4: EŞYA VE KOMBİNASYON
+4.1 Tekerleme Sözleri: bileşende koşul + sonuç, aynı anda en çok 2 söz, 8x8=64.
+Koşullar: 40 adım yürü · üç ayrı beceri kullan · 6 sn hasar alma · izli üç düşman öldür · boss uyarısından son anda kaç · canın yarının altına insin · iksir iç · 5 düşmana birden vur.
+Sonuçlar: çevredeki izler patlar · sıradaki beceri bedelsiz · kısa kalkan · ölen düşman 8 sn yanında dövüşür · en uzun bekleme yarıya iner · düşmanlar sana çekilir · dostlar iyileşir · sonraki vuruş ikinci kez vurur.
+4.2 Temiz ganimet: dövüşte yalnız değerli eşyanın adı ve ışığı; gerisi dövüş bitince.
+4.3 Usta ocağı: özellik kilitleme; son adım "Kaderine Bırak" (son güç, bir daha değişmez, eşya yok olmaz).
+4.4 Beş setin son ödülü kural olur: Gorvan = her 5. vuruş kancayla çeker; Ysolde = ilk öldürdüğün gölge olarak dövüşür; Azgarath = darbe yiyince yer yarılır; Gölge Avcısı = kaçınca suret kalır; Kül Ejderi = altıncı saniyede bir nefes.
+Ölçü: en az 10 farklı söz eşleşmesi değişik oynayış verir; hiçbiri zorunlu değil (kazancı %20'yi aşmaz).
+
+AŞAMA 5: DÜNYA VE OYUN SONU
+5.1 Yeni zemin ve gölge bütün zindanlara; her zindana elle kurulu bir masal odası.
+5.2 En sık 10 düşmana ayrı boy, biçim ve tek belirgin hamle.
+5.3 Köy: desenli zemin, büyük çatı gölgesi, iş yapan insanlar.
+5.4 Beş mühür eki kural olur; örnek: Kör Gece (yalnız ateş yanında görürsün), Aç Zemin (ceset toprağa çekilir, yenisi çıkar).
+5.5 Üç Gecelik Masal: var olan üç etkinlik zincirlenir, her gecenin sonucu ertesini değiştirir, büyük ödül sonda.
+Ölçü: yazısız kareden bölge tanınır; pace ve farm testlerinde boşluk artmaz.
+
+AŞAMA 6: HİKÂYE VE SES
+6.1 Üç kilit sahne oyun içi kamera, ışık ve jestle. 6.2 Bütün bölgelerde değişerek dönen tek tekerleme ezgisi. 6.3 "Adını söyle": dostun 3 sn yanında durup onu kaldırır, iki botlu test. 6.4 Seslerin kulak onayı Emre Bey'de.
+
+SÜREKLİ: Poco F8 Ultra ve GTX 1080 kaydı (Emre Bey paketi denedikçe günlükten), V31 testleri.

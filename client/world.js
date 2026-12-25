@@ -40,6 +40,9 @@ function addCut(mat, rock) {
 }
 // v25: menzili dışındaki ateş ışığı piksel başına hesaplanmaz (sonuç zaten sıfırdı; görüntü aynı, zayıf GPU'da zemin belirgin ucuzlar)
 { const C = THREE.ShaderChunk, a = C.lights_fragment_begin, i = a.indexOf('RE_Direct( directLight', a.indexOf('getPointLightInfo( pointLight')); if (i > 0) C.lights_fragment_begin = a.slice(0, i) + 'if ( directLight.visible ) ' + a.slice(i); }
+/* v31 beden gölgesi: fenerin gölgesi yerde yalnız feneri değil öteki ışıkları da kısar; yoksa ocak ve gök ışığı gölgeyi %15'e kadar yıkıyordu. Yatay yüzeylerde, fenerin aydınlattığı kadar. */
+{ const C = THREE.ShaderChunk, a = C.lights_fragment_begin, h = 'directLight.color *= ', k = a.indexOf('spotShadowMap['), b = a.lastIndexOf(h, k), e = a.indexOf(';', b); if (k > 0 && b > 0) { C.lights_fragment_begin = (a.slice(0, b) + 'fGolge = min( fGolge, mix( 1., ' + a.slice(b + h.length, e) + ', smoothstep( .2, 1.2, max( directLight.color.r, directLight.color.g ) ) ) ); directLight.color *= ' + a.slice(b + h.length)).replace('IncidentLight directLight;', 'IncidentLight directLight; float fGolge = 1.;');
+  C.lights_fragment_end += '\n#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0\n { float gz = mix( 1., fGolge, .55 * smoothstep( .55, .85, dot( nonPerturbedNormal, viewMatrix[ 1 ].xyz ) ) ); reflectedLight.directDiffuse *= gz; reflectedLight.directSpecular *= gz; reflectedLight.indirectDiffuse *= gz; reflectedLight.indirectSpecular *= gz; }\n#endif\n'; } }
 const LOD = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 /** 32x32 hücreli tekrarlı değer gürültüsü, bir kez hesaplanır (zemin gölgelendiricisi piksel başına ~11 kez okur; eskiden her biri 4 karma hesabıydı) */
 let VN = null; export function vnTex() {
@@ -62,7 +65,7 @@ const LV_GLSL = `
         float id = h2(lC * 3.17 + lo * 11.7 + .5), i2 = fract(id * 57.31), i3 = fract(id * 131.7); vec2 hf = (hi - lo) * .5 * lS, l = (lQ - (lo + hi) * .5) * lS; float rr = .1 + .14 * i3; vec2 lm = abs(l) - hf + rr;
         float lD = rr - length(max(lm, 0.)) - min(max(lm.x, lm.y), 0.); lD -= (n3.r - .5) * .09 + max(0., n1.a - .6) * .5;
         float lK = 1.; if (i2 > .7) { float ka = id * 40.; vec2 kd = vec2(cos(ka), sin(ka)); float kc = dot(l, kd) + (n1.r - .5) * .55 + (n3.g - .5) * .1; lK = smoothstep(.004, .05, abs(kc)); i3 = fract(i3 + step(0., kc) * .37); if (i2 > .93 && kc > .12 && l.x > 0.) lD = -1.; }
-        if (id > .955) lD = -1.; float lH = i3 < .2 ? 0. : 1.; /* çökmüş taş */
+        if (id > .955) lD = min(lD, (length(l / hf) + (n3.r - .5) * .55 + (n3.g - .5) * .3 - .74) * .4); /* eksik taş: köşelerde kırık parça kalır, toprak düz kenarlı değil */ float lH = i3 < .2 ? 0. : 1.; /* çökmüş taş */
         float lM = smoothstep(.02, .07, lD) * lK, lB = (1. - smoothstep(.03, .17, lD)) * step(0., lD); vec2 lE = length(max(lm, 0.)) > .001 ? normalize(max(lm, 0.)) * sign(l) : (lm.x > lm.y ? vec2(sign(l.x), 0.) : vec2(0., sign(l.y)));
         float la = floor(id * 8.) * 1.5708; mat2 lr = mat2(cos(la), sin(la), -sin(la), cos(la)); vec2 lU = lr * vSW * .23 + vec2(i2, i3) * 7.;
         #define LG(t) textureGrad(t, lU, lr * dFdx(vSW) * .23, lr * dFdy(vSW) * .23)
@@ -93,7 +96,7 @@ function splat(mat, t2, sat = .8, tint = [1, 1, 1], ed = null, tile = 0, wet = 0
         ${lv ? LV_GLSL : ''}
         vec3 eD = vec3(0.); ${ed ? 'vec2 wb = n1.rg - .5; eD = texture2D(uEd, (vSW + wb * 2.4 + (n3.rg - .5) * .7) / uEs).rgb;' : ''}
         sF = n2.r * .6 + n4.r * .28 + n3.b * .12; sF = smoothstep(${tile === 2 ? '.42, 1.05' : '.40, .62'}, sF${tile === 2 ? ' * .55 + (n1.b - .5) * .3 + (n3.r - .5) * .16 + eD.r * .95 - .06' : ' + eD.r * .16'}); ${lv ? 'sF = max(sF, 1. - lM);' : ''}
-        ${wet ? `gW = smoothstep(.0, .09, n4.a * .55 + n2.b * .45 - ${(1 - wet).toFixed(2)} - eD.r * .1 + (n1.g - .5) * .06${lv ? ' + (1. - lH) * .07 + (1. - lM) * .03' : ''});` : ''}
+        ${wet ? `gW = smoothstep(.0, .09, n4.a * .55 + n2.b * .45 - ${(1 - wet).toFixed(2)} - eD.r * .1 + (n1.g - .5) * .06${lv ? ' + (1. - lH) * .07 * smoothstep(.05, .5, lD + (n3.g - .5) * .5) + (1. - lM) * .03' : ''});` : ''}
         vec3 gc; 
         #ifdef USE_ROUGHNESSMAP
         gO = sF > .99 ? ST(rmap2).rgb : ST(roughnessMap).rgb; if (sF > .01 && sF < .99) { vec3 oB = ST(rmap2).rgb; float hA = gO.b * .7 + (1. - sF) * 1.15, hB = oB.b * .45 + sF * 1.35; sF = smoothstep(-.1, .13, hB - hA + (n3.b - .5) * .16); /* toprak yalnız derzde ve duvar dibinde: v29'un ince toz tabakası taşı bulanıklaştırıyordu, kaldırıldı */ gO = mix(gO, oB, sF); } /* v29 gerçek yükseklik: toprak önce derzlere dolar, taşın sırtı en son örtülür */
@@ -437,7 +440,7 @@ export class World {
     this.q = q; const sh = q > 0;
     if (renderer) { renderer.shadowMap.enabled = sh; renderer.shadowMap.type = THREE.PCFShadowMap; }
     this.sun.castShadow = sh; const ms = (matchMedia('(pointer: coarse)').matches ? [0, 1024, 2048, 2048] : [0, 1024, 2048, 4096])[q]; if (sh) { this.sun.shadow.mapSize.set(ms, ms); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; const c = this.sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 90; c.updateProjectionMatrix(); this.sun.shadow.bias = -.0008; this.sun.shadow.normalBias = .04; }
-    if (this.fener) { const on = this.fener.visible = q > 1; this.fener.castShadow = on; const n = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; this.fener.shadow.mapSize.set(n, n); this.fener.shadow.map?.dispose(); this.fener.shadow.map = null; }
+    if (this.fener) { const on = this.fener.visible = q > 0; this.fener.castShadow = on; if (q === 1) this.sun.castShadow = false; /* Optimum: tek gölge haritası, o da fenerin; çizim yükü aynı, bedenler yine yere oturur */ const n = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; this.fener.shadow.mapSize.set(n, n); this.fener.shadow.map?.dispose(); this.fener.shadow.map = null; }
     this.torch.castShadow = false; this.nFire = [2, 4, 6, 8][q];
     this.fireLights.forEach((l, i) => l.visible = i < this.nFire);
     if (renderer) this.root.traverse(o => { if (o.material) o.material.needsUpdate = true; });
