@@ -21,13 +21,13 @@ export const YOL = {
     { n: 'Toprağı Yaran', o: 'Yarıkçı', d: 'Her üçüncü vuruşun yere iner: önünde kısa bir yarık açılır, üstündeki düşer.', r: 'Kontrol', k: 1, set: { yer: 3.2 } },
     { n: 'Kancalı Ağız', o: 'Zincirkıran', d: 'Her üçüncü vuruşun uzaktaki düşmanları zincirle önüne çeker; ne kadar çoğu gelirse o kadar sert çarpışırlar. Çekecek kimse yoksa zincirin bütün gücü önündekine biner.', r: 'Sürü', k: .88, set: { kanca: 1 } }],
   k_b_axe: [
-    { n: 'Gömülü Balta', o: 'Yarıkçı', d: 'Baltayı düşmana değil yere gömersin; çevresinden geçen kanar. Geri çağırınca saplandığı yerden sana kadar yer yarılır.', r: 'Bölge', k: .7, set: { gom: 1 } },
-    { n: 'Zincirli Balta', o: 'Zincirkıran', d: 'Balta saplandığı düşmanın yanındaki dört düşmanı zincirler. Geri çağırınca hepsi birbirine çarpar. Yanında kimse yoksa zincir gövdesine dolanıp onu ezer.', r: 'Sürü', k: .64, set: { zincir: 1 } }],
+    { n: 'Gömülü Balta', o: 'Yarıkçı', d: 'Baltayı düşmana değil yere gömersin; çevresinden geçen kanar. Geri çağırınca saplandığı yerden sana kadar yer yarılır.', r: 'Bölge', k: .52, set: { gom: 1 } },
+    { n: 'Zincirli Balta', o: 'Zincirkıran', d: 'Balta saplandığı düşmanın yanındaki dört düşmanı zincirler. Geri çağırınca hepsi birbirine çarpar. Yanında kimse yoksa zincir gövdesine dolanıp onu ezer.', r: 'Sürü', k: .57, set: { zincir: 1 } }],
   k_b_rift: [
-    { n: 'Kapanan Çene', o: 'Yarıkçı', d: 'İkinci basışta yarık çene gibi kapanır. İçinde ne kadar çok düşman ve yara varsa o kadar ağır ezer.', r: 'Tek hedef', k: .72, set: { kapan: 1 } },
+    { n: 'Kapanan Çene', o: 'Yarıkçı', d: 'İkinci basışta yarık çene gibi kapanır. İçinde ne kadar çok düşman ve yara varsa o kadar ağır ezer.', r: 'Tek hedef', k: .56, set: { kapan: 1 } },
     { n: 'Dipteki Zincir', o: 'Zincirkıran', d: 'Yarıktan zincirler çıkar, iki yanındaki düşmanları içine çeker.', r: 'Kontrol', k: .8, set: { dip: 4.6, stay: 3 } }],
   k_b_bull: [
-    { n: 'Depreme İniş', o: 'Yarıkçı', d: 'Koşmazsın; sıçrar, nişan aldığın yere inersin. İndiğin yerden üç yana yarık açılır.', r: 'Bölge', k: .9, set: { dep: 1 } },
+    { n: 'Depreme İniş', o: 'Yarıkçı', d: 'Koşmazsın; sıçrar, nişan aldığın yere inersin. İndiğin yerden üç yana yarık açılır.', r: 'Bölge', k: .72, set: { dep: 1 } },
     { n: 'Peşine Tak', o: 'Zincirkıran', d: 'Çarptığın beş düşmana kadar zincire vurursun, dört saniye arkandan sürünürler. İkinci basışta hepsini çevrende savurup fırlatırsın.', r: 'Sürü', k: .52, set: { tak: 4 } }],
   k_b_howl: [
     { n: 'Yer Kusar', o: 'Yarıkçı', d: 'Haykırışın yaraları değil toprağı uyandırır: açık bütün yarıklar taş ve kan fışkırtır. Yarık yoksa önünde bir tane açar.', r: 'Bölge', k: 1, set: { kus: 1 } },
@@ -37,7 +37,7 @@ export const YOL = {
     { n: 'Sürü Çağrısı', o: 'Mezar Çobanı', d: 'Her üçüncü çivi hedefi sürüne gösterir: bütün ölülerin üstüne atlar, ilk ısırıkları iki kat işler. Sürün yoksa hedefin dibinden bir iskelet kalkar.', r: 'Tek hedef', k: .8, set: { coban: 1 } },
     { n: 'Kıymık Sökümü', o: 'Kemik Ustası', d: 'Her üçüncü çivi hedefe saplı bütün kıymıkları söker; sökülenler yanındaki dört düşmana saplanır. Yanında kimse yoksa hepsi hedefin içinde kırılır.', r: 'Tek hedef', k: .9, set: { sok: 1 } }],
   k_n_hands: [
-    { n: 'Mezar Kapısı', o: 'Mezar Çobanı', d: 'Eller yalnız tutmaz, çıkmaya çalışır: mezar açık kaldıkça içinden teker teker iskelet tırmanır (en çok 3).', r: 'Bölge', k: .75, set: { kapi: 3 } },
+    { n: 'Mezar Kapısı', o: 'Mezar Çobanı', d: 'Eller yalnız tutmaz, çıkmaya çalışır: mezar açık kaldıkça içinden teker teker iskelet tırmanır (en çok 3).', r: 'Bölge', k: .68, set: { kapi: 3 } },
     { n: 'Kaburga Kafesi', o: 'Kemik Ustası', d: 'Eller yerine dev kaburgalar yükselir, içeridekileri ortaya sıkıştırır ve kapanır. Kapanınca her kıymık ayrıca kırılır.', r: 'Kontrol', k: 1, set: { kafes: 1.5 } }],
   k_n_raise: [
     { n: 'Bitmeyen Sürü', o: 'Mezar Çobanı', d: 'Altı ölü birden kalkar ama daha güçsüzdürler. Süresi dolan ölü yerinde ceset bırakır: o cesedi yeniden kaldırabilirsin.', r: 'Güçlenme', k: .75, set: { suru: 1, count: 6 } },
