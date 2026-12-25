@@ -2,7 +2,7 @@
 // B dev fıçı  b fıçı yığını  k kırılır fıçı  u küp  C sandık  T masa  t küçük masa  S raf  P sütun  F mangal  L yer feneri  K kazan (devrilir)
 // H kafes  R işkence askısı  G giyotin  X ceset  s kemik  h at/boğa başı  c hazine  D devrik fıçı  @ giriş  > merdiven  ! boss
 import { TILE, LORE } from '../shared/data.js';
-import { hz } from './gorvan.js';
+import { hz, dersIzle, HALKA } from './gorvan.js';
 const F1 = `
 ##############################################
 ##############################################
@@ -143,6 +143,8 @@ export function elifAid(A, z, m) { if (![...z.players].some(p => p.elif)) return
   A.later(1.7, () => { if (!m.alive) return; A.fx(z, { k: 'hook', x: e.x, y: e.y, a: Math.atan2(m.y - e.y, m.x - e.x), l: Math.hypot(m.x - e.x, m.y - e.y) }); A.open(z, m, 4.5, 'Küçük kız… çorbanı bitirmemiştin.'); }); A.later(9, () => A.unprop(z, e)); for (const p of z.players) p.elif = 0; }
 /** Sofra: 1) misafirler kalkar 2) Gorvan masaları kırıp geçer 3) kaynar yağ salonu şerit şerit yakar */
 function feast(A, z, F, dt) { const m = F.b, h = m.hp / m.mhp, R = z.bossRoom, lv = z.lvlLock; F.t -= dt;
+  if (F.gir && F.gir <= A.now()) dersIzle(A, z, m); /* boss sersem ya da hamledeyken de izlenir; yoksa birikmiş yürüyüş 'beceri taşıması' sayılıp siliniyordu */
+  if (F.halka && (F.hbT = (F.hbT ?? 3) - dt) <= 0) { F.hbT = 3; A.fx(z, { k: 'halka', on: 1, x: R.cx, y: R.cy, ...HALKA, s: +(A.now() - F.halka).toFixed(1) }); } /* sonradan giren ya da kopup dönen de halkayı görsün */
   if (!F.gir) { if (m.aggroed || m.hp < m.mhp) F.gir = -1; else for (const p of z.players) if (!p.dead && p.y > R.y && p.y < R.y + R.h - 1 && A.dist(p, m) < 20) { F.gir = A.now() + 3.4; F.cd = .8; m.shieldT = 3.4; m.face = Math.PI / 2; A.fx(z, { k: 'gvgir', id: m.id, x: m.x, y: m.y, t: 3.6 }); hz(A, z, m, 'Attack', .5); A.later(1, () => hz(A, z, m, 'Attack', .5)); A.later(1.9, () => { if (m.alive) { hz(A, z, m, 'Roar', .6); A.fx(z, { k: 'snd', n: 'gv_growl', x: m.x, y: m.y }); A.fx(z, { k: 'say', id: m.id, s: 'Bir tabak daha koyun. Misafir ayağıyla geldi.', b: 1 }); } }); break; } }
   if (F.st === 0 && h < .88) { F.st = 1; A.fx(z, { k: 'say', id: m.id, s: 'Misafirler! Tabağınız kaçıyor!' }); const T = z.props.filter(o => o.br && !z.opened.has(o.i)); for (let i = 0; i < 8; i++) { const o = T[(i * 5) % T.length]; if (o) A.later(.3 + i * .22, () => { const q = A.mon(z, 'skeleton', o.x, o.y + 2.4, lv, 0, 1); if (q) q.noRespawn = 1; }); } }
   else if (F.st === 1 && h < .66) { F.st = 2; A.fx(z, { k: 'say', id: m.id, s: 'Sofra kalktı! Herkes ayağa!' }); A.fx(z, { k: 'snd', n: 'roar', x: m.x, y: m.y }); const T = z.props.filter(o => o.br && !z.opened.has(o.i)).sort((a, b) => A.dist(a, m) - A.dist(b, m)).filter((o, i) => i % 2 === 0); /* v31: yarısı kalır — ocağın soluğunda siper */ T.forEach((o, i) => { const t = 1 + i * .22; A.warn(z, o.x, o.y, 2.4, t, () => { smash(A, z, o); A.hurt(z, o.x, o.y, 2.4, 11 * A.scale(lv), lv, m); }, 0xff7a20); }); }

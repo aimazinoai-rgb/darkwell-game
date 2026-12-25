@@ -20,7 +20,7 @@ AŞAMA 1: TEK KUSURSUZ BÖLÜM (Büyücü + Çürük Mahzen + Gorvan), 31.0.0
 1.6 Büyücü'nün 15 yolu filmde (sorc28'e YOL=); arayüzsüz 3 saniyede ayırt edilir. Denge: hiçbir yol ötekinin 1,3 katını aşmaz. **[GEÇTİ e50bcf9: is kahverengi-siyah ve taş görünür (izler29), göktaşı gerçek kor kayası + büyüyen gölge ve kızaran çatlak (`fx.gelis`), patlama bulutu ısı rampası + is (gaz.js). Film: `BECERI=rock|ash|grip YOL=… KARE=.7,.76 tools/film/yol31.mjs`]**
 - 1.6b DARBE ÇEVREYE İŞLER (Çürük Mahzen + Büyücü; kural sunucuda ortak): duvara savrulan hasar yer (bir itmede bir kez); mermi, alan ve buz dalgası uzaktaki kabı kırar; savrulan düşman kap ve Mahzen masasını kırar, barut patlar; zemin tuzağı düşmana da işler (sıradan %20, elit %5, boss %1,2); ceset yığını üst üste oturur, ağır vuruş ve patlama uyuyan bedenleri de savurur. **[kod bitti, denetim bekliyor; film: `darbe31.mjs SAHNE=duvar,kap,tuzak,yigin` ve `BOLGE=d1:0:2 SAHNE=masa`; test: `test/darbe31`, `test/ceset29`]**
 1.7 Düşük kalite (q=1, dokunmatik) çekimi ve telefon bütçesi. Beceri ağacı yerleşim düzeltmesi pakette. **[kod bitti, son denetim bekliyor. Kare süresi (yazılımsal çizici, telefon ayarı, sabit çözünürlük, 30.0.0'a göre, iki dönüşümlü döngü, 5 ve 2 koşu): boş +%0–4, kalabalık +%2–5, kor kayası +%5 (2 koşu), ceset yığını ortancada fark yok (372/371 ms; bir koşuda açıklanamayan 495 ms). İşlemci süresi aynı. Kazanç: zemin öteki katı nesnelerden sonra çizilir, taş deseni dokuda, gölge noktaları sabit. Gerçek telefon ölçülmedi. Araç: tools/film/sure31.mjs]**
-KAPI 1 → paket.
+KAPI 1 → paket. **[GEÇTİ, 31.0.0 paketlendi]**
 
 AŞAMA 2: SINIFLAR (üçerli gruplar; her grup ayrı kapı)
 Her sınıf: (a) beden: boy, omuz, duruş, tek ana renk, üç vuruşluk temel zincir; siyah siluetten tanınır. (b) 2. ve 3. yollar iki ADLI OYNAYIŞ kurar: beş becerinin 2. yolu birinci oynayışa, 3. yolu ikinciye hizmet eder. Yalnız kural değiştiren yol; sayı artışı yol değil. Mevcut usta güçleriyle çakışma kontrol edilir.
@@ -41,6 +41,7 @@ Grup 4
 Ölçü: takım başına film, uyum ve denge ölçümü; sınıflar birbirinin %15 içinde, iki oynayış birbirinin 1,3 katını aşmaz.
 
 AŞAMA 3: ÖTEKİ 8 BOSS (ikişerli, her ikili ayrı kapı). Her birine Gorvan modeli: giriş, BossMind.order seçimi, 7-8 hamle, birleşik hamle, ara evre, daralan ya da değişen saha, ölüm yankısı.
+- Telefonda Vorthax kadrajı (BOSS=ashdragon, bosstel28 1. ve 4. kare): kanat ekranı kaplıyor, kahraman görünmüyor. Öteki 7 bossta 8 karelik kahraman görünürlüğü kapısı.
 - Buz Kralı ara evre: salon donar, üç mangal yakılır; yanan mangalın çevresi güvenli.
 - Kemik Kraliçe: ışıklar söner, çocuğun sesi izlenir, mezarına götürülür.
 - Mantar Kral: şapkasını gömer, sahte mantarların arasından nefes alanı bulunur.
