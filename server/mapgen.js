@@ -214,8 +214,8 @@ function dressDungeon(def, m, order) {
   ][def.theme] || [[], []];
   for (const r of order) { if (r === start) continue;
     const edge = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { if (!WALK(get(m, x, y))) continue; const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => get(m, x + dx, y + dy) === 0); if (n) edge.push([x, y, Math.atan2(-n[0], -n[1])]); }
-    for (let k = 0, nb = Math.min(edge.length, 2 + ((R() * 3) | 0)); k < nb && DECO[0].length; k++) { const [x, y, a] = edge.splice((R() * edge.length) | 0, 1)[0]; prop(m, 'deco', x, y, false, { m: pick3(DECO[0]), h: 1.5 + R() * .7, r: a }); }
-    for (let k = 0, nb = 2 + ((R() * 4) | 0); k < nb && DECO[1].length; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'deco', x + (R() - .5) * .6, y + (R() - .5) * .6, false, { m: pick3(DECO[1]), h: .4 + R() * .45, r: R() * 6.28 }); } }
+    for (let k = 0, nb = Math.min(edge.length, 2 + ((R() * 3) | 0)); k < nb && DECO[0].length; k++) { const [x, y, a] = edge.splice((R() * edge.length) | 0, 1)[0]; prop(m, 'deco', x, y, false, { g: 1, m: pick3(DECO[0]), h: 1.5 + R() * .7, r: a }); }
+    for (let k = 0, nb = 2 + ((R() * 4) | 0); k < nb && DECO[1].length; k++) { const x = ri(r.x + 1, r.x + r.w - 2), y = ri(r.y + 1, r.y + r.h - 2); if (WALK(get(m, x, y))) prop(m, 'deco', x + (R() - .5) * .6, y + (R() - .5) * .6, false, { g: 1, m: pick3(DECO[1]), h: .4 + R() * .45, r: R() * 6.28 }); } }
   // v9.8 oda olayları (Diablo/Grim Dawn): tapınak, pusu, şampiyon, hazine kasası — her zindan farklı akar
   const mids = order.filter(r => r !== start && r !== boss).sort(() => R() - .5);
   mids.forEach((r, i) => { r.kind = i < 2 ? 'shrine' : i < 4 ? 'ambush' : i < 5 ? 'champion' : i < 6 && R() < .6 ? 'vault' : '';
