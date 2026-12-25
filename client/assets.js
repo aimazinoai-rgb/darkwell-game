@@ -13,6 +13,7 @@ const canEm = m => !!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.i
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { yuzKur, yuzAl, yuzParca, yuzSac, yuzTak, yuzKat, yuzTik } from './yuz31.js'; export { yuzKat, yuzTik };
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { bossVein, dressBoss } from './boss.js';
@@ -49,7 +50,7 @@ export const PH = [...PH18, 'boulder_01', 'namaqualand_boulder_02', 'namaqualand
 const PH_VL = [ 'searsia_burchellii', 'dead_quiver_branch_02', /* v22: v19 serpme modelleri (üçgen bütçesi) */ 'boulder_01', 'coastal_cliff_02', 'dead_tree_trunk', 'dead_tree_trunk_02', 'dry_branches_medium_01', 'namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_05', 'namaqualand_cliff_01', 'namaqualand_cliff_02', 'nettle_plant', 'quiver_tree_01', 'rock_07', 'rock_09', 'rock_face_01', 'rock_face_02', 'root_cluster_02', 'shrub_02', 'shrub_04', 'stone_01', 'tree_stump_01', 'wild_rooibos_bush'];
 export const CASTLE = ['pottery_updraft_kiln', 'dairy_lever_cheese_press', 'laundry_wash_tub', 'courtyard_post_dovecote', 'pantry_rotary_quern', 'spinning_great_wheel', 'apiary_straw_skep', 'bakery_kneading_trough'];
 let KTX = null;
-export function initLoaders(R) { if (KTX || !R) return; KTX = new KTX2Loader().setTranscoderPath('basis/'); try { KTX.detectSupport(R); } catch (e) { KTX = null; } }
+export function initLoaders(R) { if (KTX || !R) return; KTX = new KTX2Loader().setTranscoderPath('basis/'); try { KTX.detectSupport(R); } catch (e) { KTX = null; } yuzKur(KTX); }
 const TEXC = {};
 /** v25 bellek: GPU'ya yüklenen sıkıştırılmış dokunun RAM kopyası bırakılır (aynı veri iki kez tutuluyordu) */
 const freeMips = t => { if (t && t.isCompressedTexture) t.onUpdate = () => { t.mipmaps = t.mipmaps.map(m => ({ width: m.width, height: m.height, data: null })); t.onUpdate = null; }; return t; };
@@ -380,9 +381,12 @@ function heroLook(w, L) {
   if (u.npc) for (let i = 0; i < pal.length; i++) { if (i === 0 && L.clothHex || i === 1 && L.capeHex) continue; const c = new THREE.Color(pal[i]), h = c.getHSL({}); pal[i] = c.setHSL(h.h * .6 + .03, h.s * .38, h.l * .85).getHex(); } // v25: köylüler soluk, topraklı kumaş giyer
   const rh = !u.mon && !u.npc && L.hr >= 0 && L.hb ? realWep(L.hb, L.hv || 0) : null; u.wepL = L; u.rh = !!(rh && rh.g); u.gear = u.mon || u.npc ? [] : gearSpec(L).map(q => { const r = realWep(q.n, q.v); if (r && r.wait) r.wait.then(() => { if (u.wepL === L && !w.userData.gone) heroLook(w, L); }); q.g = r && r.g; return q; }).filter(q => q.g); // v25 gerçek zırh
   if (rh && rh.wait) rh.wait.then(() => { if (u.wepL === L && !w.userData.gone) heroLook(w, L); }); // v25 gerçek miğfer
-  const list = heroParts(u, L), tint = heroTint(pal, skin, new THREE.Color(LK.hair[L.hc] ?? 0x3a2618)), shared = u.mon || u.npc, key = shared && u.g + JSON.stringify([list, pal, L.skinHex, L.s, L.hc]); let G = shared && HGEO.get(key); if (!G) { G = heroMerge(src, list, tint); if (u.npc && !A.hd) for (const m in G) thin(G[m], .4, .004); if (shared) HGEO.set(key, G); }
-  const one = (shared || A.lowq && Math.max(L.cu, L.gu, L.bu, L.hu) < 7) && !u.sep && !G.All && heroOne(G, u.g); if (one) { G = one; if (shared) HGEO.set(key, G); }
+  u.yuz = null; const yz = !u.mon && !u.npc && yuzAl(u.cls, u.g, () => { if (u.wepL === L && !w.userData.gone) heroLook(w, L); }); /* V31: sınıfın kendi yüzü */
+  let list = heroParts(u, L); const kask = list.some(q => q[0] === 'Skin_HeadK'); if (yz) list = list.filter(q => !/^(Skin_Head|Eyes)/.test(q[0])); const tint = heroTint(pal, skin, new THREE.Color(LK.hair[L.hc] ?? 0x3a2618)), shared = u.mon || u.npc, key = shared && u.g + JSON.stringify([list, pal, L.skinHex, L.s, L.hc]); let G = shared && HGEO.get(key); if (!G) { G = heroMerge(yz ? { parts: yuzParca(yz, src.parts) } : src, list, tint); if (u.npc && !A.hd) for (const m in G) thin(G[m], .4, .004); if (shared) HGEO.set(key, G); }
+  const sacM = {}; if (yz) for (const m of ['Hair', 'HairCap']) if (G[m]) { yuzSac(yz, G[m]); sacM[m] = G[m]; delete G[m]; }
+  const one = (shared || A.lowq && Math.max(L.cu, L.gu, L.bu, L.hu) < 7) && !u.sep && !G.All && heroOne(G, u.g); if (one) { G = one; if (shared) HGEO.set(key, G); } Object.assign(G, sacM);
   for (const m in G) { if (m === 'Eyes' && shared && A.lowq && !L.eyes) continue; /* kuş bakışında pikselden küçük */ const o = new THREE.SkinnedMesh(G[m], m === 'All' ? oneMat() : HMAT(src, m)); o.name = 'H_' + m; if (m === 'Cape') { u.capeU = o.material.userData.U; if (!shared) arma(o.material, G[m], u.cls, L.cr); } o.frustumCulled = false; o.castShadow = m !== 'Eyes'; o.receiveShadow = false; if (!shared) o.userData.own = 1; root.add(o); o.bind(u.skel, new THREE.Matrix4()); u.skins.push(o); }
+  if (yz) yuzTak(u, root, yz, src, skin, kask, charShade);
   u.mats = u.skins.map(o => o.material); const MT = m => u.skins.find(o => o.name === 'H_' + m)?.material, top = Math.max(L.cr, L.gr, L.br, L.hr);
   if (L.eyes && MT('Eyes')) { MT('Eyes').emissive = new THREE.Color(L.eyes); MT('Eyes').emissiveIntensity = 1.6; } if (top >= 3 && MT('trim')) { MT('trim').emissive = new THREE.Color(RAR_COL[top]); MT('trim').emissiveIntensity = .035; }
   u.emis = u.mats.map(m => [m.emissive.getHex(), m.emissiveIntensity]);

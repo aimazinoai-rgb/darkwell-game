@@ -78,3 +78,11 @@ SÜREKLİ: Poco F8 Ultra ve GTX 1080 kaydı (Emre Bey paketi denedikçe günlük
 - Aşama 3: boss ölümü hazır klip yerine ağırlıklı çöküş; çevresindeki nesneler sarsılsın.
 - Aşama 5: (a) ağır vuruşta yerden kalkan yaprak/saman/kül, tek InstancedMesh; (b) sallanan fener ve zincir, ışığı da oynasın (ekranda en çok 3-4), sancak rüzgâra ve patlamaya tepki versin; (c) genel zindanda kırılan sandık, masa, raf; (d) buz, su ve gaz oyuncuya da uyarılı işlesin, ovada da yüzey olsun; (e) alan becerisinin ışığı ön cephesiyle duvarda yürüsün; (f) iki kişilik basma taşı kapısı (tek oyuncuda yoldaş basar); (g) d2:0:0'da ekranın solundaki yamaç tepesinde uzamış tuğla dokusu.
 - Yapılmayacak: gerçek zamanlı duvar oyma, tam kumaş/sıvı benzetimi, yeni fizik motoru.
+
+## 2.0 YÜZ, MİMİK VE TİP (Emre Bey, 25.12: "kahraman yüz ve mimikleri mobilde olacak max. kalitede olsun. tipin ne olduğu belirsiz")
+- Yüz: 11 sınıf x erkek/kadın, her birinin kendi kemik yapısı, yaşı, teni, kaşı, yarası, boyası. Kaynak: MakeHuman/MPFB hedefleri (CC0); doku üretimi bizim (`tools/gt/yuz31/doku.py`, gerçek kimsenin fotoğrafı yok). Hat: `kimlik.py` (kim) → `doku.py` → `disa.py` → `paket.mjs` → `public/assets/yuz31` → `client/yuz31.js`.
+- Mimik: 12 kanal (iki göz kapağı, çene, çatma, kaldırma, diş sıkma, bağırma, acı, gülümseme, korku, yorgunluk).
+- Yer: yakın yüz kadrajları, can küresi yanında canlı portre, kasabada kamera yaklaşması, miğferi gizle ayarı.
+- Tip: siluet, saç/sakal, ana renk, açık koyu ayrımı.
+- Kapı: 11 yüz yan yana; Büyücü 8 mimik; telefonda HUD'lu dövüş; 915x412 siluet. Kare süresi 31.0.0'a göre en çok %5.
+- Durum: Büyücü ve Barbar'ın yüzü oyunda (ham). Film: `Q=2 TOHUM=11 node tools/film/film.cjs tools/film/yuz31.mjs <klasör> sorc` (MIMIK=1: 8 mimik).

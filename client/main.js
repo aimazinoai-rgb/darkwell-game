@@ -25,7 +25,7 @@ import { komurSil, gokTasi } from './kit28.js';
 import { sirala, siraTik, pay, uyari } from './sira30.js';
 import { kademe30 } from './kademe30.js';
 import { phOf } from './nesne28.js';
-import { warmGear, propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush, buildWings, buildPet } from './assets.js';
+import { yuzKat, yuzTik, warmGear, propClone, propFit, atkDurOf, MON_DEF, RIM, FILL, VT, A, loadAssets, gltfPlayer, gltfMonster, animateGltf, hasGltfMonster, applyLook, heroPart, ensurePH, ensureUM, umWait, PH19_WILD, texFlush, buildWings, buildPet } from './assets.js';
 import { initIcons, itemIconURL, portraitURL } from './icons.js';
 import { esyaBirak, dropAd } from './esya30.js';
 import { yerModel, kademe, ucus, inisSes } from './ganimet30.js';
@@ -975,4 +975,4 @@ class Game {
   }
 }
 window.game = new Game(); window.game.D = D; window.game.THREE = THREE; window.game.A = A;
-window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, itemIconURL, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer, T: [THREE.Scene, THREE.PerspectiveCamera, THREE.HemisphereLight, THREE.DirectionalLight, THREE.MeshBasicMaterial, THREE.Color] };
+window.KA = A; A.kaydet = kaydet; A.test = { damga, kareBas, MON_DEF, itemIconURL, gltfMonster, animateGltf, ensureUM, ensurePH, propClone, propFit, gltfPlayer, yuzKat, yuzTik, V3: THREE.Vector3, T: [THREE.Scene, THREE.PerspectiveCamera, THREE.HemisphereLight, THREE.DirectionalLight, THREE.MeshBasicMaterial, THREE.Color] };
