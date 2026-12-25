@@ -581,7 +581,7 @@ const ESTOP = [1, 3, 8, 40]; export const clsDmg = (c, l = 1) => { const e = [..
 export const spare = (c, bar, i, res, sk) => { const K = KIT28[c] || []; if (K.includes(bar[i])) return true; let q = 0; for (const k of K) if (sk?.[k] > 0) q = Math.max(q, SKILLS[k].cost || 0); return res - (SKILLS[bar[i]].cost || 0) >= q; };
 /** v28 normal kademe boss eğrisi [can, hasar]: test/bossduel.mjs ile ölçülür. Hedef: seviyesindeki oyuncu 60 → 150 sn dövüşür; uyarıdan kaçan çoğunlukla kazanır, durup vuran zorlanır */
 export const BOSS_FLAT = .3, BOSS_BIG = 4; /* düz vuruş / uyarılı hamle çarpanı (eskiden canın %80'i uyarısız düz vuruştan gidiyordu) */
-export const BOSS_N = { butcher: [2, 3.2], mushking: [1.4, 2.8], bonequeen: [.7, 1.7], frostking: [.9, 1.35], azgarath: [.6, .8], ashdragon: [.48, .7], ashking: [.32, .54] };
+export const BOSS_N = { butcher: [2, 1.8], mushking: [1.4, 2.8], bonequeen: [.7, 1.7], frostking: [.9, 1.35], azgarath: [.6, .8], ashdragon: [.48, .7], ashking: [.32, .54] };
 export const lone = c => LONE_BAL[c] ?? 2; // v28: yalnız hedefe takım becerilerinin çarpanı (v29.1: sınıfa göre, tek hedef/sürü dengesi)
 export const CLS_DMG = CLS_BAL; for (const k in SK_BAL) if (SKILLS[k]) SKILLS[k] = { ...SKILLS[k], dmg: Math.round(SKILLS[k].dmg * SK_BAL[k] * 100) / 100 }; // v26 ölçülmüş denge (bal26.js)
 export const HUNT_NEAR = .8, HUNT_FAR = 1.15;
