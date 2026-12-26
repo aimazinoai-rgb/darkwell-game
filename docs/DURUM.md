@@ -1,5 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
+**31.0.1 TESLİM (2026-12-26, dal v31-paket 9f5a4e3; Emre Bey istedi):** yalnız PC düzeltmeleri + açılış anlatımı, yeni yüzler YOK. (1) girişte donma: `derlendi`, `parcaCiz`, `Boru.derle` (gölgelendirici hazır olmadan kullanılmaz); (2) her bölgede yeniden indirme: `client/onbellek.js` force-cache + `?v=VERSION` → **her pakette VERSION artmazsa PC eski dosyayı gösterir**; (3) 144/165 Hz titremesi: kare sınırı tazelemenin tam böleni. Ölçü aracı `tools/derle_olc.cjs`. Günlükte yeni satırlar: EKRAN (kart, Hz), YÜKLEME (indirme/kurma/hazırlık), FPS'te kare aralığı. AÇIK: gerçek Windows'ta doğrulama; ova kurulumu (`world.build`) tek nefeste ~13 sn (bu makinede), bölünecek. Geliştirme geri kalanı duraklatılmış durumda.
+
 Telefondaki sürüm: 29.2.0 · Gönderilen: 30.0.0 (Emre Bey henüz denemedi) · Güncelleme: 2026-12-24
 
 ## Biten (30.0.0 paketinde)
