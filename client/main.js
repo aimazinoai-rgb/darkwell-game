@@ -1,4 +1,5 @@
 // KÜL DİYARI — istemci ana dosyası
+import './onbellek.js';
 import { yon, huyOf, kareBas } from './hareket29.js';
 import { izGuncelle, izSifirla, ayakIzi, damga, itme } from './izler29.js'; import { vnTex } from './world.js';
 import * as THREE from 'three';
@@ -56,6 +57,7 @@ const seqArt = (fx, f) => { const A = f.sq && SKILL_ART[f.sq + '>']; if (A) artA
 const OWN28 = { mantar: shroomMon, cocuk: kidMon, heykel: statueMon, muhur: sealMon, nobetci: guardMon, sancak: flagMon, kulruh: ashMon, karkas: carcassMon };
 /** güçlendirme sesi işlevinden gelir: savunma çelik/taş, güç nara, can kan, hız kumaş */
 const buffSes = (k, s) => { const b = s.buff; return /bark|bear|stone|ward|icearmor|bonearmor/.test(k) ? 's_tas' : b.dmgPct >= 25 || b.undying || (b.atkSpd && !b.moveSpeed) ? 's_guc' : b.armorPct >= 40 ? 's_kalkan' : b.lifeSteal ? 'c_blood' : 'shroud'; };
+const nefes = (ms = 0) => new Promise(r => setTimeout(r, ms));
 class Game {
   constructor() {
     this.settings = Object.assign({ q: TOUCH ? 1 : 2, fps: 1, nums: 1, shake: 1, lf: 1, ap: 1, vib: 1, master: .8, music: .45, sfx: .9, vo: 1, zoom: TOUCH ? .03 : .3, cap: 1, ys: 0, rk: 0, ey: 2, mg: 0 }, lsGet('kul_set', {})); MIGFER.v = this.settings.mg; if (TOUCH && !this.settings.z28) { this.settings.z28 = 1; if (this.settings.zoom === .35) this.settings.zoom = .03; } if (TOUCH && !this.settings.z29) { this.settings.z29 = 1; if (this.settings.zoom === .16) this.settings.zoom = .03; } /* v28: telefonda kahraman ve düşman daha yakın; elle ayarlanmış mesafeye dokunulmaz */
@@ -142,7 +144,7 @@ class Game {
     this._pollN = 0;
     setTimeout(poll, 1500);
   }
-  log(type, text) { if (type === 'BAĞLANTI' || type === 'GRAFİK') { const q = this._clq ||= []; if (q.length < 12) q.push(`[${type}] ${text}`.slice(0, 300)); if (this.ws?.readyState === 1 && this.me && performance.now() - (this._clT || 0) > 10500) { this._clT = performance.now(); this.send({ t: 'clog', s: q.splice(0).join(' | ').slice(0, 400) }); } }
+  log(type, text) { if (['BAĞLANTI', 'GRAFİK', 'EKRAN', 'YÜKLEME'].includes(type)) { const q = this._clq ||= []; if (q.length < 12) q.push(`[${type}] ${text}`.slice(0, 300)); if (this.ws?.readyState === 1 && this.me && performance.now() - (this._clT || 0) > 10500) { this._clT = performance.now(); this.send({ t: 'clog', s: q.splice(0).join(' | ').slice(0, 400) }); } }
     if ((type === 'TAKILMA' || type === 'FPS') && this.ws?.readyState === 1) { const n = performance.now(); if (type === 'FPS' || n - (this._clT || 0) > 15000) { this._clT = n; this.send({ t: 'clog', s: `[${type}] ${text}`.slice(0, 400) }); } } const d = new Date(); this.logs.push(`${d.toLocaleDateString('tr-TR')} ${d.toLocaleTimeString('tr-TR')}  [${type}] ${text}`); if (this.logs.length > 4000) this.logs.shift(); }
   saveText(name, text) {
     if (window.KD && KD.saveText) { const r = KD.saveText(name, text); this.ui.msg(r ? 'Kaydedildi: ' + r : 'Kaydedilemedi', r ? '#8f8' : '#f88'); return; }
@@ -241,7 +243,7 @@ class Game {
     // eski bölgenin nesnelerini HEMEN temizle (yükleme beklenirken gelen yeni ganimet sonradan silinmesin)
     witsClear(this); for (const e of this.ents.values()) { dropForm(this, e); drop28(e); this.freeEnt(e.mesh); } this.ents.clear();
     for (const d of this.drops.values()) this.freeDrop(d.mesh); this.drops.clear();
-    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, P = z.pool || Z.pool || [], W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : P.length > 16 ? [] : [...P, Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set([...(town ? W : mt), ...(KMON[this.cls] || [])])], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...phOf(z.props), ...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } this.zoneReady = true; this.fx.clear(); for (const e of this.ents.values()) e.au30 = null; this.nums = [];
+    this.ui.loadArt(z); const prog = v => { const l = $('#loading .lp i'); if (l) l.style.width = v + '%'; }; $('#loading').classList.remove('hidden'); this._shown = 0; this.zoneReady = false; const yk = [performance.now()]; await this.assetP; try { const Z = D.ZONES[z.id || z.zone] || {}, P = z.pool || Z.pool || [], W = D.REGIONS.flatMap(r => [...r.pool, r.chief]), town = z.type === 'town', mt = z.type === 'wilds' ? W : P.length > 16 ? [] : [...P, Z.boss]; /* v25: kasabada ova canavarları arkada yüklenir; bölgeye girerken en çok 5 sn beklenir, yetişmeyen model gelince belirir */ const um = ensureUM([...new Set([...(town ? W : mt), ...(KMON[this.cls] || [])])], !town); if (!town) preload27(this.cls); await Promise.all([town ? 0 : Promise.race([um, new Promise(r => setTimeout(r, 5000))]), ensurePH([...phOf(z.props), ...(z.props || []).filter(p => p.k === 'deco').map(p => p.m), ...(z.type === 'wilds' ? PH19_WILD : []), ...((z.props || []).some(p => p.k === 'urn' || p.k === 'crate') ? ['e_jug1', 'e_jug2', 'e_jug3', 'e_amph'] : [])])]); } catch { } yk.push(performance.now()); this.zoneReady = true; this.fx.clear(); for (const e of this.ents.values()) e.au30 = null; this.nums = [];
     this.log('BÖLGE', z.name); this.zone = z; this.world.build(z, this.settings.q, this.renderer); this.phys.clear(); clearShards(); FILL.value.setHex({ d2: 0x8fa0b8, d5: 0x8fa0b8, town: 0x3c3c40 }[z.type === 'dungeon' ? 'd' + z.theme : z.type] ?? 0x707a8a); RIM.value.setHex({ d2: 0x9ab0d0, d5: 0x9ab0d0, d0: 0x8a8478, d1: 0x6c7ea8, d3: 0x7c9cc4, d4: 0x80886a }[z.type === 'dungeon' ? 'd' + z.theme : ''] ?? 0x8088a0); if (z.type === 'dungeon') { FILL.value.multiplyScalar(1.7); RIM.value.multiplyScalar(2.1); } /* v29: karanlık zeminde karakter kenarı okunur */ this.world.applyCut(); this.pos = { x: z.x, y: z.y }; this.moveTarget = null; this.target = null; this.jump = null;
     this.ui.lore('p'); this.ui.lore('z:' + z.zid); // v20 masal kartları (ilk kez görülünce, sırayla)
     this.zTitle(); $('#retbtn').classList.toggle('hidden', !z.ret); $('#tpbtn').classList.toggle('hidden', z.type === 'town');
@@ -249,12 +251,12 @@ class Game {
     this.sound.play('portal');
     this.ui.close(); this.ui.hideTip(); this.snapCam = true;
     prog(35); await Promise.race([Promise.all([...(this.world.texP || []), texFlush()]), new Promise(r => setTimeout(r, 25000))]);
-    prog(65); this.cull.clear(); await this.prewarm(z); prog(92); this.cull.scan(this.world.root);
+    prog(65); yk.push(performance.now()); this.cull.clear(); await this.prewarm(z, prog); prog(92); yk.push(performance.now()); this.cull.scan(this.world.root);
     // eşya ikonları (her biri ayrı gölgelendirici + GPU okuması) oyun açılınca takılma yapıyordu: yükleme ekranındayken çiz
-    if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); const t0 = performance.now(); for (const it of its) { try { if ((it.slot === 'weapon' || it.slot === 'helm') && performance.now() - t0 < 4000) await wepReady(it.base, D.itemVar(it)); itemIconURL(it); } catch {} } }
+    if (this.inv) { const its = [...Object.values(this.inv.eq || {}), ...(this.inv.inv || [])].filter(it => it && it.slot); const t0 = performance.now(); for (const it of its) { try { if ((it.slot === 'weapon' || it.slot === 'helm') && performance.now() - t0 < 4000) await wepReady(it.base, D.itemVar(it)); itemIconURL(it); } catch {} await nefes(); /* her simge ekran kartından geri okunur: 60 eşya tek nefeste sayfayı kilitliyordu */ } }
     if (!this._portraitWarm && this.inv) { this._portraitWarm = 1; try { portraitURL(this.cls, this.race, D.RACES[this.race], D.lookStr(this.inv.eq, this.inv.look)); } catch {} } // karakter paneli ilk açılışta takılmasın
     this._prgSeen = new Set(this.renderer.info.programs || []);
-    prog(100); this._shown = 1; requestAnimationFrame(() => requestAnimationFrame(() => $('#loading').classList.add('hidden'))); // perde, ilk gerçek kare çizildikten sonra kalkar
+    this.log('YÜKLEME', `${z.name}: indirme ${((yk[1] - yk[0]) / 1e3).toFixed(1)} kurma ${((yk[2] - yk[1]) / 1e3).toFixed(1)} hazırlık ${((yk[3] - yk[2]) / 1e3).toFixed(1)} (${this._cizS}) simge ${((performance.now() - yk[3]) / 1e3).toFixed(1)} sn`); prog(100); this._shown = 1; requestAnimationFrame(() => requestAnimationFrame(() => $('#loading').classList.add('hidden'))); // perde, ilk gerçek kare çizildikten sonra kalkar
   }
   myLook() { return D.lookStr(this.inv.eq, this.inv.look); }
   yuzGoster(sn) { const el = document.getElementById('portre'); if (!el) return; el.classList.add('buyuk'); clearTimeout(this._ygT); this._ygT = setTimeout(() => el.classList.remove('buyuk'), sn * 1e3); } // V31: seviye, zafer ve ölümde canlı yüz büyür
@@ -417,7 +419,7 @@ class Game {
     }
   }
   /** Takılma önleme: bölgenin canavar modelleri, efektleri ve dokuları yükleme ekranındayken bir kez derlenip GPU'ya yüklenir */
-  async prewarm(z) {
+  async prewarm(z, prog) {
     try {
       const R = this.renderer, warm = new THREE.Group(), def = D.ZONES[z.zid] || {}, types = new Set([...(z.pool || def.pool || []), def.boss, this.cls === 'necro' && 'skeleton'].filter(Boolean));
       if (z.type === 'town') ['zombie', 'skeleton'].forEach(t => types.add(t));
@@ -434,13 +436,32 @@ class Game {
       warm.traverse(o => { if (o.isMesh && o.material && !o.material.transparent) o.castShadow = true; }); /* gölge geçişinin kendi gölgelendiricisi de derlensin */ this.scene.add(warm); this.camera.updateMatrixWorld();
       // gölgelendiriciler ekrana değil efekt zincirinin ara hedefine çizilecek: aynı varyantı derle (yoksa her obje görüş alanına girince yeniden derleniyordu)
       const rt = this.composer ? this.composer.readBuffer : null, prevRT = R.getRenderTarget(); R.setRenderTarget(rt);
-      if (R.compileAsync) await R.compileAsync(this.scene, this.camera); else R.compile(this.scene, this.camera); R.setRenderTarget(prevRT);
-      this.scene.traverse(o => { if (o.material) for (const mm of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (mm[k] && mm[k].image && mm[k].image.width && !(mm[k].isCompressedTexture && !(mm[k].mipmaps || []).some(q => q.data))) R.initTexture(mm[k]); }); // v25: görüntüsü henüz gelmemiş doku ısıtmayı yarıda kesiyordu
+      R.compile(this.scene, this.camera); this.composer?.derle?.(); R.setRenderTarget(prevRT); prog?.(70); await this.derlendi(prog);
+      const dk = new Set(); this.scene.traverse(o => { if (o.material) for (const mm of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (mm[k] && mm[k].image && mm[k].image.width && !(mm[k].isCompressedTexture && !(mm[k].mipmaps || []).some(q => q.data))) dk.add(mm[k]); }); { let t0 = performance.now(); for (const d of dk) { R.initTexture(d); if (performance.now() - t0 > 30) { await nefes(); t0 = performance.now(); } } } // v25: görüntüsü henüz gelmemiş doku ısıtmayı yarıda kesiyordu
       // görüş alanı dışındakiler (kasaba fenerleri, fırın, su…) dahil her şeyi bir kez, gölge geçişiyle birlikte çiz → oyunda hiç yeni derleme kalmasın
-      const cull = []; this.scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; cull.push(o); } }); const sh = R.shadowMap.needsUpdate; R.shadowMap.needsUpdate = true;
+      const cull = []; this.scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; cull.push(o); } }); const sh = R.shadowMap.needsUpdate; await this.parcaCiz(prog); R.shadowMap.needsUpdate = true;
       if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); cull.forEach(o => o.frustumCulled = true); R.shadowMap.needsUpdate = sh;
       this.scene.remove(warm); warm.clear(); this.fx.clear(); for (const e of this.ents.values()) e.au30 = null;
     } catch (e) { this.log('HATA', 'ön ısıtma: ' + e.message); }
+  }
+  /** Windows (D3D) derlemesi yavaştır: hazır olmayan gölgelendiriciyi kullanmak sayfayı kilitler ("Sayfa Yanıt Vermiyor") → hepsi arkada bitene kadar nefes alarak bekle */
+  async derlendi(prog) {
+    const R = this.renderer, gl = R.getContext(), son = performance.now() + 12e4, n0 = (R.info.programs || []).filter(p => !p.isReady()).length;
+    while (performance.now() < son && !gl.isContextLost()) { const n = (R.info.programs || []).filter(p => !p.isReady()).length; if (!n) break; prog?.(70 + 12 * (1 - n / n0)); await nefes(30); }
+  }
+  /** ilk kez görülen her gölgelendirici çeşidini parça parça bir kez çizer (gölge geçişi derlemesi tek kareye yığılmasın; tekrar girilen bölgede iş kalmaz); ışıklar yerinde kalır, yalnız nesneler katmanla gizlenir */
+  async parcaCiz(prog) {
+    const R = this.renderer, gl = R.getContext(), L = [], tek = [], g = this._cizK ||= new Set(), son = performance.now() + 9e4, rt = this.composer?.readBuffer || null;
+    this.scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; L.push([o, o.layers.mask]); const k = [].concat(o.material).map(m => [R.properties.get(m).currentProgram?.id, m.side, m.alphaTest > 0, m.transparent]) + '|' + [!!o.isSkinnedMesh, !!o.isInstancedMesh, !!o.castShadow, o.customDepthMaterial?.uuid]; if (!g.has(k)) { g.add(k); tek.push(o); } });
+    const M = new Map(L), G = []; for (let i = 0; i < tek.length; i += 4) G.push(tek.slice(i, i + 4));
+    try {
+      for (const [o] of L) o.layers.mask = 0; let t0 = performance.now(); const T0 = t0;
+      for (let i = 0; i < G.length && performance.now() < son && !gl.isContextLost(); i++) {
+        for (const o of G[i]) o.layers.mask = M.get(o); const e = R.getRenderTarget(); R.setRenderTarget(rt); R.shadowMap.needsUpdate = G[i].some(o => o.castShadow); R.render(this.scene, this.camera); R.setRenderTarget(e); for (const o of G[i]) o.layers.mask = 0;
+        if (performance.now() - t0 > 30) { prog?.(82 + 9 * i / G.length); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await nefes(4); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.UNSIGNALED && performance.now() < son); gl.deleteSync(f); t0 = performance.now(); }
+      }
+      this._cizS = `${tek.length} çeşit ${((performance.now() - T0) / 1e3).toFixed(1)}`;
+    } finally { for (const [o, m] of L) o.layers.mask = m; }
   }
   /** V30 masaüstü: kart adı → başlangıç kalitesi (oyuncu elle seçtiyse dokunulmaz); ekran kartı kullanılmıyorsa nedenini ve çözümünü yaz */
   gpuSec() {
@@ -713,7 +734,7 @@ class Game {
     // v18.0.4: dinamik çözünürlük kapatıldı — her değişim tuvali yeniden boyutluyordu (ekran yanıp sönüyor, görüntü bulanıklaşıp netleşiyordu); çözünürlüğü yalnız kalite ayarı belirler
     // v18.1.1 zayıf cihaz: 1 dk ortalaması 30 FPS altındaysa oturumda bir kez kaliteyi bir kademe düşürmeyi öner (otomatik kısma yok: ekran yanıp sönmesin)
     if (P.t >= 60 && !this._qHint && this.settings.q > 0 && (this.iq || 1) < .6 && P.sum / P.n < 30) { this._qHint = 1; this.ui.msg(`FPS düşük (ortalama ${Math.round(P.sum / P.n)}). Ayarlar → Kalite: "${['Düşük', 'Optimum', 'Yüksek'][this.settings.q - 1]}" seçin, oyun daha akıcı olur.`, '#ffcc66', 1); this.log('GRAFİK', 'düşük FPS: kalite önerisi gösterildi'); }
-    if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${(this.renderer.getPixelRatio() * (this.iq || 1)).toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${this.zone.name}`); P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
+    if (P.t >= 60) { const ri = this.renderer.info.render; this.log('FPS', `ort ${Math.round(P.sum / P.n)} • en düşük ${P.min} • çözünürlük x${(this.renderer.getPixelRatio() * (this.iq || 1)).toFixed(2)} • kare ${(1000 / Math.max(1, P.sum / P.n)).toFixed(1)}ms • kalite ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]} • çizim ${ri.calls} • üçgen ${Math.round(ri.triangles / 1000)}k • varlık ${this.ents.size} • CPU güncelle ${(P.cu / P.cn).toFixed(1)}ms çizim ${(P.cr / P.cn).toFixed(1)}ms arayüz ${(P.co / P.cn).toFixed(1)}ms • ${(d => d.length ? `aralık orta ${d[d.length >> 1].toFixed(1)} en yavaş %5 ${d[d.length * .95 | 0].toFixed(1)}ms` : '')((this._ara || []).sort((a, b) => a - b))} • ${this.zone.name}`); this._ara = []; P.n = P.sum = P.t = 0; P.min = 999; P.cu = P.cr = P.co = P.cn = 0; }
   }
   /** v25 boss kadrajı: yakındaki boss ile oyuncu birlikte görünsün (kamera yumuşakça geri çekilir ve arasına kayar) */
   bossFrame(dt) { const F = this._bf ||= { k: 0, x: 0, y: 0 }; let b = null, bd = 17; for (const e of this.ents.values()) if (e.k === 'm' && e.info.elite === 3 && !e.dying) { const d = Math.hypot(e.x - this.pos.x, e.y - this.pos.y); if (d < bd) { bd = d; b = e; } }
@@ -735,15 +756,15 @@ class Game {
   loop(t) {
     requestAnimationFrame(t2 => this.loop(t2));
     // v18 ısınma: 120 Hz ekranlarda oyun 120 kare çizip GPU'yu 2 kat yoruyordu → ekran tazeleme hızı ölçülür; 100 Hz üstündeyse 60 FPS'e kilitlenir (Diablo Immortal da 60'ta kilitli). Görüntü aynı.
-    if (this._rr == null) { const a = this._rrS ||= []; if (this._rrT) a.push(t - this._rrT); this._rrT = t; if (a.length >= 40) { a.sort((x, y) => x - y); const hz = 1000 / a[20]; this._rr = hz > 100 && this.settings.cap !== 0 ? 1000 / 60 - 2.5 : 0; this.log('EKRAN', `tazeleme ${Math.round(hz)} Hz • kare sınırı ${this._rr ? 60 : 'yok'}`); } }
+    if (this._rr == null) { const a = this._rrS ||= []; if (this._rrT) a.push(t - this._rrT); this._rrT = t; if (a.length >= 40) { a.sort((x, y) => x - y); const hz = 1000 / a[20]; const n = hz > 100 && this.settings.cap !== 0 ? Math.floor(hz / 58) : 1; this._rr = n > 1 ? (n - .5) * a[20] : 0; /* sınır tazelemenin tam böleni olmalı: 144 Hz'te 13,9 ile 20,8 ms arasında gidip geliyor, 60 yazarken titriyordu */ this.log('EKRAN', `${this.gpuName()} • tazeleme ${Math.round(hz)} Hz • kare sınırı ${n > 1 ? Math.round(hz / n) : 'yok'}`); } }
     else if (this._rr && t - this.last < this._rr && !this._rsz && !this._resQ) return;
     if (this._resQ) { this._rsz = 0; this.applyRes(true); } else if (this._rsz) { this._rsz = 0; this.resize(); } // v18.0.4: boyut değişimi çizimle aynı karede (yoksa tuval bir kare siyah kalıyordu = kararma)
     const rdt = (t - this.last) / 1000, dt = Math.min(.05, rdt); this.last = t; if (rdt < .4) this.autoRes(rdt * 1000);
     // takılma kaydı: 90 ms üstü kare olursa nedenini (yeni gölgelendirici, yeni canavar modeli, son olaylar) günlüğe yaz
     if (this.zone && this._shown && rdt > .09 && rdt < 5 && !document.hidden) { const P = this.renderer.info.programs?.length || 0, k = `${Math.round(rdt * 1000)}ms gölgelendirici+${P - (this._prgN ?? P)} model+${this._mkLast || 0} olaylar:${Object.entries(this._evN || {}).map(([a, b]) => a + b).join(',')}`; this._hitch = (this._hitch || 0) + 1; if (this._hitch <= 30) { const pr = this.renderer.info.programs || [], nw = pr.filter(q => !(this._prgSeen ||= new Set()).has(q)); pr.forEach(q => this._prgSeen.add(q)); this.log('TAKILMA', k + (nw.length ? ' yeni:' + nw.slice(0, 6).map(q => (q.name || '?') + (q.cacheKey ? '#' + String(q.cacheKey).length : '')).join(',') : '')); } }
     this._prgN = this.renderer.info.programs?.length || 0; this._mkLast = this._mkN || 0; this._evN = {};
-    this.frames++; this.fpsT += Math.min(1, rdt); if (this.fpsT >= .5) { const f = Math.round(this.frames / this.fpsT); $('#fps').textContent = `FPS ${f} • ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]}`; this.frames = 0; this.fpsT = 0; if (this.zone) this.perfTick(f); }
-    if (!this.zone || !this.me) { this.renderer.render(this.scene, this.camera); return; }
+    if (this._shown) (this._ara ||= []).push(rdt * 1e3); this.frames++; this.fpsT += Math.min(1, rdt); if (this.fpsT >= .5) { const f = Math.round(this.frames / this.fpsT); $('#fps').textContent = `FPS ${f} • ${['Düşük', 'Optimum', 'Yüksek', 'Ultra'][this.settings.q]}`; this.frames = 0; this.fpsT = 0; if (this.zone) this.perfTick(f); }
+    if (!this.zone || !this.me) { if (this._shown !== 0) this.renderer.render(this.scene, this.camera); return; } /* yükleme sürerken yarım sahneyi çizmek hepsini bekletmeden derletiyordu */
     { const d = this._dark ? (this._dark - performance.now()) / 1e3 : 0, w = d > 0 ? Math.min(1, d / .6) : 0; if (w || this._dk) { this._dk = w; this.renderer.toneMappingExposure = 1.1 * (1 - .62 * w * (.85 + Math.random() * .15)); } if (d <= 0) this._dark = 0; }
     this._mkN = 0; this._mkMs = 0; const c0 = performance.now(); if (!TOUCH) this.updateGround();
     this.autoHunt(dt); this.updateSelf(dt);
