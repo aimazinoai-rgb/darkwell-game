@@ -72,9 +72,16 @@ public class ServerService extends Service {
             public void onText(int id, String s) { evq.add("[1," + id + "," + JSONObject.quote(s) + "]"); }
             public void onClose(int id) { evq.add("[2," + id + "]"); }
         }, this::route);
-        try { http.start(); running = true; log("Sunucu başladı, port " + PORT); } catch (IOException e) { log("Port açılamadı: " + e.getMessage()); }
+        openPort(0);
         beacon = new Thread(this::beaconLoop); beacon.start();
         last = SystemClock.elapsedRealtime(); h.post(tick);
+    }
+
+    // v42: port meşgulse saniyede bir yeniden dener (önceden "kapalı" görünür, Başlat düğmesi de işe yaramazdı)
+    private void openPort(int n) {
+        if (inst != this) return;
+        try { http.start(); running = true; log("Sunucu başladı, port " + PORT); }
+        catch (IOException e) { if (n % 30 == 0) log("Port açılamadı, yeniden denenecek: " + e.getMessage()); h.postDelayed(() -> openPort(n + 1), 1000); }
     }
 
     // ---------- simülasyon (gizli WebView) ----------
@@ -192,7 +199,7 @@ public class ServerService extends Service {
     @Override public void onDestroy() {
         saveAll(); running = false;
         final HttpWsServer hs = http; final WebView w = web; inst = null;
-        new Handler(Looper.getMainLooper()).postDelayed(() -> { if (hs != null) hs.stop(); if (w != null) w.destroy(); }, 600);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> { if (w != null) w.destroy(); }, 600); if (hs != null) hs.stop(); // port hemen bırakılır; 600 ms yalnız kayıt için
         if (wl != null && wl.isHeld()) wl.release(); if (wfl != null && wfl.isHeld()) wfl.release();
         log("Sunucu durduruldu"); super.onDestroy();
     }

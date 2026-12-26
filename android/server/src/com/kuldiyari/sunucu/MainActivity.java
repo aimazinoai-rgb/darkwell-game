@@ -35,7 +35,10 @@ public class MainActivity extends Activity {
         Button cp = new Button(this); cp.setText("📋 Kopyala"); cp.setAllCaps(false); cp.setOnClickListener(v -> { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("adres", link.getText())); toast("Adres kopyalandı"); }); row.addView(cp);
         Button sh = new Button(this); sh.setText("📤 Paylaş (WhatsApp vb.)"); sh.setAllCaps(false); sh.setOnClickListener(v -> { Intent i = new Intent(Intent.ACTION_SEND); i.setType("text/plain"); i.putExtra(Intent.EXTRA_TEXT, "Baba Masalları — PC'de Chrome/Edge ile aç: " + link.getText() + "\nTelefona oyun APK'sı: " + link.getText() + "/apk"); startActivity(Intent.createChooser(i, "Adresi paylaş")); }); row.addView(sh);
         addr = text("", 14, 0xffd8c8a8); addr.setTextIsSelectable(true); L.addView(addr);
-        toggle = btn(L, "", v -> { if (ServerService.running) stopService(new Intent(this, ServerService.class)); else startSrv(); h.postDelayed(this::refresh, 800); });
+        toggle = btn(L, "", v -> { // v42: uygulama açılınca sunucu kendi başlıyor; o sırada basılan "Başlat" onu 1 sn sonra durduruyordu → durdurma onay ister
+            if (!ServerService.running) startSrv();
+            else new AlertDialog.Builder(this).setMessage("Sunucu çalışıyor. Durdurulsun mu? Bağlı oyuncular düşer.").setPositiveButton("Durdur", (x, y) -> { stopService(new Intent(this, ServerService.class)); h.postDelayed(this::refresh, 800); }).setNegativeButton("Çalışmaya devam etsin", null).show();
+            h.postDelayed(this::refresh, 800); });
         btn(L, "🎮  Oyuna Gir (bu telefonda)", v -> play());
         btn(L, "👥  Kayıtlı Oyuncular", v -> players());
         btn(L, "📦  Güncelleme Yükle (.zip)", v -> { Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); startActivityForResult(i, REQ_UPDATE); });
