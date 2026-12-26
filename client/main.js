@@ -265,7 +265,7 @@ class Game {
     const R = this.renderer; if (!R.compileAsync || !R.extensions.has('KHR_parallel_shader_compile')) return;
     mesh.visible = false;
     R.compileAsync(mesh, this.camera, this.scene).then(() => { mesh.visible = true; }, () => { mesh.visible = true; });
-    setTimeout(() => { mesh.visible = true; }, 1500); // en geç 1,5 sn
+    setTimeout(() => { mesh.visible = true; }, 4000); // en geç 4 sn (1,5 sn Windows'a yetmiyordu: yarım derlenmiş model dövüşü 1 sn donduruyordu)
   }
   mkPlayer(cls, race, look) { return (A.ok && gltfPlayer(cls, race, D.RACES[race], look)) || playerModel(cls, race, D.RACES, D.CLASSES, Math.max(0, D.parseLook(look).wr)); }
   // çizim hatası: tüm malzemeleri yeniden derlet (bozuk program/uniform eşleşmesini onarır), bir kez kaydet
@@ -449,14 +449,14 @@ class Game {
   async parcaCiz(prog) {
     const R = this.renderer, gl = R.getContext(), L = [], tek = [], g = this._cizK ||= new Set(), son = performance.now() + 9e4, rt = this.composer?.readBuffer || null;
     this.scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; L.push([o, o.layers.mask]); const k = [].concat(o.material).map(m => [R.properties.get(m).currentProgram?.id, m.side, m.alphaTest > 0, m.transparent]) + '|' + [!!o.isSkinnedMesh, !!o.isInstancedMesh, !!o.castShadow, o.customDepthMaterial?.uuid]; if (!g.has(k)) { g.add(k); tek.push(o); } });
-    const M = new Map(L), G = []; for (let i = 0; i < tek.length; i += 4) G.push(tek.slice(i, i + 4));
+    const M = new Map(L), G = [], yv = [];  for (let i = 0; i < tek.length; i += 4) G.push(tek.slice(i, i + 4));
     try {
       for (const [o] of L) o.layers.mask = 0; let t0 = performance.now(); const T0 = t0; if (rt) rt.viewport.set(0, 0, 8, 8); /* amaç derletmek: piksel doldurmaya gerek yok */
       for (let i = 0; i < G.length && performance.now() < son && !gl.isContextLost(); i++) {
         for (const o of G[i]) o.layers.mask = M.get(o); const e = R.getRenderTarget(); R.setRenderTarget(rt); R.shadowMap.needsUpdate = G[i].some(o => o.castShadow); R.render(this.scene, this.camera); R.setRenderTarget(e); for (const o of G[i]) o.layers.mask = 0;
-        if (performance.now() - t0 > 30) { prog?.(82 + 9 * i / G.length); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await nefes(4); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.UNSIGNALED && performance.now() < son); gl.deleteSync(f); t0 = performance.now(); }
+        if (performance.now() - t0 > 30) { prog?.(82 + 9 * i / G.length); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await nefes(4); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.UNSIGNALED && performance.now() < son); gl.deleteSync(f); yv.push([Math.round(performance.now() - t0), [].concat(G[i][0].material)[0].name || G[i][0].name || G[i][0].material.type]); t0 = performance.now(); }
       }
-      this._cizS = `${tek.length} çeşit ${((performance.now() - T0) / 1e3).toFixed(1)}`;
+      this._cizS = `${tek.length} çeşit ${((performance.now() - T0) / 1e3).toFixed(1)}, en ağır ${yv.sort((a, b) => b[0] - a[0]).slice(0, 3).map(q => q[1] + ' ' + q[0]).join(' ')}`;
     } finally { if (rt) rt.viewport.set(0, 0, rt.width, rt.height); for (const [o, m] of L) o.layers.mask = m; }
   }
   /** V30 masaüstü: kart adı → başlangıç kalitesi (oyuncu elle seçtiyse dokunulmaz); ekran kartı kullanılmıyorsa nedenini ve çözümünü yaz */
