@@ -20,7 +20,7 @@ function ac(ip) {
   const br = process.env.BM_TARAYICI || yer.find(f => fs.existsSync(f)); if (!br) return Promise.resolve(null);
   const log = path.join(KOK, 'tarayici.log'); try { fs.rmSync(log, { force: true }); } catch { }
   yaz(`Açılıyor: ${path.basename(br)} → http://${ip}:${PORT}`); const t = Date.now();
-  const k = spawn(br, [`--app=http://${ip}:${PORT}/`, '--start-maximized', `--user-data-dir=${path.join(KOK, 'pencere')}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--force_high_performance_gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--enable-logging', '--log-level=1', `--log-file=${log}`], { stdio: 'ignore' });
+  const k = spawn(br, [`--app=http://${ip}:${PORT}/`, '--start-maximized', `--user-data-dir=${path.join(KOK, 'pencere')}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disk-cache-size=2000000000', '--force_high_performance_gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--enable-logging', '--log-level=1', `--log-file=${log}`], { stdio: 'ignore' });
   return new Promise(r => { k.on('error', e => { yaz('HATA tarayıcı açılmadı: ' + e.message); r(null); }); k.on('exit', kod => { const sn = Math.round((Date.now() - t) / 1000), c = cokme(log); yaz(`Kapandı: çıkış ${kod}, ${sn} sn açık kaldı`); for (const s of c) yaz('  ' + s.slice(0, 260)); r({ kod, sn, c }); }); });
 }
 (async () => {
