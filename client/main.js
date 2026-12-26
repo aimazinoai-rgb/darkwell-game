@@ -455,13 +455,13 @@ class Game {
     this.scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; L.push([o, o.layers.mask]); const k = [].concat(o.material).map(m => [R.properties.get(m).currentProgram?.id, m.side, m.alphaTest > 0, m.transparent]) + '|' + [!!o.isSkinnedMesh, !!o.isInstancedMesh, !!o.castShadow, o.customDepthMaterial?.uuid]; if (!g.has(k)) { g.add(k); tek.push(o); } });
     const M = new Map(L), G = []; for (let i = 0; i < tek.length; i += 4) G.push(tek.slice(i, i + 4));
     try {
-      for (const [o] of L) o.layers.mask = 0; let t0 = performance.now(); const T0 = t0;
+      for (const [o] of L) o.layers.mask = 0; let t0 = performance.now(); const T0 = t0; if (rt) rt.viewport.set(0, 0, 8, 8); /* amaç derletmek: piksel doldurmaya gerek yok */
       for (let i = 0; i < G.length && performance.now() < son && !gl.isContextLost(); i++) {
         for (const o of G[i]) o.layers.mask = M.get(o); const e = R.getRenderTarget(); R.setRenderTarget(rt); R.shadowMap.needsUpdate = G[i].some(o => o.castShadow); R.render(this.scene, this.camera); R.setRenderTarget(e); for (const o of G[i]) o.layers.mask = 0;
         if (performance.now() - t0 > 30) { prog?.(82 + 9 * i / G.length); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await nefes(4); while (f && gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.UNSIGNALED && performance.now() < son); gl.deleteSync(f); t0 = performance.now(); }
       }
       this._cizS = `${tek.length} çeşit ${((performance.now() - T0) / 1e3).toFixed(1)}`;
-    } finally { for (const [o, m] of L) o.layers.mask = m; }
+    } finally { if (rt) rt.viewport.set(0, 0, rt.width, rt.height); for (const [o, m] of L) o.layers.mask = m; }
   }
   /** V30 masaüstü: kart adı → başlangıç kalitesi (oyuncu elle seçtiyse dokunulmaz); ekran kartı kullanılmıyorsa nedenini ve çözümünü yaz */
   gpuSec() {
