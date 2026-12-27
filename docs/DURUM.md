@@ -1,5 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
+**31.0.3 TESLİM (2026-12-27, v31-paket b5895c4):** mobilde ekrana dokunmak yürütmez, yalnız joystick yürütür (main.js #gl touchstart; preventDefault sahte fare tıklamasını da keser). Yanındaki eşya (3 birim) ve kişi/sandık (3,5 birim) dokunuşla çalışır.
+
 **Sunucu APK 42 hafif (2026-12-26, sıradaki 43):** günlük 25. Uygulama açılınca sunucu kendi başlıyor, o an basılan düğme durduruyordu (51 durdurmanın 32'si motor hazır olur olmaz) → durdurma onaylı. Hızlı dur-başlada port meşgul kalınca bir daha açılmıyordu → port hemen bırakılıyor, saniyede bir yeniden deneniyor. HyperOS SwipeUpClean/OptimizationClean kapatması koddan önlenemez (kilit + otomatik başlatma). 15:20:54'te telefonda oynanırken gelen kapanmanın nedeni kesin değil.
 
 **31.0.2 TESLİM (2026-12-26, dal v31-paket 52cdc73):** günlük 24 (GTX 1080, 60 Hz, D3D11): ovaya giriş 58 sn, bunun 54,8'i gölgelendirici (indirme 0,4). Yapılan: gölgesiz nokta ışıkları tek döngü (`world.js`, 100k → 90k karakter, ışık çağrısı 18 → 2), EXE'de `--gpu-disk-cache-size-kb` (tarayıcı varsayılanı 6 MB), model derlenmeden görünmez (4 sn). Günlükte 'en ağır' adım adları. Windows'ta kazanç ÖLÇÜLMEDİ (d3dcompiler burada wine ile çalışmadı); 'tanesi 1 sn' ve 'önbelleğe sığmıyor' TAHMİN; sıradaki günlük söyler. Yetmezse: gölgelendirici çeşidini azalt, EXE'de OpenGL (`--use-angle=gl`) denemesi.

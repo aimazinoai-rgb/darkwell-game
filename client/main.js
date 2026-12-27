@@ -723,7 +723,15 @@ class Game {
     joy.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === this.joy.id) upd(t); }, { passive: false });
     const end = e => { for (const t of e.changedTouches) if (t.identifier === this.joy.id) { this.joy.id = null; this.joy.x = this.joy.y = 0; knob.style.transform = ''; } };
     joy.addEventListener('touchend', end); joy.addEventListener('touchcancel', end);
-    $('#gl').addEventListener('touchstart', e => { const t = e.changedTouches[0]; this.sound.init(); this.mouse.x = t.clientX; this.mouse.y = t.clientY; this.updateGround(); if (!this.myId) return; this.clickAction(t.clientX, t.clientY); this.holdMove = false; }, { passive: true });
+    // 31.0.3: dokunma asla yürütmez, yalnız joystick yürütür. Yanındaki eşya/kişi/sandığa dokunmak çalışır. preventDefault: tarayıcının dokunuştan ürettiği sahte fare tıklaması da yürütüyordu
+    $('#gl').addEventListener('touchstart', e => {
+      e.preventDefault(); document.activeElement?.blur?.(); this.sound.init(); this.ui.hideTip(); if (!this.myId) return;
+      const t = e.changedTouches[0]; this.mouse.x = t.clientX; this.mouse.y = t.clientY; this.updateGround();
+      const yakin = (q, r) => Math.hypot(q.x - this.pos.x, q.y - this.pos.y) < r, lab = this.labelAt(t.clientX, t.clientY);
+      if (lab?.kind === 'drop') { const o = this.drops.get(lab.id); if (o && yakin(o.d, 3)) this.send({ t: 'pick', id: lab.id }); return; }
+      const p = lab?.p || this.propNear(this.mouse.gp.x, this.mouse.gp.z, 1.6); if (p && yakin(p, 3.5)) this.interact(p);
+    }, { passive: false });
+    $('#gl').addEventListener('touchend', () => this.sound.init(), { passive: true }); // iOS sesi yalnız dokunuş bitince açar
   }
   /** Dinamik çözünürlük: FPS hedefin altına düşünce çizim çözünürlüğünü kısar, toparlanınca geri açar. Her dakika günlüğe FPS özeti yazar. */
   perfTick(f) {
