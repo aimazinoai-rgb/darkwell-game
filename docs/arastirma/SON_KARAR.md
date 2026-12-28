@@ -13,3 +13,4 @@ Süreç sıralamasını kullanım sınırı nedeniyle ayrı ajan değil müdür 
 ## BEKLETİLDİ: Külün İzi (ölüm döngüsü riski), kol desteği, Masal Ağırlaşıyor, Ev Defteri, Bir Varmış Bir Yokmuş.
 ## REDDEDİLDİ: three r188, WebGPU, parallax ve Mint eklentileri, Blender MCP köprüleri, Hunyuan3D, NC lisanslı hareket setleri, 'canavar 14 kat büyüyor' iddiası zindan için yanlış.
 ## EMRE BEY'İN KARARI: (a) CMU hareketleri, (b) parti canı.
+**Verildi (28.12):** ikisi de EVET (`docs/MUDUR.md`).

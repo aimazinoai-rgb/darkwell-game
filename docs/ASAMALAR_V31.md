@@ -89,7 +89,7 @@ SÜREKLİ: Poco F8 Ultra ve GTX 1080 kaydı (Emre Bey paketi denedikçe günlük
 
 ## Araştırmadan eklenenler (2026-12-25; Müdür'ün aktardığına göre Emre Bey: "Sürece eklensin")
 - **2.0 yüz:** A1 saç: portre kopyasında alphaTest 0 + alphaToCoverage (alfa One/One), `sac.py` ~230 ince tel, 9 küme, alın çizgisinde seyrek kısa şerit, parıltı bandı .30. A2 ten: pürüz haritası (alın/burun .32-.42, yanak .55-.65), kırmızı düşük, göz parıltısı ana ışığı izler, alt kapakta yaş çizgisi. A3 bakış: göz, sonra Head %40, neck %20, en çok 50°, 120 ms gecikme.
-- **2 yürüyüş:** codepawl/100style-glb (CC BY 4.0, Ian Mason; CREDITS): topallama (can %30 altı), yaşlı Büyücü, ağır Barbar; kayma28 kötüleşmesin. CMU klipleri Emre Bey karar verene kadar KULLANILMAZ.
+- **2 yürüyüş:** codepawl/100style-glb (CC BY 4.0, Ian Mason; CREDITS): topallama (can %30 altı), yaşlı Büyücü, ağır Barbar; kayma28 kötüleşmesin. CMU klipleri kullanılabilir (Emre Bey, 28.12); ham arşiv depoya konmaz.
 - **2. aşama kapısından önce:** C1 ws 8.23.4; C2 güneş ve fener gölgesi sırayla (q>=2); C3 cull.js kapalı nesnede matris hesabı durur; C4 GPU süresi günlüğe. D `tools/kare_olc.mjs` + bossduel üç oyuncu düzeyi.
 - **3:** Gorvan'a çene kemiği + ağız çizelgesi (metin + ses gücü), öteki konuşan bosslara yayılır. **5:** SGSR 1 denemesi.
 - YAPILMAZ: three r188, WebGPU, parallax-threejs, Mint eklentileri.
