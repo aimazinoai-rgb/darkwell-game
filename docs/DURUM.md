@@ -1,5 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
+**DEVİR (2026-12-28):** üretim tek yeni oturuma taşınıyor; `docs/DEVIR_URETIM.md`. Oyun geliştirme duraklatılmış.
+
 **31.0.3 TESLİM (2026-12-27, v31-paket b5895c4):** mobilde ekrana dokunmak yürütmez, yalnız joystick yürütür (main.js #gl touchstart; preventDefault sahte fare tıklamasını da keser). Yanındaki eşya (3 birim) ve kişi/sandık (3,5 birim) dokunuşla çalışır.
 
 **Sunucu APK 42 hafif (2026-12-26, sıradaki 43):** günlük 25. Uygulama açılınca sunucu kendi başlıyor, o an basılan düğme durduruyordu (51 durdurmanın 32'si motor hazır olur olmaz) → durdurma onaylı. Hızlı dur-başlada port meşgul kalınca bir daha açılmıyordu → port hemen bırakılıyor, saniyede bir yeniden deneniyor. HyperOS SwipeUpClean/OptimizationClean kapatması koddan önlenemez (kilit + otomatik başlatma). 15:20:54'te telefonda oynanırken gelen kapanmanın nedeni kesin değil.

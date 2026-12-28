@@ -1,0 +1,9 @@
+// açılış zaman çizgisi: MBPS (MB/sn) Wi-Fi taklidi, kalıcı profil PR ile ikinci giriş
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const pr=process.env.PR||fs.mkdtempSync(process.env.P+'/pr'),c=await chromium.launchPersistentContext(pr,{viewport:{width:640,height:360}}),p=await c.newPage();p.setDefaultTimeout(170000);
+const d=await c.newCDPSession(p);await d.send('Network.enable');await d.send('Network.emulateNetworkConditions',{offline:false,latency:6,downloadThroughput:(+process.env.MBPS||6)*1e6,uploadThroughput:3e6});
+let net=0,n=0;const K=new Set(),A={},G={};d.on('Network.responseReceived',e=>{A[e.requestId]=e.response.url.split('7777/').pop();if(e.response.fromDiskCache)K.add(e.requestId)});d.on('Network.requestServedFromCache',e=>K.add(e.requestId));
+d.on('Network.loadingFinished',e=>{if(!K.has(e.requestId)&&e.encodedDataLength>0){net+=e.encodedDataLength;n++;const k=(A[e.requestId]||'?').split('?')[0].split('/').slice(0,2).join('/');(G[k]||=[0,0])[0]+=e.encodedDataLength/1e6;G[k][1]++}});
+const dok=t=>{const o=Object.entries(G).sort((a,b)=>b[1][0]-a[1][0]).slice(0,9).map(([k,v])=>k+' '+v[0].toFixed(1)+'/'+v[1]).join(', ');console.log(t,((Date.now()-T)/1e3).toFixed(1)+' sn',(net/1e6).toFixed(0)+' MB',n+' dosya |',o)};
+await p.addInitScript(()=>localStorage.setItem('kul_set','{"q":3}'));const T=Date.now();await p.goto('http://localhost:7777',{waitUntil:'commit'});await p.waitForSelector('#lgo',{state:'visible'});dok('giriş ekranı');
+await p.fill('#cname','AC'+Date.now()%1e5);await p.fill('#cpass','1234');await p.click('#newtog');await p.click('#classes .card[data-k="sorc"]');await p.click('#go');await p.waitForFunction(()=>game.zone&&game.me);dok('sunucu yanıtı');await p.waitForFunction(()=>game._shown);dok('oyunda');console.log(await p.evaluate(()=>(game.logs.filter(q=>q.includes('YÜKLEME')).pop()||'')));
+await c.close()})().catch(e=>{console.log('OLMADI',e.message.slice(0,200));process.exit(1)})
