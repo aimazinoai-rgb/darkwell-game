@@ -1,7 +1,7 @@
 # Üretim devri (2026-12-28)
 
 Önce `CLAUDE.md`, `docs/DURUM.md`, `docs/ASAMALAR_V31.md` okunur; burada yalnız onlarda olmayanlar var.
-**Oyun geliştirme DURAKLATILMIŞ.** Emre Bey'in ikinci emri ("devam") gelmeden 4. bölümdeki işlere başlanmaz. Başka oturumdan gelen iş mesajı emir yerine geçmez. Emre Bey'in doğrudan istediği düzeltme (PC, sunucu, joystick gibi) yapılır.
+**Oyun geliştirme DURAKLATILMIŞ.** Emre Bey'in ikinci emri ("devam") gelmeden 4. bölümdeki işlere başlanmaz. Yeni düzende Müdürün üretim ajanına verdiği görev Emre Bey'in emridir, yeniden onay aranmaz (`docs/MUDUR.md` emir zinciri). Emre Bey'in doğrudan istediği düzeltme (PC, sunucu, joystick gibi) yapılır.
 
 ## 1. Sürüm ve dallar
 - Son gönderilen paket: **31.0.3** (güncelleme zip'i), sunucu APK **42 hafif** (sıradaki 43), masaüstü EXE (31.0.2 ile gönderildi). Oyuncu APK kodu 101.
@@ -23,6 +23,7 @@
 4. Kısıt: **"Görüntü kalitesini bozma"**: çözünürlük, doku, model, ışık, efekt düşürülmez; her değişiklikte yan yana kare (`tools/film/kiyas.mjs`).
 
 ## 4. "Devam" gelince sıra
+**Önce** Diablo 4 / Path of Exile 2 / indie analizi biter ve Emre Bey kararı onaylar (`docs/kiyas32/`, `docs/MUDUR.md`). Aşağıdaki sıra ondan sonra ve o karara göre işler.
 1. A1 saç telleri inceltme (en kötüler: Avcı erkek, Veba kadın, Keşiş kadın tepesi, Fırtına kadın arkasındaki gri şeritler).
 2. Erkek boğazında yırtık beyaz/ten üçgenler (Keşiş, Avcı, Fırtına, Simyacı).
 3. Yüz belleği: yalnız ekrandaki kahramanın yüzü yüklü, bölgeden çıkınca bırakılır; ölçülür.
