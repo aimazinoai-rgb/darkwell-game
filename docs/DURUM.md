@@ -1,6 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
 **DEVİR (2026-12-28):** bütün ajanlar tek oturumda; Müdür `docs/MUDUR.md` ile başlar, üretimin ayrıntısı `docs/DEVIR_URETIM.md`. Oyun geliştirme duraklatılmış.
+Taşıma sonrası envanter (28.12): derleme temiz, 367 test geçti, bpy ve ses kütüphaneleri kuruldu, 28.0.0 tabanı erişilir, imza anahtarı doğrulandı. qa.sh koşulmadı. Emre Bey her şeyi duraklattı; "devam" bekleniyor, ilk iş `docs/MUDUR.md` "İlk iş".
 
 **31.0.3 TESLİM (2026-12-27, v31-paket b5895c4):** mobilde ekrana dokunmak yürütmez, yalnız joystick yürütür (main.js #gl touchstart; preventDefault sahte fare tıklamasını da keser). Yanındaki eşya (3 birim) ve kişi/sandık (3,5 birim) dokunuşla çalışır.
 

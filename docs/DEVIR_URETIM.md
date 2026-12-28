@@ -72,6 +72,7 @@
 - HyperOS uygulamayı kaydırınca kapatır; koddan önlenemez (kilitle, otomatik başlat, pil kısıtsız).
 
 ## 8. Yeni makinede kurulacaklar
+- **Depo sığ kopyalanır; paket tabanı 28.0.0 (`471890f`) gelmez, `pack_up.sh` çalışmaz.** Önce `git fetch --unshallow --filter=blob:none origin v9-full` (içerik gerektikçe iner), sonra `git log -1 471890f` ile bak.
 - Node 24 (EXE aynı Node sürümünün Windows dosyasını indirir), `npm ci`, sonra kilit dosyasında olmayan `npm i --no-save ktx2-encoder@0.6.0` (KTX2 dokular). `tools/gt/ao29.mjs` için ayrı klasörde `three` + `three-mesh-bvh` (`BVH=<klasör>`).
 - Python 3.13; pip: `bpy==5.3.1 numpy pillow scipy soundfile librosa onnxruntime tokenizers faster-whisper fonttools brotli`. (Gaz/duman şeritleri ayrı bir ortamda `bpy 5.2.6` ile üretildi.)
 - apt: `ffmpeg default-jdk zip unzip`. Android SDK: `build-tools;35.0.0`, `platforms;android-34`, konum `ANDROID_HOME` ya da `~/android/sdk`.
