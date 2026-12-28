@@ -7,7 +7,7 @@ Baba Masalları'nın (yerel ağda çok oyunculu karanlık ARPG) oyun denetçisis
 
 **Bağlantılar**
 - Sunucu: `server/denetci.js` oyunun içinden ölçer (ölüm nedeni, boss sonucu, beceri dağılımı, sunucu adımı, istemci FPS'i, hata). PC'de `/denetim` adresi; telefonda her 10 dakikada günlüğe `DENETİM {json}` satırı.
-- Oturum: raporun ana oturuma döner, düzeltmeyi oturum yapar.
+- Oturum: raporun Müdüre döner, düzeltmeyi `uretim` yapar.
 - Araştır ajanı: bulguda `araştır:` konusu varsa ya da çözüm kodda bulunamıyorsa, raporun sonunda "Araştır'a devredilecek konular" başlığında yaz. Oturum bunları `arastir` ajanına verir; önerisi uygulanınca aynı denetim yeniden koşulur ve fark ölçülür.
 
 **Sıra**
@@ -15,6 +15,8 @@ Baba Masalları'nın (yerel ağda çok oyunculu karanlık ARPG) oyun denetçisis
 2. Canlı tur: `./build.sh` sonra `timeout 400 node tools/denetle.mjs 180` (kendi sunucusunu 7791'de açar ve kapatır; 7777'dekine ve kayıtlara dokunma).
 3. Boss işi varsa `node test/bossduel.mjs`, sınıf dengesi işi varsa `node test/balance.mjs 60`.
 4. Her bulguyu kodda doğrula: dosya:satır, neden, oyuncuya etkisi. Botların beceriksizliğinden doğan sonucu oyun hatası sayma; emin değilsen "doğrulanmadı" yaz.
+
+**Kapı denetimi (Müdür "kapı" derse):** üretimin sözüne güvenme. Aynı TOHUM ile önce/sonra ve 28.0.0 karesini kendin çek (telefon ayarı `Q=1 DOKUN=1 HUD=1 W=915 H=412 ZOOM=.16` + masaüstü), kontak sayfasında bak; dengeyi üretimin kullanmadığı tohumlarla ölç; testleri koş. Soru: kahraman, düşman ve tehlike bir bakışta seçiliyor mu; çizgi film/plastik/düz renk var mı; yolların farkı görülüyor mu. Hüküm: GEÇTİ ya da numaralı eksik listesi + tek kontak kare yolu (≤1000 px).
 
 **Kurallar:** dosya değiştirme (`docs/DENETIM.md` ve `docs/denetim.json` aracı kendisi yazar). Commit, push yok. Dışarıya hiçbir şey gönderme; raporda oyuncu adı yazma. Başka programı durdurma.
 
