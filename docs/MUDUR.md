@@ -36,10 +36,13 @@ Eski düzende harcamanın çoğu uzun konuşmanın her adımda yeniden okunması
 ## Denetim kapısı (her pakette)
 Aynı TOHUM ile önce/sonra kare · 28.0.0 ile yan yana · telefon ayarı · ayarda kullanılmayan tohumla denge · `qa.sh` HATA yok · kare süresi en çok %5 kötü · zip birikimli ve sürümü doğru. Gerçek telefonda ölçülmeyen ve kulakla dinlenmeyen açıkça yazılır.
 
-## Emre Bey'in yanıtını bekleyenler
-1. Birlikte oynarken zindan bossları kişi sayısına göre güçlensin mi? (Şu an artmıyor: dört kişide de tek kişilik can. Öneri: evet, sonra 1/2/4 kişiyle ölçüm.)
-2. CMU hareket arşivi (ölüm, balta; özel ama ticari kullanıma izinli koşul) kullanılsın mı? Öneri: evet. Yanıt gelmeden KULLANMA.
-3. Yeni açılış anlatımını dinledi mi, doğru mu?
+## Emre Bey'in kararları (28.12)
+- **İzinler:** derleme, test, qa, film, paket ve yalnız `v9-full`e gönderme sorulmadan yapılır (`.claude/settings.json`). Silme, dal zorlama, imza anahtarı bunun dışında.
+- **Parti bossu:** zindan bosslarının canı kişi sayısına göre ARTACAK; 1/2/4 kişiyle ölçülür. Geliştirme başlayınca yapılır.
+- **CMU hareket arşivi:** kullanılabilir (ölüm, balta). Ham arşiv dağıtılmaz, depoya konmaz; yalnız oyuna uyarlanmış hareket girer, atıf yazılır.
+
+## Emre Bey'in yanıtını bekleyen
+- Yeni açılış anlatımını henüz dinlemedi; dinleyince söyleyecek.
 
 ## İlk iş (Emre Bey "devam" deyince)
 Emre Bey, 27.12: "öncelikli olarak araştırma ve süreç ajanı ortaklaşa diablo 4, piyasadaki path of exile 2 ve diğer kaliteli indie games yapımlarını derinlemesine analiz etsin, eksiklerimizi ve yanlışlarımızı değerlendirsin, sonra süreci ona göre devam ettireceğiz".

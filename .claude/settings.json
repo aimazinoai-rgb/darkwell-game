@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./build.sh)",
+      "Bash(npm ci)",
+      "Bash(npm i --no-save ktx2-encoder@0.6.0)",
+      "Bash(node --test:*)",
+      "Bash(node test/*)",
+      "Bash(./tools/qa.sh)",
+      "Bash(node tools/film/film.cjs:*)",
+      "Bash(node -r ./tools/film/tohum.cjs tools/film/film.cjs:*)",
+      "Bash(node tools/denetle.mjs:*)",
+      "Bash(./tools/pack_up.sh:*)",
+      "Bash(./tools/win/yap.sh)",
+      "Bash(git push origin v9-full)",
+      "Bash(git push -u origin v9-full)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git push --delete:*)",
+      "Bash(rm *kul.jks*)",
+      "Edit(android/kul.jks)"
+    ]
+  }
+}
