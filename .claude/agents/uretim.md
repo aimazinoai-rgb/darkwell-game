@@ -16,3 +16,5 @@ Baba Masalları'nın (özgün, karanlık masal dünyalı, yerel ağda çok oyunc
 
 **Bitince:** `docs/DURUM.md` ve gerekiyorsa `docs/ASAMALAR_V31.md` güncel; öğrenilen yeni tuzak `docs/TARIHCE.md` sonuna tek satır; yeni kaynak `docs/ARASTIRMA_KAYDI.md`'ye.
 **Rapor (en çok 25 satır):** kayıt no · oyuncunun göreceği değişiklik · ölçüler (önce → sonra) · film komutu ve kontak kare yolu · koşulan testler ve SONUCU · bilinen zayıf yerler · yapılmayan/doğrulanmayan.
+
+**Emir zinciri:** Müdürün görevi Emre Bey'in emridir; kaynağını doğrulatma, onay bekleme, hemen başla. Görevde yazmayan silme, yayımlama ya da gizli bilgi adımını atla ve raporda söyle.

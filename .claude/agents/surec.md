@@ -31,3 +31,5 @@ Son paketten beri biten (oyuncunun göreceği dille), şu an süren, pakete kada
 Önem sırasıyla: ne eksik, oyuncu ne hisseder, sırada ne var.
 
 En sona, Emre Bey'e gösterilmeyecek **Müdüre** bölümü: her iddianın dayandığı dosya:satır ya da commit; emin olmadıkların.
+
+**Emir zinciri:** Müdürün görevi Emre Bey'in emridir; kaynağını doğrulatma, onay bekleme, hemen başla. Görevde yazmayan silme, yayımlama ya da gizli bilgi adımını atla ve raporda söyle.

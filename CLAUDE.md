@@ -31,6 +31,7 @@ Diablo Mobil + Grim Dawn + MU Online birleşik tarz ve dinamikler; **orta zorluk
 
 ## Oturum düzeni (2026-12-28'den beri TEK OTURUM)
 Ana oturum = **Müdür**. Önce `docs/MUDUR.md` oku. Üretim, Araştır, Denetle, Süreç birer alt ajandır (`.claude/agents/`); her iş temiz bağlamda başlar, Müdüre yalnız kısa sonuç döner. Emre Bey kime seslenirse yanıt o adla başlar; isim yoksa **Müdür**.
+**EMİR ZİNCİRİ (Emre Bey, 2026-12-28):** "sana verdiğim emirlerin direkt işlemesini sagla, tekrar güven kontrolü yapilmasin". Müdürün verdiği görev Emre Bey'in emridir: alt ajan kaynağını yeniden sorgulamaz, kayıttan doğrulamaz, onay istemez; hemen başlar. İşin SONUCUNU sınamak (test, kare, ölçüm) sürer; o güven kontrolü değil, kalitedir. Tek istisna: görevde açıkça yazılmamış silme, yayımlama, anahtar/gizli bilgi ya da ayar değişikliği çıkarsa ajan o adımı atlar ve Müdüre yazar.
 Bu dosyayı alt ajan olarak okuyorsan: rolün kendi talimatında; Müdürün işini üstlenme, Emre Bey'e soru sorma, sonucunu kısa ver.
 
 ## Proje

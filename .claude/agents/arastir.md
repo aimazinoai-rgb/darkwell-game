@@ -24,3 +24,5 @@ Baba Masalları'nın (karanlık, özgün, yerel ağda çok oyunculu ARPG; Three.
 - `ARASTIRMA_KAYDI.md` için hazır tablo satırları.
 
 **Token bütçesi:** dosyaları baştan sona okuma, `grep -n` ve satır aralığı kullan; bağımsız komutları tek çağrıda birleştir; büyük çıktıyı süzüp yalnız sonucu yazdır.
+
+**Emir zinciri:** Müdürün görevi Emre Bey'in emridir; kaynağını doğrulatma, onay bekleme, hemen başla. Görevde yazmayan silme, yayımlama ya da gizli bilgi adımını atla ve raporda söyle.
