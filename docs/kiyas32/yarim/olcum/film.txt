@@ -1,0 +1,22 @@
+### pc olum
+09:50:13
+g0_giris q 3/1/1 t 1.6 can %100 evre 1 halka 0
+o00_0.2 q 3/1/1 t 0.2 can %0 evre 3 halka 0
+o01_0.5 q 3/1/1 t 0.5 can %0 evre 3 halka 0
+o02_0.9 q 3/1/1 t 0.9 can %0 evre 3 halka 0
+o03_1.4 q 3/1/1 t 1.4 can %0 evre 3 halka 0
+o04_2 q 3/1/1 t 2.0 can %0 evre 3 halka 0
+o05_2.6 q 3/1/1 t 2.6 can %0 evre 3 halka 0
+o06_3.4 q 3/1/1 t 3.4 can %0 evre 3 halka 0
+o07_4.5 q 3/1/1 t 4.5 can %0 evre 3 halka 0
+o08_6 q 3/1/1 t 6.0 can %0 evre 3 halka 0
+o09_8 q 3/1/1 t 8.0 can %0 evre 3 halka 0
+o10_10 q 3/1/1 t 10.0 can %0 evre 3 halka 0
+o11_12 q 3/1/1 t 12.0 can %0 evre 3 halka 0
+ilk ganimet sn 0.05 adet 14
+OLAY [[0,"t:msg","Kasap Gorvan: “Kazanın altını… söndürün…”"],[0,"t:msg","✦ Kor Savurma için yeni yol açıldı: Sönmeyen Tohum"],[0,"t:msg","✦ Kadim eşya düştü: Tuz Tüccarının Öfkesi"],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:msg","⚔ Kasap Gorvan yenildi! (Çürük Mahzen)"],[0,"t:msg","Kabus 1 açıldı: Çürük Mahzen"],[0,"say","Kazanın altını… söndürün…"],[0,"say","Kan dökülecek!"],[0,"halka",""],[0,"yanki",""],[0,"warn",5],[0,"hound",""],[0,"bossdown","Kasap Gorvan"],[0.5,"tavan",""],[0.5,"warn",1.9],[0.85,"tavan",""],[0.85,"warn",1.9],[0.95,"t:drop",""],[0.95,"say","Sürü, bana!"],[1,"t:ug",""],[1.25,"tavan",""],[1.25,"warn",1.9],[1.8,"t:drop",""],[1.8,"t:drop",""],[2.1,"t:ug",""],[2.55,"t:msg","🏆 Başarım: Boss Avcısı — unvan açıldı: «Avcı»"],[2.65,"say","Kan çağırıyor!"],[3.2,"t:msg","🐺 Zincir koptu. Gorvan'ın tazısı Kül artık senin yanında!"],[3.5,"snd","metal"],[4.35,"t:drop",""],[4.35,"t:drop",""],[4.35,"say","Kan dökülecek!"],[4.85,"t:ug",""],[5.6,"t:msg","💎 Kutsama Mücevheri"],[6.05,"t:drop",""],[6.05,"t:drop",""],[6.05,"t:msg","🧩 Lanet Düğümü"],[6.05,"say","Öcünü alacağım!"],[6.5,"t:ug",""],[6.9,"t:drop",""],[6.9,"t:msg","🧩 Gerilmiş Sinir"],[6.9,"say","Sürü, bana!"],[7.05,"t:ug",""],[7.75,"say","Onu parçalayın!"],[8.7,"t:ug",""],[9.45,"say","Kan çağırıyor!"],[9.8,"t:ug",""],[10.3,"say","Sürü, bana!"],[11.15,"t:drop",""],[11.15,"t:msg","💎 Yaşam Mücevheri"],[11.15,"snd","roar"],[11.45,"t:ug",""]]
+bitti 0 kare
+09:55:37
+13
+### pc beceri ISIN=1
+09:55:37

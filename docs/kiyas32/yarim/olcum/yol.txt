@@ -1,0 +1,85 @@
+### ember
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:7777/
+Call log:
+[2m  - navigating to "http://localhost:7777/", waiting until "load"[22m
+
+    at /home/user/darkwell-game/tools/film/film.cjs:20:12 {
+  log: [
+    '  - navigating to "http://localhost:7777/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.24.0
+### wave
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:7777/
+Call log:
+[2m  - navigating to "http://localhost:7777/", waiting until "load"[22m
+
+    at /home/user/darkwell-game/tools/film/film.cjs:20:12 {
+  log: [
+    '  - navigating to "http://localhost:7777/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.24.0
+### grip
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:7777/
+Call log:
+[2m  - navigating to "http://localhost:7777/", waiting until "load"[22m
+
+    at /home/user/darkwell-game/tools/film/film.cjs:20:12 {
+  log: [
+    '  - navigating to "http://localhost:7777/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.24.0
+### ash
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:7777/
+Call log:
+[2m  - navigating to "http://localhost:7777/", waiting until "load"[22m
+
+    at /home/user/darkwell-game/tools/film/film.cjs:20:12 {
+  log: [
+    '  - navigating to "http://localhost:7777/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.24.0
+### rock
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:7777/
+Call log:
+[2m  - navigating to "http://localhost:7777/", waiting until "load"[22m
+
+    at /home/user/darkwell-game/tools/film/film.cjs:20:12 {
+  log: [
+    '  - navigating to "http://localhost:7777/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.24.0

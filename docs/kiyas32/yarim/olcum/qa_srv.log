@@ -1,0 +1,23 @@
+
+  ╔══════════════════════════════════════╗
+  ║         BABA MASALLARI  v31.0.3      ║
+  ╚══════════════════════════════════════╝
+
+  Oyun bu bilgisayarda kuruldu.
+
+  Bu bilgisayardan:  http://localhost:7777
+  Diğer cihazlar:    http://192.0.2.2:7777
+
+  Telefonlar "Baba Masalları" uygulamasında oyunu otomatik görür.
+  Oyun sürdükçe bu pencereyi AÇIK tutun. Kayıtlar "saves" klasöründe.
+
+  30.12.2026 07:44:26  + QA65456 bağlandı (1 oyuncu)
+  30.12.2026 07:45:04  İSTEMCİ QA65456: [EKRAN] ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) • tazeleme 20 Hz • kare sınırı yok | [YÜKLEME] Son Kervan: indirme 3.2 kurma 5.0 hazırlık 24.4 (149 çeşit 19.5, en ağır ShaderMaterial 5685 ShaderMaterial 1446 Eyes 1290) simge 5.0 sn
+  30.12.2026 07:45:32  İSTEMCİ QA65456: [TAKILMA] 1900ms gölgelendirici+0 model+0 olaylar:
+  30.12.2026 07:46:35  İSTEMCİ QA65456: [TAKILMA] 2017ms gölgelendirici+0 model+0 olaylar:
+  30.12.2026 07:46:50  İSTEMCİ QA65456: [TAKILMA] 1850ms gölgelendirici+0 model+0 olaylar:
+  30.12.2026 07:47:19  İSTEMCİ QA65456: [YÜKLEME] Küllü Ovalar: indirme 0.2 kurma 13.7 hazırlık 7.2 (34 çeşit 6.3, en ağır undefined 3675 MeshStandardMaterial 1007 namaqualand_stones_01 860) simge 4.0 sn
+  30.12.2026 07:47:36  İSTEMCİ QA65456: [TAKILMA] 2267ms gölgelendirici+0 model+0 olaylar:
+  30.12.2026 07:47:55  İSTEMCİ QA65456: [FPS] ort 37 • en düşük 1 • çözünürlük x1.00 • kare 27.2ms • kalite Yüksek • çizim 319 • üçgen 1251k • varlık 4 • CPU güncelle 1.1ms çizim 0.3ms arayüz 0.2ms • aralık orta 1916.6 en yavaş %5 19949.2ms • Çürük Mahzen — Kat 1
+  30.12.2026 07:48:27  SEVİYE QA65456 → 2
+  30.12.2026 07:49:15  - QA65456 ayrıldı (0 oyuncu)

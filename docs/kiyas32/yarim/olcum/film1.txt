@@ -1,0 +1,117 @@
+### tel kalabalik
+08:04:38
+yer [ 19, 41 ] 3
+kalabalik 0 düşman<5: 14
+kalabalik 1 düşman<5: 14
+kalabalik 2 düşman<5: 14
+kalabalik 3 düşman<5: 14
+kalabalik 4 düşman<5: 14
+kalabalik 5 düşman<5: 14
+kalabalik 6 düşman<5: 13
+kalabalik 7 düşman<5: 14
+kalabalik 8 düşman<5: 11
+kalabalik 9 düşman<5: 7
+bitti 0 kare
+08:07:56
+40
+### tel ses YER=d1:0:0
+08:07:56
+ses d1:0:0 istek 616 çalan 584 öldürme 52 yürüme 113 ışınlama 4
+bitti 0 kare
+08:13:31
+1
+### tel ses YER=wilds
+08:13:31
+HATA TypeError: Cannot read properties of null (reading 'id')
+    at VA.voPlay (http://localhost:7777/game.js:4667:59081)
+    at c.onended (http://localhost:7777/game.js:4667:59770)
+ses wilds istek 1299 çalan 828 öldürme 74 yürüme 171 ışınlama 1
+bitti 0 kare
+08:19:15
+1
+### tel doku
+08:19:15
+d1:0:0 {}
+d1:0:1 {}
+d1:0:2 {}
+town {}
+d1:0:1 {}
+bitti 0 kare
+08:21:30
+0
+### pc kalabalik
+08:21:30
+yer [ 19, 41 ] 3
+kalabalik 0 düşman<5: 14
+kalabalik 1 düşman<5: 14
+kalabalik 2 düşman<5: 14
+kalabalik 3 düşman<5: 14
+kalabalik 4 düşman<5: 14
+kalabalik 5 düşman<5: 14
+kalabalik 6 düşman<5: 14
+kalabalik 7 düşman<5: 13
+kalabalik 8 düşman<5: 13
+kalabalik 9 düşman<5: 10
+bitti 0 kare
+08:40:39
+40
+### tel gorvan
+08:40:39
+g0_giris t 1.6 can %100 evre 1 halka 0
+g1_bas_6 t 5.8 can %100 evre 1 halka 0
+g1_bas_8 t 7.8 can %100 evre 1 halka 0
+g1_bas_10 t 9.8 can %100 evre 1 halka 0
+g2_orta_leş t 15.8 can %64 evre 2 halka 0
+g2_orta_leş2 t 17.3 can %68 evre 1 halka 0
+g2_orta_sonra t 20.3 can %68 evre 1 halka 0
+g3_son_halka4 t 24.3 can %35 evre 1 halka 0
+g3_son_halka30 t 50.3 can %44 evre 2 halka 0
+g3_son_halka33 t 53.3 can %44 evre 2 halka 0
+g3_son_halka36 t 56.3 can %44 evre 2 halka 0
+bitti 0 kare
+08:45:45
+11
+### tel olum
+08:45:45
+g0_giris t 1.6 can %100 evre 1 halka 0
+o00_0.2 t 0.2 can %0 evre 3 halka 0
+o01_0.5 t 0.5 can %0 evre 3 halka 0
+o02_0.9 t 0.9 can %0 evre 3 halka 0
+o03_1.4 t 1.4 can %0 evre 3 halka 0
+o04_2 t 2.0 can %0 evre 3 halka 0
+o05_2.6 t 2.6 can %0 evre 3 halka 0
+o06_3.4 t 3.4 can %0 evre 3 halka 0
+o07_4.5 t 4.5 can %0 evre 3 halka 0
+o08_6 t 6.0 can %0 evre 3 halka 0
+o09_8 t 8.0 can %0 evre 3 halka 0
+o10_10 t 10.0 can %0 evre 3 halka 0
+o11_12 t 12.0 can %0 evre 3 halka 0
+ilk ganimet sn 0.05 adet 12
+OLAY [[0,"t:msg","Kasap Gorvan: “Kazanın altını… söndürün…”"],[0,"t:msg","✦ Kor Savurma için yeni yol açıldı: Sönmeyen Tohum"],[0,"t:msg","✦ Kadim eşya düştü: Kadim Gorvan’ın Kancası"],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:drop",""],[0,"t:msg","⚔ Kasap Gorvan yenildi! (Çürük Mahzen)"],[0,"t:msg","Kabus 1 açıldı: Çürük Mahzen"],[0,"say","Kazanın altını… söndürün…"],[0,"say","Kan dökülecek!"],[0,"halka",""],[0,"yanki",""],[0,"warn",5],[0,"hound",""],[0,"bossdown","Kasap Gorvan"],[0.5,"tavan",""],[0.5,"warn",1.9],[0.85,"tavan",""],[0.85,"warn",1.9],[0.95,"say","Onu parçalayın!"],[1.2,"t:ug",""],[1.25,"tavan",""],[1.25,"warn",1.9],[1.8,"say","Kan çağırıyor!"],[2.65,"snd","metal"],[3.2,"t:msg","🐺 Zincir koptu. Gorvan'ın tazısı Kül artık senin yanında!"],[3.5,"say","Öcünü alacağım!"],[3.95,"t:ug",""],[4.1,"t:msg","🏆 Başarım: Boss Avcısı — unvan açıldı: «Avcı»"],[4.35,"say","Kan çağırıyor!"],[4.5,"t:ug",""],[5.2,"say","Onu parçalayın!"],[6.05,"t:drop",""],[6.05,"say","Öcünü alacağım!"],[6.15,"t:ug",""],[7.75,"snd","metal"],[8.6,"t:drop",""],[8.6,"t:drop",""],[8.9,"t:ug",""],[9.45,"say","Onu parçalayın!"],[10.55,"t:ug",""],[11.15,"t:drop",""],[11.65,"t:ug",""]]
+bitti 0 kare
+08:48:46
+13
+### tel beceri
+08:48:46
+yer [ 19, 41 ] 3
+beceri k_s_ember 25 kare
+beceri k_s_wave 37 kare
+beceri k_s_grip 37 kare
+beceri k_s_ash 37 kare
+beceri k_s_rock 43 kare
+bitti 0 kare
+08:54:14
+179
+### pc gorvan
+08:54:14
+g0_giris t 1.6 can %100 evre 1 halka 0
+g1_bas_6 t 5.8 can %100 evre 1 halka 0
+g1_bas_8 t 7.8 can %100 evre 1 halka 0
+g1_bas_10 t 9.8 can %100 evre 1 halka 0
+g2_orta_les1 t 17.2 can %60 evre 2 halka 0
+SENARYO page.evaluate: Target page, context or browser has been closed
+    at ilerle (/home/user/darkwell-game/docs/img/taban_a1/taban_a1.mjs?1798620902926:12:211)
+    at async Module.default (/home/user/darkwell-game/docs/img/taban_a1/taban_a1.mjs?1798620902926:40:105)
+    at async oyna (/home/user/darkwell-game/tools/film/film.cjs:33:35)
+    at async /home/user/darkwell-game/tools/film/film.cjs:33:184
+bitti 0 kare

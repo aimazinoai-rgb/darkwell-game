@@ -1,0 +1,3 @@
+butcher    Sv4 can 27746 | oyuncu can 304 zırh 107 kalan boss %0 | kaçan: kazanma %100 ölüm %0 süre 51sn en düşük can %73 | kaçmayan: kazanma %70 ölüm %30 süre 49sn
+    barb 100/42  sorc 100/64  hunte 100/68  plagu 100/45  necro 100/46  crusa 100/45  monk 100/42  blood 100/45  tempe 100/55  druid 100/45  alch 100/62
+    kaçmayan barb 83  sorc 75  hunte 83  plagu 67  necro 83  crusa 42  monk 83  blood 58  tempe 67  druid 75  alch 58

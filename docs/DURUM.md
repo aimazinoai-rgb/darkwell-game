@@ -1,5 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
+**HER ŞEY DURAKLATILDI (Emre Bey, 30.12: "Bu haftalık oturumu duraklat ben diyene kadar").** O açıkça "devam" demeden iş, ajan ya da analiz başlatılmaz. Kalan yer: `docs/kiyas32/yarim/OKU.md`. Seslendirme A/B seçimi Emre Bey'de (`tools/ses32/`). Aşağıdaki "geliştirme açık" kaydı devam denince geçerlidir.
+
 **GELİŞTİRME AÇIK (Emre Bey, 30.12: "Geliştirmeyi başlat"):** sıra `docs/kiyas32/ONCELIK.md`, iş tanımları `docs/kiyas32/ASAMA1_ISLER.md`. Üretim ajanı aynı anda bir tane.
 - Şimdi: (a) seslendirme örneği (Baba, Gorvan, Elif) üretiliyor, yalnız scratchpad'de; Emre Bey dinleyip onaylamadan oyuna girmez. (b) `denetle`: 1. aşamanın "önce" ölçümü → `docs/kiyas32/TABAN_A1.md`.
 - Sırada: ses örneği bitince üretim İŞ 2 (oyun sesleri) ile başlar.
