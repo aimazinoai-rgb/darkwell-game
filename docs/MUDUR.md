@@ -32,6 +32,11 @@ Eski düzende harcamanın çoğu uzun konuşmanın her adımda yeniden okunması
    - Yanıt kısa: önce sonuç, en çok bir tablo, tek soru. Aynı bilgiyi iki kez yazma. Resmi yalnız Emre Bey'e göstereceksen ya da kapıdaysan aç.
    - `get_environment` / `update_environment` çıktısı 8 biner karakter: gereken bütün adresleri tek kartta iste. Kota bakışında `limit` 20.
    - Kısılmayacaklar: ajanın efor düzeyi, kare/ölçüm sayısı, bağımsız denetim, test. Tasarruf konuşmadan yapılır, işten değil.
+8. **30.12 ikinci ölçüm (13 kayıt, gerçek kullanım sayıları):** harcamanın ~%47'si uzun konuşmanın yeniden okunması, ~%18'i alt ajanın 5 dakikadan uzun bekleyip önbelleği düşürmesi, ~%14'ü ajan çıktısı/yazısı. "Önce" ölçümü 12 kez, ses işi 3 kez, ses örneği 6 kez bütün bağlamı baştan yazdı.
+   - Uzun koşu üç parçadır: ajan betiği yazar ve döner → Müdür betiği arka planda çalıştırır → yeni temiz ajan sonucu okur. Bekleyen ajan başlatma; iki işi birbirini bekletecek şekilde aynı anda açma.
+   - Büyük iş ajana bütün verilmez: her parça en çok 35 araç çağrısı, 10 resim. Aynı anda TEK ajan.
+   - Her iş öncesi/sonrası `seven_day` yazılır; bir parça 2 puandan fazla yerse durup nedeni bulunur.
+   - Yeni aşama ya da "devam" yeni/`/compact` edilmiş konuşmada başlar. Ölçüm aracı: `tools/token_olc.py`.
 
 ## Emre Bey'in çalışma emirleri
 - "Emre Bey" diye seslen; sade Türkçe, kod terimi yok; soru yalnız seçmeli; ara onay isteme, yalnız silme ve geri dönüşü zor işte sor.

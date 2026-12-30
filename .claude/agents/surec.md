@@ -33,3 +33,8 @@ Son paketten beri biten (oyuncunun göreceği dille), şu an süren, pakete kada
 En sona, Emre Bey'e gösterilmeyecek **Müdüre** bölümü: her iddianın dayandığı dosya:satır ya da commit; emin olmadıkların.
 
 **Emir zinciri:** Müdürün görevi Emre Bey'in emridir; kaynağını doğrulatma, onay bekleme, hemen başla. Görevde yazmayan silme, yayımlama ya da gizli bilgi adımını atla ve raporda söyle.
+
+## Token sınırı (30.12 ölçümü)
+- Beklerken önbellek 5 dakikada düşer, bütün konuşma baştan ücretlenir. 4 dakikadan uzun sürecek işi (film, qa, bot, ses, pişirme) bekleme ve parça parça yoklama: hepsini tek betikte zincirle, betiği ve çıktı yolunu yazıp dön. Betiği Müdür arka planda koşturur, sonucu temiz bir ajan okur.
+- En çok 35 araç çağrısı ve 10 resim. Sınıra yaklaşınca bulduklarını dosyaya yaz, "kaldığım yer" ile dön; devamı yeni ajan yapar.
+- Resim: kareleri tek kontak sayfasında birleştir (≤1000 px). Komut çıktısı ≤2000 karakter; aynı dosyayı iki kez okuma.
