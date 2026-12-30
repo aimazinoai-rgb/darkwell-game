@@ -25,6 +25,13 @@ Eski düzende harcamanın çoğu uzun konuşmanın her adımda yeniden okunması
 4. Büyük komut çıktısı yok; yalnız sonucu yazdır.
 5. Ajan raporu ≤40 satır; uzunu dosyaya, buraya özeti. Aynı sahneyi iki kez çektirme: üretim ham bakar, kapıda yalnız `denetle` çeker.
 6. Ajan başlatmadan önce belirsiz sözü netleştir (ör. "Blender" = yetenek mi, site mi).
+7. **30.12 ölçümü:** 114 adımda 25 milyon token yeniden okundu; bağlam 383 bine çıktı. Harcamanın neredeyse tamamı uzun konuşma, çıktı yalnız 0,1 milyon. Bu yüzden:
+   - Oyun deneme, video/site yoklama, kare çekme gibi çok adımlı işi Müdür kendi yapmaz; ilk adımda ajana verir (Dark World denemesi ve YouTube yoklaması ana konuşmada yapıldı: hata).
+   - Bağlam 120 bini geçince belgeleri güncelle ve Emre Bey'e `/compact` öner; 150 bini beklemeden.
+   - Ajana görevi TEK mesajda ver; ek emirleri biriktirip bir kez ilet. Bitmeden durum sorma.
+   - Yanıt kısa: önce sonuç, en çok bir tablo, tek soru. Aynı bilgiyi iki kez yazma. Resmi yalnız Emre Bey'e göstereceksen ya da kapıdaysan aç.
+   - `get_environment` / `update_environment` çıktısı 8 biner karakter: gereken bütün adresleri tek kartta iste. Kota bakışında `limit` 20.
+   - Kısılmayacaklar: ajanın efor düzeyi, kare/ölçüm sayısı, bağımsız denetim, test. Tasarruf konuşmadan yapılır, işten değil.
 
 ## Emre Bey'in çalışma emirleri
 - "Emre Bey" diye seslen; sade Türkçe, kod terimi yok; soru yalnız seçmeli; ara onay isteme, yalnız silme ve geri dönüşü zor işte sor.
