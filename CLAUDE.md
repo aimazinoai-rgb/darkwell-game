@@ -24,6 +24,7 @@
 Diablo Mobil + Grim Dawn + MU Online birleşik tarz ve dinamikler; **orta zorlukta** combat, herkes keyif alarak oynasın (normal orta, kabus kademeleri zor).
 
 - **V30 ÖLÇÜTÜ (Emre Bey, 2026-12-24):** "her anında diablo 4 e yakın/ eşit kalite istiyorum / ses, görsel, derinlik, hikaye, aura, dinamikler vs". Yetişmeyen alan raporda adıyla yazılır; özgün dünya korunur.
+- **ATMOSFER VE ÇEŞİTLİLİK (Emre Bey, 2026-12-30):** "Karanlik atmosfer yeri gelince olacak her zaman değil, her boss her ortam ve mekan farklı dinamik" → karanlık varsayılan değil, yerine göre seçilir; her mekânın kendi ışığı, rengi, havası ve oynanış kuralı, her bossun kendi dövüş dinamiği olur. Çizgi film ve alakasız müzik yasağı sürer.
 - **28 KURALI:** görsel iş bitince 28.0.0 (471890f) ile yan yana fotoğraf; 28'den kötü yer yamanmaz, baştan yapılır.
 - **YÜZ (Emre Bey, 2026-12-25):** "kahraman yüz ve mimikleri mobilde olacak max. kalitede olsun. tipin ne olduğu belirsiz".
 - **PAKET (Emre Bey, 2026-12-25):** gereksiz güncelleme yok; paket yalnız aşama denetimden temiz geçince çıkar. Emre Bey kendisi isterse hemen verilir.
