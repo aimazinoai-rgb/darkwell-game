@@ -1,16 +1,12 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
-**ARAŞTIRMA TURU BİTTİ (30.12):** tek öncelik sırası `docs/kiyas32/ONCELIK.md` (15 iş, 3 aşama). Oyun geliştirme hâlâ duraklatılmış; Emre Bey sırayı onaylayıp "devam" deyince 1. aşamadan başlanır. Seslendirme örneği (Baba, Gorvan, Elif) onun emriyle üretiliyor; dinleyip onaylamadan oyuna girmez.
+**GELİŞTİRME AÇIK (Emre Bey, 30.12: "Geliştirmeyi başlat"):** sıra `docs/kiyas32/ONCELIK.md`, iş tanımları `docs/kiyas32/ASAMA1_ISLER.md`. Üretim ajanı aynı anda bir tane.
+- Şimdi: (a) seslendirme örneği (Baba, Gorvan, Elif) üretiliyor, yalnız scratchpad'de; Emre Bey dinleyip onaylamadan oyuna girmez. (b) `denetle`: 1. aşamanın "önce" ölçümü → `docs/kiyas32/TABAN_A1.md`.
+- Sırada: ses örneği bitince üretim İŞ 2 (oyun sesleri) ile başlar.
+- 1. aşama bitince Emre Bey telefonda oynar; onaysız 2. aşamaya geçilmez.
+- Video izleme: `tools/arastirma/OKU.md`.
 
-**KALDIĞIM YER (30.12):** geliştirme DURAKLATILMIŞ; araştırma sürüyor. Hedef: her açıdan D4/PoE2 (CLAUDE.md "HEDEF VE ÇOK ÖNEMLİ LİSTE").
-- Çalışan iki ajan: `arastir` → `docs/kiyas32/SEKIZ_ALAN.md` (D4/PoE2 düzeyi, gerçek oynanıştan); `denetle` → `docs/kiyas32/BIZ8.md` (bizim eksikler). Commit etmezler; Müdür önemli iddiaları sınar, kaydeder, ikisini yan yana koyup Emre Bey'e öncelik sırası sunar.
-- **SIRADA (emir verildi, onay sorma):** `docs/kiyas32/GOREV_D4_POE2.md`: `arastir` ajanı iki kez, D4 ve PoE2 ayrı; çalışan iki ajandan biri bitince D4, öteki bitince PoE2 başlar.
-- **ÜÇÜNCÜ SIRADA (emir verildi, onay sorma):** `docs/kiyas32/GOREV_DIGER.md`: Hades, Hades II, Grim Dawn ve öteki oyunlar; D4 ve PoE2 ajanlarından ilki bitince başlar.
-- Biten: `docs/kiyas32/DARK_WORLD.md`, `INDIE5_2026.md` (fikirler beklemede).
-- Konuşma sesi robotumsu: neden bulundu, bütün karakterler Chatterbox'ın tek hazır sesinin perdesi kaydırılmış hali (`tools/gt/tts27.py` `cond`), seçim anlaşılırlığa göre. Önerilen deneme VoxCPM2 (`docs/arastirma/dunya.md` 5a): Baba, Gorvan, Elif örneği. Emre Bey'e soruldu, YANIT BEKLENİYOR; üretilirse dinleyip onaylamadan oyuna girmez.
-- Video izleme: `tools/arastirma/OKU.md` (archive.org + Steam çalışıyor, YouTube görüntü vermiyor).
-
-**DEVİR (2026-12-28):** bütün ajanlar tek oturumda; Müdür `docs/MUDUR.md` ile başlar, üretimin ayrıntısı `docs/DEVIR_URETIM.md`. Oyun geliştirme duraklatılmış.
+**DEVİR (2026-12-28):** bütün ajanlar tek oturumda; Müdür `docs/MUDUR.md` ile başlar, üretimin ayrıntısı `docs/DEVIR_URETIM.md`.
 Taşıma sonrası envanter (28.12): derleme temiz, 367 test geçti, bpy ve ses kütüphaneleri kuruldu, 28.0.0 tabanı erişilir, imza anahtarı doğrulandı. qa.sh koşulmadı. Emre Bey her şeyi duraklattı; "devam" bekleniyor, ilk iş `docs/MUDUR.md` "İlk iş".
 
 **31.0.3 TESLİM (2026-12-27, v31-paket b5895c4):** mobilde ekrana dokunmak yürütmez, yalnız joystick yürütür (main.js #gl touchstart; preventDefault sahte fare tıklamasını da keser). Yanındaki eşya (3 birim) ve kişi/sandık (3,5 birim) dokunuşla çalışır.

@@ -1,6 +1,6 @@
 # TEK ÖNCELİK SIRASI (Müdür, 2026-12-30)
 Kaynak: SEKIZ_ALAN, BIZ8, D4_DERIN (+EK), POE2_DERIN (+EK), DIGER_DERIN, INDIE5_2026. Ayrıntı, saniye ve dosya yerleri o raporlarda.
-**DURUM: ÖNERİ. Emre Bey geliştirmeyi "devam" ile açmadan hiçbiri üretime verilmez.** Bedeller tahmindir, telefonda ölçülmedi.
+**DURUM: ONAYLANDI (Emre Bey, 30.12: "Geliştirmeyi başlat").** Bedeller tahmindir, telefonda ölçülmedi.
 Kural: önce TEK KUSURSUZ BÖLÜM (Büyücü + Çürük Mahzen + Gorvan); Emre Bey telefonda oynayıp onaylayınca yayılır.
 
 ## 1. AŞAMA: tek kusursuz bölüm
