@@ -498,3 +498,17 @@ Hiçbiri oynanmadı; kareye bakıldı, ses yalnız ölçüldü. Kod/varlık alı
 | www.pathofexile.com/forum 2213, 2217, 2218 | açık; yalnız okuma | 3603 başlık tarandı, 23'ü okundu; efekt/görünürlük yakınması |
 | maxroll.gg: 1.0 yama notu kopyası, sınıf tablosu, 1. perde boss ve sır rehberi, zanaat | yalnız okuma | Geonor sözü bitince atlıyor; kalıcı sapak ödülleri; boss becerisi veren tek eşya |
 | Kapalı: pathofexile2.com, poe2wiki, poewiki, poe2db, pcgamer, gameinformer, cogconnected, pixeltwelve, multiplayer.it, notebookcheck; archive sunucuları ia601402, ia903206, ia801005, dn800206, dn801203, dn801208 | ağda kapalı | zorlanmadı |
+
+### 2026-12-30 öteki oyunlar derin bakış (Hades, Hades II, Grim Dawn; ayrıntı `kiyas32/DIGER_DERIN.md`)
+| Kaynak | Nasıl | Sonuç |
+|---|---|---|
+| YouTube önizleme kareleri: tQBbFaGCstQ, SuuDstAXuNg, p4KJ6W65izI, J8khwIrF3LQ, N7JpEmIYtqs | tamamı 2 sn'de bir | Hades: Megaera, Tisiphone, Alecto, Hidra, Theseus; bossu odanın yaptığı şey ayırıyor |
+| YouTube önizleme: lfMD9xv6Pww, DSltkdG4t-8, GlV6omZqbJo, KkxNV4ThQlE, cbef5_XBzqU | 5–10 sn'de bir (sonuncusu yalnız tablo) | Hades bütün bosslar, tam kaçış temposu, bölge renk ölçümü, altı silah |
+| YouTube önizleme: KuVrNscAq8w (22 boss), kb-f0t7Rogw (5 saat) | 10 ve 80 sn'de bir + renk ölçümü | Grim Dawn: bosslar birbirine benziyor; mekân 11 renk ailesi, L 23–99 |
+| archive.org hades-life-1 (dn800305.us) | tamamı 10 sn'de bir, 326. sn 30 kare/sn, 9 parça konuşma ölçümü | ilk ölüm → ev sırası; kişi başına hız 12,5–21 harf/sn |
+| archive.org youtube-0N56i59V9JI (ia600604.us), yapımcılar 25 dk'lık koşuyu izliyor | tamamı + 8 boss sık kare + konuşma yazıya döküldü | Hades II uyarı merdiveni 0,7 / 1,6 / 3 / 4,8 sn |
+| archive.org twitch-vod-v2578924074 (dn601702.us) | 52 noktadan genel | Hades II ilk oynayış; ana kötüye ~6 saat |
+| Steam 2699230/257344266 (Fangs of Asterkarn filmi) | saniyede 1 + 8/sn | ortam çeşitliliği; ceset savrulması seçilemedi |
+| steamcommunity.com/app/…/reviews ve tartışmalar (12 oyun) | açık, çerezsiz; ~247 yorum + 6 konu | GD 1.3: zorunlu kaçınma ve tek vuruş tepkisi; Hades II bitişi; Hades'te tekrar |
+| Kapalı: Dailymotion video/resim sunucusu (cdndirector.dailymotion.com, s1/s2.dmcdn.net), api.dailymotion.com, gameshub, invenglobal, vice, rpgsite, archive.org dn720400.ca (yorumsuz temiz Hades kaydı pc-longplay-hades-ww-1-001) | bakılmadı | izin çıkarsa önce sonuncusu |
+| YouTube izleme sayfası | ~25 sayfadan sonra robot duvarı, durduruldu | No Rest for the Wicked yorum sayfası da yaş duvarı, bakılmadı |
