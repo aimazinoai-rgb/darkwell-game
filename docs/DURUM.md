@@ -3,6 +3,7 @@
 **KALDIĞIM YER (30.12):** geliştirme DURAKLATILMIŞ; araştırma sürüyor. Hedef: her açıdan D4/PoE2 (CLAUDE.md "HEDEF VE ÇOK ÖNEMLİ LİSTE").
 - Çalışan iki ajan: `arastir` → `docs/kiyas32/SEKIZ_ALAN.md` (D4/PoE2 düzeyi, gerçek oynanıştan); `denetle` → `docs/kiyas32/BIZ8.md` (bizim eksikler). Commit etmezler; Müdür önemli iddiaları sınar, kaydeder, ikisini yan yana koyup Emre Bey'e öncelik sırası sunar.
 - **SIRADA (emir verildi, onay sorma):** `docs/kiyas32/GOREV_D4_POE2.md`: `arastir` ajanı iki kez, D4 ve PoE2 ayrı; çalışan iki ajandan biri bitince D4, öteki bitince PoE2 başlar.
+- **ÜÇÜNCÜ SIRADA (emir verildi, onay sorma):** `docs/kiyas32/GOREV_DIGER.md`: Hades, Hades II, Grim Dawn ve öteki oyunlar; D4 ve PoE2 ajanlarından ilki bitince başlar.
 - Biten: `docs/kiyas32/DARK_WORLD.md`, `INDIE5_2026.md` (fikirler beklemede).
 - Konuşma sesi robotumsu: neden bulundu, bütün karakterler Chatterbox'ın tek hazır sesinin perdesi kaydırılmış hali (`tools/gt/tts27.py` `cond`), seçim anlaşılırlığa göre. Önerilen deneme VoxCPM2 (`docs/arastirma/dunya.md` 5a): Baba, Gorvan, Elif örneği. Emre Bey'e soruldu, YANIT BEKLENİYOR; üretilirse dinleyip onaylamadan oyuna girmez.
 - Video izleme: `tools/arastirma/OKU.md` (archive.org + Steam çalışıyor, YouTube görüntü vermiyor).
