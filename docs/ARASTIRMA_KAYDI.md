@@ -463,3 +463,22 @@ Hiçbiri oynanmadı; kareye bakıldı, ses yalnız ölçüldü. Kod/varlık alı
 | https://maxroll.gg/last-epoch/resources/beginner-crafting-guide | özetleyici araçla okundu | dövme payı, mühürle/sök/kır |
 | twitch-vod-v2730528486 (Shape of Dreams) | 24 noktadan kare çıkmadı | bakılamadı |
 | Kapalı: blog.playstation.com, www.asoundeffect.com, blog.stunlock.com | ağda kapalı | zorlanmadı |
+
+## 30 Aralık 2026 — Diablo 4 derin analizi, üçüncü tur (rapor: docs/kiyas32/D4_DERIN.md)
+| Kaynak | Ne bakıldı | Sonuç |
+|---|---|---|
+| archive.org twitch-vod-v1769207137 (Büyücü; daha sık kareyle yeniden) | 50 nokta + 3 kesit + 15–30/sn şerit | büyü 1 karede tam boy, parlaklık 0,1–0,2 sn, iz 0,5 sn |
+| archive.org twitch-vod-v2272299290 (Vessel of Hatred bütün hikâye) | ~290 nokta + 6 kesit | Haberci, Ah Bulan, Muhafız, Ashava; 15 yerin renk ölçümü; 10 dk'da 9 olay |
+| archive.org twitch-vod-v1868173197 (Barbar, Lilith; daha sık yeniden) | 50 nokta + 5 kesit | Lilith iki evre, Karum, Ashava uyarı süreleri |
+| archive.org 2023-06-17_Destiny_Finishing…, twitch-vod-v1828432162, twitch-vod-v1888179246, twitch-vod-v2771472706 | genel + 30–60 sn kesit | Haydut, Druid, Nekromant, İblis çağıran |
+| archive.org twitch-vod-v1768553881, v2280843524, v2768792226 | yalnız genel tablo | yeni bulgu yok; ilki Büyücü/Barbar 2023 |
+| archive.org youtube-QR7cE-FrDyQ, youtube-7ekgufLa-q4, youtube-7KSBys3K1oU (yeniden) | tamamı 2,5–8 sn'de bir + sık şerit | Barbar, İblis çağıran, Şövalye; koşu/sürü gürlük farkı |
+| archive.org diablo-4-lilith-all-cutscenes-cinematic-topaz-hdr | 24 sn'de bir + ses ölçümü | kötünün yüzü ~200 sn sonra; cümle arası 1,3–2,6 sn sessizlik |
+| archive.org youtube-3AAZJXcb0AU (Rise of the Butcher) | konuşmanın tamamı makineyle yazıya döküldü | Kasap tasarımı: hız, tek kanca, sol-sağ ritim, unutulunca dönüş (Gorvan için) |
+| archive.org youtube-8rIIxuG8WWs | 2 sn'de bir | güncel 8 sınıf listesinin kanıtı |
+| us.forums.blizzard.com/en/d4 (sınıf bölümleri, LoH, genel; 2026) | 277 ileti, 146'sı ayrıldı; 34 eski konu; hikâye 4, Büyücü 6 konu | hata 45, şans 29, dar yapı 22, yapı zevki 17 |
+| maxroll.gg d4/resources/bosses-overview, d4/bosses/{mephisto,the-butcher,belial-lord-of-lies,harbinger-of-hatred,urivar,corrupted-reaper}-boss-guide, ball-lightning-sorcerer-guide | özetleyici araçla okundu | güncel boss listesi ve ayırıcı kurallar |
+| news.blizzard.com 24267729 (yeniden) | özetleyici araçla okundu | Druid biçim seçimi, Nekromant ayrımı |
+| pcgamer, pcgamesn, windowscentral, gameinformer, gamingbolt, destructoid, gamingtrend, stevivor | SAYFA AÇILMADI; yalnız arama özeti | ilk altısı ağda kapalı; son ikisi hiç denenmedi |
+| icy-veins.com, game8.co (403); Steam appreviews (302, ana sayfaya) | alınamadı | zorlanmadı |
+| archive.org kapalı sunucularda: youtube-DQpmhw46EUY, v34rg4Fa9Lw, mO3LMZIlUXk, -w8brdAEYvM, 39A0oIAHwgU, 5DaVf5G5GsU; twitch-vod-v2758983557, v2759147355, v2759209478, v2763146385, v2768416093, v2770670220, v2272372475, v2270834073, v2281577900, v2362275685, v2362395177, v1837434104, v1859359454 | bakılmadı | izin çıkarsa önce DQpmhw46EUY ve v2758983557 |
