@@ -1,0 +1,254 @@
+[
+ {
+  "f": "2_gorvan_1_7",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Old giant ogre-like man, extremely deep sub-bass male voice, very low pitch, hoarse gravelly throat, speaks very slowly with long pauses, quiet hungry menace",
+  "tohum": 7,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_2_7",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Middle-aged obese man, deep bass male voice, low pitch, raspy and thick, slow heavy speech, sinister, breathing between sentences",
+  "tohum": 7,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_3_7",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "低沉沙哑的中年壮汉，超低音，喉音粗重，语速很慢，贪婪而危险，句间有沉重呼吸",
+  "tohum": 7,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_4_7",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Male, deep bass, rough and gravelly, slow pace, dark fantasy villain, realistic film acting, menacing whisper-growl",
+  "tohum": 7,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_1_7",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Teenage girl, fifteen, natural mid-high clear voice, tired but determined, moderate slow pace, realistic film acting",
+  "tohum": 7,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_2_7",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Young girl about thirteen, natural soft voice, slightly breathy, cautious and sincere, speaks calmly with pauses",
+  "tohum": 7,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_3_7",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "十四岁的少女，声音自然清澈，略带疲惫但倔强，语速适中，真实电影对白",
+  "tohum": 7,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_1_31",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Old giant ogre-like man, extremely deep sub-bass male voice, very low pitch, hoarse gravelly throat, speaks very slowly with long pauses, quiet hungry menace",
+  "tohum": 31,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_2_31",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Middle-aged obese man, deep bass male voice, low pitch, raspy and thick, slow heavy speech, sinister, breathing between sentences",
+  "tohum": 31,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_3_31",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "低沉沙哑的中年壮汉，超低音，喉音粗重，语速很慢，贪婪而危险，句间有沉重呼吸",
+  "tohum": 31,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_4_31",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Male, deep bass, rough and gravelly, slow pace, dark fantasy villain, realistic film acting, menacing whisper-growl",
+  "tohum": 31,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_1_31",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Teenage girl, fifteen, natural mid-high clear voice, tired but determined, moderate slow pace, realistic film acting",
+  "tohum": 31,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_2_31",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Young girl about thirteen, natural soft voice, slightly breathy, cautious and sincere, speaks calmly with pauses",
+  "tohum": 31,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_3_31",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "十四岁的少女，声音自然清澈，略带疲惫但倔强，语速适中，真实电影对白",
+  "tohum": 31,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_1_58",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Old giant ogre-like man, extremely deep sub-bass male voice, very low pitch, hoarse gravelly throat, speaks very slowly with long pauses, quiet hungry menace",
+  "tohum": 58,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_2_58",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Middle-aged obese man, deep bass male voice, low pitch, raspy and thick, slow heavy speech, sinister, breathing between sentences",
+  "tohum": 58,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_3_58",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "低沉沙哑的中年壮汉，超低音，喉音粗重，语速很慢，贪婪而危险，句间有沉重呼吸",
+  "tohum": 58,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_4_58",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Male, deep bass, rough and gravelly, slow pace, dark fantasy villain, realistic film acting, menacing whisper-growl",
+  "tohum": 58,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_1_58",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Teenage girl, fifteen, natural mid-high clear voice, tired but determined, moderate slow pace, realistic film acting",
+  "tohum": 58,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_2_58",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Young girl about thirteen, natural soft voice, slightly breathy, cautious and sincere, speaks calmly with pauses",
+  "tohum": 58,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_3_58",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "十四岁的少女，声音自然清澈，略带疲惫但倔强，语速适中，真实电影对白",
+  "tohum": 58,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_1_77",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Old giant ogre-like man, extremely deep sub-bass male voice, very low pitch, hoarse gravelly throat, speaks very slowly with long pauses, quiet hungry menace",
+  "tohum": 77,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_2_77",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Middle-aged obese man, deep bass male voice, low pitch, raspy and thick, slow heavy speech, sinister, breathing between sentences",
+  "tohum": 77,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_3_77",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "低沉沙哑的中年壮汉，超低音，喉音粗重，语速很慢，贪婪而危险，句间有沉重呼吸",
+  "tohum": 77,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_gorvan_4_77",
+  "v": "gorvan",
+  "text": "Acele etme. Et bekledikçe yumuşar. Kazan kaynıyor... Bu gece kimse aç yatmayacak.",
+  "tarif": "Male, deep bass, rough and gravelly, slow pace, dark fantasy villain, realistic film acting, menacing whisper-growl",
+  "tohum": 77,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_1_77",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Teenage girl, fifteen, natural mid-high clear voice, tired but determined, moderate slow pace, realistic film acting",
+  "tohum": 77,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_2_77",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "Young girl about thirteen, natural soft voice, slightly breathy, cautious and sincere, speaks calmly with pauses",
+  "tohum": 77,
+  "cfg": 2.4,
+  "adim": 14
+ },
+ {
+  "f": "2_elif_3_77",
+  "v": "elif",
+  "text": "Dokuz kışı burada geçirdim. Kasabı tanırım. Aşağıda görüşürüz.",
+  "tarif": "十四岁的少女，声音自然清澈，略带疲惫但倔强，语速适中，真实电影对白",
+  "tohum": 77,
+  "cfg": 2.4,
+  "adim": 14
+ }
+]

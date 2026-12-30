@@ -529,3 +529,4 @@ Hiçbiri oynanmadı; kareye bakıldı, ses yalnız ölçüldü. Kod/varlık alı
 | archive.org twitch-vod-v2642162223 (Druid 0.4; dn802906) | 330 sn'de bir + 4 kesit | ayı/kurt/insan süreleri |
 | archive.org poe-2-lich (dn801208), taming-beasts (dn800206) | genel bakış; Lich 2 kesit | Lich oyun sonu; taming-beasts çoğu menü, yeniden bakma |
 | archive.org v2956436415 (ia600803), jerma PoE2 (dn801708), youtube-o1LCvnyKYj8 (ia803200) | bakılmadı, ağda kapalı | izin çıkarsa: Savaşçı/Gölge aranacak |
+| VoxCPM2 model kartı (Hugging Face) + resmî Python paketi, 2026-12-30 | kart okundu, model indirildi, 3 karaktere örnek üretildi | Apache-2.0, ticari kullanım serbest; taklit yasak, yapay ses etiketlenmeli. Bizdeki karşılığı `tools/ses32/` (tarif, tohum, referans); ses onayı bekliyor, oyunda yok |
