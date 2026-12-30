@@ -1,6 +1,6 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
-**ARAŞTIRMA SÜRÜYOR (Emre Bey, 30.12: "Kaldığın yerden devam"):** oyun geliştirme hâlâ duraklatılmış. DIGER_DERIN sınandı. Şimdi D4 ve PoE2'nin izlenmeyen sınıf ve bossları tamamlanıyor (aynı raporların sonuna "EK" bölümü); sonra beş rapordan tek öncelik sırası (`docs/kiyas32/ONCELIK.md`). Seslendirme örneği Emre Bey'in yanıtını bekliyor.
+**ARAŞTIRMA TURU BİTTİ (30.12):** tek öncelik sırası `docs/kiyas32/ONCELIK.md` (15 iş, 3 aşama). Oyun geliştirme hâlâ duraklatılmış; Emre Bey sırayı onaylayıp "devam" deyince 1. aşamadan başlanır. Seslendirme örneği (Baba, Gorvan, Elif) onun emriyle üretiliyor; dinleyip onaylamadan oyuna girmez.
 
 **KALDIĞIM YER (30.12):** geliştirme DURAKLATILMIŞ; araştırma sürüyor. Hedef: her açıdan D4/PoE2 (CLAUDE.md "HEDEF VE ÇOK ÖNEMLİ LİSTE").
 - Çalışan iki ajan: `arastir` → `docs/kiyas32/SEKIZ_ALAN.md` (D4/PoE2 düzeyi, gerçek oynanıştan); `denetle` → `docs/kiyas32/BIZ8.md` (bizim eksikler). Commit etmezler; Müdür önemli iddiaları sınar, kaydeder, ikisini yan yana koyup Emre Bey'e öncelik sırası sunar.

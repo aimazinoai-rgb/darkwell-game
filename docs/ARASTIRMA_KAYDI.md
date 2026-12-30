@@ -512,3 +512,20 @@ Hiçbiri oynanmadı; kareye bakıldı, ses yalnız ölçüldü. Kod/varlık alı
 | steamcommunity.com/app/…/reviews ve tartışmalar (12 oyun) | açık, çerezsiz; ~247 yorum + 6 konu | GD 1.3: zorunlu kaçınma ve tek vuruş tepkisi; Hades II bitişi; Hades'te tekrar |
 | Kapalı: Dailymotion video/resim sunucusu (cdndirector.dailymotion.com, s1/s2.dmcdn.net), api.dailymotion.com, gameshub, invenglobal, vice, rpgsite, archive.org dn720400.ca (yorumsuz temiz Hades kaydı pc-longplay-hades-ww-1-001) | bakılmadı | izin çıkarsa önce sonuncusu |
 | YouTube izleme sayfası | ~25 sayfadan sonra robot duvarı, durduruldu | No Rest for the Wicked yorum sayfası da yaş duvarı, bakılmadı |
+| archive.org youtube-DQpmhw46EUY (D4 15. sezon oynanışı, Büyücü, 18 dk, yorumsuz; ia801409) | izlendi 30.12 | Belial, Mephisto ×2, Baal, Diablo uyarı süreleri; beceri ömrü; boss sesi → `kiyas32/D4_DERIN.md` EK |
+| archive.org youtube-xLCtk5tXtPU (D4 Switch 2, Barbar, 13,5 dk; ia903108) | izlendi 30.12 | 2026 Barbar vuruşu, Belial 2. evre → EK |
+| archive.org youtube-q1Sb0Yo8U6k (D4 Skovos, İblis çağıran, 21 dk, yorumsuz; ia903108) | izlendi 30.12 | bölge ortam sesi ölçümü, deniz canavarı, pençe ömrü → EK |
+| archive.org twitch-vod-v2758983557 (D4 2026 hikâyesi, 5,5 saat; dn802903) | 100 sn'de bir kare + 4 sahne, 30.12 | anlatım payı, sahneye çıkışlar; final kayıtta yok → EK |
+| archive.org youtube-3AAZJXcb0AU (D4 Kasap belgeseli), kalan 145–568 sn | izlendi 30.12 | Kasap ritmi 0,58 sn, kaçışta dönüş 2,5 sn → EK; aynı dosyaya yeniden bakma |
+| archive.org youtube--w8brdAEYvM (ia903104 kapalı), youtube-Hre9UuZKLug (video dosyası yok); Duriel/Andariel araması (kayıt yok) | bakılmadı | izin çıkarsa ilk: ia903104 |
+
+### PoE2 eksikleri tamamlandı (2026-12-30) → `docs/kiyas32/POE2_DERIN.md` "EK (30.12)"
+| Kaynak | Nasıl | Sonuç |
+|---|---|---|
+| archive.org youtube-hZMpdgHb75U (Cadı, resmî 2024 gösterimi; ia801005) | tamamı 4 sn'de bir, 5 kesit 2-30/sn, ses ölçüldü | Cadı beceri süreleri, Asinia halkaları 1,0-1,1 sn, temiz oyun sesi |
+| archive.org twitch-vod-v2956485226 (1.0, Düellocu; ia903206) | 5 dk'da bir + 5 kesit; parçalı mp4, bayt aralığıyla açılır | Miller, Rotten Druid, Candlemass, Geonor uyarı süreleri; 1. perde ışığı ve 10 dk yürüyüş |
+| archive.org twitch-vod-v2955732513 (1.0, 3 kişi; ia601402) | 15 dk'da bir + 3 kesit; 39.500. sn'den sonrası oyun değil | Draven, Tor Gul, Xyclucian |
+| archive.org chinese-winter-amazon-ssf (Avcı 0.2; dn801203) | 4 dk'da bir + 4 kesit | hortum zeminin elementini alıyor; yayıncı konuşuyor, ses ölçümüne uymaz |
+| archive.org twitch-vod-v2642162223 (Druid 0.4; dn802906) | 330 sn'de bir + 4 kesit | ayı/kurt/insan süreleri |
+| archive.org poe-2-lich (dn801208), taming-beasts (dn800206) | genel bakış; Lich 2 kesit | Lich oyun sonu; taming-beasts çoğu menü, yeniden bakma |
+| archive.org v2956436415 (ia600803), jerma PoE2 (dn801708), youtube-o1LCvnyKYj8 (ia803200) | bakılmadı, ağda kapalı | izin çıkarsa: Savaşçı/Gölge aranacak |

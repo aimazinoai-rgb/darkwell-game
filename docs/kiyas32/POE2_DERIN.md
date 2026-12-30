@@ -303,3 +303,97 @@ Hepsi ÖNERİ. "Var mı" sütunu kodda bakılan yerdir.
 
 ## Kaldığım yer
 1. Üç kapalı sunucu açılırsa: Cadı resmî oynanışı ve 1.0 çıkış yayını (Savaşçı/Avcı aranacak). 2. YouTube bir gün sonra yeniden denenebilir (aynı bot duvarı çıkarsa bırak). 3. Kor Savurma yeniden kurulunca §1a tablosuyla aynı yöntemle (20 kare/sn) ölçülüp yan yana konur.
+
+---
+## EK (30.12): tamamlanan eksikler
+Yöntem §0 ile aynı; hepsi **[O] gerçek oynanış**, sık kare. Oynanmadı, ses kulakla **duyulmadı**. Süreler tek örnektir; 10 kare/sn sayımda ±0,1 sn, 30 kare/sn'de ±0,03 sn. Robot, giriş ve yaş duvarı çıkmadı, aşılmadı.
+| Kısa ad | Kayıt | Sınıf / sürüm | Bakılan yer |
+|---|---|---|---|
+| CAD | archive.org youtube-hZMpdgHb75U, 516 sn | **Cadı**, resmî gösterim 2024 (çıkış öncesi) | tamamı 4 sn'de bir; 188-200, 205-209, 238-280, 289-303 (2-30/sn). **Yayıncısız, temiz oyun sesi** |
+| GER | twitch-vod-v2956485226 | Düellocu, **1.0** (12.12.26), tek kişi | 4,9 saat 5 dk'da bir; 738-768, 6470-6531, 16412-16470, 17014-17115; 6520-7113 (10 sn'de bir) |
+| LAN | twitch-vod-v2955732513 | Düellocu, **1.0** (11.12.26), 3 kişilik takım | 15 saat 15 dk'da bir (39.500'den sonrası oyun değil); 12104-12141, 28502-28581, 33070-33145 |
+| AVC | chinese-winter-amazon-ssf | **Avcı** (Amazon), 0.2 | 3,3 saat 4 dk'da bir; 2060-2184, 2880-3004, 2116-2122 ve 2139-2143 (7-10/sn) |
+| DRU | twitch-vod-v2642162223 | **Druid**, 0.4 | 5,5 saat; 3485-3520, 9430-9456, 11740-11775, 12395-12430 |
+| LİÇ | poe-2-lich | Cadı (Lich), 0.2 oyun sonu | 4,2 saat; 2150-2246, 5340-5436 (2 sn'de bir) |
+| – | taming-beasts | Avcı, 0.2 | 200 sn'de bir; çoğu duraklatma ve menü, ölçüm yapılmadı |
+
+### E1. Sınıflar
+**İmza beceriler (ÖLÇÜM).** Beceri adları ekranda okunmadı, görüneni yazıyorum.
+| Sınıf, beceri (sn) | Hazırlık | Temas, en parlak an | İz |
+|---|---|---|---|
+| Cadı, mor patlama (CAD 206,53) | 0,37 sn = 11 kare (30/sn): önce ayak dibinde mor halka, sonra elde ince ışık | 0,10 sn = 3 kare | halka +0,17 sn'de çevreye yayılıyor; duman 0,4 sn'de bitiyor |
+| Cadı, ceset patlaması (292,60) | cesette ≤0,03 sn mor işaret | 0,17 sn = 5 kare, beyaz → turuncu | kor kıvılcımı ~0,3 sn, duman 0,5 sn+ |
+| Cadı, zehir bulutu (300,3) | elde sarı ışık 0,4 sn, havada ~0,2 sn | yok, **yavaş açılıyor**: 1,5 sn'de tam boy | en az 1,7 sn yerde |
+| Cadı, kemik çit (301,8) | – | 0,2 sn'de yerden çıkıyor | düşmanı içeride tutuyor; dövüş yerini oyuncu çiziyor |
+| Avcı, dönüş + hortum (AVC 2139,9) | üç dönüş, her biri 0,3 sn, **halka her dönüşte büyüyor** | fırlatma 2141,2; 3-5 hortum | hortumlar ≥1,9 sn kendi başına geziyor |
+| Druid ayı, yere vuruş (DRU 9432,5) | ayağa kalkıp kollarını açıyor: 0,6 sn | 0,2 sn ışık | toprak halkası 0,4 sn, yerde ezik |
+| Druid kurt, buz pençesi (9439,4) | pençede buz 0,4 sn | 0,2 sn yay | **buz dikenleri ≥1,5 sn yerde**, üç vuruşta çember kapanıyor |
+| Druid, biçim değiştirme (9430,8; 9442,3) | düğmenin kendisi: et kızıl eriyip 0,4-0,5 sn'de yeni gövde | – | ayrı değişim düğmesi beklemesi yok |
+| Düellocu 1.0, kan patlaması (GER 17044,27) | 0,07 sn beyaz vuruş | 0,13 sn | kızıl sıçrama 0,4 sn |
+| Düellocu 1.0, yıldırım kesişi (17044,93) | 0,07 sn | 3 yay, 0,2-0,27 sn arayla | yerde yıldırım dalı ≥1 sn |
+
+- **Avcı, en değerli bulgu (AVC 2118-2122):** yerde yangın çıkınca dönüş halkası ateş rengine geçiyor (2119,36), ardından atılan hortum **ateşten** doğuyor (2121,64). Önceki hortumlar aynı ekranda hâlâ mavi. Yani "zemin büyüyü değiştirir" kuralı 1-2 sn içinde, yazısız ve renkle anlatılıyor.
+- **Cadı iki ayrı oyun:** çağıran yapıda (CAD) kahraman arkada, ordu önde; kahramanı bulduran şey yine dar soluk ışık havuzu. Lich'te (LİÇ) ordu yok; mor lanet sürünün üstüne yayılıyor (2 sn'de bir kare; sıçrayıp sıçramadığı ölçülmedi), ölüler ekranın yarısını gri ceset halısına çeviriyor.
+- **Druid'in kimliği siluette:** aynı 14 sn'de ayı, kurt ve insan görülüyor; üçü de renksiz kareden ayrılır.
+- **Ortak kalıp (Cadı, Avcı, Druid, Düellocu):** hazırlık 0,07-0,6 sn, en parlak an 0,10-0,20 sn, iz 0,4-1,9 sn. §1a'daki Büyücü ölçüsüyle aynı aile: **parlak an hep çok kısa, ağırlık farkını hazırlık ile iz veriyor.**
+
+### E2. 1.0 bossları, akan videodan uyarı süreleri (ÖLÇÜM)
+| Boss (kayıt, sn) | Uyarı → vuruş | Ne istiyor | Ek |
+|---|---|---|---|
+| **Bloated Miller** (GER 765,5; 739,5) | gözleri ve gövdesi kızıl parlıyor → yere vuruş **1,7 / 1,5 sn** | parlayınca uzaklaş | kızıl parlama = "bu ağır hamle"; sonra toz 1 sn |
+| **Rotten Druid** (GER 6518,0) | dalları sarı ışıkla doluyor → **~1,5 sn** | bitişikte kalma | oyuncu burada, bossun canı bitmek üzereyken öldü (6519,5) |
+| **Candlemass** (GER 16445,7) | havaya kıvılcım → ilk patlama 0,3 sn, düşen kıvılcımların patlaması **0,7 sn**; dizi 2,7 sn | boşluklara gir | tüm dövüş 18,5 sn (16432-16450,5) |
+| **Geonor kurt, ışık sütunu** (17085,8) | kılıcın ucu parlıyor → ilk sütun 0,9 sn; sütun yeri 0,3-0,5 sn önceden soluk çizgi; ~1,5-2,5 sn arayla dalga | soluk çizgiden çık | 0.1'deki ölçüyle (0,6 sn) aynı düzeyde |
+| **Geonor kurt, buz soluğu** (17091,3) | başını yere indiriyor, ağzı buğulanıyor → **1,1 sn** | yana geç | buz yerde **≥4 sn** kalıyor |
+| **Geonor, giriş ve evre** | son yardımcı ölüyor 17017 → sahneye iniş 17031 (14 sn); can bitince sise girip kurt olarak dönüyor 17079-17083 (4 sn, **yeni can çubuğu**); 17096'da alan kızıldan **soğuk mavi sise** dönüyor | – | evre = ad + çubuk + ışık birlikte değişiyor |
+| **Asinia** (CAD 239,4; 240,3; 240,9) | yeşil halka → alev **1,0-1,1 sn**; üç halka **0,6-0,9 sn arayla üst üste** | durma, hep yürü | bir önceki yanarken sonraki ayağının altında çiziliyor |
+| **Tor Gul** (LAN 28558,2) | çeper önce tek yandan tutuşuyor, ~5 sn'de çember kapanıyor | içeri gir | ateş boss öldükten sonra da yanıyor; döşemede delikler açık kalıyor |
+| **Xyclucian** (LAN 33104-33114) | uçup **~9 sn kayboluyor**; gölgesi 33109,8-33110,6'da yerden geçiyor, vuruş 33113,9 | gölgeyi izle | son anda görünür uyarı yalnız ~0,25 sn: gölgeyi kaçıran yer |
+| **Draven** (LAN 12114-12127) | 13 sn'lik doğuş: yeşil halka → kalkan sis → gövde → can çubuğu | – | kapıda denetim noktası (12112) |
+- **Kural çıkıyor:** alan vuruşu 1,0-1,7 sn, dizinin küçük parçası 0,3-0,7 sn; küçük parçadan önce mutlaka bossun gövdesinde ayrı bir işaret var.
+- **Ölüm bedeli (GER 6520,5 → 6524):** öldükten **~3,5 sn sonra** yeniden ayakta; denetim noktasından bosa ≤10 sn (6629 → 6639). Boss tam canla başlıyor.
+- **Gorvan ile kıyas:** satır 0,8 / 0,55, kanca 0,95, zincir 1,25 sn (server/gorvan.js:25-37). Aynı aralıktayız: uyarı uzatmaya **gerek yok**. Fark, hamle öncesi gövdede okunan tek renkli işaret ile yerde kalan izde.
+- Asinia, Miller, Candlemass, Draven, Tor Gul ve Xyclucian §2a'daki listeye eklenir: hareketi izlenen boss sayısı 14 → 20. Tablo 1'deki "yalnız 10 sn'de bir" notu bu 1. perde bossları için düştü.
+
+### E3. 1. perde, sık kareli (GER, 1.0)
+**Bölge başına tek kare, arayüz ve yayıncı dışarıda (384 px kareden; §4 ile yöntem birebir değil):**
+| Yer (sn) | ort. RGB | L | Yer (sn) | ort. RGB | L |
+|---|---|---|---|---|---|
+| orman girişi 1069 | 29,32,39 | 33 | mezar arası 9505 | 30,36,43 | 35 |
+| mağara 1672 | 29,23,18 | **25** | av alanı 11318 | 42,41,26 | 40 |
+| orman 3783 | 30,34,36 | 34 | yeşil çayır 12826 | 54,45,27 | 46 |
+| kızıl çayır 4989 | 46,32,31 | 37 | mısır tarlası 15237 | 43,34,27 | 36 |
+| kızıl vadi 5891 | 62,50,44 | 53 | konak içi 16743 | 40,31,29 | 34 |
+| mezarlık 6796 | 35,41,57 | 42 | Geonor çukuru 17043 | 65,51,51 | **56** |
+- 17 karenin ortalama renk örtüşmesi **%53** (17-89). 1. perde gerçekten hep loş: L yalnız 25-56. Yerler **parlaklıkla değil renk yönüyle** ayrılıyor: mavi mezarlık, kızıl çayır, yeşil av alanı, kahverengi tarla. §4'teki geniş aralık (19-97) perdeler arasındadır.
+- **Bölge geçişi (6746-6758):** kök çukurunun kapısı uzaktan **soğuk yeşil ışıkla** seçiliyor → kapıda bekleme 6751-6754,3 → yeni yerin resmi yalnız **1,2 sn** → doğduğun yerde üç şey aynı karede: taş durak, altın ışıklı okunur not, görev yazısı. İlk 3 sn'de ne yapılacağı belli.
+- **10 dakikalık yürüyüş (6520-7113; ~2:15 menüde, ~50 sn çantada):** bossa ölme 6520 → küçük sürüler 6540-6600 → boss yeniden 6639-6680 → yeni bölge 6755 → durak ve not 6758-6761 → ikinci not 6777 → sürü 6787-6827 → **kilitli mezar kapısı** 6837 (geri dönme nedeni) → yeraltı kabir 6856 → merdiven dövüşü 7024-7043 → denetim noktası ve sürü, ışıklı ganimet 7073-7103. Oynanan ~7 dakikada ~10 olay, **3 ayrı mekân**; 10 sn'de bir karede en uzun olaysız yürüyüş ~20 sn.
+
+### E4. Ses (CAD, konuşma tanıma 238-512 arasında yayıncı ya da anlatıcı bulmadı; ölçüm, duyulmadı)
+| Kesit | LUFS / LRA | bas/orta/üst/tiz % | sıçrama/sn | −12 dB'ye sönüş |
+|---|---|---|---|---|
+| Mağara 2-69 | −18,3 / 6,6 | 67/16/11/6 | 1,54 | 390 ms |
+| Zindan 72-236 | −19,7 / 9,0 | 64/19/11/5 | 1,45 | 420 ms |
+| **Asinia dövüşü** 239-279 | −18,8 / **3,1** | **75**/20/3/1 | 0,78 | 890 ms |
+| Kızıl kum 281-449 | −22,7 / 5,1 | 60/20/14/6 | 1,44 | 470 ms |
+| **Silverback dövüşü** 453-510 | −23,5 / 3,6 | 64/27/7/3 | 1,05 | 545 ms |
+- **Vuruş katmanları:** mor patlamada dört bant (40-150, 150-600, 600-2500, 2500-10000 Hz) birlikte +13-17 dB çıkıyor; bas 30 ms'de bitiyor, orta ve tiz 190-280 ms sürüyor. Ceset patlamasında +7-10 dB; bas 20 ms, tiz 390 ms. Tepe, görüntüdeki parlamadan 0,14-0,26 sn sonra (video kurgusunun kayması olabilir).
+- **Boss sesi daha gür değil, daha dolu:** gürlük bölgeyle aynı, ama LRA 9,0 → 3,1, bas %64 → %75, en sessiz anların tabanı +7 dB. Sıçrama yarıya iniyor. Yorumum: bossu "ağır" yapan kesintisiz bas taban (kesit 40 sn, bölge 164 sn; LRA farkının bir kısmı süreden gelebilir).
+- **Boss müziği:** efektten ayrılamadı; notalar neredeyse eşit dağılıyor (en baskın %11-13), tempo güvenilmez. Bossa özgü ezgi **doğrulanmadı**.
+- **Bölge ortamı:** mağara, zindan ve kızıl kumun sessiz taban tayfı yalnız 0,6-0,8 dB ayrılıyor; boss kesitleri 0,9-2,0 dB. Bu kayıtta "her bölgenin ayrı ortam sesi" **görülmedi** (dövüş hep var; §6'daki 5,0 dB ile çelişiyor, ikisi de kanıt değil).
+- **Adım sesi:** kahramanın tek başına yürüdüğü 195,7-197,3 sn'de düzenli adım izi yok; özilinti en çok 0,34 ve düzensiz. Zemine göre adım **yine doğrulanmadı**. AVC'de yayıncı ve sohbet konuşuyor; TAM ve LİÇ'in sesine bakılmadı.
+
+### E5. §9'daki 10 işi değiştiren bulgular
+- **#2 Kor Savurma:** süreler doğrulandı (Büyücü ile birlikte 5 sınıfta aynı aile). Eklenecek: sesi tek örnek değil, 20-30 ms kısa bas + 0,2-0,4 sn orta/tiz kuyruk.
+- **#3 sofra:** öncelik **güçlendi**. Tor Gul, Geonor ve Druid'de iz ≥1,5-18 sn kalıyor; ateş boss öldükten sonra da yanıyor.
+- **#4 duyarak kaçma:** değişmedi; sözle hamle eşleşmesi yine kare kare doğrulanamadı.
+- **#5 dışı yanan çember:** 2 sn doğru (oyuncu yön değiştiriyor). Oyuncunun **altına** çizilen halkada ölçü 1,0-1,1 sn, üç halka 0,6-0,9 sn arayla olmalı.
+- **#8 diyar saati, KABUL ÖLÇÜTÜ DÜZELTİLİR:** PoE2'nin tek perdesi %53 örtüşüyor ve L farkı 31. "≤%45 ve L farkı ≥60" altı diyarın **tamamı** için kalsın; bir diyarın içindeki yerlerde renk yönü ayrılsın yeter.
+- **#9 büyüler birbirini tanır:** okunmuş kuraldan **görülmüş** kurala geçti (AVC 2118-2122). Kabul: zemin elementinden geçen beceri ≤1,5 sn içinde renk değiştirir, yazı gerekmez. Sıra önerisi: #6'nın önüne.
+- **#10 evre kaydı:** acı olan bossu baştan oynamak, geri dönüş değil. Ölçü: ölüm → ayakta ≤4 sn, bosa ≤10 sn. Evre: ad + çubuk + ışık aynı anda (bizde yalnız dalga ve sarsıntı, client/main.js:366).
+- #1, #6 ve #7 değişmedi. #1 için uyarı: 3 kişilik takımda (LAN 28520-28570) kahraman bossun kemikleri altında sık sık yalnız çubuğundan bulunuyor.
+
+### E6. Hâlâ izlenmeyenler
+- **Savaşçı** (açık kayıt bulunamadı; LAN'daki takım arkadaşlarının sınıfı ayırt edilemedi), **Gölge** gerçek oynanış, **Arbiter of Divinity, Bodach, Sevira** (archive.org aramasında 0 kayıt), 5-6. perde akan video.
+- Birer kez denendi, ağda kapalı: ia600803 (ikinci 1.0 yayını v2956436415), dn801708 (jerma), ia803200 (Gölge tanıtımı). Denenmedi: dn802902 ve dn801705 (Avcı 0.5), dn902906, dn801701.
+- Avcı, Druid ve Lich kayıtları eski sürümdendir (0.2-0.4); Cadı resmî gösterimi 2024'tendir. 1.0'da süreler değişmiş olabilir.
