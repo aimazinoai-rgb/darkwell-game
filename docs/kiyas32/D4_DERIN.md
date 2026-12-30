@@ -297,3 +297,90 @@ Ortak kapı: "yok" yazan bedeller tahmindir, **telefonda ölçülmedi**.
 1. Kapalı sunuculara izin çıkarsa: DQpmhw46EUY (Diablo'nun dönüşü, 18 dk) ve v2758983557 (İblis çağıran + 2026 hikâyesi).
 2. Barbar ve Druid için 1080p kayıttan 30/sn şerit; vuruş donması ancak sıkıştırmasız kayıtta ölçülür.
 3. Aynı şeritleri bizim oyunda çek (1, 3 ve 8. işler için önce hâli), yan yana koy.
+
+---
+## EK (30.12): tamamlanan eksikler
+Kod değişmedi, oyun oynanmadı, **hiçbir ses kulakla duyulmadı** (dosya ölçüldü). [İ] sık kare · [İ1] saniyede 1–2 kare · [G] genel tablo. Saniyeler dosyanın kendi saniyesidir.
+
+| Kısa ad | Kayıt (archive.org) | Bakılan yer |
+|---|---|---|
+| S15-O | youtube-DQpmhw46EUY, 12 Eylül 2026, buz Büyücüsü, 18 dk, yorumcu sesi YOK | tamamı 6 sn'de bir; Belial, Mephisto (iki hâli), Diablo saniyede 1; Baal 1,4 sn'de bir; 12 kesit 10–15/sn |
+| SW2 | youtube-xLCtk5tXtPU, 17 Eylül 2026, Barbar, 13,5 dk, yorumsuz | tamamı 16 sn'de bir; 10–34 (3/sn), 17–20 (12/sn), 750–814 |
+| SKO | youtube-q1Sb0Yo8U6k, 9 Nisan 2026, İblis çağıran, 21 dk, yorumsuz | tamamı 16 sn'de bir; 10–18, 298–322 (2/sn), 1176–1266; üç kesit 6–15/sn |
+| HİK | twitch-vod-v2758983557, 28 Nisan 2026, İblis çağıran + 2026 hikâyesi, 5,5 saat | 2300–19900 arası 100 sn'de bir kare; dört sahne 20–40 sn'de bir |
+| KASAP | youtube-3AAZJXcb0AU, yapımcı belgeseli | kalan 145–568 sn; içindeki gerçek oynanış kesitleri 8–12/sn |
+
+### EK.1 Güncel sınıflar: becerinin ömrü [İ]
+| Beceri | Hazırlık | Tam boy / parlak | Sönme ve iz |
+|---|---|---|---|
+| Büyücü, buz halkası (S15-O 936,3) | görülmedi | 0,1 sn / 1–2 kare | 936,6'da bitti: **0,3 sn** |
+| Büyücü, büyük beyaz patlama (188,9) | – | ekranın üçte ikisi, **0,2 sn** | 189,2'de yalnız soluk pus |
+| Büyücü, buz küresi patlaması (127,6) | ince iz ~1 sn uçar | 0,1 sn | 127,9'da bitti |
+| Büyücü, duran soğuk alanı (119,3→~123) | 0,2 sn | 119,47'de halka biter | soluk alan **~4 sn** kalır; boss içinde koyu gövde olarak okunuyor |
+| İblis çağıran, pençe yayı (SKO 15,58 / 17,08) | elde pembe kor ~0,25 sn (14,9–15,17) | 0,08 sn | 0,17–0,25 sn |
+| Barbar, yeşil şok küresi (SW2 18,42 / 19,50) | – | **1 kare** dolu küre | ince çerçeve 0,35 sn |
+| Barbar, yerdeki kor yarığı (SW2 17,25→) | 0,4 sn'de çizilir | sürekli kor | **3–5 sn** yerde kalır, gövdeyi örtmez |
+
+- **§2.1'in sonucu 2026'da da geçerli** (parlak ≤ 0,2 sn). Eklenen kural: *kalıcı alan soluk olur, düşman üstünde koyu kalır; parlaklık yalnız ilk karelerde.*
+- **Sınıf rengi:** İblis çağıran pembe-kızıl, buz Büyücüsü ak-mavi, Barbar yeşil + kor. Bu üç yapı 320 piksellik karede bile ayrılıyor. İblis çağıranın iri iblisi kahramanın yanında **kalıyor**; kahraman gövdesi ise koyu bölgede sık sık kayboluyor (SKO 304–322): alınmamalı.
+
+### EK.2 Bosslar
+| Boss | Kayıt ve ölçüm | İstenen cevap | Evre / sahne |
+|---|---|---|---|
+| **Kasap** [İ] (KASAP) | satır ve kanca elleri değişerek vuruyor: 290,38 · 291,00 · 291,58 · 292,17 · 292,75 · 293,33 · 293,92 → **0,58 sn'de bir, aralıksız 7 vuruş**; her birinde kol ~0,25–0,3 sn önce kalkıyor. Oyuncu 271,5'te ışınlanıyor, boss karede yok; 273,5'te ekranın kenarında beliriyor, **274,0'da çarpıp sersemletiyor** | ritmin arasında yana geç; kaçınca kazandığın süre ~2,5 sn, dönüşü sersemletme | açık evre yok; boss kaçanın üstüne geri geliyor. Büyü parlarken (306–311) gövdesi hep koyu ve okunur |
+| **Belial** [İ] (S15-O 113–207; SW2 750–809) | (a) yer halkaları iki kenardan ortaya yürüyor: 110,8 → ilk patlama 112,4 = **1,6 sn**. (b) kayboluyor 125,0; ışık çizgileri 126,0; kopyaları 126,1–126,5; hepsi birden püskürtüyor 127,8 = **çizgiden 1,8 sn**. (c) beliren gözler (177'den sonra) kırmızı halka açıyor | dalganın arkasına geç; iki çizginin arasında dur | SW2 784–793: kürsüde çöküyor, ışık yeşile dönüyor, salonun ardından **dev gövdesi yükseliyor (~9 sn, tehlikesiz)**; sonra gözlerinden yeri biçen ışın (799–801) |
+| **Mephisto, eski hâli** [İ] (S15-O 317–396) | kollar açılır 354,5; gökte taşlar 354,8; ilk çarpma 356,2 = **1,4 sn**, 1,5 sn'yi aşkın yağıyor | alandan çık, sürekli yürü | tek evre; salonun kızıl sisi sınırı gizliyor |
+| **Mephisto, çürüyen ilah** [İ] (926–1056; iki ışık turu 959 ve 1006) | (a) salonun yarısını kesen çizgi: 936,9 → patlama 938,0 = **1,1 sn**. (b) ince ışık damlaları ~1 sn. (c) **salon kararıyor 958,5 → ışık patlıyor 959,7 = 1,2 sn**, yakıcı ışık ~19 sn sürüyor | (c)'de boynuz sütunların **gölgesine** gir; ışık gerçekten siperin arkasına vurmuyor | sütunları önceki hamlesiyle (948–955) **boss kendisi dikiyor**: saldırısı sonraki sığınağın oluyor. 1046–1051'de yere serilip ~5 sn açık kalıyor |
+| **Diablo** (15. sezon) [İ] | giriş: yerde kor çizgileri 745,8 → 748,5, boss 748,7'de fırlıyor = **3 sn**. Alev halkası 771,0 → 772,3 = **1,3 sn**. Kemik kafes: sarı toz 825,7 → kafes 826,8 = **1,1 sn** | halkadan çık; kafes kapanmadan yürü | 785–791 ve 799–805: ekran kararıyor, **yalnız oyuncunun çevresi** aydınlık; 792–812 taş canavar kalbini kırma arası; sonra geri dönüyor |
+| **Baal** (15. sezon) [İ1] | 580–670; uçuruma uzanan dar taş yol, ateş püskürtme, yerden kollar | yolda kal, kolları kes | ayrı evre görülmedi |
+| **Dipsiz deniz canavarı** (SKO, bölge olayı) [İ1] | oyuncu dar kumsalda; iki dev kol kıyıyı süpürüyor; baş sudan çıkınca vuruluyor (1189–1206) | kolların arasında kal | 1207 dalıyor, 1210'da oyuncu **canavarın içinde**: ~43 sn midedeki urları kırıyor, 1255'te yeniden kıyıda |
+
+- Uyarı sürelerinin güncel özeti: 1,1 · 1,1 · 1,2 · 1,3 · 1,4 · 1,6 · 1,8 sn. §3.2'deki 0,2–2,5 aralığını doğruluyor; **oyun sonunda çoğunluk 1,1–1,8**. Bizim Gorvan 0,55–2,4 (`server/gorvan.js:26,28,38,44`): aynı aralık.
+- Bu kayıtlarda bosslar güçlü karakterle çabuk ölüyor (Belial ~90 sn, Mephisto ~75 ve ~130 sn): **dövüş süresi örnek alınmaz.**
+- **Birbirinden ayıran şey hamle sayısı değil, salonun tek kuralı:** Belial = nereye baktığı, Mephisto = siperin gölgesi, Diablo = görüşün daralması, Baal = dar yol, canavar = yer değiştirme. Bizde her bossa bir cümlelik böyle bir "salon kuralı" yazılmalı.
+
+### EK.3 2026 hikâyesi, ilk 12 dakikadan sonrası (olay örgüsü bilerek yazılmadı) [G]
+- **Anlatım payı** (2300–19800 arası, 176 kare, gözle sınıflandı, ±3 puan): film **~%6**, oyun kamerasıyla arayüzsüz sahne **~%11**, oynarken alt yazılı konuşma **~%5**; kalanı oyun, harita ve menü. Açılış filmi uzun (geçmiş özetiyle 2260–2760, ≥ 500 sn); sonrasında oyuncu 3000'de hemen yürüyor.
+- **Kötünün sahneye çıkışı [20 sn'de bir]:** 6240–6560 (en az 320 sn) tek film; asıl yüzü yalnız **bir görüntüde, birkaç saniye** (6380), kalanında sıradan bir insan bedeninde ve kalabalığın önünde. Şok, canavardan değil **tanıdık yüzdeki kandan** geliyor (6400–6420, el yakın çekimi 6440). Oyuncu bunu bilir, kalabalık bilmez: gerilimin kaynağı bu.
+- **İkinci güçlü kişinin gelişi:** 8160–8280'de oyuncu yaklaşık iki dakika kendi bedeninden uzanan **kızıl bir ışık izini** izleyerek yürüyor; yüz yüze gelme ancak 8300'de. Konuşma (8320–8440) **oyunun yüksek kamerasında**, küçük figürlerle; tek yakın çekim oyuncunun kendi yüzü (8340). Ucuz ve etkili.
+- **Anı zindanı** (18900–19620): düşman ve boss "bir anı"; dövüşürken konuşuyor (19420), yenilince ölmüyor, **oturup konuşmayı bitiriyor** (19540). Boss ile hikâye aynı yerde.
+- **Mekân anlatıyor:** kıyı kenti ak taş ve öğle güneşi (6600–7600), altındaki lağım yeşil ve kapkara (5000–5900). Kötülük güneşin altında oluyor; karanlık varsayılan değil.
+- **Uyaklı anlatıcı [makine yazıya döktü] (S15-O):** her yeni yerde yaşlı bir anlatıcı birkaç uyaklı dize söylüyor, oyuncu **dövüşmeyi bırakmadan** dinliyor: 2–23, 23–50, 221–238, 408–430, 675–697, 870–897, 1067–1088. Yedi yerde yedi kısa parça, oyunu durduran sahne yok.
+  → **Masal oyunu için en uygun bulgu:** tekerleme geleneğimiz hazır. Sözler bize ait olur; dize yapısı ve metin alınmaz.
+- **Finali izlenmedi:** yayın 19800'de hikâye bitmeden kapanıyor.
+
+### EK.4 Ses (konuşmasız aralıklar; ölçüldü, duyulmadı)
+Aynı kayıt içinde **fark** geçerli; iki kaydın mutlak gürlüğü kıyaslanmaz (S15-O çok yüksek alınmış). Efekt ile müzik ayrılamadı.
+| Yer (SKO) | Gürlük LUFS | Bas <120 / orta-alt / orta / tiz % | Ağırlık merkezi |
+|---|---|---|---|
+| Bataklık 52–78 | −23,9 | 45/30/19/6 | 611 Hz |
+| Kule 140–156 | −25,7 | 42/35/16/7 | 609 |
+| Gri kayalık 164–190 | −23,3 | 35/32/24/10 | 793 |
+| Güz tepeleri 544–570 | −24,2 | 36/35/19/10 | 775 |
+| Kıyı 576–616 | −20,2 | 34/33/24/9 | 758 |
+| Lav yamacı 624–700 | −19,2 | 46/31/17/6 | 549 |
+| Arşiv: konuşmalı sakin 240–290 → dövüş 300–335 | −26,5 → −15,8 | 46/28/20/6 → 56/20/16/8 | 601 → 655 |
+- **Bölgeler iki kümeye ayrılıyor:** kapalı/ağır yer (bataklık, kule, lav) baslı, merkez 550–610 Hz; açık yer (kayalık, güz, kıyı) havalı, 760–790 Hz. Gezinti sessiz (−19…−26), dövüş **~11 LU** yüksek. Eski 10–12 LU ölçümünü doğruluyor.
+- **Boss girişleri birbirinin tersi:** çürüyen ilahta 915–922 arası **neredeyse sessiz** (−31…−44 dB; yalnız kapı 917'de −15), boss inince 926–927'de −10 dB: **~30 dB sıçrama**. Diablo'da sessizlik yok, 740'tan beri −12…−18 dB uğultu ve tek yıldız çizimi.
+- **Boss ölümü:** Belial düşünce ses 204'te −14 → 211'de −32 dB: **7 sn'de ~18 dB iniyor**, sonra yeni kapı.
+- **Boss dövüş sesi** (bas payı): Belial 38, Mephisto 37 ve 34, Baal 43, Diablo **48**. Diablo en ağır ve en tonlu (tonal pay 69; ötekiler 59–64). Müziğin yapısı hâlâ doğrulanmadı.
+
+### EK.5 §10'daki 10 işi değiştiren bulgular
+| # | Değişiklik | Neden |
+|---|---|---|
+| **3** | **DÜZELTME:** "0,4 sn arayla" → **0,58 sn**. Bizim satır aralığı zaten 0,62 (`server/gorvan.js:26`), yani hız doğru. Eksik olan: el değiştirme, 3 yerine **6–7 kesintisiz vuruş** ve arada kapanmayan takip. Kabul "1,5 sn boş" → **2,5 sn**, dönüş kenardan ve sersemleten hücumla | Kasap artık ölçüldü (EK.2) |
+| **2** | Halka işi kalır; `ocak` hamlesi (`gorvan.js:44`) güçlenir: önce salon 1,2 sn **kararır**, sonra soluk **gerçekten masanın arkasına vurmaz** ve birkaç saniye sürer. Siperi boss kurar: astığı leşler (`gorvan.js:48`) yere düşünce sığınak olur. Yazılı uyarı ("Bir masanın arkasına geç!") ikinci sıraya iner | Mephisto'nun ışığı |
+| **4** | Kapıda sessizlik ölçülü olsun: **7–8 sn neredeyse sus, tek kapı sesi, sonra ~1 sn'de tam ses**. `sus()` hazır (`client/audio.js:66`) | EK.4 |
+| **1** | Kurala ek: kalıcı alan soluk, düşman koyu; bütün ekranı kaplayan patlama en çok 0,25 sn | EK.1 |
+| **5** | Doğrulandı: ölümden sonra ses 7 sn'de sönsün, ganimet ondan sonra düşsün (SW2: ölüm 803, ganimet 808) | EK.2, EK.4 |
+| **7** | Ortam sesi de iki kümeye ayrılsın: açık ova havalı, kapalı yer baslı; yalnız ışık değişmesi yetmez | EK.4 |
+| **YENİ 11** | **Tekerleme:** her yeni kata girerken masalcı 3–4 özgün dize söyler, oyun durmaz, dövüş başlayınca kısılır. Büyüklük küçük, telefon bedeli yok denecek kadar az. Kabul: oyunu durduran 0 sn; aynı dize 1 saatte yinelenmez; ses Emre Bey'in kulağından geçer | EK.3 |
+
+**Sıra önerisi:** 3 ve 4, 1'in hemen ardına çıksın (ikisi de küçük, ölçüsü kesin). 6, 8, 9, 10 değişmedi. Bedeller tahmindir, telefonda ölçülmedi.
+
+### EK.6 Hâlâ izlenmeyen, doğrulanamayan
+- **Duriel, Andariel:** archive.org'da açık kayıt bulunamadı (bir arama yapıldı). **İzlenmedi.** Kasap'ın oyun sonu sürümü (yanan dilimler) de izlenmedi; ölçülen, zindanda basan hâlidir ve kesitler kurgulanmış belgeseldendir (yavaşlatma ihtimali dışlanamadı).
+- 2026'nın Druid, Nekromant, Haydut, Ruh sınıfı ve Şövalye oynanışı bu kayıtlarda yok; 2026 hikâyesinin finali; Mephisto'nun üçüncü evresi (S15-O'da görülmedi).
+- Kapalı çıkan ve zorlanmayan sunucular: ia803108, ia903104 (youtube--w8brdAEYvM, 61 dk). SW2, arşivin aynı kayıt için listelediği öteki sunucudan (ia903108) alındı.
+- youtube-Hre9UuZKLug (İblis çağıran oyun sonu): arşivde video dosyası yok, yalnız bilgi sayfası.
+- Kontak sayfaları: `/tmp/claude-0/s/287340615725/scratchpad/d4b/k/` (en yararlılar: `kasapR_1`, `kasapA_1`, `bel_1`, `mef2_1`, `mef2_2`, `dia_1`, `dia_2`, `Y_Xm3Xd1`, `W4_1`, `B1_1`, `hikaye`, `wlh_ll_aa`, hepsi .jpg).
