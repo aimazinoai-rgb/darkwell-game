@@ -426,3 +426,6 @@ Yalnız tasarım ilkesi alındı; ses, görsel, metin ve kod alınmadı. Kod oku
 ### V31 2.0 yüz ve mimik kaynakları (2026-12-25)
 - makehumancommunity/mpfb2 (GitHub, `src/mpfb/data`, veri CC0): `targets/*` yüz kemiği ve mimik hedefleri, `uv_layers` → `tools/gt/yuz31/kafa.py`, `kimlik.py`. Kullanıldı.
 - npm'deki MakeHuman deri dokuları: 512 px, yetersiz → kullanılmadı. Ten, göz, kirpik ve saç bütünüyle kendi üretimimiz (`doku.py`, `goz.py`, `sac.py`); gerçek kişi fotoğrafı yok.
+
+### Dark World (2026-12-30)
+- https://dark-world-play.pages.dev/ : tarayıcı ARPG demosu, büyücüyle ~5 dk oynandı (seviye 4, ilk bölge), metin dosyası tarandı. Not ve öneriler: `docs/kiyas32/DARK_WORLD.md`. Kod/varlık alınmadı.
