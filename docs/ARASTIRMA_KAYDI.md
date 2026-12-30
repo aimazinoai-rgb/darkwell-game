@@ -482,3 +482,19 @@ Hiçbiri oynanmadı; kareye bakıldı, ses yalnız ölçüldü. Kod/varlık alı
 | pcgamer, pcgamesn, windowscentral, gameinformer, gamingbolt, destructoid, gamingtrend, stevivor | SAYFA AÇILMADI; yalnız arama özeti | ilk altısı ağda kapalı; son ikisi hiç denenmedi |
 | icy-veins.com, game8.co (403); Steam appreviews (302, ana sayfaya) | alınamadı | zorlanmadı |
 | archive.org kapalı sunucularda: youtube-DQpmhw46EUY, v34rg4Fa9Lw, mO3LMZIlUXk, -w8brdAEYvM, 39A0oIAHwgU, 5DaVf5G5GsU; twitch-vod-v2758983557, v2759147355, v2759209478, v2763146385, v2768416093, v2770670220, v2272372475, v2270834073, v2281577900, v2362275685, v2362395177, v1837434104, v1859359454 | bakılmadı | izin çıkarsa önce DQpmhw46EUY ve v2758983557 |
+
+### PoE2 derin analiz (2026-12-30) → `docs/kiyas32/POE2_DERIN.md`
+| Kaynak | Lisans / erişim | Sonuç |
+|---|---|---|
+| archive.org twitch-vod-v2554507990 (PoE2 0.3, Büyücü, 6 sa) | yalnız izleme | baştan 2. perdeye; beceri 20/sn, 2 yürüyüş, bölge rengi, sürüde kahraman okunurluğu, temiz vuruş sesi |
+| archive.org twitch-vod-v2320592167 (Geonor), v2323915037 (Doryani) | yalnız izleme | hamle uyarısı 8/sn; yayıncının sustuğu uzun aralıklar (ses) |
+| archive.org fubgun-poe2-050, 29.05.2026 yayını (Korucu 0.5) | yalnız izleme | oyun sonu sürüsü; kahraman zor okunuyor. Aynı arşivin 27.05 kaydı çoğunlukla sohbet |
+| twitch-vod-v2784064674, v2767476505, v2792312214 | bakıldı | **PoE2 oynanışı YOK**, yeniden bakma |
+| twitch-vod-v2320610365 (0.1), v2784489320 (0.5; oyun ~22000. sn'den sonra), LucyPyre.20251213 | yalnız genel bakış | sınıf ayrıntısı için bakılabilir |
+| YouTube önizleme kareleri: bYojhaQh5wk (yalnız liste), qayHNdVBDdQ, Dls8DuoXWOk, 0hr_kBlDz3g, XCwz3HhQw1c, nh_oSZDrV8U, LGQwr8DXLY8, Z2jo7PekrEM ve 15 tek boss kaydı | yalnız önizleme | 1.0'ın 1-6. perde bossları; sonra bot duvarı, durduruldu |
+| Steam filmleri 257407742, 257512453, 257512436 | yalnız izleme | 2,5 sn'de bir genel bakış |
+| store.steampowered.com PoE2 duyuruları (284 metin; 1.0 SSS, 17.12 düzeltmeleri, ölüm dökümü, müzik albümü okundu) | yalnız okuma | 10 sınıf / 26 yükseliş; Gölge zayıf, 5. perde bossu haksız |
+| steamcommunity.com/app/2694490/reviews | yalnız okuma, çerezsiz | 160 yorum, konu sayımı |
+| www.pathofexile.com/forum 2213, 2217, 2218 | açık; yalnız okuma | 3603 başlık tarandı, 23'ü okundu; efekt/görünürlük yakınması |
+| maxroll.gg: 1.0 yama notu kopyası, sınıf tablosu, 1. perde boss ve sır rehberi, zanaat | yalnız okuma | Geonor sözü bitince atlıyor; kalıcı sapak ödülleri; boss becerisi veren tek eşya |
+| Kapalı: pathofexile2.com, poe2wiki, poewiki, poe2db, pcgamer, gameinformer, cogconnected, pixeltwelve, multiplayer.it, notebookcheck; archive sunucuları ia601402, ia903206, ia801005, dn800206, dn801203, dn801208 | ağda kapalı | zorlanmadı |
