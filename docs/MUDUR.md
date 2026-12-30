@@ -46,4 +46,5 @@ Aynı TOHUM ile önce/sonra kare · 28.0.0 ile yan yana · telefon ayarı · aya
 
 ## İlk iş (Emre Bey "devam" deyince)
 Emre Bey, 27.12: "öncelikli olarak araştırma ve süreç ajanı ortaklaşa diablo 4, piyasadaki path of exile 2 ve diğer kaliteli indie games yapımlarını derinlemesine analiz etsin, eksiklerimizi ve yanlışlarımızı değerlendirsin, sonra süreci ona göre devam ettireceğiz".
+Emre Bey, 30.12: Dark World notları için "Notlara ekle ama şimdilik beklesin" → `docs/kiyas32/DARK_WORLD.md` analize katılır, beş önerisi karar bekler; "devam" gelmeden analiz de geliştirme de başlamaz.
 Yarım notlar `docs/kiyas32/{D4,POE2,INDIE,BIZ}.md`, ölçüt `OLCUT.md`; her dosyanın sonunda "kaldığım yer". Sıra: eksikleri tamamla (2'şer ajan) → `surec` dördünü karşılaştırır → Müdür sınar → karar ve yeni yol haritası Emre Bey'e → onaylayınca üretim. Ondan önce oyun geliştirme BAŞLAMAZ.

@@ -34,7 +34,7 @@ three r180, WebGL2, tek paket 3,9 MB js; açılışta 102 istek, ~62 MB. Tek ki�
 | Ölüm nedeni ekranı | DURUM'a göre var; çare önerisi yazıp yazmadığı bakılmadı |
 | Gece/gündüz döngüsü, canavar defteri, beceri birleştirme, yol oku | Aramada bulunamadı; `surec` kesinleştirsin |
 
-## Bize uyarlanabilecek öneriler (onay bekler)
+## Bize uyarlanabilecek öneriler (BEKLEMEDE: Emre Bey, 30.12 "şimdilik beklesin"; üretime verilmez)
 1. **Masal düğümü**: iki beceriyi bizim Tekerleme Sözleri ile bağlamak (birleştirme fikrinin bizdeki hali).
 2. **Uyku vakti / gece masalı**: gece daha tehlikeli, ödül daha iyi; Üç Gecelik Masal (ASAMALAR 5.5) ile aynı sistem olsun.
 3. **Beceri kartında canlı önizleme.**
