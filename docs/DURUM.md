@@ -2,6 +2,10 @@
 
 **HER ŞEY DURAKLATILDI (Emre Bey, 30.12: "Bu haftalık oturumu duraklat ben diyene kadar").** O açıkça "devam" demeden iş, ajan ya da analiz başlatılmaz. Kalan yer: `docs/kiyas32/yarim/OKU.md`. Seslendirme A/B seçimi Emre Bey'de (`tools/ses32/`). Aşağıdaki "geliştirme açık" kaydı devam denince geçerlidir.
 
+**NOT, Dönüştürme Kazanı (Emre Bey'in ekran görüntüsü, 01.01.2027: "İtem oluşmuyor"; "Notlarında kalsın").** Düzeltme yapılmadı.
+- Neden: seçilen üçü de set parçası (Kül Ejderinin Mirası, Azgarath'ın Kor Zırhı ×2). Sunucu reddediyor (`server/sim.js:1747`), ekran ise seçtiriyor (`client/ui.js:530`). Denendi: 3 normal efsane → 1 efsane; 3 set → ret, altın ve eşya kaybolmuyor.
+- Yapılacak: (1) kazana giremeyen eşya seçilemesin ya da sönük dursun, nedeni kazanın yanında yazsın; düğme yalnız geçerli üçlüde açılsın (nadirlik ve altın dahil, bedel görünsün). (2) Seçilen eşya yazı yerine resmiyle dursun; adlar kutudan taşıp üst üste biniyor (`client/ui.js:230`). (3) Çıkan eşya kazanda gösterilsin. (4) Karar: set parçaları için ayrı tarif olsun mu (3 set → aynı setten eksik parça gibi), Emre Bey'e sorulacak.
+
 **KESİN TALİMAT, devam denince (Emre Bey, 01.01.2027):** Unreal Engine gücü geliştirme adımlarına katılacak → `docs/UNREAL.md`. Yalnız not alındı.
 
 **AÇIK HATA, devam denince İLK İŞ (Emre Bey'in videosu, 01.01.2027):** Köyde Yol Taşı → en üstteki görev satırı "Ejder Yuvası" → zindana girilmiyor, oyuncu aynı köyde başlangıç noktasına kayıyor (video 9,35 sn; can dolu, yükleme ekranı hiç görünmüyor). Druid, Sv 105, Kül Ejderi görevi.
