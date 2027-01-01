@@ -21,6 +21,8 @@
 - Kalite ayarı yalnızca çözünürlüğü ve efekt yoğunluğunu değiştirir; görünüm (model, doku, renk) her cihazda aynı kalmalı.
 
 ## Ana hedef (Emre Bey)
+**NİHAİ HEDEF (Emre Bey, 2027-01-01):** "Her açıdan Diablo 4 & path of exile kalitesi / Oyun hikayesi ve açık dünya dahil". Her aşamanın kapısında hikâye ve açık dünya da ayrı ayrı bu ölçüyle değerlendirilir. Kalite ölçüsüdür, kopya değil (ÖZGÜNLÜK geçerli).
+
 Diablo Mobil + Grim Dawn + MU Online birleşik tarz ve dinamikler; **orta zorlukta** combat, herkes keyif alarak oynasın (normal orta, kabus kademeleri zor).
 
 - **V30 ÖLÇÜTÜ (Emre Bey, 2026-12-24):** "her anında diablo 4 e yakın/ eşit kalite istiyorum / ses, görsel, derinlik, hikaye, aura, dinamikler vs". Yetişmeyen alan raporda adıyla yazılır; özgün dünya korunur.
