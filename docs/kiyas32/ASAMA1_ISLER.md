@@ -11,3 +11,5 @@ Ortak: özgün masal dili; 28 kuralı; telefon ayarında ve masaüstünde kare; 
 **İŞ 7, kırılma ve atmosfer cevabı.** ONCELIK #7; SEKIZ_ALAN §5, §8. baba-blender yeteneği.
 **İŞ 8, eşya biçimleri.** ONCELIK #8; BIZ8 §3. baba-blender yeteneği.
 **Kapanış:** `denetle` tam tur, qa.sh temiz, sonra paket ve Emre Bey'in telefonu.
+
+**İŞ U, Unreal Engine (KESİN TALİMAT).** Yol haritası `docs/UNREAL.md`. Görsel üretim işlerinden (4, 7, 8) önce yol seçilir; çünkü nasıl üretileceklerini değiştirir.
