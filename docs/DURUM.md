@@ -4,7 +4,8 @@
 
 **AÇIK HATA, devam denince İLK İŞ (Emre Bey'in videosu, 01.01.2027):** Köyde Yol Taşı → en üstteki görev satırı "Ejder Yuvası" → zindana girilmiyor, oyuncu aynı köyde başlangıç noktasına kayıyor (video 9,35 sn; can dolu, yükleme ekranı hiç görünmüyor). Druid, Sv 105, Kül Ejderi görevi.
 - Sınandı, temiz: `questZone` → d6 doğru; sunucu `portal` d6 kabus 0 her durumda, kabus 1 (açıksa) bölgeyi açıyor ve `zone` gönderiyor (yeni Druid, sahte kayıt). `respawn` (sim.js:1509) yalnız ölümde.
-- Bulunmadı: neden. Sınanmadı: tarayıcıda gerçek dokunuş, telefondaki sürüm, `client/main.js:242` `enterZone`'un yükleme ekranından ÖNCE hata verip vermediği, öteki satırların ("Gir") çalışıp çalışmadığı. Sonraki adım: tarayıcıda Druid + Kül Ejderi göreviyle aynı dokunuşu yinele, telefon günlüğüne bak.
+- **NEDEN BULUNDU (sunucu günlüğü, 01.01 11:45:26, 11:45:53, 11:46:04, 11:46:24; sürüm 31.0.3):** `Converting circular structure to JSON`. Zindandaki bir nesneye oyuncunun kendisi yazılıyor (`server/gol28.js:27` `.own = p`); `enterZone` (sim.js:1641) `props` listesini gönderirken patlıyor. Oyuncu sunucuda zindana geçiyor, telefona bölge bilgisi gitmiyor. Yalnız nesne kullanılmış ve hâlâ açık duran zindana YENİDEN girişte olur; yeni zindanda çıkmaz (ilk deneme bu yüzden temizdi).
+- Düzeltme (YAPILMADI, Emre Bey: "şimdi geliştirme yapma"): nesneye oyuncu yerine kimliği (`p.id`) yazılır ya da alan gönderimden gizlenir; aynı kalıp başka nesnelerde de aranır; test: nesneyi kullan, köye dön, yeniden gir.
 
 
 **GELİŞTİRME AÇIK (Emre Bey, 30.12: "Geliştirmeyi başlat"):** sıra `docs/kiyas32/ONCELIK.md`, iş tanımları `docs/kiyas32/ASAMA1_ISLER.md`. Üretim ajanı aynı anda bir tane.
