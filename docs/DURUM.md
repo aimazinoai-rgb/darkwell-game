@@ -1,5 +1,7 @@
 # Durum (süreç ajanının başlangıç noktası; ana oturum her iş bitince günceller)
 
+**GEÇERLİ PLAN (Emre Bey, 02.01.2027): `docs/GELISIM_PLANI.md`. "Bu adımların dışında hiçbirsey yapilmayacak."** Aşağıdaki "ilk iş" notları ve eski sıra buna girdi olur, kendi başına yapılmaz.
+
 **HER ŞEY DURAKLATILDI (Emre Bey, 30.12: "Bu haftalık oturumu duraklat ben diyene kadar").** O açıkça "devam" demeden iş, ajan ya da analiz başlatılmaz. Kalan yer: `docs/kiyas32/yarim/OKU.md`. Seslendirme A/B seçimi Emre Bey'de (`tools/ses32/`). Aşağıdaki "geliştirme açık" kaydı devam denince geçerlidir.
 
 **NOT, Dönüştürme Kazanı (Emre Bey'in ekran görüntüsü, 01.01.2027: "İtem oluşmuyor"; "Notlarında kalsın").** Düzeltme yapılmadı.
